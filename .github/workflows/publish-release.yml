@@ -1,0 +1,31 @@
+# Publishes a release under the repository's own name (github-actions) rather than a person's account.
+# Create the release (or a draft) with its assets and notes as usual, then run this workflow with its tag:
+#   gh workflow run publish-release.yml -f tag=v2.0.0
+# It downloads the assets and notes, deletes that release (the tag stays) and creates it again.
+name: Publish release as the repository
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the release to publish again
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir assets
+          gh release download "$TAG" --repo "$REPO" --dir assets
+          gh release view "$TAG" --repo "$REPO" --json body --jq .body > notes.md
+          TITLE="$(gh release view "$TAG" --repo "$REPO" --json name --jq .name)"
+          (cd assets && sha256sum -c SHA256SUMS.txt) || true
+          gh release delete "$TAG" --repo "$REPO" --yes
+          gh release create "$TAG" assets/* --repo "$REPO" --title "$TITLE" --notes-file notes.md --verify-tag --latest
