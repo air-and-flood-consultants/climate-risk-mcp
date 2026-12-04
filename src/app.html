@@ -1,0 +1,1020 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Physical climate risk screening | Air &amp; Flood Consultants</title>
+<style>
+  :root {
+    --blue: #357CA2; --blue-dark: #2B6585; --blue-light: #ABC9DE; --stripe: #E6EDF4;
+    --bg: #ffffff; --panel: #F6F9FB; --text: #111111; --muted: #5F5F5F; --line: #D9E3EB; --red: #D7263D;
+    --font: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    --safe-bottom: 0px; color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #1f2124; --panel: #272a2e; --text: #ececec; --muted: #a9b1b8; --line: #3a4148;
+    --blue: #6FAED3; --blue-dark: #8cc0df; --stripe: #2c3843; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); }
+  body { font-size: 14px; line-height: 1.45; }
+  button, input, textarea, select { font-family: inherit; }
+  [hidden] { display: none !important; }
+  .card { padding: 16px; }
+  header.top { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+  header.top svg { flex: 0 0 34px; height: 34px; }
+  header.top .grow { flex: 1; min-width: 0; }
+  .eyebrow { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .title { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
+  .title small { font-weight: 400; color: var(--muted); }
+  .panelbox { margin-top: 12px; padding: 12px 14px; background: var(--panel); border-radius: 10px; }
+  .panelbox h3 { margin: 0 0 6px; font-size: 13px; }
+  .panelbox p { margin: 0 0 6px; font-size: 13px; }
+  .hint { font-size: 12.5px; color: var(--muted); margin: 0 0 8px; }
+  .fine { margin-top: 12px; font-size: 11.5px; color: var(--muted); }
+  .fine p { margin: 0 0 4px; }
+  details summary { cursor: pointer; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; text-decoration: none; border-radius: 999px; padding: 9px 16px; cursor: pointer; border: 0; line-height: 1.2; }
+  .btn.primary { background: var(--blue); color: #fff; }
+  :root[data-theme="dark"] .btn.primary { color: #0b1a24; }
+  .btn.primary:hover { background: var(--blue-dark); }
+  .btn.ghost { background: transparent; color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); }
+  .btn.small { padding: 7px 12px; font-size: 12.5px; }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  .link { color: var(--blue); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; background: none; border: 0; padding: 0; }
+  .row { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; }
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status { font-size: 12.5px; margin-top: 6px; color: var(--muted); }
+  .status.error { color: var(--red); }
+
+  /* upload */
+  .drop { display: block; border: 2px dashed var(--blue-light); border-radius: 12px; padding: 22px 16px; text-align: center; background: var(--panel); cursor: pointer; }
+  .drop.over { border-color: var(--blue); background: var(--stripe); }
+  .drop strong { display: block; font-size: 15px; margin-bottom: 4px; }
+  .drop input { display: none; }
+  textarea.paste { width: 100%; min-height: 92px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: 12px/1.4 ui-monospace, Menlo, monospace; background: var(--bg); color: var(--text); }
+  .preview { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  .preview th, .preview td { text-align: left; padding: 3px 6px; border-top: 1px solid var(--line); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+  .preview th { color: var(--muted); font-weight: 400; }
+  .maptag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--stripe); margin: 2px 4px 2px 0; }
+
+  /* results */
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; color: var(--text); font: 700 12px/1 var(--font); padding: 6px 11px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--blue); color: #fff; }
+  .seg button[disabled] { opacity: .4; cursor: default; }
+  :root[data-theme="dark"] .seg button.on { color: #0b1a24; }
+  .bandbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 4px 0 6px; background: var(--stripe); }
+  .bandbar i { display: block; height: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+  .chip { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 20px; padding: 0 5px; border-radius: 5px; font-weight: 700; font-size: 12px; }
+  .chip.na { color: var(--muted); font-weight: 400; }
+  .chip.wide { min-width: 70px; }
+  .trend { font-size: 10px; margin-left: 2px; color: var(--muted); }
+  .cardmap { position: relative; height: var(--map-h, 300px); margin: 0 0 10px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #e9eef2; }
+  #map { position: absolute; inset: 0; }
+  .fsbtn { position: absolute; top: 10px; right: 10px; z-index: 3; background: rgba(255,255,255,.96); color: #111; border: 0; border-radius: 999px; padding: 6px 12px; font: 700 12.5px/1.2 var(--font); box-shadow: 0 1px 4px rgba(0,0,0,.28); cursor: pointer; }
+  .fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; background: var(--panel); z-index: 4; font-size: 13px; }
+  .maplibregl-ctrl-attrib { font-size: 10px; }
+  .maplibregl-popup-content { font: 12.5px/1.35 var(--font); color: #111; padding: 8px 10px; }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; max-height: var(--table-h, 420px); overflow-y: auto; }
+  table.assets { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.assets th { position: sticky; top: 0; background: var(--panel); z-index: 1; font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; padding: 6px 4px; cursor: pointer; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  table.assets th.l, table.assets td.l { text-align: left; }
+  table.assets th.sorted { color: var(--text); }
+  table.assets td { padding: 5px 4px; text-align: center; border-top: 1px solid var(--line); }
+  table.assets tr.sel td { background: rgba(53,124,162,.13); }
+  table.assets tbody tr { cursor: pointer; }
+  table.assets td.l .nm { font-weight: 700; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+  table.assets td.l small { color: var(--muted); }
+  th .grp { display: block; font-size: 9.5px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
+  .detail h3 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .htab { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .htab th { font-size: 11px; color: var(--muted); font-weight: 400; text-align: center; padding: 3px 4px; }
+  .htab th:first-child, .htab td:first-child { text-align: left; }
+  .htab td { padding: 5px 4px; text-align: center; border-top: 1px solid var(--line); vertical-align: top; }
+  .htab td.what { text-align: left; color: var(--muted); font-size: 12px; }
+  .htab tr.kind td { background: transparent; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-top: 10px; }
+  .htab td.what .imp { color: var(--text); font-size: 11.5px; }
+  .varbox { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 8px 0 10px; }
+  .varbox > div { background: var(--stripe); border-radius: 8px; padding: 7px 9px; display: flex; flex-direction: column; gap: 1px; }
+  .varbox strong { font-size: 15px; }
+  .varbox small { font-size: 11px; color: var(--muted); }
+  table.assets td.num { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12px; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 12px; align-items: start; }
+  @media (max-width: 520px) { .charts { grid-template-columns: 1fr; } }
+  .chart { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 8px; background: var(--bg); }
+  .chart h4 { margin: 0; font-size: 13.5px; }
+  .chart .sub { font-size: 11.5px; color: var(--muted); margin: 1px 0 4px; }
+  .chart .lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .chart .lg i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }
+  .chart .lg i.circle { border-radius: 50%; } .chart .lg i.line { height: 3px; vertical-align: 2px; width: 14px; }
+  .chart .lg i.triangle { width: 0; height: 0; background: none !important; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid var(--c); }
+  .chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart svg [data-tip] { cursor: pointer; }
+  .chart svg [data-tip]:hover { opacity: .85; }
+  :root[data-theme="dark"] .chart svg text { fill: var(--text); }
+  #tip { position: fixed; z-index: 50; max-width: 280px; background: #1f2933; color: #fff; font-size: 12px; line-height: 1.35; padding: 6px 8px; border-radius: 6px; pointer-events: none; display: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .sizekey { position: absolute; left: 8px; bottom: 8px; z-index: 2; background: rgba(255,255,255,.9); border-radius: 6px; padding: 4px 8px; font-size: 11px; color: #333; display: flex; align-items: flex-end; gap: 6px; pointer-events: none; }
+  .sizekey i { display: inline-block; border: 1.5px solid #666; border-radius: 50%; background: rgba(120,120,120,.15); }
+  body.fs .charts { grid-template-columns: 1fr; }
+  .chart svg { max-height: 420px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 14px; align-items: center; }
+  .problems { font-size: 12.5px; }
+  .problems li { margin-bottom: 3px; }
+
+  /* full screen */
+  body.fs .card { display: grid; grid-template-columns: minmax(0, 1fr) 460px; grid-template-rows: auto 1fr; gap: 0 14px; height: 100vh; height: 100dvh; padding: 12px; }
+  body.fs header.top { grid-column: 1 / 3; }
+  body.fs .js-mapcol { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; min-height: 0; }
+  body.fs .js-mapcol .cardmap { flex: 1; height: auto; }
+  body.fs .js-side { grid-column: 2; grid-row: 2; overflow-y: auto; min-height: 0; padding-bottom: calc(18px + var(--safe-bottom)); }
+  body.fs .tablewrap { max-height: none; }
+  @media (max-width: 760px) {
+    body.fs .card { grid-template-columns: 1fr; grid-template-rows: auto 45% 1fr; }
+    body.fs .js-mapcol, body.fs .js-side { grid-column: 1; }
+    body.fs .js-side { grid-row: 3; }
+  }
+</style>
+</head>
+<body>
+<div id="app" class="card"><div class="hint">Loading…</div></div>
+<script>
+window.__AFC__ = __CONFIG__;
+</script>
+<script>
+/*__CHARTS__*/
+</script>
+<script>
+(function () {
+  "use strict";
+  var CFG = window.__AFC__;
+  var ORIGIN = CFG.origin;
+  var BANDS = [null].concat(CFG.bands);
+  var HZ = CFG.hazards;
+  var LOGO = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="20" fill="#ABC9DE"/>' +
+    '<g fill="none" stroke="#CC885A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M30 55V38L50 24L70 38V55"/><path d="M28 70q5.5-8 11 0t11 0t11 0t11 0"/></g>' +
+    '<circle cx="50" cy="40" r="3" fill="#CC885A"/></svg>';
+  var root = document.documentElement;
+  var app = document.getElementById("app");
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
+  }
+  function setTheme(t) { if (t === "dark" || t === "light") root.setAttribute("data-theme", t); }
+  if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) setTheme("dark");
+
+  // =====================================================================
+  // Host bridge: ChatGPT (window.openai) or MCP Apps (postMessage JSON-RPC)
+  // =====================================================================
+  var nextId = 1, pending = {}, bridgeReady = false, hostCaps = {};
+  function send(msg) { try { window.parent.postMessage(msg, "*"); } catch (e) {} }
+  function rpc(method, params, timeoutMs) {
+    var id = nextId++;
+    send({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
+    return new Promise(function (res, rej) {
+      pending[id] = { res: res, rej: rej };
+      setTimeout(function () { if (pending[id]) { delete pending[id]; rej(new Error("timeout")); } }, timeoutMs || 8000);
+    });
+  }
+  var oa = function () { return window.openai || null; };
+  var host = {
+    openLink: function (url) {
+      var o = oa();
+      if (o && typeof o.openExternal === "function") { try { o.openExternal({ href: url, redirectUrl: false }); return; } catch (e) {} }
+      if (bridgeReady) { rpc("ui/open-link", { url: url }).catch(function () { window.open(url, "_blank", "noopener"); }); return; }
+      window.open(url, "_blank", "noopener");
+    },
+    displayMode: function (mode) {
+      var o = oa();
+      if (o && typeof o.requestDisplayMode === "function") {
+        return Promise.resolve(o.requestDisplayMode({ mode: mode })).then(function (r) { return (r && r.mode) || mode; }).catch(function () { return "inline"; });
+      }
+      if (bridgeReady) return rpc("ui/request-display-mode", { mode: mode }).then(function (r) { return (r && r.mode) || "inline"; }).catch(function () { return "inline"; });
+      return Promise.resolve("inline");
+    },
+    modelContext: function (text) {
+      var o = oa();
+      if (o && typeof o.setWidgetState === "function") { try { o.setWidgetState({ modelContent: text }); } catch (e) {} }
+      if (bridgeReady && hostCaps.updateModelContext) rpc("ui/update-model-context", { content: [{ type: "text", text: text }] }).catch(function () {});
+    },
+    download: function (url, name, mime) {
+      if (bridgeReady && hostCaps.downloadFile && !oa()) {
+        return rpc("ui/download-file", { contents: [{ type: "resource_link", uri: url, name: name, mimeType: mime }] }, 60000)
+          .catch(function () { host.openLink(url); });
+      }
+      host.openLink(url);
+      return Promise.resolve();
+    }
+  };
+
+  var fullscreen = false;
+  function report() {
+    if (fullscreen) return;
+    var h = Math.ceil(app.getBoundingClientRect().height);
+    if (!h) return;
+    if (bridgeReady) send({ jsonrpc: "2.0", method: "ui/notifications/size-changed", params: { height: h } });
+    var o = oa();
+    if (o && typeof o.notifyIntrinsicHeight === "function") { try { o.notifyIntrinsicHeight(h); } catch (e) {} }
+  }
+
+  // =====================================================================
+  // State
+  // =====================================================================
+  var S = {
+    mode: "loading",           // loading | upload | result | error
+    result: null,              // full result from the server
+    horizon: "ssp245_2050",
+    fam: "ssp", scen: { ssp: "245", rcp: "45" }, year: "2050",
+    view: "scores",            // scores | impacts
+    sort: { key: "overall", dir: -1 },
+    sel: null,                 // selected asset number (a.i)
+    upload: { rows: null, headers: null, map: null, file: null, error: null, busy: false, note: "" },
+    exp: { busy: null, url: {}, status: "", error: false },
+    error: null
+  };
+  var rendered = false;
+
+  function chip(score, extra) {
+    if (!score) return '<span class="chip na">–</span>';
+    var b = BANDS[score];
+    return '<span class="chip' + (extra || "") + '" style="background:' + b.colour + ';color:' + b.ink + '" title="' + esc(b.label) + '">' + score + '</span>';
+  }
+  function chipLabel(score) {
+    if (!score) return '<span class="chip na wide">n/a</span>';
+    var b = BANDS[score];
+    return '<span class="chip wide" style="background:' + b.colour + ';color:' + b.ink + '">' + esc(b.label) + '</span>';
+  }
+  function horizon(id) { return CFG.horizons.filter(function (h) { return h.id === id; })[0]; }
+  function setView() { S.horizon = S.year === "today" ? "today" : S.fam + S.scen[S.fam] + "_" + S.year; }
+  function scenLabel() { return CFG.scenarios[S.fam][S.scen[S.fam]].label; }
+  function fmtN(v) { return v == null ? "–" : Math.round(v).toLocaleString("en-GB"); }
+  function fmtP(v, d) { if (v == null) return "–"; if (v > 0 && v < Math.pow(10, -(d == null ? 2 : d))) return "<" + Math.pow(10, -(d == null ? 2 : d)) + "%"; return v.toFixed(d == null ? 2 : d) + "%"; }
+  function fmtD(v) { if (v == null) return "–"; if (v > 0 && v < 0.1) return "<0.1"; return (Math.round(v * 10) / 10).toString(); }
+  var MONEY = ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"];
+  function hz(id) { return HZ.filter(function (h) { return h.id === id; })[0]; }
+
+  // =====================================================================
+  // Rendering
+  // =====================================================================
+  function render() {
+    rendered = true;
+    if (S.mode === "loading") { app.innerHTML = head("Screening…", "") + '<p class="hint"><span class="spinner"></span> Working out the scores…</p>'; report(); return; }
+    if (S.mode === "error") { app.innerHTML = head("We couldn’t screen that list", "") + '<div class="panelbox"><p>' + esc(S.error) + '</p></div>' + uploadHtml(); report(); return; }
+    if (S.mode === "upload") { app.innerHTML = head("Screen your assets for physical climate risk", "") + uploadHtml(); report(); return; }
+    renderResult();
+  }
+
+  function head(title, sub) {
+    return '<header class="top">' + LOGO + '<div class="grow"><div class="eyebrow">' + esc(CFG.eyebrow) + '</div><div class="title">' + esc(title) +
+      (sub ? ' <small>' + sub + '</small>' : '') + '</div></div>' +
+      (S.mode === "result" ? '<button class="btn ghost small" data-action="new">New screening</button>' : '') + '</header>';
+  }
+
+  function uploadHtml() {
+    var u = S.upload, h = [];
+    h.push('<label class="drop" id="drop"><input type="file" id="file" accept=".csv,.xlsx,.txt,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">' +
+      '<strong>Drop a CSV or Excel file here</strong><span class="hint">or click to choose one. One asset per row, with a header row: a name, and an address or latitude and longitude. Up to ' + CFG.maxAssets + ' assets.</span></label>');
+    h.push('<p class="hint" style="margin-top:8px"><button class="link" data-action="template">Download a template CSV</button> · Columns like <em>name, address, city, country, latitude, longitude, type, value, revenue</em> are recognised. Type sets the damage curves; value and annual revenue turn damage and downtime into money.</p>');
+    h.push('<details' + (u.pasteOpen ? ' open' : '') + ' id="pastebox"><summary class="hint">Or paste rows from a spreadsheet</summary>' +
+      '<textarea class="paste" id="paste" placeholder="name,address,latitude,longitude&#10;Head office,1 Canada Square London UK,,&#10;Rotterdam DC,,51.95,4.05"></textarea>' +
+      '<div class="row" style="margin-top:6px"><button class="btn ghost small" data-action="paste">Read these rows</button></div></details>');
+    if (u.error) h.push('<p class="status error">' + esc(u.error) + '</p>');
+    if (u.rows) {
+      var m = u.map, used = [];
+      ["name", "address", "city", "country", "latitude", "longitude", "type", "value", "revenue", "ref"].forEach(function (k) { if (m[k] != null) used.push('<span class="maptag">' + k + ' ← ' + esc(u.headers[m[k]]) + '</span>'); });
+      var n = u.rows.length, withCoords = u.rows.filter(function (r) { return r.latitude !== "" && r.latitude != null && r.longitude !== "" && r.longitude != null; }).length;
+      h.push('<div class="panelbox"><h3>' + esc(u.file || "Pasted rows") + ': ' + n + ' asset' + (n === 1 ? '' : 's') + '</h3>');
+      h.push('<p class="hint">Columns used: ' + (used.join(" ") || "none recognised") + '</p>');
+      if (m.name == null && m.address == null && m.latitude == null) h.push('<p class="status error">No name, address or latitude column found. Check the header row.</p>');
+      var needGeo = n - withCoords;
+      if (needGeo > CFG.maxGeocode) h.push('<p class="hint"><strong>' + needGeo + ' rows have no coordinates.</strong> Only the first ' + CFG.maxGeocode + ' addresses are looked up in one go; add latitude and longitude for the rest.</p>');
+      else if (needGeo) h.push('<p class="hint">' + needGeo + ' address' + (needGeo === 1 ? '' : 'es') + ' will be looked up (about a second each).</p>');
+      if (n > CFG.maxAssets) h.push('<p class="status error">Only the first ' + CFG.maxAssets + ' rows will be screened.</p>');
+      h.push('<div style="overflow-x:auto"><table class="preview"><tr><th>Name</th><th>Address</th><th>Country</th><th>Lat</th><th>Lon</th></tr>');
+      u.rows.slice(0, 5).forEach(function (r) { h.push('<tr><td>' + esc(r.name) + '</td><td>' + esc(r.address) + '</td><td>' + esc(r.country) + '</td><td>' + esc(r.latitude) + '</td><td>' + esc(r.longitude) + '</td></tr>'); });
+      if (n > 5) h.push('<tr><td colspan="5" class="hint">and ' + (n - 5) + ' more</td></tr>');
+      h.push('</table></div><div class="row" style="margin-top:10px"><button class="btn primary" data-action="screen"' + (u.busy ? ' disabled' : '') + '>' +
+        (u.busy ? '<span class="spinner"></span> Screening…' : 'Screen ' + Math.min(n, CFG.maxAssets) + ' asset' + (n === 1 ? '' : 's')) + '</button>' +
+        (u.busy && u.note ? '<span class="hint">' + esc(u.note) + '</span>' : '') + '</div></div>');
+    }
+    h.push('<div class="fine"><p>Your file is read in this window. Only the asset rows are sent to Air &amp; Flood Consultants’ server to work out the scores; addresses without coordinates are looked up on OpenStreetMap. Nothing is stored, except a download you ask for, which is deleted after 24 hours.</p>' +
+      '<p>Scores river and coastal flooding, tropical cyclones, wildfire, extreme heat, temperature rise, rainfall change, drought and sea level rise, today and in 2030, 2050 and 2100 under SSP or RCP scenarios, with expected damage, downtime, working days lost to heat and value at risk. Indicative screening only.</p></div>');
+    return h.join("");
+  }
+
+  // ---------------- result
+  function sortedAssets() {
+    var r = S.result, k = S.sort.key, d = S.sort.dir, h = S.horizon;
+    var list = r.assets.slice();
+    function val(a) {
+      if (!a.overall) return k === "name" ? (a.name || "") : -1;
+      if (k === "name") return (a.name || "").toLowerCase();
+      if (k === "country") return (a.country || "").toLowerCase();
+      if (k === "overall") return (a.overall[h].score || 0) * 10 + (a.overall[h].high_count || 0) / 10;
+      var R = a.risk && a.risk.per[h];
+      if (k === "ead") return R ? R.ead_pct : 0;
+      if (k === "down") return R ? R.downtime_days : 0;
+      if (k === "heat") return R ? R.heat_lost_days : 0;
+      if (k === "loss") return R ? (R.annual_loss || 0) : 0;
+      if (k.indexOf("ead_") === 0) { var b = R && R.by[k.slice(4)]; return b ? b.ead_pct : 0; }
+      var s = a.scores[k] && a.scores[k][h];
+      return s ? s.score : 0;
+    }
+    list.sort(function (x, y) {
+      var a = val(x), b = val(y);
+      if (a < b) return -d; if (a > b) return d;
+      return (x.i || 0) - (y.i || 0);
+    });
+    return list;
+  }
+
+  function summaryHtml() {
+    var r = S.result, h = S.horizon, by = r.summary.by_horizon[h], c = by.counts, n = r.summary.located;
+    var bar = [5, 4, 3, 2, 1].map(function (b) { return c[b] ? '<i style="width:' + (100 * c[b] / Math.max(1, n)) + '%;background:' + BANDS[b].colour + '" title="' + c[b] + ' ' + BANDS[b].label + '"></i>' : ''; }).join("");
+    var top = (by.top_hazards || []).filter(function (t) { return t.high; }).slice(0, 3).map(function (t) { return esc(hz(t.id).label) + ' (' + t.high + ')'; }).join(", ");
+    var hh = horizon(h);
+    var line = '<strong>' + by.high_or_above + ' of ' + n + '</strong> located asset' + (n === 1 ? '' : 's') + ' High or Very high overall (' + esc(hh.label) + ')';
+    if (by.high_value_share != null) line += ', ' + by.high_value_share + '% of the value given';
+    var money = '';
+    if (by.eal != null) money = 'Expected damage <strong>' + fmtN(by.eal) + '</strong> a year (' + fmtP(by.ead_pct_of_value, 3) + ' of value)';
+    else money = 'Average expected damage ' + fmtP(by.mean_ead_pct, 3) + ' of value a year';
+    money += '; downtime ' + fmtD(by.downtime_days) + ' days and ' + fmtD(by.heat_lost_days) + ' working days lost to heat a year across the portfolio.';
+    if (hh.family) {
+      var pv = r.summary.pv[hh.family + hh.scenario];
+      if (pv && pv.value_2050 != null) money += ' Present value of losses to 2050: <strong>' + fmtN(pv.value_2050) + '</strong>; to 2100: ' + fmtN(pv.value_2100) + ' (' + +(CFG.var.discountRate * 100).toFixed(2) + '% discount).';
+    }
+    return '<div class="panelbox" style="margin-top:0"><div style="font-size:13px">' + line + '.' + (top ? ' Main hazards: ' + top + '.' : '') + '</div>' +
+      '<div style="font-size:12.5px;margin-top:4px">' + money + '</div>' +
+      '<div class="bandbar">' + bar + '</div><div class="legend">' + [5, 4, 3, 2, 1].map(function (b) {
+        return '<span><i class="sw" style="background:' + BANDS[b].colour + '"></i>' + esc(BANDS[b].label) + ' ' + c[b] + '</span>';
+      }).join("") + '</div></div>';
+  }
+
+  function controlsHtml() {
+    function seg(attr, items, cur, disabled) {
+      return '<span class="seg">' + items.map(function (x) {
+        return '<button type="button" ' + attr + '="' + x[0] + '" class="' + (cur === x[0] ? 'on' : '') + '"' + (disabled ? ' disabled' : '') + (x[2] ? ' title="' + esc(x[2]) + '"' : '') + '>' + esc(x[1]) + '</button>';
+      }).join("") + '</span>';
+    }
+    var y = seg("data-year", [["today", "Today"]].concat(CFG.years.map(function (x) { return [x.id, x.label, x.window]; })), S.year);
+    var f = seg("data-fam", Object.keys(CFG.families).map(function (k) { return [k, k.toUpperCase(), CFG.families[k]]; }), S.fam, S.year === "today");
+    var sc = CFG.scenarios[S.fam];
+    var s = seg("data-scen", Object.keys(sc).map(function (k) { return [k, sc[k].label, sc[k].plain]; }), S.scen[S.fam], S.year === "today");
+    var v = seg("data-view", [["scores", "Scores"], ["impacts", "Impacts"], ["charts", "Charts"]], S.view);
+    return '<div class="controls"><span>Horizon</span>' + y + '<span>Scenario</span>' + f + s + '<span>Show</span>' + v + '</div>';
+  }
+
+  function tableHtml() {
+    var h = S.horizon, sk = S.sort.key;
+    var th = function (key, label, cls, grp) { return '<th data-sort="' + key + '" class="' + (cls || '') + (sk === key ? ' sorted' : '') + '" title="Sort">' + (grp ? '<span class="grp">' + grp + '</span>' : '') + label + (sk === key ? (S.sort.dir < 0 ? ' ↓' : ' ↑') : '') + '</th>'; };
+    var out = ['<div class="tablewrap"><table class="assets"><thead><tr>', th("name", "Asset", "l"), th("overall", "Overall")];
+    var hasMoney = S.result.assets.some(function (a) { return a.value || a.revenue; });
+    if (S.view === "impacts") {
+      out.push(th("ead", "Damage<br>% a year", "", "Expected"));
+      MONEY.forEach(function (id, i) { out.push(th("ead_" + id, esc(hz(id).short) + "<br>%", "", i === 0 ? "By hazard" : "&nbsp;")); });
+      out.push(th("down", "Downtime<br>days", "", "Disruption"), th("heat", "Heat days<br>lost", "", "&nbsp;"));
+      if (hasMoney) out.push(th("loss", "Annual<br>loss", "", "Value"));
+    } else HZ.forEach(function (z, i) {
+      var grp = (i === 0 ? "Acute" : (z.type === "chronic" && HZ[i - 1].type === "acute" ? "Chronic" : "&nbsp;"));
+      out.push(th(z.id, esc(z.short), "", grp));
+    });
+    out.push('</tr></thead><tbody>');
+    sortedAssets().forEach(function (a) {
+      if (!a.overall) {
+        out.push('<tr data-asset="' + a.i + '"' + (S.sel === a.i ? ' class="sel"' : '') + '><td class="l"><span class="nm">' + esc(a.name) + '</span><small>Not located</small></td><td colspan="' + (S.view === "impacts" ? 9 : HZ.length + 1) + '" class="l"><small>' + esc(a.problem) + '</small></td></tr>');
+        return;
+      }
+      var o = a.overall[h];
+      out.push('<tr data-asset="' + a.i + '"' + (S.sel === a.i ? ' class="sel"' : '') + '><td class="l"><span class="nm" title="' + esc(a.name) + '">' + esc(a.name) + '</span><small>' + esc(a.country || "") + '</small></td><td>' + chip(o.score) + (o.worse_than_today ? '<span class="trend" title="Higher than today">▲</span>' : '') + '</td>');
+      if (S.view === "impacts") {
+        var R = a.risk.per[h];
+        out.push('<td class="num"><strong>' + fmtP(R.ead_pct) + '</strong></td>');
+        MONEY.forEach(function (id) { var b = R.by[id]; out.push('<td class="num">' + (b && b.ead_pct > 0 ? fmtP(b.ead_pct) : '<span class="hint">0</span>') + '</td>'); });
+        out.push('<td class="num">' + fmtD(R.downtime_days) + '</td><td class="num">' + fmtD(R.heat_lost_days) + '</td>');
+        if (hasMoney) out.push('<td class="num">' + (R.annual_loss != null ? fmtN(R.annual_loss) : '–') + '</td>');
+      } else HZ.forEach(function (z) {
+        var s = a.scores[z.id] && a.scores[z.id][h];
+        out.push('<td title="' + esc(s ? s.text : (z.type === "chronic" ? "Chronic hazards are changes from 1995-2014: pick 2030, 2050 or 2100" : "No data")) + '">' + chip(s && s.score) + (s && s.trend === "up" ? '<span class="trend">▲</span>' : '') + '</td>');
+      });
+      out.push('</tr>');
+    });
+    out.push('</tbody></table></div>');
+    if (S.view === "impacts") out.push('<p class="hint" style="margin-top:6px">Expected annual damage as a share of value, downtime days a year and working days lost to heat, from generic published curves for each asset type. ' + (hasMoney ? 'Annual loss = damage x value, plus operations lost x annual revenue where given.' : 'Add a value column (and annual revenue) to see them in money.') + '</p>');
+    else if (h === "today") out.push('<p class="hint" style="margin-top:6px">Chronic hazards are changes from 1995-2014, so they have scores for 2030, 2050 and 2100 only.</p>');
+    return out.join("");
+  }
+
+  function detailHtml() {
+    var a = S.result.assets.filter(function (x) { return x.i === S.sel; })[0];
+    if (!a) return '<div class="panelbox detail"><p class="hint">Pick an asset in the table or on the map to see each hazard’s detail.</p></div>';
+    if (!a.overall) return '<div class="panelbox detail"><h3>' + esc(a.name) + '</h3><p>' + esc(a.problem) + '</p></div>';
+    var L = a.location, cur = S.horizon, fam = S.fam, sk = S.scen[S.fam];
+    var cols = [{ id: "today", label: "Today" }].concat(CFG.years.map(function (y) { return { id: fam + sk + "_" + y.id, label: y.label }; }));
+    var h = ['<div class="panelbox detail"><h3>' + esc(a.name) + ' ' + chipLabel(a.overall[cur].score) + '</h3>'];
+    h.push('<p class="hint">' + esc(a.country || "") + ' · ' + L.latitude.toFixed(4) + ', ' + L.longitude.toFixed(4) + ' · located from ' + esc(L.precision) +
+      (L.found_as ? ' (' + esc(L.found_as) + ')' : '') + ' · treated as ' + esc(a["class"] ? a["class"].label : "office") +
+      (a.region ? ' · ' + esc(a.region.flood_curve) + ' flood curves' + (a.region.river_protection ? ', river defences to 1 in ' + a.region.river_protection + ' years (FLOPROS)' : ', no river defences recorded') : '') + '</p>');
+    // value at risk box
+    var R = a.risk.per[cur], hh = horizon(cur);
+    var vr = '<div class="varbox"><div><span class="hint">Expected damage a year</span><strong>' + fmtP(R.ead_pct) + '</strong>' + (R.eal != null ? '<small>' + fmtN(R.eal) + '</small>' : '') + '</div>' +
+      '<div><span class="hint">Downtime a year</span><strong>' + fmtD(R.downtime_days) + ' days</strong><small>' + fmtP(R.ops_loss_pct, 2) + ' of operations</small></div>' +
+      '<div><span class="hint">Lost to heat</span><strong>' + fmtD(R.heat_lost_days) + ' days</strong><small>working days a year</small></div>';
+    if (hh.family) {
+      var pv = a.risk.pv[hh.family + hh.scenario];
+      vr += '<div><span class="hint">Present value of damage</span><strong>' + fmtP(pv.damage_pct_2050, 1) + '</strong><small>of value to 2050; ' + fmtP(pv.damage_pct_2100, 1) + ' to 2100' + (pv.value_2050 != null ? ' (' + fmtN(pv.value_2050) + ' / ' + fmtN(pv.value_2100) + ' incl. disruption)' : '') + '</small></div>';
+    }
+    h.push(vr + '</div>');
+    h.push('<div style="overflow-x:auto"><table class="htab"><tr><th>Hazard (' + esc(scenLabel()) + ')</th>' + cols.map(function (x) { return '<th' + (x.id === cur ? ' style="color:var(--text);font-weight:700"' : '') + '>' + esc(x.label) + '</th>'; }).join("") + '</tr>');
+    var kind = null;
+    HZ.forEach(function (z) {
+      if (z.type !== kind) { kind = z.type; h.push('<tr class="kind"><td colspan="' + (cols.length + 1) + '">' + (kind === "acute" ? "Acute hazards" : "Chronic hazards") + '</td></tr>'); }
+      h.push('<tr><td><strong>' + esc(z.label) + '</strong></td>' + cols.map(function (x) { var s = a.scores[z.id][x.id]; return '<td>' + chip(s && s.score) + '</td>'; }).join("") + '</tr>');
+      var s = a.scores[z.id][cur];
+      var txt = s ? esc(s.text) + (s.note ? '. ' + esc(s.note) + '.' : '') : (z.type === "chronic" && cur === "today" ? "A change from 1995-2014: pick 2030, 2050 or 2100." : "No data at this location.");
+      var m = s && s.impact, il = [];
+      if (m) {
+        if (m.ead != null) il.push('damage ' + fmtP(m.ead * 100, 3) + ' of value a year' + (m.ead_unprotected > m.ead + 1e-9 ? ' (' + fmtP(m.ead_unprotected * 100, 3) + ' without the defences, which hold to 1 in ' + (z.id === "river_flood" ? a.region.river_protection : a.region.coastal_protection) + ' years)' : ''));
+        if (m.downtime_days != null) il.push('downtime ' + fmtD(m.downtime_days) + ' days a year');
+        if (m.days_affected != null && z.id !== "drought") il.push((z.id === "extreme_heat" ? 'hot days ' : 'affected ') + fmtD(m.days_affected) + ' days a year');
+        if (m.lost_days != null) il.push(fmtD(m.lost_days) + ' working days lost (' + fmtP(m.hours_lost_pct, 1) + ' of hours)');
+        if (z.id === "extreme_heat" && m.hd30 != null) il.push('days above 30/35/40 C: ' + Math.round(m.hd30) + ' / ' + Math.round(m.hd35 || 0) + ' / ' + Math.round(m.hd40 || 0) + (m.tr != null ? '; tropical nights ' + Math.round(m.tr) : ''));
+        if (z.id === "tropical_cyclone" && m.w100) il.push('1-in-100-year wind ' + Math.round(m.w100 / 0.88) + ' m/s (1-minute)');
+      }
+      var notes = s && s.notes ? '<br><span class="hint">' + s.notes.map(esc).join("; ") + '</span>' : '';
+      h.push('<tr><td colspan="' + (cols.length + 1) + '" class="what">' + txt + (il.length ? '<br><span class="imp">' + il.join(" · ") + '</span>' : '') + notes + '</td></tr>');
+    });
+    h.push('</table></div></div>');
+    return h.join("");
+  }
+
+  function svgOf(c) {
+    var out = ['<svg viewBox="0 0 ' + c.w + ' ' + c.h + '" xmlns="http://www.w3.org/2000/svg" font-family="inherit" role="img" aria-label="' + esc(c.title) + '">'];
+    c.items.forEach(function (it) {
+      var tip = it.tip ? ' data-tip="' + esc(it.tip) + '"' : '', as = it.asset ? ' data-chart-asset="' + it.asset + '"' : '';
+      var st = (it.stroke ? ' stroke="' + it.stroke + '" stroke-width="' + (it.sw || 1) + '"' : '') + (it.dash ? ' stroke-dasharray="' + it.dash.join(",") + '"' : '');
+      if (it.t === "rect") out.push('<rect x="' + it.x.toFixed(1) + '" y="' + it.y.toFixed(1) + '" width="' + Math.max(0, it.w).toFixed(1) + '" height="' + Math.max(0, it.h).toFixed(1) + '"' + (it.rx ? ' rx="' + it.rx + '"' : '') + ' fill="' + (it.fill || "none") + '"' + st + tip + as + '/>');
+      else if (it.t === "line") out.push('<line x1="' + it.x1.toFixed(1) + '" y1="' + it.y1.toFixed(1) + '" x2="' + it.x2.toFixed(1) + '" y2="' + it.y2.toFixed(1) + '"' + st + '/>');
+      else if (it.t === "circle") out.push('<circle cx="' + it.cx.toFixed(1) + '" cy="' + it.cy.toFixed(1) + '" r="' + it.r.toFixed(1) + '" fill="' + (it.fill || "none") + '"' + (it.op != null ? ' fill-opacity="' + it.op + '"' : '') + st + tip + as + '/>');
+      else if (it.t === "poly") out.push('<' + (it.close ? 'polygon' : 'polyline') + ' points="' + it.pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ") + '" fill="' + (it.fill || "none") + '"' + st + ' stroke-linejoin="round"' + tip + as + '/>');
+      else if (it.t === "text") out.push('<text x="' + it.x.toFixed(1) + '" y="' + it.y.toFixed(1) + '" font-size="' + it.size + '" fill="' + (it.fill || "#22313f") + '"' + (it.anchor && it.anchor !== "start" ? ' text-anchor="' + it.anchor + '"' : '') + (it.bold ? ' font-weight="700"' : '') + '>' + esc(it.text) + '</text>');
+    });
+    out.push('</svg>');
+    return out.join("");
+  }
+  function chartBox(c) {
+    var lg = (c.legend || []).map(function (l) { return '<span><i class="' + (l.shape || "square") + '" style="background:' + l.colour + ';--c:' + l.colour + '"></i>' + esc(l.label) + '</span>'; }).join("");
+    return '<div class="chart"><h4>' + esc(c.title) + '</h4><div class="sub">' + esc(c.subtitle || "") + '</div>' + (lg ? '<div class="lg">' + lg + '</div>' : '') + svgOf(c) + '</div>';
+  }
+  function chartsHtml() {
+    var r = S.result, h = S.horizon;
+    var fut = h === "today" ? S.fam + S.scen[S.fam] + "_2050" : h;
+    var list = [
+      chartScenarios(r, S.fam),
+      chartTreemap(r, h),
+      chartBubbles(r, h),
+      chartArrows(r, fut),
+      chartHazardBars(r, h),
+    ];
+    return '<div class="charts">' + list.map(chartBox).join("") + '</div>' +
+      '<p class="hint" style="margin-top:6px">Hover for figures; click a tile, bubble or arrow to open that asset. ' + (h === "today" ? 'The change chart shows ' + esc(horizon(fut).label) + '. ' : '') + 'The PDF download has the same charts.</p>';
+  }
+
+  function actionsHtml() {
+    var e = S.exp, h = ['<div class="actions">'];
+    [["xlsx", "Excel"], ["csv", "CSV"], ["pdf", "PDF summary"]].forEach(function (f) {
+      h.push('<button class="btn ' + (f[0] === "xlsx" ? 'primary' : 'ghost') + ' small" data-action="export" data-fmt="' + f[0] + '"' + (e.busy ? ' disabled' : '') + '>' +
+        (e.busy === f[0] ? '<span class="spinner"></span> Making ' + f[1] + '…' : 'Download ' + f[1]) + '</button>');
+    });
+    h.push('</div>');
+    if (e.status) h.push('<p class="status' + (e.error ? ' error' : '') + '">' + esc(e.status) + '</p>');
+    var again = Object.keys(e.url).map(function (k) { return '<button class="link" data-action="reopen" data-fmt="' + k + '">' + k.toUpperCase() + '</button>'; });
+    if (again.length) h.push('<p class="status">Ready: ' + again.join(" · ") + ' (links work for 24 hours).</p>');
+    h.push('<div class="actions">');
+    (S.result.next_steps || []).forEach(function (s) {
+      var cls = s.kind === "quote" ? "btn primary small" : s.kind === "guide" ? "btn ghost small" : "link";
+      h.push('<a class="' + cls + '" data-href="' + esc(s.url) + '" href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.label) + '</a>');
+    });
+    h.push('</div>');
+    return h.join("");
+  }
+
+  function aboutHtml() {
+    var r = S.result, m = r.method;
+    var bad = r.assets.filter(function (a) { return a.problem; });
+    var h = [];
+    if (bad.length) h.push('<div class="panelbox"><h3>Not located (' + bad.length + ')</h3><ul class="problems">' + bad.map(function (a) { return '<li><strong>' + esc(a.name) + ':</strong> ' + esc(a.problem) + '</li>'; }).join("") + '</ul></div>');
+    h.push('<div class="fine"><p>Indicative screening of hazards at single points, not a site-specific assessment. Provided by Air &amp; Flood Consultants.</p>' +
+      '<details><summary>About these scores and impacts</summary><p>' + esc(m.scale) + '</p><p>' + esc(m.scenarios) + '</p><p>' + esc(m.impacts) + '</p><p>' + esc(m.var) + '</p>' +
+      '<ul>' + r.hazards.map(function (z) { return '<li><strong>' + esc(z.label) + ':</strong> ' + esc(z.measure) + '. ' + esc(z.source) + '.</li>'; }).join("") + '</ul>' +
+      '<ul>' + m.limits.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul><p>' + esc(r.attribution) + ' Screened ' + esc(r.checked_on) + '.</p></details></div>');
+    return h.join("");
+  }
+
+  function renderResult() {
+    var r = S.result;
+    var mapcol = '<div class="js-mapcol">' + controlsHtml() + '<div class="cardmap" id="cardmap"></div>' + summaryHtml() + '</div>';
+    var side = '<div class="js-side">' + (S.view === "charts" ? chartsHtml() : tableHtml()) + detailHtml() + actionsHtml() + aboutHtml() + '</div>';
+    var sub = r.summary.located + ' of ' + r.summary.assets + ' located · ' + esc(r.checked_on);
+    var scrollEl = document.querySelector(".js-side"), scroll = scrollEl ? scrollEl.scrollTop : 0;
+    var tw = document.querySelector(".tablewrap"), tscroll = tw ? tw.scrollTop : 0;
+    if (mapEl.parentNode) mapEl.parentNode.removeChild(mapEl);
+    app.innerHTML = head(r.summary.assets + ' asset' + (r.summary.assets === 1 ? '' : 's') + ' screened', sub) + mapcol + side;
+    var slot = document.getElementById("cardmap");
+    slot.appendChild(mapEl);
+    var s2 = document.querySelector(".js-side"); if (s2) s2.scrollTop = scroll;
+    var t2 = document.querySelector(".tablewrap"); if (t2) t2.scrollTop = tscroll;
+    setHeights();
+    ensureMap();
+    if (map) { updateMarkers(); setTimeout(function () { map.resize(); }, 30); }
+    report();
+  }
+
+  // =====================================================================
+  // Map
+  // =====================================================================
+  var mapEl = document.createElement("div");
+  mapEl.id = "map";
+  mapEl.innerHTML = '<button type="button" class="fsbtn" data-action="fullscreen" id="fsbtn">Full screen</button>';
+  var map = null, mapLoading = false, mapFailed = false, popup = null, fitted = false;
+
+  function setHeights() {
+    var w = window.innerWidth || 600, o = oa(), mh = o && Number(o.maxHeight);
+    var h = w < 480 ? 240 : 300;
+    if (mh && mh < 760) h = Math.max(180, Math.min(h, Math.round(mh * 0.4)));
+    root.style.setProperty("--map-h", h + "px");
+    var fs = document.getElementById("fsbtn"); if (fs) fs.textContent = fullscreen ? "Back to the card" : "Full screen";
+  }
+
+  function loadMapLibre() {
+    if (window.maplibregl) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var css = document.createElement("link"); css.rel = "stylesheet"; css.href = ORIGIN + "/vendor/maplibre-gl-" + CFG.maplibre + ".css"; document.head.appendChild(css);
+      var s = document.createElement("script"); s.src = ORIGIN + "/vendor/maplibre-gl-" + CFG.maplibre + ".js";
+      s.onload = function () { window.maplibregl ? resolve() : reject(new Error("maplibre missing")); };
+      s.onerror = function () { reject(new Error("maplibre failed to load")); };
+      document.head.appendChild(s);
+      setTimeout(function () { if (!window.maplibregl) reject(new Error("maplibre timeout")); }, 20000);
+    });
+  }
+  function ensureMap() {
+    if (map || mapLoading || mapFailed) return;
+    mapLoading = true;
+    loadMapLibre().then(initMap).catch(function (e) { mapLoading = false; showFallback(e); });
+  }
+  function showFallback() {
+    if (mapFailed) return;
+    mapFailed = true;
+    var div = document.createElement("div"); div.className = "fallback";
+    div.innerHTML = '<div><strong>The map can’t load in this window.</strong><br>The table below has every result.</div>';
+    mapEl.appendChild(div);
+  }
+
+  // Circle size: asset value (Scores view) or annual loss / damage % (Impacts and Charts views); colour: overall score.
+  function sizeBasis() {
+    var A = S.result.assets.filter(function (a) { return a.overall; }), h = S.horizon;
+    var hasV = A.some(function (a) { return a.value; });
+    var impacts = S.view !== "scores";
+    var get = function (a) { return impacts ? (hasV ? (a.risk.per[h].annual_loss || 0) : a.risk.per[h].ead_pct) : (a.value || 0); };
+    var max = Math.max.apply(null, A.map(get).concat([0]));
+    return { get: get, max: max, label: impacts ? (hasV ? "annual loss" : "damage % a year") : "value", money: impacts ? hasV : true, on: max > 0 && (impacts || hasV) };
+  }
+  function radiusOf(v, sb) { return sb.on ? 4 + 16 * Math.sqrt(Math.max(0, v) / sb.max) : 7; }
+  function geojson() {
+    var h = S.horizon, sb = sizeBasis();
+    return { type: "FeatureCollection", features: S.result.assets.filter(function (a) { return a.overall; }).map(function (a) {
+      var s = a.overall[h].score || 0, rad = radiusOf(sb.get(a), sb);
+      return { type: "Feature", geometry: { type: "Point", coordinates: [a.location.longitude, a.location.latitude] },
+        properties: { i: a.i, name: a.name, score: s, colour: s ? BANDS[s].colour : "#999999", label: s ? BANDS[s].label : "n/a", sel: a.i === S.sel ? 1 : 0, rad: rad, sk: -rad } };
+    }) };
+  }
+  function sizeKey() {
+    var el = document.getElementById("sizekey"); if (!S.result) return;
+    var sb = sizeBasis();
+    if (!sb.on) { if (el) el.style.display = "none"; return; }
+    if (!el) { el = document.createElement("div"); el.id = "sizekey"; el.className = "sizekey"; mapEl.appendChild(el); }
+    var big = sb.max, small = sb.max / 4;
+    var fmt = function (v) { return sb.money ? chartNum(v) : chartPct(v); };
+    var d = function (v) { return 2 * radiusOf(v, sb); };
+    el.style.display = "flex";
+    el.innerHTML = '<span>Size: ' + esc(sb.label) + '</span><i style="width:' + d(small) + 'px;height:' + d(small) + 'px"></i><span>' + fmt(small) + '</span><i style="width:' + d(big) + 'px;height:' + d(big) + 'px"></i><span>' + fmt(big) + '</span>';
+  }
+
+  function initMap() {
+    try {
+      map = new maplibregl.Map({
+        container: mapEl, style: "https://tiles.openfreemap.org/styles/positron", center: [10, 25], zoom: 0.6, minZoom: 0, maxZoom: 16,
+        attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: !fullscreen,
+        renderWorldCopies: true, canvasContextAttributes: { preserveDrawingBuffer: true }
+      });
+    } catch (e) { showFallback(e); return; }
+    map.touchZoomRotate.disableRotation();
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: CFG.mapAttribution }), "bottom-right");
+    var loaded = false;
+    setTimeout(function () { if (!loaded && !mapFailed) showFallback(new Error("The map didn't load")); }, 20000);
+    map.on("error", function (ev) { var m = ev && ev.error && ev.error.message || ""; if (!loaded && /worker|webgl|context/i.test(m)) showFallback(ev.error); });
+    map.on("load", function () {
+      loaded = true;
+      var attrib = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
+      if (attrib) { attrib.classList.remove("maplibregl-compact-show"); attrib.removeAttribute("open"); }
+      map.addSource("assets", { type: "geojson", data: geojson() });
+      // zoom must be the top-level input of the expression (MapLibre), so the size is scaled inside each stop
+      var rz = function (add) { return ["interpolate", ["linear"], ["zoom"], 0, ["+", ["*", ["get", "rad"], 0.85], add], 6, ["+", ["get", "rad"], add], 12, ["+", ["*", ["get", "rad"], 1.25], add]]; };
+      map.addLayer({ id: "assets-halo", type: "circle", source: "assets", filter: ["==", ["get", "sel"], 1],
+        paint: { "circle-radius": rz(4), "circle-color": "rgba(0,0,0,0)", "circle-stroke-width": 3, "circle-stroke-color": "#111111" } });
+      map.addLayer({ id: "assets", type: "circle", source: "assets", layout: { "circle-sort-key": ["get", "sk"] },
+        paint: { "circle-radius": rz(0), "circle-color": ["get", "colour"], "circle-opacity": 0.85, "circle-stroke-width": 1.5, "circle-stroke-color": "#ffffff" } });
+      sizeKey();
+      map.on("click", "assets", function (e) { var f = e.features && e.features[0]; if (f) select(f.properties.i, false); });
+      map.on("mouseenter", "assets", function () { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "assets", function () { map.getCanvas().style.cursor = ""; });
+      fitAll();
+    });
+  }
+  function fitAll() {
+    if (!map || !S.result) return;
+    var pts = S.result.assets.filter(function (a) { return a.location; }).map(function (a) { return [a.location.longitude, a.location.latitude]; });
+    if (!pts.length) return;
+    if (pts.length === 1) { map.jumpTo({ center: pts[0], zoom: 9 }); return; }
+    var w = 180, e = -180, s = 90, n = -90;
+    pts.forEach(function (p) { w = Math.min(w, p[0]); e = Math.max(e, p[0]); s = Math.min(s, p[1]); n = Math.max(n, p[1]); });
+    map.fitBounds([[w, s], [e, n]], { padding: 40, maxZoom: 10, duration: 0 });
+    fitted = true;
+  }
+  function updateMarkers() {
+    if (!map || !map.getSource("assets")) return;
+    map.getSource("assets").setData(geojson());
+    sizeKey();
+  }
+  function showPopup(a) {
+    if (!map || !a || !a.location) return;
+    if (popup) popup.remove();
+    var o = a.overall && a.overall[S.horizon];
+    popup = new maplibregl.Popup({ closeButton: false, offset: 10 }).setLngLat([a.location.longitude, a.location.latitude])
+      .setHTML('<strong>' + esc(a.name) + '</strong><br>' + (o ? esc(BANDS[o.score].label) + ' overall, ' + esc(horizon(S.horizon).label) : esc(a.problem || ""))).addTo(map);
+  }
+  function select(i, fly) {
+    S.sel = i;
+    renderResult();
+    var a = S.result.assets.filter(function (x) { return x.i === i; })[0];
+    if (a && a.location && map) {
+      showPopup(a);
+      if (fly) map.flyTo({ center: [a.location.longitude, a.location.latitude], zoom: Math.max(map.getZoom(), 5), duration: 600 });
+    }
+    var d = document.querySelector(".detail"); if (d && d.scrollIntoView && !fly) d.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  function openFull() {
+    fullscreen = true; document.body.classList.add("fs");
+    host.displayMode("fullscreen").then(function (mode) { if (mode !== "fullscreen") closeFull(true); else { renderResult(); if (map) { map.cooperativeGestures.disable(); map.resize(); } } });
+    renderResult();
+  }
+  function closeFull(hostAlready) {
+    if (!fullscreen) return;
+    fullscreen = false; document.body.classList.remove("fs");
+    if (!hostAlready) host.displayMode("inline");
+    if (map) map.cooperativeGestures.enable();
+    renderResult();
+  }
+
+  // =====================================================================
+  // Reading CSV and Excel files (in the browser; only the rows are sent)
+  // =====================================================================
+  function parseDelimited(text) {
+    text = text.replace(/^﻿/, "");
+    var first = text.split(/\r?\n/)[0] || "";
+    var counts = { ",": (first.match(/,/g) || []).length, ";": (first.match(/;/g) || []).length, "\t": (first.match(/\t/g) || []).length };
+    var d = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];
+    var rows = [], row = [], cell = "", q = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += ch;
+      } else if (ch === '"' && cell === "") q = true;
+      else if (ch === d) { row.push(cell); cell = ""; }
+      else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+      else cell += ch;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ""; }); });
+  }
+
+  function u16(b, o) { return b[o] | (b[o + 1] << 8); }
+  function u32(b, o) { return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0; }
+  function unzip(buf) {
+    var b = new Uint8Array(buf), eocd = -1;
+    for (var i = b.length - 22; i >= Math.max(0, b.length - 66000); i--) if (u32(b, i) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error("This doesn't look like an .xlsx file. Save it as .xlsx or CSV and try again.");
+    var n = u16(b, eocd + 10), off = u32(b, eocd + 16), files = {};
+    for (var k = 0; k < n; k++) {
+      if (u32(b, off) !== 0x02014b50) break;
+      var method = u16(b, off + 10), csize = u32(b, off + 20), nlen = u16(b, off + 28), elen = u16(b, off + 30), clen = u16(b, off + 32), lho = u32(b, off + 42);
+      var name = new TextDecoder().decode(b.subarray(off + 46, off + 46 + nlen));
+      var dataStart = lho + 30 + u16(b, lho + 26) + u16(b, lho + 28);
+      files[name] = { method: method, data: b.subarray(dataStart, dataStart + csize) };
+      off += 46 + nlen + elen + clen;
+    }
+    return files;
+  }
+  function inflate(f) {
+    if (f.method === 0) return Promise.resolve(new TextDecoder().decode(f.data));
+    if (typeof DecompressionStream === "undefined") return Promise.reject(new Error("This browser can't open .xlsx files. Save the sheet as CSV and try again."));
+    var s = new Blob([f.data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Response(s).text();
+  }
+  function colIndex(ref) { var m = /^([A-Z]+)/.exec(ref || ""), n = 0; if (!m) return -1; for (var i = 0; i < m[1].length; i++) n = n * 26 + (m[1].charCodeAt(i) - 64); return n - 1; }
+  function readXlsx(buf) {
+    var files = unzip(buf);
+    var get = function (n) { return files[n] ? inflate(files[n]) : Promise.resolve(null); };
+    return Promise.all([get("xl/workbook.xml"), get("xl/_rels/workbook.xml.rels"), get("xl/sharedStrings.xml")]).then(function (x) {
+      var P = new DOMParser();
+      var wb = x[0] && P.parseFromString(x[0], "application/xml");
+      var rels = x[1] && P.parseFromString(x[1], "application/xml");
+      var sheetPath = "xl/worksheets/sheet1.xml";
+      if (wb && rels) {
+        var sh = wb.getElementsByTagName("sheet")[0];
+        var rid = sh && (sh.getAttribute("r:id") || sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"));
+        var rs = rels.getElementsByTagName("Relationship");
+        for (var i = 0; i < rs.length; i++) if (rs[i].getAttribute("Id") === rid) {
+          var t = rs[i].getAttribute("Target"); sheetPath = t.charAt(0) === "/" ? t.slice(1) : "xl/" + t.replace(/^\.\//, "");
+        }
+      }
+      var shared = [];
+      if (x[2]) {
+        var sst = P.parseFromString(x[2], "application/xml").getElementsByTagName("si");
+        for (var j = 0; j < sst.length; j++) {
+          var ts = sst[j].getElementsByTagName("t"), s = "";
+          for (var q = 0; q < ts.length; q++) s += ts[q].textContent;
+          shared.push(s);
+        }
+      }
+      return get(sheetPath).then(function (sx) {
+        if (!sx) throw new Error("Couldn't find the first sheet in that workbook.");
+        var doc = P.parseFromString(sx, "application/xml"), rows = [];
+        var rowsEl = doc.getElementsByTagName("row");
+        for (var r = 0; r < rowsEl.length; r++) {
+          var cells = rowsEl[r].getElementsByTagName("c"), row = [];
+          for (var c = 0; c < cells.length; c++) {
+            var el = cells[c], ci = colIndex(el.getAttribute("r")), type = el.getAttribute("t"), v = el.getElementsByTagName("v")[0], val = "";
+            if (type === "s") val = shared[Number(v && v.textContent)] || "";
+            else if (type === "inlineStr") { var is = el.getElementsByTagName("t"); for (var z = 0; z < is.length; z++) val += is[z].textContent; }
+            else if (type === "b") val = v && v.textContent === "1" ? "TRUE" : "FALSE";
+            else val = v ? v.textContent : "";
+            row[ci < 0 ? row.length : ci] = val;
+          }
+          for (var k2 = 0; k2 < row.length; k2++) if (row[k2] == null) row[k2] = "";
+          if (row.some(function (q2) { return String(q2).trim() !== ""; })) rows.push(row);
+        }
+        return rows;
+      });
+    });
+  }
+
+  var ALIASES = {
+    name: ["name", "asset", "asset name", "site", "site name", "property", "property name", "building", "facility", "location name", "title"],
+    ref: ["id", "ref", "reference", "asset id", "asset ref", "site id", "code"],
+    address: ["address", "full address", "street address", "location", "street", "address line 1", "addr", "postcode", "zip"],
+    city: ["city", "town", "municipality", "locality"],
+    country: ["country", "country name", "country code", "nation", "iso", "iso2", "iso3"],
+    latitude: ["latitude", "lat", "y", "lat_dd", "latitude (dd)"],
+    longitude: ["longitude", "lon", "long", "lng", "x", "lon_dd", "longitude (dd)"],
+    type: ["type", "asset type", "use", "sector", "category", "property type", "asset class"],
+    value: ["value", "asset value", "gav", "market value", "valuation", "replacement value", "replacement cost", "tiv", "insured value", "book value"],
+    revenue: ["revenue", "annual revenue", "turnover", "annual turnover", "sales", "income", "rent", "rental income", "noi", "net operating income", "gross profit"]
+  };
+  function normH(h) { return String(h || "").toLowerCase().replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim(); }
+  function mapHeaders(headers) {
+    var map = {};
+    headers.forEach(function (h, i) {
+      var n = normH(h);
+      Object.keys(ALIASES).forEach(function (f) { if (map[f] == null && ALIASES[f].indexOf(n) >= 0) map[f] = i; });
+    });
+    headers.forEach(function (h, i) {
+      var n = normH(h), used = Object.keys(map).map(function (k) { return map[k]; });
+      if (used.indexOf(i) >= 0) return;
+      if (map.latitude == null && /\blat/.test(n)) map.latitude = i;
+      else if (map.longitude == null && /\b(lon|lng|long)/.test(n)) map.longitude = i;
+      else if (map.name == null && /\bname\b/.test(n)) map.name = i;
+      else if (map.address == null && /address/.test(n)) map.address = i;
+    });
+    return map;
+  }
+  function takeRows(rows, fileName) {
+    var u = S.upload;
+    u.error = null; u.rows = null;
+    if (!rows || rows.length < 2) { u.error = "That file has no rows under a header row."; render(); return; }
+    var headers = rows[0].map(function (x) { return String(x).trim(); });
+    var map = mapHeaders(headers);
+    var out = rows.slice(1).map(function (r) {
+      var o = {};
+      Object.keys(map).forEach(function (k) { o[k] = r[map[k]] == null ? "" : String(r[map[k]]).trim(); });
+      return o;
+    }).filter(function (o) { return o.name || o.address || o.latitude; });
+    if (!out.length) { u.error = "No usable rows: each asset needs a name, an address, or a latitude and longitude."; render(); return; }
+    u.rows = out; u.headers = headers; u.map = map; u.file = fileName;
+    render();
+  }
+  function readFile(file) {
+    var u = S.upload;
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { u.error = "That file is over 8 MB. Save just the asset list (name, address or coordinates) as a CSV."; render(); return; }
+    var name = file.name || "file";
+    if (/\.xls$/i.test(name)) { u.error = "Old .xls files can't be read here. Save it as .xlsx or CSV and try again."; render(); return; }
+    var p = /\.xlsx$/i.test(name) ? file.arrayBuffer().then(readXlsx) : file.text().then(parseDelimited);
+    p.then(function (rows) { takeRows(rows, name); }).catch(function (e) { u.error = (e && e.message) || "That file couldn't be read."; render(); });
+  }
+
+  // =====================================================================
+  // Server calls
+  // =====================================================================
+  function api(path, body) {
+    return fetch(ORIGIN + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok && !j.error) j.error = { message: "HTTP " + r.status }; return j; }); });
+  }
+  function screenUpload() {
+    var u = S.upload;
+    if (!u.rows || u.busy) return;
+    var rows = u.rows.slice(0, CFG.maxAssets);
+    var geo = rows.filter(function (r) { return !(r.latitude && r.longitude); }).length;
+    u.busy = true; u.note = geo ? "Looking up " + Math.min(geo, CFG.maxGeocode) + " address" + (geo === 1 ? "" : "es") + " takes about " + Math.min(geo, CFG.maxGeocode) + " seconds." : "";
+    render();
+    api("/api/screen", { assets: rows }).then(function (res) {
+      u.busy = false;
+      if (!res || res.error || !res.structured) { u.error = (res && res.error && res.error.message) || "The screening didn't work. Please try again."; render(); return; }
+      setResult(res.structured);
+      host.modelContext("The user uploaded an asset list in the card and screened it. Use this result:\n" + res.text);
+    }).catch(function (e) { u.busy = false; u.error = "The screening didn't work (" + (e && e.message || "error") + "). Please try again."; render(); });
+  }
+  function setResult(full) {
+    S.result = full; S.mode = "result"; S.exp = { busy: null, url: {}, status: "", error: false };
+    var first = full.assets.filter(function (a) { return a.overall; }).sort(function (a, b) { return b.overall[S.horizon].score - a.overall[S.horizon].score; })[0];
+    S.sel = first ? first.i : null;
+    fitted = false;
+    renderResult();
+    if (map) { updateMarkers(); fitAll(); }
+  }
+
+  function captureMap() {
+    return new Promise(function (resolve) {
+      if (!map) { resolve(null); return; }
+      var done = false;
+      function grab() {
+        if (done) return; done = true;
+        try {
+          var src = map.getCanvas(), maxW = 1400, scale = Math.min(1, maxW / src.width);
+          var c = document.createElement("canvas"); c.width = Math.round(src.width * scale); c.height = Math.round(src.height * scale);
+          var ctx = c.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(src, 0, 0, c.width, c.height);
+          resolve(c.toDataURL("image/jpeg", 0.85));
+        } catch (e) { resolve(null); }
+      }
+      map.once("render", grab); map.triggerRepaint(); setTimeout(grab, 2500);
+    });
+  }
+  var MIME = { csv: "text/csv", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pdf: "application/pdf" };
+  function exportAs(fmt) {
+    var e = S.exp;
+    if (e.busy) return;
+    e.busy = fmt; e.status = ""; e.error = false; renderResult();
+    var assets = S.result.assets.map(function (a) {
+      return { ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem };
+    });
+    (fmt === "pdf" ? captureMap() : Promise.resolve(null)).then(function (img) {
+      var body = { format: fmt, assets: assets };
+      if (img) body.image = img.replace(/^data:image\/jpeg;base64,/, "");
+      return api("/api/export", body);
+    }).then(function (res) {
+      e.busy = null;
+      if (!res || !res.url) throw new Error((res && res.error && res.error.message) || "The file couldn't be made");
+      e.url[fmt] = { url: res.url, name: res.filename };
+      renderResult();
+      host.download(res.url, res.filename, MIME[fmt]);
+    }).catch(function (err) { e.busy = null; e.error = true; e.status = (err && err.message) || "The file couldn't be made. Please try again."; renderResult(); });
+  }
+
+  // =====================================================================
+  // Events
+  // =====================================================================
+  document.addEventListener("click", function (ev) {
+    var t = ev.target;
+    var a = t.closest && t.closest("[data-href]");
+    if (a) { ev.preventDefault(); host.openLink(a.getAttribute("data-href")); return; }
+    var y = t.closest && t.closest("[data-year]");
+    if (y) { S.year = y.getAttribute("data-year"); setView(); renderResult(); updateMarkers(); return; }
+    var fm = t.closest && t.closest("[data-fam]");
+    if (fm && !fm.disabled) { S.fam = fm.getAttribute("data-fam"); setView(); renderResult(); updateMarkers(); return; }
+    var sc = t.closest && t.closest("[data-scen]");
+    if (sc && !sc.disabled) { S.scen[S.fam] = sc.getAttribute("data-scen"); setView(); renderResult(); updateMarkers(); return; }
+    var vw = t.closest && t.closest("[data-view]");
+    if (vw) { S.view = vw.getAttribute("data-view"); setTimeout(updateMarkers, 0); if (S.view === "impacts" && S.sort.key !== "name") S.sort = { key: "ead", dir: -1 }; if (S.view === "scores" && !/^(name|country|overall)$/.test(S.sort.key) && HZ.every(function (z) { return z.id !== S.sort.key; })) S.sort = { key: "overall", dir: -1 }; renderResult(); return; }
+    var th = t.closest && t.closest("th[data-sort]");
+    if (th) {
+      var k = th.getAttribute("data-sort");
+      if (S.sort.key === k) S.sort.dir = -S.sort.dir; else S.sort = { key: k, dir: k === "name" || k === "country" ? 1 : -1 };
+      renderResult(); return;
+    }
+    var ca = t.closest && t.closest("[data-chart-asset]");
+    if (ca) { hideTip(); select(Number(ca.getAttribute("data-chart-asset")), true); return; }
+    var tr = t.closest && t.closest("tr[data-asset]");
+    if (tr) { select(Number(tr.getAttribute("data-asset")), true); return; }
+    var b = t.closest && t.closest("[data-action]");
+    if (!b || b.disabled) return;
+    var act = b.getAttribute("data-action");
+    if (act === "fullscreen") { ev.preventDefault(); if (fullscreen) closeFull(); else openFull(); }
+    else if (act === "template") host.openLink(CFG.template);
+    else if (act === "paste") { var ta = document.getElementById("paste"); S.upload.pasteOpen = true; takeRows(parseDelimited(ta ? ta.value : ""), "Pasted rows"); }
+    else if (act === "screen") screenUpload();
+    else if (act === "new") { closeFull(); S.mode = "upload"; S.upload = { rows: null }; render(); }
+    else if (act === "export") exportAs(b.getAttribute("data-fmt"));
+    else if (act === "reopen") { var f = b.getAttribute("data-fmt"), x = S.exp.url[f]; if (x) host.download(x.url, x.name, MIME[f]); }
+  });
+  var tipEl = null;
+  function hideTip() { if (tipEl) tipEl.style.display = "none"; }
+  document.addEventListener("mousemove", function (ev) {
+    var t = ev.target && ev.target.closest && ev.target.closest("[data-tip]");
+    if (!t) { hideTip(); return; }
+    if (!tipEl) { tipEl = document.createElement("div"); tipEl.id = "tip"; document.body.appendChild(tipEl); }
+    tipEl.textContent = t.getAttribute("data-tip");
+    tipEl.style.display = "block";
+    var x = ev.clientX + 12, y = ev.clientY + 12, w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    if (x + w > window.innerWidth - 4) x = ev.clientX - w - 12;
+    if (y + h > window.innerHeight - 4) y = ev.clientY - h - 12;
+    tipEl.style.left = x + "px"; tipEl.style.top = y + "px";
+  });
+  document.addEventListener("mouseleave", hideTip);
+  document.addEventListener("change", function (ev) {
+    if (ev.target && ev.target.id === "file") readFile(ev.target.files && ev.target.files[0]);
+  });
+  ["dragenter", "dragover"].forEach(function (n) {
+    document.addEventListener(n, function (ev) { var d = ev.target.closest && ev.target.closest("#drop"); if (d) { ev.preventDefault(); d.classList.add("over"); } });
+  });
+  document.addEventListener("dragleave", function (ev) { var d = ev.target.closest && ev.target.closest("#drop"); if (d) d.classList.remove("over"); });
+  document.addEventListener("drop", function (ev) {
+    var d = ev.target.closest && ev.target.closest("#drop");
+    if (!d) return;
+    ev.preventDefault(); d.classList.remove("over");
+    readFile(ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]);
+  });
+
+  // =====================================================================
+  // Startup: the tool result arrives from the host
+  // =====================================================================
+  function fromToolResult(sc, meta) {
+    meta = meta || {};
+    if (meta.full) { setResult(meta.full); return; }
+    if (sc && sc.error) { S.mode = "error"; S.error = sc.error.message; render(); return; }
+    if ((sc && sc.mode === "upload") || meta.mode === "upload") { S.mode = "upload"; render(); return; }
+    if (sc && sc.kind === "climate_risk" && Array.isArray(sc.assets)) {
+      // The host didn't pass the full result: score the located assets again from their coordinates.
+      var list = sc.assets.filter(function (a) { return a.lat != null; }).map(function (a) { return { name: a.name, country: a.country, latitude: a.lat, longitude: a.lon }; });
+      if (!list.length) { S.mode = "upload"; render(); return; }
+      S.mode = "loading"; render();
+      api("/api/screen", { assets: list }).then(function (res) { if (res && res.structured) setResult(res.structured); else { S.mode = "error"; S.error = "The result couldn't be shown. Try again."; render(); } });
+    }
+  }
+  function hostLeftFullscreen(mode) { if (mode && mode !== "fullscreen" && fullscreen) closeFull(true); }
+  function applyContext(ctx) {
+    if (!ctx) return;
+    if (ctx.theme) setTheme(ctx.theme);
+    if (ctx.safeAreaInsets && ctx.safeAreaInsets.bottom) root.style.setProperty("--safe-bottom", ctx.safeAreaInsets.bottom + "px");
+    hostLeftFullscreen(ctx.displayMode);
+    if (map) setTimeout(function () { map.resize(); }, 60);
+  }
+  window.addEventListener("message", function (ev) {
+    if (ev.source !== window.parent) return;
+    var m = ev.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.id != null && !m.method && pending[m.id]) { var p = pending[m.id]; delete pending[m.id]; if (m.error) p.rej(m.error); else p.res(m.result); return; }
+    if (m.method === "ui/notifications/tool-result") { var pr = m.params || {}; fromToolResult(pr.structuredContent, pr._meta); }
+    else if (m.method === "ui/notifications/host-context-changed") applyContext(m.params);
+    else if (m.method === "ui/resource-teardown" && m.id != null) send({ jsonrpc: "2.0", id: m.id, result: {} });
+  });
+  function fromOpenAI() {
+    var o = window.openai;
+    if (!o) return;
+    if (o.theme) setTheme(o.theme);
+    var sa = o.safeArea && o.safeArea.insets; if (sa && sa.bottom) root.style.setProperty("--safe-bottom", sa.bottom + "px");
+    if ((o.toolOutput || o.toolResponseMetadata) && S.mode === "loading" && !S.result) fromToolResult(o.toolOutput, o.toolResponseMetadata);
+    hostLeftFullscreen(o.displayMode);
+    if (map) setTimeout(function () { map.resize(); }, 60);
+  }
+  rpc("ui/initialize", { appInfo: { name: CFG.appName, version: CFG.version }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, protocolVersion: "2026-01-26" })
+    .then(function (r) { bridgeReady = true; hostCaps = (r && r.hostCapabilities) || {}; applyContext(r && r.hostContext); send({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} }); report(); })
+    .catch(function () {});
+  window.addEventListener("openai:set_globals", fromOpenAI);
+  fromOpenAI();
+  render();
+  if (window.ResizeObserver) new ResizeObserver(report).observe(app);
+  document.addEventListener("toggle", report, true);
+  window.addEventListener("resize", function () { if (S.mode === "result") setHeights(); });
+})();
+</script>
+</body>
+</html>

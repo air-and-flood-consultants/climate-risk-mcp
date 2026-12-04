@@ -1,0 +1,315 @@
+// Hazard metrics, scores and impacts for one location, today and for every scenario family, scenario and horizon (v2).
+// Scores use the same five bands for every hazard (1 Very low ... 5 Very high). Impacts (damage, downtime, days
+// affected) come from impacts.js. The thresholds and mappings below are the whole method.
+import { HORIZONS, SCENARIOS, WARMING } from "./config.js";
+import { FLOOD_RPS, STORM_RPS, floodImpact, windImpact, heatImpact, fireImpact } from "./impacts.js";
+
+const r1 = (v) => Math.round(v * 10) / 10;
+const r2 = (v) => Math.round(v * 100) / 100;
+const pct = (v) => `${v >= 0 ? "+" : ""}${Math.round(v)}%`;
+const signed = (v, d = 1) => `${v >= 0 ? "+" : ""}${v.toFixed(d)}`;
+const band = (v, cuts) => { let s = 1; for (const c of cuts) if (v >= c) s++; return s; }; // cuts ascending, 4 of them
+const every = (rate) => (rate >= 1 ? `${r1(rate)} a year` : `about 1 in ${Math.max(2, Math.round(1 / rate))} years`);
+
+export const HAZARDS = [
+  {
+    id: "river_flood", label: "River flooding", short: "River flood", type: "acute",
+    measure: "Depth of a 1-in-100-year (1% a year) river flood at the asset, 1 km grid",
+    bands: ["Not in the mapped flood area and none within about 1 km", "Flood area within about 1 km", "Up to 0.5 m deep", "0.5 to 1.5 m deep", "1.5 m or deeper"],
+    impact: "Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the local flood protection standard (FLOPROS); downtime from FEMA Hazus restoration times",
+    source: "WRI Aqueduct Floods v2: 1980 baseline; 2030, 2050 and 2080 under RCP4.5 and RCP8.5, median of five climate models",
+  },
+  {
+    id: "coastal_flood", label: "Coastal flooding", short: "Coastal flood", type: "acute",
+    measure: "Depth of a 1-in-100-year (1% a year) coastal flood at the asset, 1 km grid",
+    bands: ["Not in the mapped flood area and none within about 1 km", "Flood area within about 1 km", "Up to 0.5 m deep", "0.5 to 1.5 m deep", "1.5 m or deeper"],
+    impact: "Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the coastal protection standard where FLOPROS gives one (design or policy layers; otherwise none); the figure without defences is in the detail and the downloads; downtime from FEMA Hazus restoration times",
+    source: "WRI Aqueduct Floods v2: present-day sea level; 2030, 2050 and 2080 under RCP4.5 and RCP8.5 with median sea level rise and land subsidence",
+  },
+  {
+    id: "tropical_cyclone", label: "Tropical cyclones", short: "Cyclone", type: "acute",
+    measure: "How often tropical cyclones passed within 100 km, 1980 to 2024",
+    bands: ["Less than 1 tropical storm in 50 years", "Tropical storms (34 kt+) at least once in 50 years", "Hurricane-force (64 kt+) once in 33 years or more, or tropical storms every 5 years",
+      "Hurricane-force once in 10 years or more, or a major storm (96 kt+) once in 50", "Hurricane-force once in 4 years or more, or a major storm once in 20"],
+    impact: "Expected annual damage from STORM wind speeds at return periods of 10 to 1000 years and the Emanuel wind damage curve with Eberenz et al. regional calibration; downtime from FEMA Hazus hurricane recovery times",
+    source: "NOAA IBTrACS v04r01 best tracks, 1980 to 2024 (score); STORM synthetic cyclone winds (damage), future winds scaled from STORM's high-emissions mid-century run by global warming",
+  },
+  {
+    id: "wildfire", label: "Wildfire", short: "Wildfire", type: "acute",
+    measure: "Average share of the surrounding land (about 25 km grid) burnt each year by non-agricultural fires, 2001 to 2020",
+    bands: ["Almost no fire recorded", "0.05% to 0.5% a year, or fires in 8 of 20 years", "0.5% to 1.5% a year", "1.5% to 5% a year", "5% a year or more"],
+    impact: "Expected annual damage = chance of burning a year x 11% loss given fire (USDA Forest Service response function, built-up share). The chance is the 25 km burned fraction, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve",
+    source: "GFED5 burned area (Chen et al. 2023); fire weather days from the Canadian Fire Weather Index in 14-16 CMIP6 models (Quilcaille et al. 2023). Future scores go up one band where fire weather days rise by half or more",
+  },
+  {
+    id: "extreme_heat", label: "Extreme heat", short: "Heat", type: "acute",
+    measure: "Days a year above 35 C, or with a heat index of 39 C or more (humid heat), whichever is higher",
+    bands: ["Fewer than 2 days", "2 to 9 days", "10 to 29 days", "30 to 59 days", "60 days or more"],
+    impact: "Working days lost a year from the Foster et al. (2021) work capacity curve, by work intensity and air conditioning",
+    source: "World Bank Climate Change Knowledge Portal, CMIP6 ensemble median (0.25 degree); CMIP5 days above 35 and 40 C from the IPCC AR6 Atlas for RCPs",
+  },
+  {
+    id: "temperature_rise", label: "Temperature rise", short: "Warming", type: "chronic",
+    measure: "Rise in mean annual temperature from 1995-2014",
+    bands: ["Under 1.0 C", "1.0 to 1.4 C", "1.5 to 1.9 C", "2.0 to 2.4 C", "2.5 C or more"],
+    source: "World Bank CCKP CMIP6 ensemble median (SSP); IPCC AR6 Atlas CMIP5 median of 21 to 29 models (RCP)",
+  },
+  {
+    id: "precipitation_change", label: "Changing rainfall", short: "Rainfall", type: "chronic",
+    measure: "Change in annual rainfall (wetter or drier) or in the wettest 5 days of the year, from 1995-2014; the larger counts",
+    bands: ["Under 5%", "5% to 9%", "10% to 19%", "20% to 29%", "30% or more"],
+    source: "World Bank CCKP CMIP6 ensemble median (SSP); IPCC AR6 Atlas CMIP5 (RCP): annual precipitation and Rx5day",
+  },
+  {
+    id: "drought", label: "Drying and drought", short: "Drought", type: "chronic",
+    measure: "Fall in the SPEI-12 drought index from 1995-2014 (negative means drier), with the longest dry spell",
+    bands: ["No drying (less than 0.1)", "0.1 to 0.29", "0.3 to 0.49", "0.5 to 0.79", "0.8 or more"],
+    source: "World Bank CCKP CMIP6 SPEI-12 and longest dry spell; CMIP5 has no open SPEI, so RCP views use the matching SSP's SPEI with CMIP5 dry spells",
+  },
+  {
+    id: "sea_level_rise", label: "Sea level rise", short: "Sea level", type: "chronic",
+    measure: "Whether the asset, or land near it, is in the 1-in-100-year coastal flood area once sea level rise is added, with local sea level rise",
+    bands: ["No coastal flooding mapped within about 10 km", "Coastal flood area within about 10 km", "Coastal flood area within about 1 km", "Asset in the coastal flood area", "Asset 1 m or deeper in the coastal flood area"],
+    source: "WRI Aqueduct Floods v2 coastal maps; local sea level change from the NASA / IPCC AR6 regional projections (World Bank CCKP)",
+  },
+];
+
+export const HAZARD_IDS = HAZARDS.map((h) => h.id);
+export const MONEY_HAZARDS = ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"];
+
+// ---------------------------------------------------------------- which data each view reads
+// Flood maps exist for RCP4.5 and RCP8.5 to 2080: SSP1-2.6 / RCP2.6 use RCP4.5, and 2100 uses 2080 (both flagged).
+export function viewOf(h) {
+  if (!h.family) return { today: true, flood: "hist", notes: [] };
+  const sspS = h.family === "ssp" ? h.scenario : SCENARIOS.rcp[h.scenario].pair;
+  const rcpS = h.family === "rcp" ? h.scenario : SCENARIOS.ssp[h.scenario].pair;
+  const fs = rcpS === "85" ? "85" : "45";
+  const fy = h.year === "2100" ? "2080" : h.year;
+  const notes = [];
+  if (rcpS === "26") notes.push("Flood maps: no low-emissions run, RCP4.5 shown");
+  if (h.year === "2100") notes.push("Flood maps: 2080 shown for 2100");
+  return { today: false, family: h.family, ssp: sspS, rcp: rcpS, year: h.year, flood: `${fs}_${fy}`, notes };
+}
+
+// Climate indicators for a view: { dT, hd30, hd35, hd40, hi35, hi39, tr, pr_pct, rx5_pct, spei_d, cdd, cdd_d, msl, paired }
+export function climateOf(c, h) {
+  const v = viewOf(h);
+  if (v.today) {
+    return { dT: null, hd30: c.hd30_hist, hd35: c.hd35_hist, hd40: c.hd40_hist, hi35: c.hi35_hist, hi39: c.hi39_hist, tr: c.tr_hist,
+      pr_pct: null, rx5_pct: null, spei_d: null, cdd: c.cdd_hist, cdd_d: null, msl: null, fwi: null, paired: [] };
+  }
+  const s = v.ssp, y = v.year, k = `${s}_${y}`;
+  const ssp = {
+    dT: c[`tas_d_${k}`], hd30: c[`hd30_${k}`], hd35: c[`hd35_${k}`], hd40: c[`hd40_${k}`], hi35: c[`hi35_${k}`], hi39: c[`hi39_${k}`], tr: c[`tr_${k}`],
+    pr_pct: c[`pr_pct_${k}`], rx5_pct: c.rx5_hist > 0 && c[`rx5_d_${k}`] != null ? (100 * c[`rx5_d_${k}`]) / c.rx5_hist : null,
+    spei_d: c[`spei_${k}`] != null && c.spei_hist != null ? c[`spei_${k}`] - c.spei_hist : null,
+    cdd: c[`cdd_${k}`], cdd_d: c[`cdd_${k}`] != null && c.cdd_hist != null ? c[`cdd_${k}`] - c.cdd_hist : null,
+    msl: mslAt(c, s, y), fwi: c[`fwi_${k}`] ?? null, paired: [],
+  };
+  if (v.family === "ssp") return ssp;
+  const r = `r${v.rcp}_${y}`;
+  const add = (base, d) => (base == null || d == null ? null : Math.max(0, base + d));
+  const out = {
+    dT: c[`tas_d_${r}`], hd35: add(c.hd35_hist, c[`hd35_d_${r}`]), hd40: add(c.hd40_hist, c[`hd40_d_${r}`]),
+    pr_pct: c[`pr_pct_${r}`], rx5_pct: c[`rx5_pct_${r}`], cdd: add(c.cdd_hist, c[`cdd_d_${r}`]), cdd_d: c[`cdd_d_${r}`],
+    hd30: ssp.hd30, hi35: ssp.hi35, hi39: ssp.hi39, tr: ssp.tr, spei_d: ssp.spei_d, msl: ssp.msl, fwi: ssp.fwi,
+    paired: ["days above 30 C", "heat index days", "tropical nights", "SPEI-12", "sea level", "fire weather"],
+  };
+  if (out.hd40 != null && out.hd35 != null && out.hd40 > out.hd35) out.hd40 = out.hd35;
+  if (out.hd30 != null && out.hd35 != null && out.hd30 < out.hd35) out.hd30 = out.hd35;
+  return out;
+}
+
+function mslAt(c, s, y) {
+  const a = c[`msl_${s}_2020`], b = c[`msl_${s}_2050`], d = c[`msl_${s}_2100`];
+  if (y === "2030") return a != null && b != null ? a + (b - a) / 3 : null;
+  return y === "2050" ? b : d;
+}
+
+// STORM winds at STORM_RPS for a view: present day, or present + (high-emissions mid-century - present) x the
+// scenario's global warming over SSP5-8.5's 2050 warming (1.5 C).
+function windsOf(c, h) {
+  const hist = STORM_RPS.map((rp) => c[`storm_${rp}_hist`]);
+  if (hist.every((w) => w == null || w <= 0)) return null;
+  if (!h.family) return hist;
+  const v = viewOf(h);
+  const k = Math.max(0, WARMING[v.ssp][v.year] / 1.5);
+  return STORM_RPS.map((rp, i) => {
+    const a = c[`storm_${rp}_hist`] || 0, b = c[`storm_${rp}_fut`] ?? a;
+    return Math.max(0, a + (b - a) * k);
+  });
+}
+
+// ---------------------------------------------------------------- scores
+function floodScore(d, near, what) {
+  if (d == null) d = 0;
+  if (near == null) near = 0;
+  if (d >= 1.5) return { score: 5, value: r1(d), text: `${r1(d)} m deep in a 1-in-100-year ${what} flood` };
+  if (d >= 0.5) return { score: 4, value: r1(d), text: `${r1(d)} m deep in a 1-in-100-year ${what} flood` };
+  if (d > 0) return { score: 3, value: r1(d), text: `Up to ${Math.max(0.1, r1(d))} m deep in a 1-in-100-year ${what} flood` };
+  if (near > 0) return { score: 2, value: 0, text: `Just outside the mapped 1-in-100-year ${what} flood area (within about 1 km)` };
+  return { score: 1, value: 0, text: `Not in the mapped 1-in-100-year ${what} flood area` };
+}
+
+function cyclone(c) {
+  const { tc34, tc64, tc96, tcmax } = c;
+  if (tc34 == null) return null;
+  const s = tc96 >= 0.05 || tc64 >= 0.25 ? 5 : tc64 >= 0.1 || tc96 >= 0.02 ? 4 : tc64 >= 0.03 || tc34 >= 0.2 ? 3 : tc34 >= 0.02 ? 2 : 1;
+  let text;
+  if (tc64 > 0) text = `Hurricane or typhoon-force winds (64 kt+) passed within 100 km ${every(tc64)}; tropical storms ${every(tc34)}`;
+  else if (tc34 > 0) text = `Tropical storms (34 kt+) passed within 100 km ${every(tc34)}`;
+  else text = "No tropical storm passed within 100 km in 1980 to 2024";
+  if (tcmax >= 34) text += `; strongest recorded ${Math.round(tcmax)} kt`;
+  return { score: s, value: r2(tc64), text };
+}
+
+function wildfireToday(c) {
+  const { fire_bf: bf, fire_yrs: yrs } = c;
+  if (bf == null) return null;
+  // Bands calibrated 3 Dec 2026: Mediterranean wildfire regions burn roughly 0.5-1.5% of their land a year, savannas
+  // 5% or more. GFED5's small-fire estimates put 0.2-0.4% a year round farmland towns such as Zurich.
+  const s = bf >= 0.05 ? 5 : bf >= 0.015 ? 4 : bf >= 0.005 ? 3 : bf >= 0.0005 || yrs >= 8 ? 2 : 1;
+  const share = bf * 100;
+  const text = bf > 0
+    ? `${share >= 1 ? r1(share) : share >= 0.1 ? r2(share) : "Under 0.1"}% of the surrounding land burns in an average year; fires in ${Math.round(yrs)} of 20 years`
+    : "No non-agricultural fire recorded nearby in 2001 to 2020";
+  return { score: s, value: r2(share), text };
+}
+
+const money = (imp) => ({
+  ead: imp.ead, downtime_days: imp.downtime_days, days_affected: imp.days_affected,
+});
+
+// Score every hazard for every horizon, with impacts. c = clim grid values; fl = flood depths at the asset
+// ({ r: {layer: [depth per RP]}, c: {...} }); f1 / f10 = highest 1-in-100 depths within about 1 / 10 km.
+// ctx: { cls, region, vHalf, protRiv, protCoast }.
+export function scoreLocation(c, fl, f1, f10, ctx) {
+  const out = {};
+  const land = c && c.tas_hist != null;
+  for (const hz of HAZARDS) out[hz.id] = {};
+  const tc = land ? cyclone(c) : null;
+  const wfToday = land ? wildfireToday(c) : null;
+  const i100 = FLOOD_RPS.indexOf(100);
+  for (const h of HORIZONS) {
+    const v = viewOf(h);
+    const cl = land ? climateOf(c, h) : null;
+    const notes = v.notes;
+    // ---- river and coastal flooding
+    for (const [id, fam, key, what, prot, dur] of [["river_flood", "r", "riv", "river", ctx.protRiv, 3], ["coastal_flood", "c", "coast", "coastal", ctx.protCoast, 1]]) {
+      const depths = (fl[fam][v.flood] || []).map((x) => (x == null ? 0 : x));
+      const sc = floodScore(depths[i100], f1[`${key}_${v.flood}`], what);
+      const imp = floodImpact(depths, { cls: ctx.cls, region: ctx.region, protection: prot || 0, duration: dur });
+      out[id][h.id] = { ...sc, impact: { ...money(imp), ead_unprotected: imp.ead_unprotected, protection: prot || 0, d100: r1(imp.d100 || 0), dr100: imp.dr100 },
+        notes: notes.length ? notes : undefined };
+    }
+    if (!land) { for (const id of HAZARD_IDS.slice(2)) out[id][h.id] = null; continue; }
+    // ---- tropical cyclones: score from IBTrACS (held at today's), damage from STORM winds
+    const winds = windsOf(c, h);
+    const wimp = windImpact(winds, { cls: ctx.cls, vHalf: ctx.vHalf, stormsPerYear: c.tc34 || 0 });
+    out.tropical_cyclone[h.id] = tc ? {
+      ...tc, impact: { ...money(wimp), w100: wimp.w100 != null ? r1(wimp.w100) : null, dr100: wimp.dr100 },
+      ...(h.family && tc.score >= 2 ? { trend: "up", note: "Score held at today's; damage uses winds scaled from STORM's high-emissions run (stronger storms projected, IPCC AR6)" } : {}),
+    } : null;
+    // ---- wildfire
+    if (wfToday) {
+      let wf = wfToday;
+      const ratio = h.family && cl.fwi != null ? cl.fwi : null;
+      if (ratio != null) {
+        if (wf.score >= 2 && wf.score < 5 && ratio >= 1.5) wf = { ...wf, score: wf.score + 1, trend: "up", note: `Raised one band: fire weather days x${r1(ratio)} on 1995-2014` };
+        else wf = { ...wf, note: `Fire weather days x${r1(ratio)} on 1995-2014` };
+      } else if (h.family && cl.dT != null) {                     // no fire weather data here: the warmer-and-drier rule
+        const dS = cl.spei_d ?? 0;
+        if (wf.score >= 2 && wf.score < 5 && cl.dT >= 1.0 && dS <= -0.3) {
+          wf = { ...wf, score: wf.score + 1, trend: "up", note: `Raised one band: ${signed(cl.dT)} C warmer and drier (SPEI-12 ${signed(dS, 2)})` };
+        }
+      }
+      const damp = c.popd != null ? 1 / (1 + c.popd / 300) : 1;          // dense built-up cells burn far less than the 25 km average
+      const fimp = fireImpact((c.fire_bf || 0) * damp * Math.min(3, Math.max(0, ratio ?? 1)), ctx.cls);
+      out.wildfire[h.id] = { ...wf, impact: { ...money(fimp), bp: fimp.bp, fwi_ratio: ratio, urban_factor: Math.round(damp * 100) / 100 },
+        ...(h.family === "rcp" && ratio != null ? { notes: ["RCP: fire weather from the matching SSP (no open CMIP5 fire weather)"] } : {}) };
+    } else out.wildfire[h.id] = null;
+    // ---- heat
+    const hd = cl.hd35, hi = cl.hi39;
+    if (hd == null && hi == null) out.extreme_heat[h.id] = null;
+    else {
+      const sd = band(hd ?? 0, [2, 10, 30, 60]), sh = band(hi ?? 0, [2, 10, 30, 60]);
+      const himp = heatImpact(cl, ctx.cls);
+      let text = `${Math.round(hd ?? 0)} days a year above 35 C`;
+      if (cl.hi35 != null) text += `; ${Math.round(cl.hi35)} with a heat index of 35 C or more`;
+      if (h.family && c.hd35_hist != null) text += ` (${Math.round(c.hd35_hist)} above 35 C in 1995-2014)`;
+      out.extreme_heat[h.id] = {
+        score: Math.max(sd, sh), value: Math.round(hd ?? 0), text,
+        impact: { lost_days: himp.lost_days, hours_lost_pct: himp.hours_lost_pct, days_affected: Math.max(hd ?? 0, hi ?? 0),
+          hd30: himp.hd30, hd35: himp.hd35, hd40: himp.hd40, hi35: himp.hi35, hi39: himp.hi39, tr: himp.tr, basis: himp.basis },
+        ...(cl.paired.length ? { notes: [`RCP: ${["days above 30 C", "heat index days", "tropical nights"].join(", ")} from the matching SSP (no open CMIP5 data)`] } : {}),
+      };
+    }
+    // ---- chronic: changes from 1995-2014, none for today
+    if (!h.family) { for (const id of ["temperature_rise", "precipitation_change", "drought", "sea_level_rise"]) out[id][h.id] = null; continue; }
+    out.temperature_rise[h.id] = cl.dT == null ? null : {
+      score: band(cl.dT, [1.0, 1.5, 2.0, 2.5]), value: r1(cl.dT),
+      text: `${signed(cl.dT)} C on 1995-2014 (mean ${r1(c.tas_hist + cl.dT)} C a year)`,
+    };
+    if (cl.pr_pct == null) out.precipitation_change[h.id] = null;
+    else {
+      const sp = band(Math.abs(cl.pr_pct), [5, 10, 20, 30]);
+      const sr = cl.rx5_pct == null ? 1 : band(cl.rx5_pct, [5, 10, 20, 30]);
+      out.precipitation_change[h.id] = {
+        score: Math.max(sp, sr), value: Math.round(cl.pr_pct),
+        text: `Annual rainfall ${pct(cl.pr_pct)}${cl.rx5_pct != null ? `, wettest 5 days ${pct(cl.rx5_pct)}` : ""}`,
+        direction: cl.pr_pct <= -5 ? "drier" : cl.pr_pct >= 5 ? "wetter" : "similar",
+      };
+    }
+    if (cl.spei_d == null) out.drought[h.id] = null;
+    else {
+      const dS = cl.spei_d;
+      let text = dS <= -0.1 ? `Drier: SPEI-12 drought index ${signed(dS, 2)}` : dS >= 0.1 ? `Wetter: SPEI-12 drought index ${signed(dS, 2)}` : "Little change in the SPEI-12 drought index";
+      if (cl.cdd != null) text += `; longest dry spell ${Math.round(cl.cdd)} days${cl.cdd_d != null ? ` (${signed(cl.cdd_d, 0)})` : ""}`;
+      out.drought[h.id] = {
+        score: band(-dS, [0.1, 0.3, 0.5, 0.8]), value: r2(dS), text,
+        impact: { days_affected: cl.cdd ?? null },
+        ...(h.family === "rcp" ? { notes: ["RCP: SPEI-12 from the matching SSP (no open CMIP5 SPEI); dry spells are CMIP5"] } : {}),
+      };
+    }
+    const cf = (fl.c[v.flood] || [])[i100] || 0, c1 = f1[`coast_${v.flood}`], c10 = f10[`coast_${v.flood}`];
+    const ltext = cl.msl != null ? `local sea level ${signed(cl.msl, 2)} m on 2005 by ${h.year}` : "";
+    let sl;
+    if (cf >= 1.0) sl = { score: 5, text: `In the 1-in-100-year coastal flood area, ${r1(cf)} m deep` };
+    else if (cf > 0) sl = { score: 4, text: "In the 1-in-100-year coastal flood area" };
+    else if (c1 > 0) sl = { score: 3, text: "Coastal flood area within about 1 km" };
+    else if (c10 > 0) sl = { score: 2, text: "Coastal flood area within about 10 km" };
+    else sl = { score: 1, text: "No coastal flooding mapped within about 10 km" };
+    if (sl.score >= 2 && ltext) sl.text += `; ${ltext}`;
+    out.sea_level_rise[h.id] = { ...sl, value: cf > 0 ? r1(cf) : 0, msl_m: cl.msl != null ? r2(cl.msl) : null,
+      ...(h.family === "rcp" ? { notes: ["RCP: local sea level from the matching SSP"] } : {}) };
+  }
+  return out;
+}
+
+// Overall score for each horizon: the highest hazard score (the asset is only as safe as its worst hazard). Acute and
+// chronic maxima are kept too, with the hazards that set the score, how many are High or above, and whether the
+// acute score is worse than today's.
+export function overall(scores) {
+  const res = {};
+  const maxOf = (h, type) => {
+    let best = null; const drivers = [];
+    for (const hz of HAZARDS) {
+      if (type && hz.type !== type) continue;
+      const s = scores[hz.id]?.[h.id]?.score;
+      if (s == null) continue;
+      if (best == null || s > best) { best = s; drivers.length = 0; }
+      if (s === best) drivers.push(hz.id);
+    }
+    return { best, drivers };
+  };
+  for (const h of HORIZONS) {
+    const all = maxOf(h), acute = maxOf(h, "acute"), chronic = maxOf(h, "chronic");
+    res[h.id] = {
+      score: all.best, drivers: all.best >= 3 ? all.drivers : [],
+      acute: acute.best, chronic: chronic.best,
+      high_count: HAZARDS.filter((hz) => (scores[hz.id]?.[h.id]?.score || 0) >= 4).length,
+    };
+  }
+  for (const h of HORIZONS) if (h.family) res[h.id].worse_than_today = (res[h.id].acute || 0) > (res.today.acute || 0);
+  return res;
+}

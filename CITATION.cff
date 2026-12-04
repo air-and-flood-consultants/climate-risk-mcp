@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, and cite the datasets listed in DATA-LICENCES.md."
+title: "Climate Risk MCP Server: open-source physical climate risk screening"
+abstract: "An open-source Model Context Protocol server that screens assets worldwide for physical climate risk (river and coastal flooding, tropical cyclones, wildfire, extreme heat, temperature rise, rainfall change, drought, sea level rise) today and in 2030, 2050 and 2100 under SSP and RCP scenarios, with expected damage, downtime and value at risk, for TCFD, ISSB IFRS S2 and CSRD ESRS E1 reporting."
+type: software
+authors:
+  - name: "Air & Flood Consultants"
+    website: "https://www.airandfloodconsultants.co.uk"
+repository-code: "https://github.com/air-and-flood-consultants/climate-risk-mcp"
+license: Apache-2.0
+version: "2.0.0"
+date-released: "2026-12-04"
+keywords:
+  - physical climate risk
+  - climate risk assessment
+  - TCFD
+  - IFRS S2
+  - ESRS E1
+  - Model Context Protocol
+  - flood risk
+  - CMIP6

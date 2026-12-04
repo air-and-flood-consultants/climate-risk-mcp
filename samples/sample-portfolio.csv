@@ -1,0 +1,13 @@
+ref,name,address,city,country,latitude,longitude,type,value,revenue
+P01,Canary Wharf office,1 Canada Square,London,United Kingdom,51.5049,-0.0195,Office,85000000,4500000
+P02,Rotterdam port warehouse,Maasvlakte,Rotterdam,Netherlands,51.9520,4.0450,Warehouse,22000000,1400000
+P03,Miami data centre,Brickell,Miami,United States,25.7617,-80.1918,Data centre,60000000,12000000
+P04,Houston chemical plant,Ship Channel,Houston,United States,29.7355,-95.2700,Industrial,140000000,90000000
+P05,Phoenix logistics hub,Sky Harbor,Phoenix,United States,33.4373,-112.0078,Warehouse,18000000,1100000
+P06,Mumbai office,Bandra Kurla Complex,Mumbai,India,19.0596,72.8656,Office,30000000,2400000
+P07,Dhaka garment factory,Tejgaon,Dhaka,Bangladesh,23.7639,90.4011,Industrial,9000000,15000000
+P08,Manila office,Makati,Manila,Philippines,14.5547,121.0244,Office,15000000,1200000
+P09,Lagos office,Victoria Island,Lagos,Nigeria,6.4281,3.4219,Office,12000000,1000000
+P10,Sydney office,Barangaroo,Sydney,Australia,-33.8615,151.2010,Office,70000000,3800000
+P11,Santa Rosa winery,Fountaingrove,Santa Rosa,United States,38.4740,-122.7300,Agricultural,8000000,6000000
+P12,Jakarta warehouse,Tanjung Priok,Jakarta,Indonesia,-6.1050,106.8800,Warehouse,11000000,900000

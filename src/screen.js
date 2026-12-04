@@ -1,0 +1,292 @@
+// Screens a portfolio: locate each asset, read the hazard grids, score every hazard for every horizon,
+// and summarise. All scoring is server-side; the card and the exports only display it.
+import { Reader, GRIDS } from "./grids.js";
+import { HAZARDS, MONEY_HAZARDS, scoreLocation, overall } from "./hazards.js";
+import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRIBUTION, APP, LIMITS, VAR } from "./config.js";
+import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL } from "./impacts.js";
+import { cleanAssets } from "./input.js";
+import { locateAll, countryCode } from "./geocode.js";
+
+const COUNTRIES = GRIDS.clim.countries || [];
+const SHORT = { "United States of America": "United States", "Dem. Rep. Congo": "DR Congo", "Central African Rep.": "Central African Republic",
+  "Dominican Rep.": "Dominican Republic", "Bosnia and Herz.": "Bosnia and Herzegovina", "Eq. Guinea": "Equatorial Guinea", "S. Sudan": "South Sudan" };
+const nameOfCode = (iso) => { const n = (COUNTRIES.find((c) => c[0] === iso) || [])[1] || null; return SHORT[n] || n; };
+
+export const METHOD = {
+  scale: "Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon.",
+  scenarios: "Today uses each dataset's baseline (flood maps 1980 climate and present-day sea level; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). " +
+    "Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models) added to the same 1995-2014 baseline. " +
+    "Flood maps exist for RCP4.5 and RCP8.5 to 2080, so SSP1-2.6 and RCP2.6 use RCP4.5 and 2100 uses 2080; the card flags these. Where CMIP5 has no open data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level), RCP views use the SSP with the same forcing and say so.",
+  impacts: `Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. " +
+    "Disruption: downtime days from FEMA Hazus restoration and recovery times, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, healthcare and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture / 365 + heat days lost / 250 x ${VAR.heatLabourShare * 100}% (a typical labour share of revenue).`,
+  var: `Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. Present value to 2050 and to 2100 sums the expected annual losses from ${VAR.startYear}, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at ${+(VAR.discountRate * 100).toFixed(2)}% a year; damage over a horizon is capped at the asset's value. Portfolio figures are simple sums; they do not allow for one event hitting several assets.`,
+  limits: [
+    "Indicative screening for portfolio prioritisation, of the kind used in TCFD and ISSB (IFRS S2) disclosures. It is not a site-specific risk assessment, a flood risk assessment or a valuation.",
+    "Each asset is a single point. Flood maps are on a 1 km grid and climate indicators on a 25 km grid, so local features (defences, drainage, ground levels, building design) are not represented.",
+    "River flood maps do not include surface water (pluvial) flooding, groundwater or flood defences; coastal maps assume no defences beyond those implicit in the global model.",
+    "Climate projections are the median of the model ensemble; individual models and years vary widely around it.",
+    "Damage and disruption use generic published curves for the asset type, not the building's own design, contents, defences or insurance. Treat them as indicative orders of magnitude for comparing assets, not loss estimates.",
+    "Chronic hazards (temperature rise, rainfall change, drought, sea level rise) are shown as changes and scores and are not converted into money, apart from their effect on flooding and heat.",
+  ],
+};
+
+function country(a) {
+  const typed = a.country && String(a.country).trim();
+  const cc = countryCode(typed);
+  if (typed && !cc && typed.length > 3) return { name: typed, code: null };
+  if (cc) return { name: nameOfCode(cc.toUpperCase()) || typed, code: cc.toUpperCase() };
+  return null;
+}
+
+export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAssets } = {}) {
+  const { assets, dropped } = cleanAssets(list, { max });
+  if (!assets.length) {
+    return { error: { code: "NO_ASSETS", message: "No assets to screen. Give each asset a name and an address, or a latitude and longitude." } };
+  }
+  const geocoded = await locateAll(assets);
+  const reader = new Reader(env, origin);
+  assets.forEach((a, i) => { a.i = i + 1; });
+  // Nearby assets share tiles: screen them in location order, a few at a time, so the tile cache stays small.
+  const order = assets.filter((a) => a.location).sort((p, q) =>
+    Math.floor((90 - p.location.latitude) / 2) - Math.floor((90 - q.location.latitude) / 2) || p.location.longitude - q.location.longitude);
+  const one = async (a) => {
+    const { latitude: lat, longitude: lon } = a.location;
+    const [c, f, f1, f10] = await Promise.all([
+      reader.point("clim", lat, lon), reader.floodPoint(lat, lon), reader.floodAround(lat, lon, 1), reader.floodAround(lat, lon, 12),
+    ]);
+    if (c.tas_hist == null) { a.problem = "This point is at sea, so it couldn't be scored. Check the coordinates."; delete a.location; return; }
+    const typed = country(a);
+    const gridC = c.country ? COUNTRIES[c.country - 1] : null;
+    const code = typed?.code || a.location.country_code || (gridC && gridC[0]) || null;
+    a.country_name = typed?.name || (code && nameOfCode(code)) || (gridC && (SHORT[gridC[1]] || gridC[1])) || null;
+    a.country_code = code;
+    const row = (code && COUNTRIES.find((x) => x[0] === String(code).toUpperCase())) || gridC || [];
+    const cls = assetClass(a.type);
+    const region = jrcRegion(row[2], row[3]);
+    const tcr = tcRegion(code, row[3]);
+    a.ctx = { cls, region, vHalf: tcr.v_half, tcRegion: tcr.name, protRiv: c.prot_riv || 0, protCoast: c.prot_coast || 0 };
+    a.scores = scoreLocation(c, f, f1, f10, a.ctx);
+    a.overall = overall(a.scores);
+    a.risk = riskOf(a);
+  };
+  for (let k = 0; k < order.length; k += 6) await Promise.all(order.slice(k, k + 6).map(one));
+  const located = assets.filter((a) => a.location);
+  return { assets, located, dropped, geocoded };
+}
+
+const YEAR_AT = { today: VAR.startYear, "2030": 2030, "2050": 2050, "2100": 2090 };
+const HEAT_LABOUR_SHARE = VAR.heatLabourShare;   // lost working time valued at a typical labour share of revenue
+
+// Annual damage, disruption and value at risk for each view, and present values for each scenario.
+export function riskOf(a) {
+  const V = a.value || null, R = a.revenue || null, cls = a.ctx.cls;
+  const per = {};
+  for (const h of HORIZONS) {
+    let ead = 0, down = 0, net = 0;
+    const by = {};
+    for (const id of MONEY_HAZARDS) {
+      const im = a.scores[id]?.[h.id]?.impact;
+      if (!im) continue;
+      ead += im.ead || 0; down += im.downtime_days || 0; net += (im.downtime_days || 0) * (1 - cls.recapture);
+      by[id] = { ead_pct: (im.ead || 0) * 100, downtime_days: im.downtime_days || 0, days_affected: im.days_affected || 0 };
+    }
+    const heat = a.scores.extreme_heat?.[h.id]?.impact?.lost_days || 0;
+    ead = Math.min(1, ead);
+    const ops = Math.min(1, net / 365 + (heat / 250) * HEAT_LABOUR_SHARE);
+    const eal = V != null ? V * ead : null, dis = R != null ? R * ops : null;
+    per[h.id] = {
+      ead_pct: ead * 100, downtime_days: down, heat_lost_days: heat, ops_loss_pct: ops * 100,
+      eal, disruption: dis, annual_loss: V != null || R != null ? (eal || 0) + (dis || 0) : null, by,
+    };
+  }
+  const pv = {};
+  for (const f of Object.keys(SCENARIOS)) {
+    for (const s of Object.keys(SCENARIOS[f])) {
+      const pts = (key) => {
+        const o = { [VAR.startYear]: per.today[key] };
+        for (const y of YEARS) o[YEAR_AT[y.id]] = per[`${f}${s}_${y.id}`][key];
+        return o;
+      };
+      const opt = { startYear: VAR.startYear, rate: VAR.discountRate };
+      // damage can't add up to more than the asset (100% of value), however long the horizon
+      const d50 = Math.min(100, presentValue(pts("ead_pct"), 2050, opt)), d100 = Math.min(100, presentValue(pts("ead_pct"), 2100, opt));
+      const o50 = presentValue(pts("ops_loss_pct"), 2050, opt), o100 = presentValue(pts("ops_loss_pct"), 2100, opt);
+      pv[`${f}${s}`] = {
+        damage_pct_2050: d50, damage_pct_2100: d100, ops_years_2050: o50 / 100, ops_years_2100: o100 / 100,
+        value_2050: V != null || R != null ? (V || 0) * d50 / 100 + (R || 0) * o50 / 100 : null,
+        value_2100: V != null || R != null ? (V || 0) * d100 / 100 + (R || 0) * o100 / 100 : null,
+      };
+    }
+  }
+  return { per, pv };
+}
+
+export function summarise(assets) {
+  const located = assets.filter((a) => a.location);
+  const totalValue = located.reduce((s, a) => s + (a.value || 0), 0);
+  const by = {};
+  for (const h of HORIZONS) {
+    const counts = [0, 0, 0, 0, 0, 0];
+    let highValue = 0;
+    for (const a of located) {
+      const s = a.overall[h.id].score;
+      if (s) counts[s]++;
+      if (s >= 4 && a.value) highValue += a.value;
+    }
+    const hz = HAZARDS.map((z) => ({
+      id: z.id,
+      high: located.filter((a) => (a.scores[z.id][h.id]?.score || 0) >= 4).length,
+      medium: located.filter((a) => a.scores[z.id][h.id]?.score === 3).length,
+    })).filter((x) => x.high || x.medium).sort((x, y) => y.high - x.high || y.medium - x.medium);
+    const eal = located.reduce((t, a) => t + (a.risk.per[h.id].eal || 0), 0);
+    const loss = located.reduce((t, a) => t + (a.risk.per[h.id].annual_loss || 0), 0);
+    const valued = located.filter((a) => a.value);
+    by[h.id] = {
+      counts, high_or_above: counts[4] + counts[5], top_hazards: hz.slice(0, 4), high_value_share: totalValue ? Math.round((100 * highValue) / totalValue) : null,
+      eal: valued.length ? eal : null, annual_loss: located.some((a) => a.risk.per[h.id].annual_loss != null) ? loss : null,
+      ead_pct_of_value: totalValue ? (100 * eal) / totalValue : null,
+      mean_ead_pct: located.length ? located.reduce((t, a) => t + a.risk.per[h.id].ead_pct, 0) / located.length : null,
+      downtime_days: located.reduce((t, a) => t + a.risk.per[h.id].downtime_days, 0),
+      heat_lost_days: located.reduce((t, a) => t + a.risk.per[h.id].heat_lost_days, 0),
+    };
+  }
+  const pv = {};
+  for (const f of Object.keys(SCENARIOS)) for (const s of Object.keys(SCENARIOS[f])) {
+    const k = `${f}${s}`;
+    const sum = (key) => (located.some((a) => a.risk.pv[k][key] != null) ? located.reduce((t, a) => t + (a.risk.pv[k][key] || 0), 0) : null);
+    pv[k] = { value_2050: sum("value_2050"), value_2100: sum("value_2100"),
+      pct_2050: totalValue ? (100 * located.reduce((t, a) => t + (a.value || 0) * a.risk.pv[k].damage_pct_2050 / 100, 0)) / totalValue : null,
+      pct_2100: totalValue ? (100 * located.reduce((t, a) => t + (a.value || 0) * a.risk.pv[k].damage_pct_2100 / 100, 0)) / totalValue : null };
+  }
+  return { assets: assets.length, located: located.length, by_horizon: by, total_value: totalValue || null,
+    total_revenue: located.reduce((t, a) => t + (a.revenue || 0), 0) || null, pv };
+}
+
+// Keeps the full result small (it goes to the card in the tool result's _meta): numbers to 4 significant figures,
+// zero impact fields left out (damage is always kept), hazards with no damage or downtime left out of risk.by.
+const sig = (v) => (typeof v !== "number" || !Number.isFinite(v) || Number.isInteger(v) ? v : Math.abs(v) >= 1000 ? Math.round(v) : Number(v.toPrecision(4)));
+function slim(o) {
+  if (Array.isArray(o)) return o.map(slim);
+  if (!o || typeof o !== "object") return sig(o);
+  const out = {};
+  for (const [k, v] of Object.entries(o)) out[k] = slim(v);
+  return out;
+}
+function slimScores(scores) {
+  const out = {};
+  for (const [id, byH] of Object.entries(scores)) {
+    out[id] = {};
+    for (const [h, s] of Object.entries(byH)) {
+      if (!s) { out[id][h] = s; continue; }
+      const t = { ...s };
+      if (t.impact) {
+        const m = {};
+        for (const [k, v] of Object.entries(t.impact)) {
+          if (k === "dr100" || k === "protection") continue;
+          if (k === "ead" || (v != null && v !== 0 && !(k === "ead_unprotected" && v === t.impact.ead))) m[k] = v;
+        }
+        t.impact = m;
+      }
+      out[id][h] = slim(t);
+    }
+  }
+  return out;
+}
+function slimRisk(risk) {
+  const per = {};
+  for (const [h, k] of Object.entries(risk.per)) {
+    const by = {};
+    for (const [id, b] of Object.entries(k.by)) if (b.ead_pct || b.downtime_days) by[id] = slim({ ead_pct: b.ead_pct, downtime_days: b.downtime_days });
+    per[h] = slim({ ...k, by });
+  }
+  return { per, pv: slim(risk.pv) };
+}
+
+// The full result (card and exports) and the short version the model reads.
+const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+const r3 = (v) => (v == null ? null : Math.round(v * 1000) / 1000);
+const money = (v) => (v == null ? null : Math.round(v));
+
+export function buildResult(run, today) {
+  const { assets, dropped, geocoded } = run;
+  const summary = summarise(assets);
+  const full = {
+    kind: "climate_risk",
+    version: APP.version,
+    checked_on: today,
+    horizons: HORIZONS,
+    families: FAMILIES,
+    scenarios: SCENARIOS,
+    years: YEARS,
+    bands: BANDS.slice(1),
+    hazards: HAZARDS,
+    money_hazards: MONEY_HAZARDS,
+    classes: CLASS_LIST,
+    var: VAR,
+    summary: slim(summary),
+    dropped,
+    geocoded,
+    assets: assets.map((a) => ({
+      i: a.i, ref: a.ref, name: a.name, address: a.address, city: a.city, type: a.type, value: a.value, revenue: a.revenue ?? null,
+      location: a.location || null, country: a.country_name || a.country || null, country_code: a.country_code || null,
+      problem: a.problem || null, overall: a.overall || null, scores: a.scores ? slimScores(a.scores) : null, risk: a.risk ? slimRisk(a.risk) : null,
+      class: a.ctx ? { key: a.ctx.cls.key, label: a.ctx.cls.label, hazus: a.ctx.cls.hazus, recapture: a.ctx.cls.recapture } : null,
+      region: a.ctx ? { flood_curve: CONTINENT_LABEL[a.ctx.region], wind_region: a.ctx.tcRegion, v_half: a.ctx.vHalf,
+        river_protection: a.ctx.protRiv || 0, coastal_protection: a.ctx.protCoast || 0 } : null,
+    })),
+    method: METHOD,
+    attribution: ATTRIBUTION,
+    links: { quote: LINKS.quote, fra: LINKS.fra, climate: LINKS.climate, home: LINKS.home },
+    next_steps: [
+      { kind: "quote", label: "Ask about a site-specific assessment", url: LINKS.quote },
+      { kind: "guide", label: "Flood risk assessments", url: LINKS.fra },
+      { kind: "link", label: "Climate change allowances", url: LINKS.climate },
+    ],
+  };
+  const key = KEY_HORIZONS;
+  const compact = {
+    kind: "climate_risk", checked_on: today,
+    summary: {
+      assets: summary.assets, located: summary.located, total_value: summary.total_value,
+      overall_counts: Object.fromEntries(key.map((k) => [k, Object.fromEntries(BANDS.slice(1).map((b) => [b.label, summary.by_horizon[k].counts[b.score]]))])),
+      expected_annual_damage: Object.fromEntries(key.map((k) => [k, { value: money(summary.by_horizon[k].eal), pct_of_value: r3(summary.by_horizon[k].ead_pct_of_value) }])),
+      present_value_of_losses: Object.fromEntries(["ssp245", "ssp585", "rcp45", "rcp85"].map((k) => [k, { to_2050: money(summary.pv[k].value_2050), to_2100: money(summary.pv[k].value_2100) }])),
+    },
+    assets: full.assets.map((a) => a.overall ? {
+      name: a.name, country: a.country, type: a.class.label, lat: a.location.latitude, lon: a.location.longitude, precision: a.location.precision,
+      overall: Object.fromEntries(key.map((k) => [k, BANDS[a.overall[k].score]?.label || null])),
+      high_hazards_2050_ssp585: HAZARDS.filter((z) => (a.scores[z.id]["ssp585_2050"]?.score || 0) >= 4).map((z) => z.label),
+      expected_annual_damage_pct: Object.fromEntries(key.map((k) => [k, r3(a.risk.per[k].ead_pct)])),
+      downtime_days_a_year: Object.fromEntries(key.map((k) => [k, r1(a.risk.per[k].downtime_days)])),
+      heat_working_days_lost: Object.fromEntries(key.map((k) => [k, r1(a.risk.per[k].heat_lost_days)])),
+      annual_loss: a.value || a.revenue ? Object.fromEntries(key.map((k) => [k, money(a.risk.per[k].annual_loss)])) : undefined,
+    } : { name: a.name, not_located: a.problem }),
+    note: "Indicative screening. The card shows every hazard, scenario family (SSP or RCP), scenario and horizon, impacts and value at risk, a map, and CSV, Excel and PDF downloads.",
+  };
+  return { full, compact, text: modelText(full) };
+}
+
+function modelText(r) {
+  const s = r.summary;
+  const L = (k) => BANDS[k].label;
+  const fmt = (v) => (v == null ? null : Math.round(v).toLocaleString("en-GB"));
+  const lines = [`Screened ${s.assets} asset${s.assets === 1 ? "" : "s"} for physical climate risk (${s.located} located).`];
+  for (const k of KEY_HORIZONS) {
+    const h = r.horizons.find((x) => x.id === k);
+    const c = s.by_horizon[k].counts;
+    let line = `${h.label}: ` + [5, 4, 3, 2, 1].filter((b) => c[b]).map((b) => `${c[b]} ${L(b)}`).join(", ") + ".";
+    if (s.by_horizon[k].eal != null) line += ` Expected annual damage ${fmt(s.by_horizon[k].eal)} (${s.by_horizon[k].ead_pct_of_value.toFixed(2)}% of value).`;
+    lines.push(line);
+  }
+  if (s.pv.ssp585.value_2050 != null) {
+    lines.push(`Present value of expected losses to 2050 (3.5% discount): ${fmt(s.pv.ssp245.value_2050)} under SSP2-4.5, ${fmt(s.pv.ssp585.value_2050)} under SSP5-8.5.`);
+  }
+  const worst = r.assets.filter((a) => a.overall).sort((a, b) => b.overall["ssp585_2050"].score - a.overall["ssp585_2050"].score || b.risk.per.ssp585_2050.ead_pct - a.risk.per.ssp585_2050.ead_pct).slice(0, 5);
+  if (worst.length) {
+    lines.push("Highest in 2050 under SSP5-8.5: " + worst.map((a) => `${a.name} (${L(a.overall["ssp585_2050"].score)}: ${a.overall["ssp585_2050"].drivers.map((d) => HAZARDS.find((z) => z.id === d).short).join(", ") || "no hazard above Low"}; expected damage ${a.risk.per.ssp585_2050.ead_pct.toFixed(2)}% of value a year, ${Math.round(a.risk.per.ssp585_2050.downtime_days * 10) / 10} downtime days, ${Math.round(a.risk.per.ssp585_2050.heat_lost_days * 10) / 10} working days lost to heat)`).join("; ") + ".");
+  }
+  const bad = r.assets.filter((a) => a.problem);
+  if (bad.length) lines.push(`Not located: ${bad.map((a) => `${a.name} (${a.problem})`).join("; ")}.`);
+  lines.push("This is an indicative, desk-based screening at single points using generic damage curves, not a site-specific assessment or loss estimate. The result card shows each hazard's score, impacts and value at risk for SSP and RCP scenarios to 2100, a map, and CSV, Excel and PDF downloads.");
+  return lines.join("\n");
+}

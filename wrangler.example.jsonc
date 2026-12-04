@@ -1,0 +1,31 @@
+{
+  // Copy to wrangler.jsonc (npm run dev does this for you) and edit before `npm run deploy`.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "climate-risk-mcp",
+  "main": "src/index.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  // The map library and the hazard tiles (public/grids/clim and public/grids/flood, about 7,400 files and 520 MB,
+  // from the release download or scripts/grids/) are static assets. ASSETS lets the Worker read the tiles.
+  // That is within the static asset limits of every plan; the Workers Paid plan is advised for its CPU time per
+  // request, as screening a long list unpacks many tiles.
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // Optional: Excel, PDF and CSV downloads, kept 24 hours at a private link. Create a namespace with
+  //   npx wrangler kv namespace create EXPORTS
+  // and paste its id here. Without it the screening still works; the downloads are switched off.
+  // "kv_namespaces": [{ "binding": "EXPORTS", "id": "<your KV namespace id>" }],
+  "vars": {
+    // Your app name and a contact, sent to OpenStreetMap Nominatim with address searches (its usage policy asks for one).
+    "NOMINATIM_USER_AGENT": "",
+    // auto (default): ChatGPT gets the short summary its card expects, every other client the full Markdown report.
+    // full or short forces one.
+    "TEXT_REPORT": "",
+    // Only for a ChatGPT app submission: the domain verification token OpenAI gives you.
+    "OPENAI_APPS_CHALLENGE": "",
+    // Optional. Only set this if OpenAI's tool scan asks for a widget domain.
+    "WIDGET_DOMAIN": "",
+    // Optional. The public address the card calls back to. Leave empty to use the address each request arrives on.
+    "PUBLIC_ORIGIN": ""
+  }
+}

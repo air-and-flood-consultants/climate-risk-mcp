@@ -1,0 +1,38 @@
+{
+  "name": "climate-risk-mcp",
+  "version": "2.0.0",
+  "description": "Open-source MCP server for physical climate risk screening of asset portfolios (TCFD, ISSB IFRS S2, CSRD ESRS E1): 9 hazards, SSP and RCP scenarios to 2100, expected damage, downtime and value at risk. By Air & Flood Consultants.",
+  "keywords": ["mcp", "model-context-protocol", "mcp-server", "climate-risk", "physical-climate-risk", "tcfd", "issb", "ifrs-s2", "csrd", "esrs-e1", "esg", "flood-risk", "cmip6", "value-at-risk"],
+  "homepage": "https://github.com/air-and-flood-consultants/climate-risk-mcp#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/air-and-flood-consultants/climate-risk-mcp.git" },
+  "bugs": { "url": "https://github.com/air-and-flood-consultants/climate-risk-mcp/issues" },
+  "license": "Apache-2.0",
+  "author": "Air & Flood Consultants (https://www.airandfloodconsultants.co.uk)",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "bin": { "climate-risk-mcp": "bin/climate-risk-mcp.mjs" },
+  "scripts": {
+    "config": "node scripts/ensure-config.mjs",
+    "build:widget": "node scripts/build-widget.mjs",
+    "dev": "npm run config && npm run build:widget && wrangler dev --port 8806",
+    "dev:slim": "npm run config && npm run build:widget && node scripts/slim-assets.mjs && wrangler dev --port 8806 --assets ./.dev-public",
+    "deploy": "npm run config && npm run build:widget && wrangler deploy",
+    "bundle": "npm run config && npm run build:widget && wrangler deploy --dry-run --minify --outdir dist && node scripts/finish-bundle.mjs",
+    "start": "node bin/climate-risk-mcp.mjs",
+    "tiles:test": "node scripts/fetch-tiles.mjs --test",
+    "docs": "node scripts/docs.mjs",
+    "test": "node test/unit.mjs && node test/stdio.mjs && node test/run-tests.mjs",
+    "test:unit": "node test/unit.mjs",
+    "test:stdio": "node test/stdio.mjs",
+    "test:e2e": "node test/run-tests.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.31.0",
+    "maplibre-gl": "^5.24.1",
+    "wrangler": "^4.147.0"
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1"
+  }
+}

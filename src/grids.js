@@ -1,0 +1,187 @@
+// Reads the hazard grids bundled as static assets (public/grids/*). Each tile is a gzip of a layer-major
+// array (see scripts/grids/build_*.py). A Reader caches tiles for one request, so a portfolio that clusters
+// in one region reads each tile once.
+import CLIM from "./grids-clim.generated.js";
+import FLOOD from "./grids-flood.generated.js";
+
+export const GRIDS = { clim: CLIM, flood: FLOOD };
+
+async function gunzip(buf) {
+  const ds = new DecompressionStream("gzip");
+  const out = await new Response(new Blob([buf]).stream().pipeThrough(ds)).arrayBuffer();
+  return out;
+}
+
+// Tiles kept per request (least recently used dropped first): a flood tile is about 2.4 MB unpacked, a climate tile
+// about 0.6 MB, and a Worker has 128 MB, so a worldwide portfolio must not hold every tile it touches.
+const MAX_TILES = { flood: 16, clim: 40 };
+
+export class Reader {
+  constructor(env, origin) {
+    this.env = env;
+    this.origin = origin || "https://assets.local";
+    this.tiles = new Map();
+  }
+
+  remember(key, p) {
+    this.tiles.set(key, p);
+    const kind = key.startsWith("flood/") ? "flood" : "clim";
+    const mine = [...this.tiles.keys()].filter((k) => (k.startsWith("flood/") ? "flood" : "clim") === kind);
+    if (mine.length > MAX_TILES[kind]) this.tiles.delete(mine[0]);   // Map keeps insertion order: the oldest goes
+  }
+
+  recall(key) {
+    if (!this.tiles.has(key)) return null;
+    const p = this.tiles.get(key);
+    this.tiles.delete(key); this.tiles.set(key, p);                  // move to the newest end
+    return p;
+  }
+
+  async tile(gridName, ty, tx) {
+    const key = `${gridName}/${ty}-${tx}`;
+    const hit = this.recall(key);
+    if (hit) return hit;
+    const p = (async () => {
+      const g = GRIDS[gridName];
+      if (!this.env?.ASSETS) throw new Error("ASSETS binding missing");
+      const r = await this.env.ASSETS.fetch(new Request(`${this.origin}/grids/${key}.bin`));
+      if (r.status === 404) return null; // no tile: open sea (clim) or no flooding mapped (flood)
+      if (!r.ok) throw new Error(`grid tile ${key}: HTTP ${r.status}`);
+      const ct = r.headers.get("content-type") || "";
+      if (/text\/html/.test(ct)) return null; // a not-found page served instead of the tile
+      const raw = await gunzip(await r.arrayBuffer());
+      const n = g.tile * g.tile * g.layers.length;
+      const arr = g.dtype === "int16" ? new Int16Array(raw) : new Uint8Array(raw);
+      if (arr.length !== n) throw new Error(`grid tile ${key}: ${arr.length} values, expected ${n}`);
+      return arr;
+    })();
+    this.remember(key, p);
+    return p;
+  }
+
+  // Row and column of the cell holding (lat, lon) in a grid.
+  static cell(g, lat, lon) {
+    const lonW = ((((lon + 180) % 360) + 360) % 360) - 180;
+    let r, c;
+    if (g.centred) {
+      r = Math.round((g.lat0 - lat) / g.res);
+      c = Math.round((lonW - g.lon0) / g.res);
+    } else {
+      r = Math.floor((g.lat0 - lat) / g.res);
+      c = Math.floor((lonW - g.lon0) / g.res);
+    }
+    r = Math.max(0, Math.min(g.rows - 1, r));
+    c = ((c % g.cols) + g.cols) % g.cols;
+    return { r, c };
+  }
+
+  // All layers at one cell: { name: value | null } (values unscaled for int16 grids, metres for flood).
+  async at(gridName, r, c) {
+    const g = GRIDS[gridName];
+    const ty = Math.floor(r / g.tile), tx = Math.floor(c / g.tile);
+    const arr = await this.tile(gridName, ty, tx);
+    const out = {};
+    const k = (r - ty * g.tile) * g.tile + (c - tx * g.tile);
+    const per = g.tile * g.tile;
+    g.layers.forEach((L, i) => {
+      if (!arr) { out[L.name] = gridName === "flood" ? 0 : null; return; }
+      const v = arr[i * per + k];
+      if (v === g.nodata) out[L.name] = null;
+      else out[L.name] = gridName === "flood" ? v / g.scale : v / (L.scale || 1);
+    });
+    return out;
+  }
+
+  async point(gridName, lat, lon) {
+    const { r, c } = Reader.cell(GRIDS[gridName], lat, lon);
+    return this.at(gridName, r, c);
+  }
+
+  // ---- flood (v2): river ("r") and coastal ("c") tiles, 7 layers x len(rps) return periods each, uint8 decimetres
+  async floodTile(fam, ty, tx) {
+    const key = `flood/${fam}/${ty}-${tx}`;
+    const hit = this.recall(key);
+    if (hit) return hit;
+    const g = GRIDS.flood;
+    const p = (async () => {
+      if (!this.env?.ASSETS) throw new Error("ASSETS binding missing");
+      const r = await this.env.ASSETS.fetch(new Request(`${this.origin}/grids/${key}.bin`));
+      if (r.status === 404) return null;                 // no flooding mapped in this 2 degree square
+      if (!r.ok) throw new Error(`grid tile ${key}: HTTP ${r.status}`);
+      if (/text\/html/.test(r.headers.get("content-type") || "")) return null;
+      const arr = new Uint8Array(await gunzip(await r.arrayBuffer()));
+      const n = g.tile * g.tile * g.layers.length * g.rps.length;
+      if (arr.length !== n) throw new Error(`grid tile ${key}: ${arr.length} values, expected ${n}`);
+      return arr;
+    })();
+    this.remember(key, p);
+    return p;
+  }
+
+  // Depths (metres) at every return period for every layer of one family at one cell: { hist: [..], "45_2030": [..] }.
+  // null where the flood model has sea or no data.
+  async floodAt(fam, r, c) {
+    const g = GRIDS.flood;
+    const ty = Math.floor(r / g.tile), tx = Math.floor(c / g.tile);
+    const arr = await this.floodTile(fam, ty, tx);
+    const k = (r - ty * g.tile) * g.tile + (c - tx * g.tile);
+    const per = g.tile * g.tile, nr = g.rps.length;
+    const out = {};
+    g.layers.forEach((name, li) => {
+      out[name] = g.rps.map((_, ri) => {
+        if (!arr) return 0;
+        const v = arr[(li * nr + ri) * per + k];
+        return v === g.nodata ? null : v / g.scale;
+      });
+    });
+    return out;
+  }
+
+  async floodPoint(lat, lon) {
+    const { r, c } = Reader.cell(GRIDS.flood, lat, lon);
+    const [riv, coast] = await Promise.all([this.floodAt("r", r, c), this.floodAt("c", r, c)]);
+    return { r: riv, c: coast };
+  }
+
+  // Highest 1-in-100-year depth of each layer within `radius` cells (radius 1 = 3 x 3 cells, about 2.5 km across),
+  // keyed riv_<layer> and coast_<layer> as the scores use them.
+  async floodAround(lat, lon, radius) {
+    const g = GRIDS.flood;
+    const i100 = g.rps.indexOf(100), nr = g.rps.length, per = g.tile * g.tile;
+    const { r, c } = Reader.cell(g, lat, lon);
+    const max = {};
+    for (const name of g.layers) { max[`riv_${name}`] = 0; max[`coast_${name}`] = 0; }
+    const cells = [];
+    const need = new Set();
+    for (let dr = -radius; dr <= radius; dr++) {
+      const rr = r + dr;
+      if (rr < 0 || rr >= g.rows) continue;
+      for (let dc = -radius; dc <= radius; dc++) {
+        const cc = (c + dc + g.cols) % g.cols;
+        const ty = Math.floor(rr / g.tile), tx = Math.floor(cc / g.tile);
+        cells.push([ty, tx, (rr - ty * g.tile) * g.tile + (cc - tx * g.tile)]);
+        need.add(`${ty}-${tx}`);
+      }
+    }
+    const tiles = {};
+    await Promise.all([...need].map(async (k) => {
+      const [ty, tx] = k.split("-").map(Number);
+      tiles[k] = { r: await this.floodTile("r", ty, tx), c: await this.floodTile("c", ty, tx) };
+    }));
+    g.layers.forEach((name, li) => {
+      const off = (li * nr + i100) * per;
+      for (const fam of ["r", "c"]) {
+        const key = fam === "r" ? `riv_${name}` : `coast_${name}`;
+        let m = 0;
+        for (const [ty, tx, k] of cells) {
+          const arr = tiles[`${ty}-${tx}`][fam];
+          if (!arr) continue;
+          const v = arr[off + k];
+          if (v !== g.nodata && v > m) m = v;
+        }
+        max[key] = m / g.scale;
+      }
+    });
+    return max;
+  }
+}

@@ -1,0 +1,9 @@
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
+/grids/*
+  Cache-Control: public, max-age=86400
+/template.csv
+  Content-Type: text/csv; charset=utf-8
+  Content-Disposition: attachment; filename="climate-risk-template.csv"
+  Access-Control-Allow-Origin: *

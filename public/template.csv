@@ -1,0 +1,4 @@
+ref,name,address,city,country,latitude,longitude,type,value,revenue
+A1,Head office,1 Canada Square,London,United Kingdom,51.5049,-0.0195,Office,25000000,1500000
+A2,Distribution centre,Europaweg 875,Rotterdam,Netherlands,,,Warehouse,12000000,900000
+A3,Data centre,,,,25.7743,-80.1937,Data centre,40000000,

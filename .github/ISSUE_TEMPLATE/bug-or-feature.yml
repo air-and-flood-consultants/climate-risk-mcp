@@ -1,0 +1,19 @@
+name: Bug or feature request
+description: Something broken in the server, the files or a client connection, or something you would like it to do.
+labels: ["triage"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, or what you would like
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce (for a bug)
+      description: The client (Claude, Codex, Cursor...), how you connected (hosted endpoint, stdio, own Worker), the prompt or tool input, and any error.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit

@@ -1,0 +1,40 @@
+name: A result looks wrong
+description: A score, impact or value at risk that doesn't match what you know about a place.
+labels: ["results"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks. Coordinates and the view let us reproduce it exactly; a source lets us fix it.
+  - type: input
+    id: where
+    attributes:
+      label: Location
+      description: Latitude and longitude (or the address you used), and the asset type.
+      placeholder: "25.7617, -80.1918, data centre"
+    validations:
+      required: true
+  - type: input
+    id: view
+    attributes:
+      label: View and hazard
+      placeholder: "Coastal flooding, 2050 SSP5-8.5"
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What the screener says
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+      description: A source (a flood map, a study, a loss record, local knowledge) helps a lot.
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: How you ran it
+      options: ["Hosted endpoint", "Local stdio build", "Own Worker", "ChatGPT app", "HTTP API"]

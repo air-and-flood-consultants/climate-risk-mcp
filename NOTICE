@@ -1,0 +1,26 @@
+Climate Risk MCP Server (Climate Risk Screener)
+Copyright 2026 Air & Flood Consultants
+https://www.airandfloodconsultants.co.uk
+https://github.com/air-and-flood-consultants/climate-risk-mcp
+
+This product includes software developed by Air & Flood Consultants.
+
+The hazard data used by this software are not covered by the Apache License. They are derived from third-party
+datasets, each under its own licence (mostly CC BY 4.0), which require attribution:
+
+  WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0.
+  FLOPROS flood protection standards (Scussolini et al. 2016), CC BY 3.0.
+  World Bank Climate Change Knowledge Portal, CMIP6 0.25 degree ensemble, CC BY 4.0.
+  IPCC AR6 Interactive Atlas CMIP5 dataset (Iturbide et al. 2022), CC BY 4.0.
+  NOAA NCEI IBTrACS v04r01 (Knapp et al. 2010), public domain.
+  STORM tropical cyclone wind speed return periods (Bloemendaal et al. 2020, 2022), CC0.
+  GFED5 burned area (Chen et al. 2023), CC BY 4.0.
+  CMIP6 fire weather index (Quilcaille et al. 2023), CC BY 4.0.
+  GPW v4 rev 11 population density (CIESIN), via World Bank CCKP, CC BY 4.0.
+  NASA Sea Level Projection Tool / IPCC AR6 WG1 regional sea level, via World Bank CCKP, CC BY 4.0.
+  JRC global flood depth-damage functions (Huizinga et al. 2017), European Commission, CC BY 4.0.
+  Natural Earth, public domain.
+  Address search: (c) OpenStreetMap contributors, ODbL 1.0, via Nominatim.
+
+The data were resampled, summarised and tiled by Air & Flood Consultants; the data providers do not endorse the
+results. Full attributions and terms: DATA-LICENCES.md.

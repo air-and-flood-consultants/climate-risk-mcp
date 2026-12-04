@@ -1,0 +1,131 @@
+// The screening as a Markdown report, for MCP clients that read text and show no result card
+// (Claude Code, Codex, Cursor, VS Code, Claude Desktop without MCP Apps, scripts). ChatGPT gets the short
+// summary in screen.js instead, because its card shows the detail.
+// Everything here is formatting: the scores and impacts come from screen.js, unchanged.
+import { BANDS, KEY_HORIZONS, SCENARIOS, VAR, MCP_LINKS, REPO, LIMITS } from "./config.js";
+import { HAZARDS } from "./hazards.js";
+
+const band = (s) => (s ? `${s} ${BANDS[s].label}` : "n/a");
+const num = (v, dp = 0) => (v == null || !Number.isFinite(v) ? "n/a" : v.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp }));
+const pct = (v, dp = 2) => (v == null || !Number.isFinite(v) ? "n/a" : `${v.toFixed(dp)}%`);
+const cell = (s) => String(s ?? "").replace(/\|/g, "/").replace(/\s+/g, " ").trim();
+const row = (cells) => `| ${cells.map(cell).join(" | ")} |`;
+const table = (head, rows) => [row(head), row(head.map(() => "---")), ...rows.map(row)].join("\n");
+
+const SHORT_SOURCES =
+  "WRI Aqueduct Floods v2 (CC BY 4.0), FLOPROS (CC BY 3.0), World Bank CCKP CMIP6 (CC BY 4.0), IPCC AR6 Interactive Atlas CMIP5 " +
+  "(CC BY 4.0), NOAA IBTrACS, STORM (CC0), GFED5 (CC BY 4.0), Quilcaille et al. 2023 fire weather (CC BY 4.0), GPW v4 (CC BY 4.0), " +
+  "JRC depth-damage functions (CC BY 4.0), FEMA Hazus, Emanuel 2011 and Eberenz et al. 2021, Foster et al. 2021; addresses © OpenStreetMap contributors (ODbL)";
+
+// full: buildResult(...).full. files: [{ label, where }] (download links or saved file paths), or null.
+// note: a sentence about the files (for example why there are none).
+export function reportText(full, { files = null, filesNote = "" } = {}) {
+  const s = full.summary;
+  const H = Object.fromEntries(full.horizons.map((h) => [h.id, h]));
+  const located = full.assets.filter((a) => a.overall);
+  const hasMoney = full.assets.some((a) => a.value || a.revenue);
+  const out = [];
+
+  out.push(`Screened ${s.assets} asset${s.assets === 1 ? "" : "s"} for physical climate risk (${s.located} located). Checked ${full.checked_on}.`);
+  out.push("Each hazard is scored 1 Very low, 2 Low, 3 Medium, 4 High or 5 Very high from open scientific datasets; an asset's overall score is its worst hazard. " +
+    "Damage and disruption come from published curves for the asset type. Money is in the currency of the values given.");
+
+  // ---- portfolio, every view
+  out.push("\n## Portfolio by scenario and horizon");
+  const pHead = ["View", "Very high", "High", "Medium", "Low", "Very low"];
+  if (s.total_value) pHead.push("Value at High or above", "Expected annual damage", "Damage % of value");
+  if (hasMoney) pHead.push("Annual loss incl. disruption");
+  pHead.push("Downtime days (sum)", "Working days lost to heat (sum)");
+  out.push(table(pHead, full.horizons.map((h) => {
+    const b = s.by_horizon[h.id];
+    const r = [h.label, ...[5, 4, 3, 2, 1].map((k) => b.counts[k])];
+    if (s.total_value) r.push(b.high_value_share == null ? "n/a" : `${b.high_value_share}%`, num(b.eal), pct(b.ead_pct_of_value, 3));
+    if (hasMoney) r.push(num(b.annual_loss));
+    r.push(num(b.downtime_days, 1), num(b.heat_lost_days, 1));
+    return r;
+  })));
+  if (hasMoney) {
+    const pv = [];
+    for (const f of Object.keys(SCENARIOS)) for (const [k, sc] of Object.entries(SCENARIOS[f])) {
+      const p = s.pv[`${f}${k}`];
+      if (p?.value_2050 != null) pv.push(`${sc.label}: ${num(p.value_2050)} to 2050, ${num(p.value_2100)} to 2100`);
+    }
+    if (pv.length) out.push(`\nPresent value of expected losses (damage plus disruption, discounted at ${(VAR.discountRate * 100).toFixed(1)}% a year from ${VAR.startYear}): ${pv.join("; ")}.`);
+  }
+
+  // ---- assets: overall score and impacts
+  if (located.length) {
+    const key = KEY_HORIZONS;
+    const late = "ssp585_2050";
+    out.push(`\n## Assets: overall score and impacts`);
+    out.push(`Impacts are a year, today and in ${H[late].label}.`);
+    const head = ["#", "Asset", "Country", "Type", ...key.map((k) => `Overall ${H[k].short}`), "Main hazards " + H[late].short,
+      "Expected damage % of value", "Downtime days", "Working days lost to heat"];
+    if (hasMoney) head.push("Annual loss");
+    out.push(table(head, located.map((a) => {
+      const today = a.risk.per.today, fut = a.risk.per[late];
+      const drivers = a.overall[late].drivers.map((d) => HAZARDS.find((z) => z.id === d)?.short).filter(Boolean).join(", ") || "none above Low";
+      const r = [a.i, a.name, a.country || "", a.class?.label || a.type || "", ...key.map((k) => band(a.overall[k].score)), drivers,
+        `${pct(today.ead_pct, 3)} → ${pct(fut.ead_pct, 3)}`, `${num(today.downtime_days, 1)} → ${num(fut.downtime_days, 1)}`,
+        `${num(today.heat_lost_days, 1)} → ${num(fut.heat_lost_days, 1)}`];
+      if (hasMoney) r.push(today.annual_loss == null ? "n/a" : `${num(today.annual_loss)} → ${num(fut.annual_loss)}`);
+      return r;
+    })));
+
+    // ---- hazard by hazard
+    const views = ["today", "ssp585_2050", "ssp585_2100"];
+    out.push(`\n## Hazard scores: ${views.map((k) => H[k].short).join(" → ")}`);
+    out.push("Chronic hazards (warming, rainfall, drought, sea level) are changes from 1995-2014, so they have no score today (-).");
+    out.push(table(["Asset", ...HAZARDS.map((z) => z.short)], located.map((a) =>
+      [a.name, ...HAZARDS.map((z) => views.map((k) => a.scores[z.id]?.[k]?.score ?? "-").join("→"))])));
+
+    // ---- what drives the High and Very high scores
+    const ranked = [...located].sort((x, y) => y.overall[late].score - x.overall[late].score || y.risk.per[late].ead_pct - x.risk.per[late].ead_pct);
+    const lines = [];
+    for (const a of ranked.slice(0, 12)) {
+      const hot = HAZARDS.filter((z) => (a.scores[z.id]?.[late]?.score || 0) >= 4);
+      if (!hot.length) continue;
+      lines.push(`- **${a.name}**: ` + hot.map((z) => `${z.short} ${band(a.scores[z.id][late].score)} (${a.scores[z.id][late].text || "see the files"})`).join("; "));
+    }
+    if (lines.length) {
+      out.push(`\n## Why the High and Very high scores (${H[late].label})`);
+      out.push(lines.join("\n"));
+      if (ranked.length > 12) out.push(`(First 12 assets by score; the files have every asset, hazard and view.)`);
+    }
+  }
+
+  const bad = full.assets.filter((a) => a.problem);
+  if (bad.length) out.push(`\n## Not located\n` + bad.map((a) => `- ${a.name}: ${a.problem}`).join("\n"));
+  if (full.dropped) out.push(`\n${full.dropped} row${full.dropped === 1 ? "" : "s"} had no name, address or coordinates and were skipped.`);
+
+  // ---- files
+  if (files?.length) {
+    out.push(`\n## Files`);
+    out.push(files.map((f) => `- ${f.label}: ${f.where}`).join("\n"));
+    if (filesNote) out.push(filesNote);
+  } else if (filesNote) {
+    out.push(`\n${filesNote}`);
+  }
+
+  // ---- method and limits
+  out.push(`\n## Method and limits`);
+  out.push("Indicative, desk-based screening at single points (about 1 km flood grids and 25 km climate grids) with generic damage curves: " +
+    "not a site-specific assessment, flood risk assessment, valuation or loss estimate, and not investment advice. " +
+    "No surface water, groundwater or local flood defences beyond the FLOPROS protection standards. Future views are ensemble medians. " +
+    `Other views (2030 and the SSP1-2.6, RCP2.6, RCP4.5 and RCP8.5 scenarios) are in the portfolio table above and in the files. Method, code and data licences: ${REPO}.`);
+  out.push(`Data: ${SHORT_SOURCES}.`);
+  out.push(`For a site-specific flood or climate risk assessment, Air & Flood Consultants: ${MCP_LINKS.quote}`);
+  return out.join("\n");
+}
+
+// What a text-only client is told when the tool is called with no assets.
+export function noAssetsText({ card }) {
+  return [
+    "No assets were passed, so nothing was screened.",
+    card ? "If this client shows the result card, it now has an upload box for a CSV or Excel file (up to 250 assets)." : "",
+    `To screen in this conversation, call screen_climate_risk again with an \`assets\` array of up to ${LIMITS.maxAssetsTool} items. ` +
+      "Each needs a `name` and either `latitude` and `longitude` (decimal degrees) or an `address` (with town and country). " +
+      "Optional: `type` (office, warehouse, data centre, plant...), `value` and `revenue` (same currency) for damage and value at risk in money, and `ref`.",
+    "If the user has a CSV or Excel file, read it and pass the rows in batches of up to 60, copying names, addresses and coordinates exactly. Never invent or guess a location.",
+  ].filter(Boolean).join("\n");
+}

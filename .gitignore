@@ -1,0 +1,15 @@
+node_modules/
+.wrangler/
+dist/
+.dev.vars
+.dev-public/
+.dev-full/
+# Your own deployment's config (Worker name, KV id, tokens). The public template is wrangler.example.jsonc.
+wrangler.jsonc
+# The hazard tiles (520 MB): release download, fetch-tiles.mjs or scripts/grids. Not in git.
+public/grids/
+# Copied from node_modules by build-widget.mjs
+public/vendor/
+climate-risk-reports/
+*.zip
+.DS_Store

@@ -1,0 +1,270 @@
+// CSV and Excel (.xlsx) exports of a screening result. The .xlsx is written by hand (SpreadsheetML in a zip)
+// so the Worker needs no spreadsheet library.
+
+const BAND_LABEL = [null, "Very low", "Low", "Medium", "High", "Very high"];
+
+const MONEY = ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"];
+const rd = (v, n) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** n) / 10 ** n);
+const famLabel = (r, h) => (h.family ? r.families[h.family] : "Baseline");
+const scenLabel = (r, h) => (h.family ? r.scenarios[h.family][h.scenario].label : "Today");
+const pvOf = (a, h) => (h.family ? a.risk?.pv?.[`${h.family}${h.scenario}`] : null);
+
+// One row per asset and view (today, then each family, scenario and horizon).
+function rowsFor(r) {
+  const H = r.horizons, Z = r.hazards;
+  const head = ["Ref", "Asset", "Type given", "Treated as", "Country", "Latitude", "Longitude", "Located from", "Value", "Annual revenue",
+    "View", "Family", "Scenario", "Year", "Overall score", "Overall", ...Z.map((z) => `${z.short} score`),
+    "Expected annual damage % of value", ...MONEY.map((id) => `${Z.find((z) => z.id === id).short} damage %`),
+    "Downtime days a year", "Working days lost to heat", "Operations lost %", "Expected annual damage (value)", "Disruption (revenue)", "Annual loss",
+    "PV of losses to 2050", "PV of losses to 2100", "Notes"];
+  const rows = [];
+  for (const a of r.assets) {
+    const base = [a.ref, a.name, a.type, a.class?.label ?? null, a.country, a.location?.latitude, a.location?.longitude, a.location?.precision, a.value, a.revenue];
+    if (!a.overall) { rows.push([...base, ...Array(head.length - base.length - 1).fill(null), a.problem]); continue; }
+    for (const h of H) {
+      const k = a.risk.per[h.id], o = a.overall[h.id], pv = pvOf(a, h);
+      const notes = [...new Set(Z.flatMap((z) => a.scores[z.id][h.id]?.notes || []))].join("; ");
+      rows.push([...base, h.label, famLabel(r, h), scenLabel(r, h), h.year || "Today", o.score, BAND_LABEL[o.score],
+        ...Z.map((z) => a.scores[z.id][h.id]?.score ?? null),
+        rd(k.ead_pct, 4), ...MONEY.map((id) => rd(k.by[id]?.ead_pct ?? 0, 4)),
+        rd(k.downtime_days, 2), rd(k.heat_lost_days, 2), rd(k.ops_loss_pct, 3), rd(k.eal, 0), rd(k.disruption, 0), rd(k.annual_loss, 0),
+        pv ? rd(pv.value_2050, 0) : null, pv ? rd(pv.value_2100, 0) : null, notes || null]);
+    }
+  }
+  return { head, rows };
+}
+
+const csvCell = (v) => {
+  if (v == null) return "";
+  let s = String(v);
+  if (/^[=+\-@\t\r]/.test(s) && typeof v === "string") s = `'${s}`; // no formula injection in spreadsheet apps
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+export function toCsv(r, footer) {
+  const { head, rows } = rowsFor(r);
+  const lines = [head, ...rows].map((row) => row.map(csvCell).join(","));
+  lines.push("", csvCell(`Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. Damage and disruption use generic published curves; not a site-specific assessment or loss estimate. ${footer || ""}`));
+  lines.push(csvCell(`Sources: ${r.attribution}`));
+  return "﻿" + lines.join("\r\n") + "\r\n";
+}
+
+// ---------------------------------------------------------------- xlsx
+const xml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+const colName = (i) => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+
+// style ids: 0 default, 1 header, 2-6 bands 1-5, 7 wrap, 8 title, 9 bold, 10 muted small, 11 number 0dp, 12 0.000, 13 0.0
+function cell(ref, v, style) {
+  const s = style ? ` s="${style}"` : "";
+  if (v == null || v === "") return style ? `<c r="${ref}"${s}/>` : "";
+  if (typeof v === "number" && Number.isFinite(v)) return `<c r="${ref}"${s}><v>${v}</v></c>`;
+  return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
+}
+
+function sheet(rows, { widths = [], freeze = null, merge = [] } = {}) {
+  const cols = widths.length ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : "";
+  const pane = freeze ? `<sheetViews><sheetView workbookViewId="0"><pane xSplit="${freeze[0]}" ySplit="${freeze[1]}" topLeftCell="${colName(freeze[0])}${freeze[1] + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`
+    : `<sheetViews><sheetView workbookViewId="0"/></sheetViews>`;
+  const body = rows.map((row, ri) => `<row r="${ri + 1}">${row.map((c, ci) => {
+    const [v, st] = Array.isArray(c) ? c : [c, 0];
+    return cell(`${colName(ci)}${ri + 1}`, v, st);
+  }).join("")}</row>`).join("");
+  const mg = merge.length ? `<mergeCells count="${merge.length}">${merge.map((m) => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>` : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${pane}<sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${body}</sheetData>${mg}</worksheet>`;
+}
+
+const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="0.000"/><numFmt numFmtId="166" formatCode="0.0"/></numFmts>
+<fonts count="5"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FF2B6585"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><sz val="9"/><color rgb="FF5F5F5F"/><name val="Arial"/></font></fonts>
+<fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF357CA2"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF1A9850"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF91CF60"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFEE08B"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFC8D59"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFD73027"/></patternFill></fill></fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="14">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>
+<xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="5" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="6" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="0" fontId="1" fillId="7" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+</cellXfs></styleSheet>`;
+
+const bandCell = (s) => (s ? [s, 1 + s] : [null, 0]);
+
+export function xlsxSheets(r, footerUrl) {
+  const H = r.horizons, Z = r.hazards;
+  const S = r.summary;
+  const n0 = (v) => (v == null ? null : [Math.round(v), 11]);
+  const n3 = (v) => (v == null ? null : [rd(v, 4), 12]);
+  const n1 = (v) => (v == null ? null : [rd(v, 2), 13]);
+  // 1. Summary
+  const sum = [
+    [["Physical climate risk screening", 8]],
+    [[`Air & Flood Consultants · ${r.checked_on} · ${S.assets} assets, ${S.located} located` + (S.total_value ? ` · total value ${Math.round(S.total_value).toLocaleString("en-GB")}` : ""), 10]],
+    [],
+    [["Portfolio by view", 9]],
+    [["View", 1], ...[5, 4, 3, 2, 1].map((b) => [BAND_LABEL[b], 1 + b]), ["High or Very high", 1], ["Share of value High or above", 1],
+      ["Expected annual damage (value)", 1], ["Damage % of value", 1], ["Downtime days a year (all assets)", 1], ["Working days lost to heat (all assets)", 1], ["Annual loss incl. disruption", 1]],
+    ...H.map((h) => {
+      const c = S.by_horizon[h.id];
+      return [h.label, ...[5, 4, 3, 2, 1].map((b) => c.counts[b]), c.high_or_above, c.high_value_share == null ? "n/a (no values)" : `${c.high_value_share}%`,
+        n0(c.eal), n3(c.ead_pct_of_value), n1(c.downtime_days), n1(c.heat_lost_days), n0(c.annual_loss)];
+    }),
+    [],
+    [[`Present value of expected losses from ${r.var.startYear}, discounted at ${+(r.var.discountRate * 100).toFixed(2)}% a year`, 9]],
+    [["Scenario", 1], ["Family", 1], ["To 2050 (value)", 1], ["To 2100 (value)", 1], ["Damage to 2050, % of value", 1], ["Damage to 2100, % of value", 1]],
+    ...Object.entries(r.scenarios).flatMap(([f, sc]) => Object.entries(sc).map(([k, x]) => {
+      const pv = S.pv[`${f}${k}`];
+      return [x.label, r.families[f], n0(pv.value_2050), n0(pv.value_2100), n3(pv.pct_2050), n3(pv.pct_2100)];
+    })),
+    [],
+    [["How to read this", 9]],
+    [[r.method.scale, 7]], [[r.method.scenarios, 7]], [[r.method.impacts, 7]], [[r.method.var, 7]],
+    ...r.method.limits.map((t) => [[t, 7]]),
+    [],
+    [[`Need a site-specific assessment? ${footerUrl}`, 10]],
+  ];
+  // 2. Scores: asset x view, hazard scores coloured
+  const scores = [["Ref", "Asset", "Country", "View", "Overall", ...Z.map((z) => z.short), "Notes"].map((t) => [t, 1])];
+  for (const a of r.assets) {
+    if (!a.overall) { scores.push([a.ref, a.name, a.country, null, null, ...Z.map(() => null), a.problem]); continue; }
+    for (const h of H) {
+      const notes = [...new Set(Z.flatMap((z) => a.scores[z.id][h.id]?.notes || []))].join("; ");
+      scores.push([a.ref, a.name, a.country, h.label, bandCell(a.overall[h.id].score), ...Z.map((z) => bandCell(a.scores[z.id][h.id]?.score)), notes || null]);
+    }
+  }
+  // 3. Impacts: asset x view x hazard
+  const imp = [["Asset", "View", "Hazard", "Score", "What it means", "Expected annual damage %", "Damage % without defences", "Downtime days a year", "Days affected a year",
+    "Working days lost to heat", "1-in-100 depth (m) or wind (m/s)", "Protection (1 in N years)", "Notes"].map((t) => [t, 1])];
+  for (const a of r.assets) {
+    if (!a.scores) continue;
+    for (const h of H) for (const z of Z) {
+      const s = a.scores[z.id][h.id];
+      if (!s) continue;
+      const m = s.impact || {};
+      const mag = z.id === "tropical_cyclone" ? m.w100 : (z.id === "river_flood" || z.id === "coastal_flood") ? m.d100 : null;
+      imp.push([a.name, h.label, z.label, bandCell(s.score), [s.text + (s.note ? `. ${s.note}` : ""), 7],
+        m.ead != null ? n3(m.ead * 100) : null, m.ead_unprotected != null && m.ead_unprotected !== m.ead ? n3(m.ead_unprotected * 100) : null,
+        m.downtime_days != null ? n1(m.downtime_days) : null, m.days_affected != null ? n1(m.days_affected) : null,
+        m.lost_days != null ? n1(m.lost_days) : null, mag ?? null, (z.id === "river_flood" ? a.region?.river_protection : z.id === "coastal_flood" ? a.region?.coastal_protection : null) || null,
+        (s.notes || []).join("; ") || null]);
+    }
+  }
+  // 4. Value at risk: one row per asset
+  const scen = Object.entries(r.scenarios).flatMap(([f, sc]) => Object.entries(sc).map(([k, x]) => ({ key: `${f}${k}`, label: x.label })));
+  const varHead = ["Ref", "Asset", "Treated as", "Value", "Annual revenue", "Damage % today", "Annual loss today",
+    ...scen.flatMap((x) => [`Damage % 2050 ${x.label}`, `Annual loss 2050 ${x.label}`, `PV to 2050 ${x.label}`, `PV to 2100 ${x.label}`])];
+  const vr = [varHead.map((t) => [t, 1])];
+  for (const a of r.assets) {
+    if (!a.risk) continue;
+    const row = [a.ref, a.name, a.class.label, n0(a.value), n0(a.revenue), n3(a.risk.per.today.ead_pct), n0(a.risk.per.today.annual_loss)];
+    for (const x of scen) {
+      const k = `${x.key}_2050`;
+      row.push(n3(a.risk.per[k].ead_pct), n0(a.risk.per[k].annual_loss), n0(a.risk.pv[x.key].value_2050), n0(a.risk.pv[x.key].value_2100));
+    }
+    vr.push(row);
+  }
+  // 5. Method
+  const meth = [[["Method and sources", 8]], [], [["Scale", 9]], [[r.method.scale, 7]], [["Scenarios and horizons", 9]], [[r.method.scenarios, 7]],
+    [["Impacts", 9]], [[r.method.impacts, 7]], [["Value at risk", 9]], [[r.method.var, 7]], [],
+    [["Hazard", 1], ["Type", 1], ["What is measured", 1], ["1 Very low", 2], ["2 Low", 3], ["3 Medium", 4], ["4 High", 5], ["5 Very high", 6], ["Impact", 1], ["Source", 1]],
+    ...Z.map((z) => [z.label, z.type, [z.measure, 7], ...z.bands.map((b) => [b, 7]), [z.impact || "Shown as a change; not converted to money", 7], [z.source, 7]]),
+    [], [["Asset types", 9]], [["Treated as", 1], ["Hazus class", 1], ["JRC damage curve", 1], ["Output recaptured after downtime", 1]],
+    ...r.classes.map((c) => [c.label, c.hazus, c.occ === "res" ? "Residential" : c.occ === "com" ? "Commercial" : "Industrial", `${Math.round(c.recapture * 100)}%`]),
+    [], [["Data and licences", 9]], [[r.attribution, 7]], [], [["Limitations", 9]], ...r.method.limits.map((t) => [[t, 7]])];
+  const sheets = [
+    { name: "Summary", xml: sheet(sum, { widths: [30, 10, 10, 10, 10, 10, 12, 16, 18, 14, 18, 18, 18] }) },
+    { name: "Scores", xml: sheet(scores, { widths: [10, 30, 16, 22, 9, ...Z.map(() => 11), 60], freeze: [2, 1] }) },
+    { name: "Impacts", xml: sheet(imp, { widths: [28, 22, 18, 8, 60, 14, 14, 14, 14, 14, 14, 14, 50], freeze: [1, 1] }) },
+    { name: "Value at risk", xml: sheet(vr, { widths: [10, 30, 22, 14, 14, 12, 14, ...scen.flatMap(() => [12, 14, 14, 14])], freeze: [2, 1] }) },
+    { name: "Method", xml: sheet(meth, { widths: [22, 12, 40, 22, 22, 22, 22, 22, 50, 50] }) },
+  ];
+  const missing = r.assets.filter((a) => a.problem);
+  if (missing.length) sheets.push({ name: "Not located", xml: sheet([["Asset", "Address given", "Problem"].map((t) => [t, 1]), ...missing.map((a) => [a.name, a.address, [a.problem, 7]])], { widths: [30, 40, 70] }) });
+  return sheets;
+}
+
+// ---- zip (stored, or deflated where CompressionStream supports deflate-raw)
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+async function deflate(b) {
+  if (typeof CompressionStream === "undefined") return null;
+  try {
+    const s = new Blob([b]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  } catch { return null; }
+}
+
+export async function zip(files) {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name);
+    const data = typeof f.data === "string" ? enc.encode(f.data) : f.data;
+    const crc = crc32(data);
+    const def = await deflate(data);
+    const useDef = def && def.length < data.length;
+    const body = useDef ? def : data;
+    const method = useDef ? 8 : 0;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
+    lh.setUint16(10, 0, true); lh.setUint16(12, 0x5b21, true); lh.setUint32(14, crc, true); lh.setUint32(18, body.length, true);
+    lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, body);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, method, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x5b21, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, body.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(42, off, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    off += 30 + name.length + body.length;
+  }
+  const cdSize = central.reduce((s, p) => s + p.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+  const all = [...parts, ...central, new Uint8Array(end.buffer)];
+  const out = new Uint8Array(all.reduce((s, p) => s + p.length, 0));
+  let p = 0;
+  for (const a of all) { out.set(a, p); p += a.length; }
+  return out;
+}
+
+export async function toXlsx(r, footerUrl) {
+  const sheets = xlsxSheets(r, footerUrl);
+  const wb = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${xml(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`;
+  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const types = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
+  const core = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>Physical climate risk screening</dc:title><dc:creator>Air &amp; Flood Consultants</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${r.checked_on}T00:00:00Z</dcterms:created></cp:coreProperties>`;
+  return zip([
+    { name: "[Content_Types].xml", data: types },
+    { name: "_rels/.rels", data: rels },
+    { name: "docProps/core.xml", data: core },
+    { name: "xl/workbook.xml", data: wb },
+    { name: "xl/_rels/workbook.xml.rels", data: wbRels },
+    { name: "xl/styles.xml", data: STYLES },
+    ...sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: s.xml })),
+  ]);
+}

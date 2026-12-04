@@ -1,0 +1,29 @@
+name: Data or method improvement
+description: A better open dataset, a correction to a curve or band, a validation, or a new hazard.
+labels: ["method"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should change
+      description: Which hazard, band, curve or dataset, and what it should be instead.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source and licence
+      description: Paper, dataset or manual, with a link or DOI, and its licence. Tiles can only use licences that allow reuse by a company and redistribution (CC BY, CC0, public domain); no share-alike or non-commercial terms, and no keys at screening time.
+    validations:
+      required: true
+  - type: textarea
+    id: effect
+    attributes:
+      label: Expected effect
+      description: Which results would move, for which kinds of place, and why that is closer to reality.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Help
+      options:
+        - label: I could open a pull request for this.

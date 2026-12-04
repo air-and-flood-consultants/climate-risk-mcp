@@ -1,0 +1,63 @@
+# Data licences and attribution
+
+The code in this repository is licensed under the Apache License 2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
+The hazard data and the published methods it uses belong to their authors and carry their own terms, set out below.
+They apply to the hazard tiles (`public/grids/`, the release download and the hosted copy) and to every screening,
+export and report the software produces. If you redistribute the tiles or publish results, keep these attributions.
+
+**Changes made by Air & Flood Consultants (AFC):** every dataset below was resampled or summarised onto the
+screener's 0.25 degree or 30 arc-second grid, converted to scaled integers, cut into tiles and, for model output,
+reduced to ensemble medians of 20-year window means. Damage curves were transcribed and, for the JRC flood curves,
+rescaled (x 0.6, treating 40% of a building as undamageable). The scores, bands, impacts and value at risk are AFC's
+own derived results, not products of the data providers, who do not endorse them.
+
+## Hazard data in the tiles
+
+| Dataset | Used for | Licence | Attribution and source |
+| --- | --- | --- | --- |
+| WRI Aqueduct Floods Hazard Maps v2 | River and coastal flood depths, return periods 2 to 1000 years, baseline and RCP4.5 / RCP8.5 to 2080 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Ward, P. J. et al. (2020) Aqueduct Floods Methodology, World Resources Institute. Data: aqueduct.wridata.org/AqueductFloods20 |
+| FLOPROS | River and coastal flood protection standards | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Scussolini, P. et al. (2016) *NHESS* 16, 1049-1061, doi:10.5194/nhess-16-1049-2016 |
+| World Bank Climate Change Knowledge Portal (CCKP), CMIP6 0.25 degree | Temperature, heat days, heat index days, tropical nights, rainfall, Rx5day, SPEI-12, dry spells, sea level (NASA / IPCC AR6), population density (GPW v4) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (World Bank dataset terms) | World Bank Group, Climate Change Knowledge Portal, climateknowledgeportal.worldbank.org |
+| IPCC AR6 Interactive Atlas dataset, CMIP5 | RCP2.6, RCP4.5 and RCP8.5 change signals | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); CMIP5 unrestricted terms of use | Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset v2, doi:10.20350/digitalCSIC/15490; Iturbide, M. et al. (2022) *Scientific Data* 9, 629. CMIP acknowledgement below |
+| NOAA NCEI IBTrACS v04r01 | Tropical cyclone passages within 100 km, 1980-2024 (derived counts only) | Public domain (NOAA); WMO Resolution 40 for commercial use of agency data | Knapp, K. R. et al. (2010) *BAMS* 91, 363-376; data doi:10.25921/82ty-9e16 |
+| STORM tropical cyclone wind speed return periods (present and climate change) | Cyclone damage | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Bloemendaal, N. et al. (2020) *Scientific Data* 7, 40; data doi:10.4121/12705164 and doi:10.4121/14510817.v3 |
+| GFED5 burned area | Wildfire, 2001-2020 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Chen, Y. et al. (2023) *Earth System Science Data* 15; Zenodo record 7668424 |
+| CMIP6 fire weather index (Quilcaille et al.) | Change in fire weather days | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Quilcaille, Y. et al. (2023) *ESSD* 15, 2153-2177, doi:10.5194/essd-15-2153-2023; data doi:10.3929/ethz-b-000583391 |
+| GPW v4 rev 11 (CIESIN), via CCKP | Population density, to damp wildfire in dense urban areas | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Center for International Earth Science Information Network (CIESIN), Columbia University (2018), NASA SEDAC |
+| NASA Sea Level Projection Tool / IPCC AR6 WG1, via CCKP | Local sea level rise | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Garner, G. G. et al. (2021) IPCC AR6 Sea Level Projections, doi:10.5281/zenodo.5914709; Fox-Kemper, B. et al. (2021) IPCC AR6 WG1 Chapter 9 |
+| Natural Earth 1:50m admin 0 | Country of each asset | Public domain | naturalearthdata.com |
+
+**CMIP acknowledgement.** We acknowledge the World Climate Research Programme, which, through its Working Group on
+Coupled Modelling, coordinated and promoted CMIP5 and CMIP6. We thank the climate modelling groups for producing and
+making available their model output, the Earth System Grid Federation (ESGF) for archiving the data and providing
+access, and the multiple funding agencies who support CMIP and ESGF.
+
+## Methods and curves in the code
+
+| Source | Used for | Terms |
+| --- | --- | --- |
+| Huizinga, J., de Moel, H. and Szewczyk, W. (2017) Global flood depth-damage functions, JRC, doi:10.2760/16510 | Flood damage by occupancy and continent | © European Union; reuse authorised under the European Commission's reuse policy (CC BY 4.0); rescaled by AFC |
+| FEMA Hazus Flood Model Technical Manual 2.1 and Hurricane Model Technical Manual 4.2.3 | Downtime, restoration times, recapture factors | US Government work, public domain |
+| Emanuel, K. (2011) *Weather, Climate, and Society* 3, 261-268; Eberenz, S. et al. (2021) *NHESS* 21, 393-415, doi:10.5194/nhess-21-393-2021 | Cyclone wind damage curve and regional calibration | Published method; Eberenz et al. CC BY 4.0 |
+| Foster, J. et al. (2021) *International Journal of Biometeorology*, doi:10.1007/s00484-021-02105-0 | Work capacity lost to heat | CC BY 4.0 |
+| Scott, J. H. et al. (2020) Wildfire Risk to Communities, USDA Forest Service, doi:10.2737/RDS-2020-0016-2 | Loss given fire | US Government work, public domain |
+| IPCC AR6 WG1 Table 4.5 | Global warming by scenario, used to scale STORM future winds | Cited figures |
+
+## Services the software calls
+
+| Service | When | Terms |
+| --- | --- | --- |
+| OpenStreetMap Nominatim (OpenStreetMap Foundation) | Only for assets given as addresses: at most 25 a screening, one a second, cached 24 hours | Data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/). Follow the [usage policy](https://operations.osmfoundation.org/policies/nominatim/): set `NOMINATIM_USER_AGENT` to your own app and contact when you run your own copy |
+| OpenFreeMap base map (result card only) | Background map in the ChatGPT or MCP Apps card | © OpenMapTiles © OpenStreetMap contributors |
+| Hosted tiles (stdio build) | When no local tiles are configured, tiles are fetched once from the Air & Flood Consultants endpoint and cached | Same data terms as above |
+
+## Software
+
+| Package | Licence |
+| --- | --- |
+| [pdf-lib](https://github.com/Hopding/pdf-lib) (runtime) | MIT |
+| [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) (served to the result card) | BSD-3-Clause |
+| [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) (tests) | MIT |
+| [Wrangler](https://github.com/cloudflare/workers-sdk) (build and deploy) | MIT or Apache-2.0 |
+
+Corrections to anything on this page are welcome as an [issue](https://github.com/air-and-flood-consultants/climate-risk-mcp/issues/new?template=data-or-method.yml).

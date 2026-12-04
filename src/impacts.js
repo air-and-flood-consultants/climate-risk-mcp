@@ -1,0 +1,285 @@
+// Damage, disruption and value at risk for one asset (v2, 4 Dec 2026). Pure functions: every number the card and the
+// exports show comes from here, so the method page and the tests describe exactly this.
+//
+// Sources (see research/v2-damage-disruption-var.md for the tables, licences and checks):
+//   flood damage     JRC global flood depth-damage functions (Huizinga et al. 2017), x 0.6 for the damageable share
+//   flood downtime   FEMA Hazus Flood Technical Manual 2.1, Table 14.12 (restoration time), Table 14.16 (recapture)
+//   wind damage      Emanuel (2011) impact function with Eberenz et al. (2021) regional v_half (TDR calibration)
+//   wind downtime    FEMA Hazus Hurricane Technical Manual 4.2.3, loss-of-use curve and Table 8-15 multipliers
+//   heat             Foster et al. (2021) physical work capacity versus WBGT, shifted by work intensity (AFC assumption)
+//   wildfire         USDA Forest Service Wildfire Risk to Communities response function; 11% loss given fire (assumption)
+
+export const FLOOD_RPS = [2, 5, 10, 25, 100, 1000];
+export const STORM_RPS = [10, 20, 50, 100, 200, 500, 1000];
+export const DAMAGEABLE = 0.6;          // JRC: 40% of a building is treated as never damaged by a flood
+
+// ---------------------------------------------------------------- asset classes
+// type text -> class. occ picks the JRC curve; months are Hazus restoration months (physical mid-point + 1 month to
+// dry out) for flood depth bands 0-1.2 m, 1.2-2.4 m, 2.4-3.7 m and total loss; recapture is Hazus's share of lost
+// output made up later; heat is the work intensity and the share of working time in conditioned space.
+const CLASSES = [
+  { key: "hotel", re: /hotel|lodg|hospitality|resort/i, label: "Hotel", occ: "com", hazus: "RES4",
+    months: [7.5, 11, 13, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: { intensity: "light", conditioned: 0.9 } },
+  { key: "data_centre", re: /data ?cent|data ?center|\bdc\b|server|colo/i, label: "Data centre", occ: "ind", hazus: "IND5",
+    months: [11, 17, 26, 20], recapture: 0.98, wind: [0.5, 0.2, 0.2, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 }, cooling: true },
+  { key: "warehouse", re: /warehouse|logistic|distribution|depot|wholesale|storage|fulfil|cold store/i, label: "Warehouse and logistics", occ: "ind", hazus: "COM2",
+    months: [11, 17, 26, 18], recapture: 0.87, wind: [0.5, 0.1, 0.2, 0.3, 0.4], heat: { intensity: "moderate", conditioned: 0.25 } },
+  { key: "residential", re: /resid|\bhomes?\b|\bhouses?\b|housing|\bflats?\b|apartment|dwelling|condo/i, label: "Residential", occ: "res", hazus: "RES3",
+    months: [7.5, 11, 13, 18], recapture: 0, wind: [0, 0, 0.5, 1, 1], heat: null },
+  { key: "industrial", re: /industr|factory|manufactur|plant|chemical|refiner|mill|works|foundry|mine|port|terminal|power|utility|substation|energy/i,
+    label: "Industrial", occ: "ind", hazus: "IND1", months: [3, 3, 3, 3], recapture: 0.98, wind: [0.5, 0.5, 1, 1, 1], heat: { intensity: "moderate", conditioned: 0.5 } },
+  { key: "agricultural", re: /agri|farm|winery|vineyard|crop|orchard|plantation|greenhouse/i, label: "Agricultural", occ: "ind", hazus: "AGR1",
+    months: [2.5, 2.5, 2.5, 2.5], recapture: 0.75, wind: [0, 0, 0.05, 0.1, 0.2], heat: { intensity: "heavy", conditioned: 0 } },
+  { key: "retail", re: /retail|shop|store|mall|supermarket|outlet/i, label: "Retail", occ: "com", hazus: "COM1",
+    months: [11, 17, 26, 18], recapture: 0.87, wind: [0.5, 0.1, 0.1, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 } },
+  { key: "healthcare", re: /hospital|clinic|health|medical|care home/i, label: "Healthcare", occ: "com", hazus: "COM6",
+    months: [9, 13.5, 20, 18], recapture: 0.6, wind: [0.5, 0.1, 0.5, 0.5, 0.5], heat: { intensity: "light", conditioned: 0.9 } },
+  { key: "office", re: /office|bank|headquarter|\bhq\b|professional|commercial|campus/i, label: "Office", occ: "com", hazus: "COM4",
+    months: [9, 13.5, 20, 18], recapture: 0.9, wind: [0.5, 0.1, 0.1, 0.2, 0.3], heat: { intensity: "light", conditioned: 0.9 } },
+];
+const DEFAULT_CLASS = { ...CLASSES.find((c) => c.key === "office"), key: "assumed_office", label: "Office (assumed: no type given)" };
+
+export function assetClass(type) {
+  const t = String(type || "");
+  return (t && CLASSES.find((c) => c.re.test(t))) || DEFAULT_CLASS;
+}
+export const CLASS_LIST = CLASSES.map(({ key, label, hazus, occ, recapture }) => ({ key, label, hazus, occ, recapture }));
+
+// ---------------------------------------------------------------- flood depth-damage (JRC, raw fractions)
+const DEPTHS = [0, 0.5, 1, 1.5, 2, 3, 4, 5, 6];
+const JRC = {
+  res: {
+    EU: [0, 0.25, 0.4, 0.5, 0.6, 0.75, 0.85, 0.95, 1],
+    NA: [0, 0.443, 0.583, 0.683, 0.784, 0.854, 0.924, 0.959, 1],
+    CS: [0, 0.491, 0.711, 0.842, 0.949, 0.984, 1, 1, 1],
+    AS: [0, 0.327, 0.494, 0.617, 0.721, 0.87, 0.931, 0.984, 1],
+    AF: [0, 0.22, 0.378, 0.531, 0.636, 0.817, 0.903, 0.957, 1],
+    OC: [0, 0.475, 0.64, 0.715, 0.788, 0.929, 0.967, 0.983, 1],
+  },
+  com: {
+    EU: [0, 0.15, 0.3, 0.45, 0.55, 0.75, 0.9, 1, 1],
+    NA: [0, 0.239, 0.374, 0.466, 0.552, 0.687, 0.822, 0.908, 1],
+    CS: [0, 0.611, 0.84, 0.924, 0.992, 1, 1, 1, 1],
+    AS: [0, 0.377, 0.538, 0.659, 0.763, 0.883, 0.942, 0.981, 1],
+    OC: [0, 0.239, 0.481, 0.674, 0.865, 1, 1, 1, 1],
+    GL: [0, 0.323, 0.507, 0.635, 0.744, 0.864, 0.933, 0.978, 1],
+  },
+  ind: {
+    EU: [0, 0.15, 0.27, 0.4, 0.52, 0.7, 0.85, 1, 1],
+    NA: [0, 0.323, 0.511, 0.637, 0.74, 0.86, 0.937, 0.98, 1],
+    CS: [0, 0.667, 0.889, 0.947, 1, 1, 1, 1, 1],
+    AS: [0, 0.283, 0.482, 0.629, 0.717, 0.857, 0.909, 0.955, 1],
+    AF: [0, 0.063, 0.247, 0.403, 0.494, 0.685, 0.919, 1, 1],
+    GL: [0, 0.297, 0.48, 0.603, 0.694, 0.82, 0.923, 0.987, 1],
+  },
+};
+export const CONTINENT_LABEL = { EU: "Europe", NA: "North America", CS: "Central and South America", AS: "Asia", AF: "Africa", OC: "Oceania", GL: "global" };
+
+// Natural Earth continent / subregion -> JRC region
+export function jrcRegion(continent, subregion) {
+  const c = String(continent || ""), s = String(subregion || "");
+  if (/Central America|Caribbean/.test(s) || c === "South America") return "CS";
+  if (c === "North America") return "NA";
+  if (c === "Europe") return "EU";
+  if (c === "Asia") return "AS";
+  if (c === "Africa") return "AF";
+  if (c === "Oceania") return "OC";
+  return "GL";
+}
+
+function curve(occ, region) {
+  const t = JRC[occ];
+  if (t[region]) return { pts: t[region], region };
+  if (t.GL) return { pts: t.GL, region: "GL" };
+  // residential has no global curve: mean of the continents
+  const keys = Object.keys(t);
+  return { pts: DEPTHS.map((_, i) => keys.reduce((s, k) => s + t[k][i], 0) / keys.length), region: "GL" };
+}
+
+export function floodDamageRatio(depth, occ, region) {
+  if (!(depth > 0)) return 0;
+  const { pts } = curve(occ, region);
+  const d = Math.min(6, depth);
+  let i = 0;
+  while (i < DEPTHS.length - 2 && d > DEPTHS[i + 1]) i++;
+  const f = pts[i] + ((pts[i + 1] - pts[i]) * (d - DEPTHS[i])) / (DEPTHS[i + 1] - DEPTHS[i]);
+  return DAMAGEABLE * f;
+}
+
+export function floodDowntimeDays(depth, cls, dr) {
+  if (!(depth > 0)) return 0;
+  const m = cls.months;
+  let months = depth < 1.2 ? m[0] : depth < 2.4 ? m[1] : depth < 3.7 ? m[2] : m[3];
+  if (dr >= 0.5) months = m[3];                         // Hazus: at 50% damage the building is rebuilt
+  const ramp = depth < 0.6 ? depth / 0.6 : 1;           // Hazus applies restoration above about 10% damage
+  return Math.min(24, months) * 30.4 * ramp;
+}
+
+// Trapezoidal integration over annual exceedance probability. pts: [{p, v}] in any order; zero beyond the most
+// frequent point, constant v beyond the rarest (the rare-end tail).
+export function integrate(pts) {
+  const s = pts.filter((x) => x.p > 0).sort((a, b) => b.p - a.p);
+  if (!s.length) return 0;
+  let t = 0;
+  for (let i = 0; i < s.length - 1; i++) t += (s[i].p - s[i + 1].p) * (s[i].v + s[i + 1].v) / 2;
+  return t + s[s.length - 1].p * s[s.length - 1].v;
+}
+
+// Depth at return period rp, interpolated in log(return period) between the mapped ones.
+function depthAt(rp, depths) {
+  if (rp <= FLOOD_RPS[0]) return depths[0];
+  for (let i = 0; i < FLOOD_RPS.length - 1; i++) {
+    if (rp <= FLOOD_RPS[i + 1]) {
+      const w = Math.log(rp / FLOOD_RPS[i]) / Math.log(FLOOD_RPS[i + 1] / FLOOD_RPS[i]);
+      return depths[i] + w * (depths[i + 1] - depths[i]);
+    }
+  }
+  return depths[depths.length - 1];
+}
+
+// depths: metres at FLOOD_RPS (null = no data, treated as dry). protection: return period the defences hold to
+// (0 = none). duration: days a flood lasts at the asset (assumption: river 3, coastal 1).
+export function floodImpact(depths, { cls, region, protection = 0, duration = 3 }) {
+  const d = depths.map((x) => (x > 0 ? x : 0));
+  if (!d.some((x) => x > 0)) return { ead: 0, ead_unprotected: 0, downtime_days: 0, days_affected: 0, dr100: 0, d100: 0, protection };
+  const pts = (useProt) => {
+    const S = useProt ? protection : 0;
+    const out = [];
+    FLOOD_RPS.forEach((rp, i) => { if (rp > S) out.push({ rp, depth: d[i] }); });
+    if (S > FLOOD_RPS[0]) out.push({ rp: S, depth: depthAt(S, d) });          // defences overtopped at their standard
+    return out;
+  };
+  const calc = (useProt) => {
+    const P = pts(useProt);
+    const dmg = integrate(P.map((x) => ({ p: 1 / x.rp, v: floodDamageRatio(x.depth, cls.occ, region) })));
+    const dt = integrate(P.map((x) => {
+      const dr = floodDamageRatio(x.depth, cls.occ, region);
+      return { p: 1 / x.rp, v: floodDowntimeDays(x.depth, cls, dr) };
+    }));
+    const wet = P.filter((x) => x.depth > 0.1).sort((a, b) => a.rp - b.rp)[0];
+    return { ead: dmg, downtime: dt, pAffected: wet ? 1 / wet.rp : 0 };
+  };
+  const prot = calc(true), unprot = calc(false);
+  const d100 = d[FLOOD_RPS.indexOf(100)];
+  return {
+    ead: prot.ead, ead_unprotected: unprot.ead,
+    downtime_days: prot.downtime, days_affected: prot.pAffected * duration,
+    d100, dr100: protection >= 100 ? 0 : floodDamageRatio(d100, cls.occ, region), protection,
+  };
+}
+
+// ---------------------------------------------------------------- tropical cyclone wind
+// Eberenz et al. (2021) regions and v_half (m/s, TDR calibration); v_thresh 25.7 m/s, 1-minute sustained wind.
+const TC_REGION = [
+  ["NA2", ["US", "CA"], 89.2],
+  ["NI", ["BD", "IN", "MM", "PK", "LK", "OM", "YE", "MV"], 70.8],
+  ["WP2", ["PH"], 188.4],
+  ["WP3", ["CN"], 112.8],
+  ["WP4", ["HK", "JP", "MO", "KR", "TW", "KP"], 190.5],
+  ["WP1", ["VN", "TH", "MY", "ID", "KH", "LA", "SG", "BN", "TL", "PG"], 66.4],
+  ["SI", ["MG", "MZ", "MU", "RE", "KM", "SC", "ZA", "TZ", "YT"], 52.4],
+  ["OC", ["AU", "NZ", "FJ", "VU", "NC", "SB", "TO", "WS", "PF", "CK", "NU", "TV", "KI", "FM", "MH", "PW", "GU", "MP", "AS", "WF"], 64.1],
+];
+export function tcRegion(iso, subregion) {
+  const c = String(iso || "").toUpperCase();
+  for (const [name, list, vh] of TC_REGION) if (list.includes(c)) return { name, v_half: vh };
+  if (/Caribbean|Central America/.test(String(subregion || "")) || ["MX", "BZ", "GT", "HN", "SV", "NI", "CR", "PA", "BS", "BM"].includes(c)) return { name: "NA1", v_half: 66.3 };
+  return { name: "ROW", v_half: 110.1 };
+}
+export const V_THRESH = 25.7;
+
+export function windDamageRatio(v1min, vHalf) {
+  const vn = Math.max(v1min - V_THRESH, 0) / (vHalf - V_THRESH);
+  const c = vn ** 3;
+  return c / (1 + c);
+}
+
+// Hazus hurricane: recovery days at loss ratios 0, 2, 10, 50, 100%, times the class multiplier at the same ratios.
+const LR = [0, 0.02, 0.1, 0.5, 1];
+const LR_DAYS = [0, 5, 120, 360, 720];
+const lerp = (x, xs, ys) => {
+  if (x <= xs[0]) return ys[0];
+  for (let i = 0; i < xs.length - 1; i++) if (x <= xs[i + 1]) return ys[i] + ((ys[i + 1] - ys[i]) * (x - xs[i])) / (xs[i + 1] - xs[i]);
+  return ys[ys.length - 1];
+};
+export function damageDowntimeDays(lossRatio, cls) {
+  return lerp(lossRatio, LR, LR_DAYS) * lerp(lossRatio, LR, cls.wind);
+}
+
+// winds10: STORM 10-minute wind speeds (m/s) at STORM_RPS (null = outside the cyclone basins). The most frequent
+// events are tied off to no damage at a 1-in-2-year chance.
+export function windImpact(winds10, { cls, vHalf, stormsPerYear = 0, closureDays = 2 }) {
+  const ok = winds10 && winds10.some((w) => w > 0);
+  const daysAffected = (stormsPerYear || 0) * closureDays;
+  if (!ok) return { ead: 0, downtime_days: 0, days_affected: daysAffected, w100: null, dr100: 0 };
+  const pts = STORM_RPS.map((rp, i) => {
+    const v = (winds10[i] || 0) / 0.88;
+    const dr = windDamageRatio(v, vHalf);
+    return { p: 1 / rp, dr, dt: damageDowntimeDays(dr, cls) };
+  });
+  const ead = integrate([{ p: 0.5, v: 0 }, ...pts.map((x) => ({ p: x.p, v: x.dr }))]);
+  const dt = integrate([{ p: 0.5, v: 0 }, ...pts.map((x) => ({ p: x.p, v: x.dt }))]);
+  const i100 = STORM_RPS.indexOf(100);
+  return { ead, downtime_days: dt, days_affected: daysAffected, w100: winds10[i100] || 0, dr100: pts[i100].dr };
+}
+
+// ---------------------------------------------------------------- heat and work capacity
+const P50 = { light: 35.6, moderate: 33.6, heavy: 30.6 };
+export function workLoss(wbgt, intensity) {
+  const loss = 1 - 1 / (1 + (wbgt / P50[intensity]) ** 6.33);
+  return Math.min(0.9, Math.max(0, loss));
+}
+// Australian Bureau of Meteorology simplified WBGT from air temperature and relative humidity.
+export function wbgt(t, rh) {
+  const e = (rh / 100) * 6.105 * Math.exp((17.27 * t) / (237.7 + t));
+  return 0.567 * t + 0.393 * e + 3.94;
+}
+const PEAK = 0.5;              // share of a hot day's working hours near the afternoon peak (assumption)
+const WORK_DAYS = 250;
+
+// c: hd30, hd35, hd40 (days above 30/35/40 C) and hi35, hi39 (heat index days). Two chains, dry heat (afternoon RH
+// 30%) and humid heat (from heat index days); the larger counts, since they describe the same hot days.
+export function heatImpact(c, cls) {
+  const hd30 = c.hd30 ?? null, hd35 = c.hd35 ?? null, hd40 = c.hd40 ?? null;
+  const out = { hd30, hd35, hd40, hi35: c.hi35 ?? null, hi39: c.hi39 ?? null, tr: c.tr ?? null, lost_days: null, hours_lost_pct: null };
+  if (!cls.heat || hd35 == null) return out;
+  const { intensity, conditioned } = cls.heat;
+  const bins = [];
+  if (hd30 != null) bins.push([Math.max(0, hd30 - hd35), 32.5]);
+  bins.push([Math.max(0, hd35 - (hd40 ?? 0)), 37.5]);
+  if (hd40 != null) bins.push([Math.max(0, hd40), 42.5]);
+  const dry = bins.reduce((s, [n, t]) => s + n * workLoss(wbgt(t, 30), intensity), 0);
+  let humid = 0;
+  if (c.hi35 != null) {
+    const hi39 = c.hi39 ?? 0;
+    humid = Math.max(0, c.hi35 - hi39) * workLoss(29.5, intensity) + hi39 * workLoss(31.5, intensity);
+  }
+  const lost = Math.max(dry, humid) * PEAK * (1 - conditioned);
+  out.lost_days = lost;
+  out.hours_lost_pct = (100 * lost) / WORK_DAYS;
+  out.basis = humid > dry ? "humid heat" : "dry heat";
+  return out;
+}
+
+// ---------------------------------------------------------------- wildfire
+export const FIRE_LOSS = 0.11;         // loss given fire at the asset (USFS response function x built-up share, assumption)
+export function fireImpact(bp, cls, evacuationDays = 5) {
+  if (!(bp > 0)) return { ead: 0, downtime_days: 0, days_affected: 0, bp: bp || 0 };
+  return { ead: bp * FIRE_LOSS, downtime_days: bp * damageDowntimeDays(FIRE_LOSS, cls), days_affected: bp * evacuationDays, bp };
+}
+
+// ---------------------------------------------------------------- value at risk
+// points: { [year]: annual loss } (e.g. 2026, 2030, 2050, 2090); linear between them, flat after the last.
+export function presentValue(points, toYear, { startYear = 2026, rate = 0.035 } = {}) {
+  const ys = Object.keys(points).map(Number).sort((a, b) => a - b);
+  const at = (y) => {
+    if (y <= ys[0]) return points[ys[0]];
+    for (let i = 0; i < ys.length - 1; i++) {
+      if (y <= ys[i + 1]) return points[ys[i]] + ((points[ys[i + 1]] - points[ys[i]]) * (y - ys[i])) / (ys[i + 1] - ys[i]);
+    }
+    return points[ys[ys.length - 1]];
+  };
+  let pv = 0;
+  for (let y = startYear; y <= toYear; y++) pv += at(y) / (1 + rate) ** (y - startYear);
+  return pv;
+}
