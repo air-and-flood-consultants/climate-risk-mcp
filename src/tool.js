@@ -1,5 +1,5 @@
 // The Climate Risk Screener's tool definition, card and handler.
-import { APP, MAP, LIMITS, HORIZONS, BANDS, LINKS, SCENARIOS, FAMILIES, YEARS, VAR } from "./config.js";
+import { APP, MAP, LIMITS, HORIZONS, BANDS, LINKS, MCP_LINKS, SCENARIOS, FAMILIES, YEARS, VAR } from "./config.js";
 import { HAZARDS } from "./hazards.js";
 import { createMcpHandler, createMcpServer } from "./mcp-core.js";
 import { screenPortfolio, buildResult } from "./screen.js";
@@ -10,15 +10,34 @@ import APP_HTML from "./app.generated.js";
 export const MAPLIBRE_VERSION = "5.24.1";
 export const CARD_URI = "ui://widget/climate-risk-v2b.html";
 
-export function appHtml(origin) {
+// links: the card's own links (ChatGPT's UTM tags by default; the standalone report passes the MCP ones).
+export function appHtml(origin, links = null) {
   const cfg = {
     origin, maplibre: MAPLIBRE_VERSION, appName: MAP.appName, version: APP.version, eyebrow: MAP.eyebrow,
     mapAttribution: MAP.attribution, maxAssets: LIMITS.maxAssets, maxGeocode: LIMITS.maxGeocode,
     horizons: HORIZONS, families: FAMILIES, scenarios: SCENARIOS, years: YEARS, var: VAR, bands: BANDS.slice(1),
     hazards: HAZARDS.map(({ id, label, short, type }) => ({ id, label, short, type })),
-    links: { quote: LINKS.quote, fra: LINKS.fra, home: LINKS.home }, template: `${origin}/template.csv`,
+    links: links || { quote: LINKS.quote, fra: LINKS.fra, home: LINKS.home }, template: `${origin}/template.csv`,
   };
   return APP_HTML.replace("__CONFIG__", () => JSON.stringify(cfg).replace(/</g, "\\u003c"));
+}
+
+// The result card as a page of its own, with the result built in: the interactive report for clients that show no
+// card (Claude Code, Codex, Cursor, the stdio build) and the demo on the website. The card itself is unchanged: a
+// small script in the head plays the host's part (as window.openai would in ChatGPT), so the card finds the result
+// at start-up. origin: where the map library, the downloads and "New screening" are served from.
+export function reportPage(full, origin, { title = "Physical climate risk screening report", index = false } = {}) {
+  const L = { quote: MCP_LINKS.quote, guide: MCP_LINKS.fra, link: MCP_LINKS.climate };
+  const tagged = { ...full, links: { quote: MCP_LINKS.quote, fra: MCP_LINKS.fra, climate: MCP_LINKS.climate, home: MCP_LINKS.home },
+    next_steps: (full.next_steps || []).map((n) => ({ ...n, url: L[n.kind] || n.url })) };
+  const data = JSON.stringify(tagged).replace(/</g, "\\u003c");
+  const shim = `<meta name="robots" content="${index ? "index, follow" : "noindex, nofollow"}">\n<script>\n` +
+    `window.openai = { toolOutput: { kind: "climate_risk" }, toolResponseMetadata: { full: ${data} }, displayMode: "inline",\n` +
+    `  requestDisplayMode: function (o) { return Promise.resolve({ mode: (o && o.mode) || "inline" }); } };\n</script>\n`;
+  const html = appHtml(origin, { quote: MCP_LINKS.quote, fra: MCP_LINKS.fra, home: MCP_LINKS.home });
+  return html
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${title.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))} | Air &amp; Flood Consultants</title>`)
+    .replace("</head>", () => `${shim}</head>`);
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -56,7 +75,10 @@ async function run(args, env, origin, ctx = {}) {
   const out = buildResult(r, today());
   if (short) return { text: out.text, structured: out.compact, meta: { full: out.full } };
   let made = { files: null, note: "" };
-  try { made = await makeFiles(out.full, env, origin); } catch (e) {
+  // The interactive report loads the map library and the downloads from the Worker it came from; the stdio build
+  // points it at the hosted endpoint (REPORT_ORIGIN).
+  const html = reportPage(out.full, String(env?.REPORT_ORIGIN || origin).replace(/\/+$/, ""));
+  try { made = await makeFiles(out.full, env, origin, { html }); } catch (e) {
     console.error("files failed", e?.stack || e);
     made = { files: null, note: "The Excel, PDF and CSV files could not be made this time; the report above has the results." };
   }
@@ -72,7 +94,7 @@ const INSTRUCTIONS =
 // The local stdio build and other text-only hosts: no card, so the tool returns a Markdown report and saves files.
 const TEXT_INSTRUCTIONS = INSTRUCTIONS +
   "Pass up to 60 assets a call, copying names, addresses and coordinates exactly from the user or their file; never invent or guess a location. For longer lists, call once per batch of 60. " +
-  "The tool returns a Markdown report (portfolio by scenario, each asset's overall score, hazard scores, impacts and the reasons for High scores) and saves Excel, PDF and CSV files. " +
+  "The tool returns a Markdown report (portfolio by scenario, each asset's overall score, hazard scores, impacts and the reasons for High scores) and saves an interactive HTML report (the map, table and charts for every scenario and year) plus Excel, PDF and CSV files; tell the user they can open the interactive report in a browser. " +
   "When you answer, lead with the assets and hazards that matter, quote the figures as given, say plainly that it is an indicative screening with generic damage curves, not a site-specific assessment or loss estimate, and don't give investment advice.";
 
 // The hosted server: tool and card exactly as reviewed for the ChatGPT plugin.
@@ -152,7 +174,7 @@ export const TEXT_TOOL = {
   ...T,
   description: T.description
     .replace("The result card shows a world map of the assets, a sortable table and each asset's detail, and lets the user download CSV, Excel and PDF files. Call it with no assets to open the card's upload box for a CSV or Excel file. ",
-      `Returns a Markdown report and saves Excel, PDF and CSV files. Up to ${LIMITS.maxAssetsTool} assets a call; for longer lists, call once per batch. `),
+      `Returns a Markdown report and saves an interactive HTML report (map, table and charts for every scenario and year) plus Excel, PDF and CSV files. Up to ${LIMITS.maxAssetsTool} assets a call; for longer lists, call once per batch. `),
   inputSchema: {
     ...T.inputSchema,
     properties: {

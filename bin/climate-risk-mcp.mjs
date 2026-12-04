@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Climate Risk Screener as a local MCP server over stdio, for Claude Desktop, Claude Code, Codex, Cursor, VS Code
 // and any other MCP client that can start a command. Same engine as the hosted Worker; no result card, so the tool
-// returns a Markdown report and saves Excel, PDF and CSV files.
+// returns a Markdown report and saves an interactive HTML report (the card, offline of any host) plus Excel, PDF and CSV.
 //
 //   npx -y github:air-and-flood-consultants/climate-risk-mcp
 //   node bin/climate-risk-mcp.mjs            (from a clone, after npm install)
@@ -10,7 +10,9 @@
 //   CLIMATE_RISK_TILES_DIR   folder holding grids/clim and grids/flood (the release download or your own build)
 //   CLIMATE_RISK_TILES_URL   where to fetch tiles otherwise (default: the hosted Air & Flood Consultants endpoint)
 //   CLIMATE_RISK_CACHE_DIR   where fetched tiles are cached (default ~/.cache/climate-risk-mcp/v2)
-//   CLIMATE_RISK_OUTPUT_DIR  where the Excel, PDF and CSV files go (default ~/climate-risk-reports)
+//   CLIMATE_RISK_OUTPUT_DIR  where the interactive report, Excel, PDF and CSV files go (default ~/climate-risk-reports)
+//   CLIMATE_RISK_REPORT_ORIGIN  the Worker the interactive report loads its map library and downloads from
+//                            (default: the hosted endpoint)
 //   NOMINATIM_USER_AGENT     your app name and contact for OpenStreetMap address searches
 import { createInterface } from "node:readline";
 import { readFileSync } from "node:fs";

@@ -32,6 +32,7 @@ export const MCP_LINKS = {
   home: tagMcp(SITE, "home"),
   quote: tagMcp(`${SITE}/get-a-quote`, "get-a-quote"),
   fra: tagMcp(`${SITE}/floodrisk`, "flood-risk-assessment"),
+  climate: tagMcp(`${SITE}/climate-change-allowances-flood-risk-assessment`, "climate-change-allowances"),
 };
 
 // The open-source repository (code, method, data licences, issues).

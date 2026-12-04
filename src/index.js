@@ -1,7 +1,8 @@
 // Cloudflare Worker entry point.
 //   POST /mcp                                  -> the MCP server (ChatGPT, Claude, Codex and other MCP clients)
 //   POST /api/screen, /api/export              -> card: screen an uploaded list; make a CSV / Excel / PDF (kept 24 h)
-//   GET  /export/<id>.<csv|xlsx|pdf>           -> a stored download
+//   GET  /export/<id>.<csv|xlsx|pdf|html>      -> a stored download (html: the interactive report for MCP clients)
+//   GET  /demo                                 -> the result card with the sample portfolio, for the website
 //   GET  /vendor/*, /grids/*, /template.csv    -> map library, hazard grids, upload template (static assets)
 //   GET  /.well-known/openai-apps-challenge    -> OpenAI domain verification token
 //   GET  /, /privacy, /terms, /support, /method -> public pages for the listing
@@ -12,6 +13,7 @@ import { handleApi, serveExport } from "./api.js";
 import { PAGES } from "./pages.js";
 import { router } from "./pages-core.js";
 import { configure } from "./config.js";
+import { serveDemo } from "./demo.js";
 
 const route = router(PAGES);
 
@@ -29,7 +31,8 @@ export default {
         : new Response("Not configured", { status: 404 });
     }
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method Not Allowed", { status: 405 });
-    const ex = path.match(/^\/export\/([A-Za-z0-9_-]+)\.(csv|xlsx|pdf)$/);
+    if (path === "/demo") return serveDemo(request, env, publicOrigin(request, env));
+    const ex = path.match(/^\/export\/([A-Za-z0-9_-]+)\.(csv|xlsx|pdf|html)$/);
     if (ex) return serveExport(ex[1], ex[2], env);
     if (path === "/robots.txt") {
       return new Response("User-agent: *\nDisallow: /mcp\nDisallow: /api/\nDisallow: /export/\nDisallow: /grids/\n", { headers: { "Content-Type": "text/plain" } });

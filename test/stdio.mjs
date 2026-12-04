@@ -4,7 +4,7 @@
 // from the hosted endpoint into a temporary cache. No address searches.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { mkdtempSync, existsSync, statSync, rmSync } from "node:fs";
+import { mkdtempSync, existsSync, statSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,10 +40,12 @@ const r = await client.callTool({ name: "screen_climate_risk", arguments: { asse
 const md = r.content?.[0]?.text || "";
 if (!/^Screened 3 assets/.test(md) || !md.includes("## Hazard scores") || !md.includes("| Phoenix logistics hub |")) fail(`report: ${md.slice(0, 200)}`);
 else okl(`report: ${md.length} chars, ${md.split("\n").length} lines in ${Date.now() - t0} ms`);
-const saved = [...md.matchAll(/^- [^:]+: (\/.+\.(xlsx|pdf|csv))$/gm)].map((m) => m[1]);
-if (saved.length !== 3) fail(`files listed: ${saved.length}`);
+const saved = [...md.matchAll(/^- [^:]+: (\/.+\.(html|xlsx|pdf|csv))$/gm)].map((m) => m[1]);
+if (saved.length !== 4) fail(`files listed: ${saved.length}`);
 for (const p of saved) if (!existsSync(p) || statSync(p).size < 300) fail(`file missing or empty: ${p}`);
-if (saved.length === 3 && !failures) okl(`files saved: ${saved.map((p) => p.split("/").pop()).join(", ")}`);
+const page = saved.find((p) => p.endsWith(".html"));
+if (page && !readFileSync(page, "utf8").includes("\"origin\":\"https://afc-climate-risk.airandfloodconsultants.workers.dev\"")) fail("interactive report should load the map library from the hosted endpoint");
+if (saved.length === 4 && !failures) okl(`files saved: ${saved.map((p) => p.split("/").pop()).join(", ")}`);
 
 await client.close();
 rmSync(tmp, { recursive: true, force: true });

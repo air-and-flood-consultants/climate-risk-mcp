@@ -21,6 +21,8 @@ const TYPES = {
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   pdf: "application/pdf",
 };
+// Stored files can also be the interactive report (made by the MCP tool for clients without the card, never by /api/export).
+const SERVED = { ...TYPES, html: "text/html; charset=utf-8" };
 
 async function readJson(request, maxBytes) {
   const len = Number(request.headers.get("content-length") || 0);
@@ -102,18 +104,18 @@ export async function handleApi(path, request, env, origin) {
 }
 
 export async function serveExport(id, ext, env) {
-  if (!env.EXPORTS || !/^[A-Za-z0-9_-]{16,32}$/.test(id) || !TYPES[ext]) return new Response("Not found", { status: 404 });
+  if (!env.EXPORTS || !/^[A-Za-z0-9_-]{16,32}$/.test(id) || !SERVED[ext]) return new Response("Not found", { status: 404 });
   const { value, metadata } = await env.EXPORTS.getWithMetadata(`x/${id}`, { type: "arrayBuffer" });
   if (!value || metadata?.fmt !== ext) {
     return new Response(
-      "<!doctype html><meta charset=utf-8><title>Link expired</title><body style=\"font-family:Helvetica,Arial,sans-serif;padding:32px\"><h1>This download has expired</h1><p>Download links work for 24 hours. Go back to the result in ChatGPT and download it again.</p></body>",
+      "<!doctype html><meta charset=utf-8><title>Link expired</title><body style=\"font-family:Helvetica,Arial,sans-serif;padding:32px\"><h1>This download has expired</h1><p>Download links work for 24 hours. Go back to the result in ChatGPT and download it again, or run the screening again in your AI assistant for new links.</p></body>",
       { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex" } },
     );
   }
   return new Response(value, {
     headers: {
-      "Content-Type": TYPES[ext],
-      "Content-Disposition": `${ext === "pdf" ? "inline" : "attachment"}; filename="${metadata?.filename || `export.${ext}`}"`,
+      "Content-Type": SERVED[ext],
+      "Content-Disposition": `${ext === "pdf" || ext === "html" ? "inline" : "attachment"}; filename="${metadata?.filename || `export.${ext}`}"`,
       "Cache-Control": "private, no-store",
       "X-Robots-Tag": "noindex, nofollow",
     },

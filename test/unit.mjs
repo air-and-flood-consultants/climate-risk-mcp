@@ -11,6 +11,7 @@ import { toCsv, toXlsx } from "../src/exports.js";
 import { buildPdf } from "../src/report.js";
 import { handleApi, serveExport } from "../src/api.js";
 import { handleMcp, textServer, CARD_URI } from "../src/tool.js";
+import { serveDemo, SAMPLE_ASSETS } from "../src/demo.js";
 import { REPORT, HORIZONS } from "../src/config.js";
 import * as I from "../src/impacts.js";
 import { fakeEnv } from "./env.mjs";
@@ -199,6 +200,17 @@ for (const [, id, fmt] of links) {
   ok(d.status === 200 && (await d.arrayBuffer()).byteLength > 300, `text client: ${fmt} link downloads`);
 }
 ok(md.length < 20000, `text client: report is compact (${md.length} chars for 3 assets)`);
+const rep = md.match(/- Interactive report[^:]*: https:\/\/x\/export\/([A-Za-z0-9_-]+)\.html/);
+ok(rep && md.indexOf("Interactive report") < md.indexOf("Excel workbook"), "text client: interactive report listed first");
+if (rep) {
+  const page = await serveExport(rep[1], "html", env);
+  const html = await page.text();
+  ok(page.status === 200 && /text\/html/.test(page.headers.get("content-type")) && /inline/.test(page.headers.get("content-disposition")), "interactive report served inline as HTML");
+  ok(html.includes("toolResponseMetadata: { full: {") && html.includes('"name":"Phoenix hub"') && html.includes('content="noindex, nofollow"'), "report page carries the full result and is not indexed");
+  ok(html.includes("utm_campaign=climate-risk-mcp") && !html.includes("utm_source=chatgpt"), "report page links tagged for MCP");
+  ok(!/<\/script>[^]*__CONFIG__/.test(html) && !html.includes("/*__CHARTS__*/"), "report page has the card config and charts built in");
+}
+eq((await post("/api/export", { format: "html", assets: [] })).status, 400, "/api/export still refuses html");
 const forced = await (await handleMcp(new Request("https://x/mcp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "screen_climate_risk", arguments: { assets: [{ name: "P", latitude: 33.4373, longitude: -112.0078 }] } } }) }), { ...env, TEXT_REPORT: "short" })).json();
 ok(!forced.result.content[0].text.includes("## "), "TEXT_REPORT=short forces the short text");
 const many2 = await mcp("tools/call", { name: "screen_climate_risk", arguments: { assets: Array.from({ length: 61 }, (_, i) => ({ name: `a${i}`, latitude: 10, longitude: 10 })) } });
@@ -206,7 +218,15 @@ ok(many2.isError && /batch/.test(many2.content[0].text), "text client: over 60 -
 const ts = await textServer.handleMessage({ jsonrpc: "2.0", id: 1, method: "tools/list" }, env, "https://x");
 ok(!ts.result.tools[0]._meta && /Markdown report/.test(ts.result.tools[0].description) && !/card/.test(ts.result.tools[0].description), "stdio build: tool without the card");
 eq((await textServer.handleMessage({ jsonrpc: "2.0", id: 2, method: "resources/list" }, env, "https://x")).result.resources, [], "stdio build: no resources");
-console.log("ok   MCP text clients: full Markdown report, files, MCP links, batches, stdio tool");
+console.log("ok   MCP text clients: full Markdown report, interactive report, files, MCP links, batches, stdio tool");
+
+// ---------------------------------------------------------------- demo page for the website
+const demo = await serveDemo(new Request("https://x/demo"), env, "https://x");
+const demoHtml = await demo.text();
+ok(demo.status === 200 && /text\/html/.test(demo.headers.get("content-type")), "/demo answers with HTML");
+ok(SAMPLE_ASSETS.length === 12 && SAMPLE_ASSETS.every((a) => (demoHtml.includes(JSON.stringify(a.name)))), "/demo holds all 12 sample assets");
+ok(demoHtml.includes('"ssp585_2100"') && demoHtml.includes('"rcp85_2100"'), "/demo carries every scenario and year");
+console.log("ok   demo page: sample portfolio in the card");
 
 console.log(failures ? `\n${failures} check(s) failed, ${passed} passed` : `\nAll ${passed} checks passed`);
 process.exit(failures ? 1 : 0);
