@@ -5,14 +5,14 @@ import { METHOD } from "./screen.js";
 import { page, privacyPage, termsPage, supportPage } from "./pages-core.js";
 
 const P = "Climate Risk Screener";
-const META = "Screen a portfolio of assets anywhere in the world for physical climate risk in ChatGPT: flooding, cyclones, wildfire, heat, drought and sea level rise, today and to 2100, with expected damage, downtime and value at risk. Free screening by Air & Flood Consultants.";
+const META = "Screen a portfolio of assets anywhere in the world for physical climate risk in ChatGPT or Claude: flooding, cyclones, wildfire, heat, drought and sea level rise, today and to 2100, with expected damage, downtime and value at risk. Free screening by Air & Flood Consultants.";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 const hazardRows = HAZARDS.map((h) => `<tr><td><strong>${esc(h.label)}</strong><br><small>${h.type}</small></td><td>${esc(h.measure)}</td><td><ol>${h.bands.map((b) => `<li>${esc(b)}</li>`).join("")}</ol></td><td><small>${esc(h.impact || "Shown as a change; not converted to money")}</small></td><td><small>${esc(h.source)}</small></td></tr>`).join("");
 
 export const PAGES = {
-  landing: page("Physical climate risk screening for asset portfolios", P, META, `<h1>Climate Risk Screener for ChatGPT</h1>
-<p>Give ChatGPT a list of assets, or upload a CSV or Excel file into the result card, and this plugin screens each one for
+  landing: page("Physical climate risk screening for asset portfolios", P, META, `<h1>Climate Risk Screener for ChatGPT and Claude</h1>
+<p>Give ChatGPT or Claude a list of assets, or upload a CSV or Excel file into the result card, and this plugin screens each one for
 physical climate risk, the screening that sits behind TCFD and ISSB (IFRS S2) climate disclosures:</p>
 <ul>
 <li><strong>Acute hazards:</strong> river flooding, coastal flooding, tropical cyclones, wildfire and extreme heat</li>
@@ -23,6 +23,8 @@ physical climate risk, the screening that sits behind TCFD and ISSB (IFRS S2) cl
 <p>Every hazard is scored from 1 (Very low) to 5 (Very high) from named, open scientific datasets, and damage and disruption come
 from published curves for the asset type. You get a world map, a sortable table, each asset's detail, and CSV, Excel and PDF
 downloads. <a href="/method">Read the method</a>.</p>
+<h2>Use it in Claude</h2>
+<p>In Claude, look for <strong>Climate Risk Screener</strong> in the connector directory (Settings, Connectors, Browse connectors), or add it yourself as a custom connector (Settings, Connectors, Add custom connector) with this address and no authentication: <code>https://afc-climate-risk.airandfloodconsultants.workers.dev/mcp</code>. Then ask your question in a chat and the result card opens in the conversation.</p>
 <p class="box">It's an indicative screening, not a site-specific assessment. For a flood risk assessment or climate risk advice on
 a particular site, <a href="${LINKS.quote}">ask Air &amp; Flood Consultants for a quote</a>.</p>`),
   method: page("Method and data sources", P, META, `<h1>Method and data sources</h1>

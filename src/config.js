@@ -38,7 +38,7 @@ export const MCP_LINKS = {
 // The open-source repository (code, method, data licences, issues).
 export const REPO = "https://github.com/air-and-flood-consultants/climate-risk-mcp";
 
-export const CONTACT_EMAIL = "airandfloodconsultants@gmail.com";
+export const CONTACT_EMAIL = "info@airandfloodconsultants.co.uk";
 
 // Identifies this app to the public services it calls (Nominatim requires a User-Agent that names the app).
 // Set NOMINATIM_USER_AGENT (a Worker var or an environment variable) to your own app name and contact if you run

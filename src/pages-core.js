@@ -3,7 +3,7 @@
 // Review the wording before publishing. It's a template, not legal advice.
 import { CONTACT_EMAIL, LINKS, SITE, ATTRIBUTION, APP } from "./config.js";
 
-const UPDATED = "3 December 2026";
+const UPDATED = "4 December 2026";
 const LOGO =
   '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="20" fill="#ABC9DE"/><g fill="none" stroke="#CC885A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M30 55V38L50 24L70 38V55"/><path d="M28 70q5.5-8 11 0t11 0t11 0t11 0"/></g><circle cx="50" cy="40" r="3" fill="#CC885A"/></svg>';
 
@@ -37,18 +37,20 @@ ${body}
 export function privacyPage(product, metaDescription, lookups) {
   return page("Privacy policy", product, metaDescription, `<h1>Privacy policy</h1>
 <p><em>Last updated ${UPDATED}</em></p>
-<p>This policy covers the ${product} plugin for ChatGPT, provided by Air &amp; Flood Consultants
+<p>This policy covers the ${product} plugin for ChatGPT and connector for Claude, provided by Air &amp; Flood Consultants
 ("we", "us"). Contact: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
 <h2>What we receive</h2>
-<p>When you ask ChatGPT to screen assets, or upload a CSV or Excel file in the result card, we receive the list of assets:
-their names, addresses or coordinates, and any type, reference or value columns you include. ChatGPT may also send standard
+<p>When you ask ChatGPT or Claude to screen assets, or upload a CSV or Excel file in the result card, we receive the list of assets:
+their names, addresses or coordinates, and any type, reference or value columns you include. The assistant may also send standard
 technical details such as your language setting, which we don't use or keep. We don't receive your name, email address,
 account details or the rest of your conversation. A file you upload in the card is read in your browser; only the rows
-of the asset list are sent to us. Requests reach us from OpenAI's servers or your browser, and we don't log IP addresses.</p>
+of the asset list are sent to us. Requests reach us from OpenAI's or Anthropic's servers or your browser, and we don't log IP addresses.
+Outside ChatGPT (in Claude and other MCP clients), the result also links to an interactive report and to CSV, Excel and
+PDF files; those links work for 24 hours and are then deleted automatically.</p>
 <h2>What we do with it</h2>
 <p>We use the asset list only to produce the screening you asked for. ${lookups}</p>
 <p>We don't sell or share your information, build profiles, train models on it, or use it to contact you. The result card sets
-no cookies and uses no tracking. Links to our website carry tags showing the visit came from ChatGPT.</p>
+no cookies and uses no tracking. Links to our website carry tags showing the visit came from this tool.</p>
 <h2>How long we keep it</h2>
 <p>Your asset list is processed for the screening and not stored in a database. If you download a CSV, Excel or PDF file,
 that file is kept at a private, unguessable link for <strong>24 hours</strong> so you can open it, and is then deleted
@@ -57,7 +59,7 @@ usage limits; that cache isn't searchable and we don't access it. Cloudflare kee
 errors, not your assets) for up to 7 days.</p>
 <h2>Who processes it</h2>
 <p>Cloudflare, Inc. hosts the service. The OpenStreetMap Foundation (Nominatim) receives the address searches described
-above. ChatGPT's own handling of your conversation is covered by OpenAI's privacy policy.</p>
+above. Your AI assistant's own handling of your conversation is covered by its provider's privacy policy (OpenAI for ChatGPT, Anthropic for Claude).</p>
 <h2>Legal basis and your rights</h2>
 <p>An asset list can contain personal data, for example a home address. We process it under UK GDPR on the basis of our
 legitimate interest in providing the service you asked for. You can ask us about, or object to, any processing by
@@ -71,7 +73,7 @@ emailing us. You can also complain to the Information Commissioner's Office (<a 
 export function termsPage(product, metaDescription, whatItIs, dataSentence) {
   return page("Terms of service", product, metaDescription, `<h1>Terms of service</h1>
 <p><em>Last updated ${UPDATED}</em></p>
-<p>These terms cover your use of the ${product} plugin for ChatGPT, provided free of charge by
+<p>These terms cover your use of the ${product} plugin for ChatGPT and connector for Claude, provided free of charge by
 Air &amp; Flood Consultants (<a href="${SITE}">${SITE.replace("https://", "")}</a>).</p>
 <h2>What the service is</h2>
 <p>${whatItIs} It is <strong>not</strong> a site-specific risk assessment, a flood risk assessment, a valuation,
