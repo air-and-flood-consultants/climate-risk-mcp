@@ -108,7 +108,7 @@ export async function serveExport(id, ext, env) {
   const { value, metadata } = await env.EXPORTS.getWithMetadata(`x/${id}`, { type: "arrayBuffer" });
   if (!value || metadata?.fmt !== ext) {
     return new Response(
-      "<!doctype html><meta charset=utf-8><title>Link expired</title><body style=\"font-family:Helvetica,Arial,sans-serif;padding:32px\"><h1>This download has expired</h1><p>Download links work for 24 hours. Go back to the result in ChatGPT and download it again, or run the screening again in your AI assistant for new links.</p></body>",
+      "<!doctype html><meta charset=utf-8><title>Link expired</title><body style=\"font-family:Helvetica,Arial,sans-serif;padding:32px\"><h1>This download has expired</h1><p>Download links work for 24 hours. Go back to the result in your chat (ChatGPT or Claude) and download it again, or run the screening again in your AI assistant for new links.</p></body>",
       { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex" } },
     );
   }
