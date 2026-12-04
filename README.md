@@ -19,6 +19,11 @@ Hosted endpoint (Streamable HTTP, free, no sign-up, no key):
 https://afc-climate-risk.airandfloodconsultants.workers.dev/mcp
 ```
 
+**Try it first:** the [live demo](https://afc-climate-risk.airandfloodconsultants.workers.dev/demo) shows a sample
+portfolio of 12 assets in the interactive result card (switch the year, SSP or RCP scenario and view, open the charts).
+More on the [Climate Risk MCP page](https://www.airandfloodconsultants.co.uk/services/climate-risk-mcp?utm_source=github&utm_medium=readme&utm_campaign=climate-risk-mcp&utm_content=landing-page)
+on the Air & Flood Consultants website.
+
 **Contents:** [What it does](#what-it-does) · [Connect it](#connect-it-to-claude-chatgpt-codex-cursor-and-vs-code) ·
 [Example](#what-comes-back) · [Hazards and data](#hazards-scenarios-and-data) ·
 [TCFD, ISSB and CSRD](#using-it-for-tcfd-issb-ifrs-s2-csrd-esrs-e1-and-esg-reporting) · [Limits](#limits) ·
@@ -38,7 +43,9 @@ https://afc-climate-risk.airandfloodconsultants.workers.dev/mcp
   2050 and 2100 for each scenario, discounted at 3.5% a year.
 - **Portfolio summary.** Assets and share of value at High or above for every view, the physical risk metric asked
   for by IFRS S2 paragraph 29(c).
-- **Files.** An Excel workbook (every asset, hazard and view, with the method), a PDF report with charts, and a CSV.
+- **Interactive report and files.** The result card as a web page you can open from Claude Code, Codex or any client:
+  a world map, a sortable table and charts, switching between every scenario and year. Plus an Excel workbook (every
+  asset, hazard and view, with the method), a PDF report with charts, and a CSV.
 - **Open data only.** WRI Aqueduct Floods, World Bank CCKP CMIP6, the IPCC AR6 Atlas, NOAA IBTrACS, STORM, GFED5,
   FLOPROS and others, all with open licences. Screening calls no paid API and needs no key.
 - **Fast.** All hazard data ship as pre-processed tiles, so 60 assets screen in under a second.
@@ -77,7 +84,7 @@ No authentication is needed. In Claude Desktop you can also run the local build:
 claude mcp add --transport http climate-risk https://afc-climate-risk.airandfloodconsultants.workers.dev/mcp
 ```
 
-Or the local build, which saves the Excel, PDF and CSV files to `~/climate-risk-reports`:
+Or the local build, which saves the interactive report, Excel, PDF and CSV files to `~/climate-risk-reports`:
 
 ```bash
 claude mcp add climate-risk -- npx -y github:air-and-flood-consultants/climate-risk-mcp
@@ -146,7 +153,9 @@ To try it without a chat client, run `npx @modelcontextprotocol/inspector` and c
 ## What comes back
 
 Clients without the ChatGPT card (Claude Code, Codex, Cursor, VS Code, the local build) get a Markdown report plus
-links to, or saved copies of, the Excel, PDF and CSV files. An excerpt, for three assets (real output, some columns left out):
+links to, or saved copies of, an **interactive HTML report** (the same result card as in ChatGPT: map, table, Charts
+view, every scenario and year; see the [demo](https://afc-climate-risk.airandfloodconsultants.workers.dev/demo)) and the
+Excel, PDF and CSV files. An excerpt of the Markdown, for three assets (real output, some columns left out):
 
 > Screened 3 assets for physical climate risk (3 located). Checked 2026-12-04.
 
@@ -252,7 +261,8 @@ node bin/climate-risk-mcp.mjs
 | `CLIMATE_RISK_TILES_DIR` | `./public` if it holds `grids/` | Folder with `grids/clim` and `grids/flood` |
 | `CLIMATE_RISK_TILES_URL` | the hosted endpoint | Where tiles are fetched from when there is no local folder (each tile once) |
 | `CLIMATE_RISK_CACHE_DIR` | `~/.cache/climate-risk-mcp/v2` | Cache for fetched tiles |
-| `CLIMATE_RISK_OUTPUT_DIR` | `~/climate-risk-reports` | Where the Excel, PDF and CSV files are saved |
+| `CLIMATE_RISK_OUTPUT_DIR` | `~/climate-risk-reports` | Where the interactive report, Excel, PDF and CSV files are saved |
+| `CLIMATE_RISK_REPORT_ORIGIN` | the hosted endpoint | The Worker the interactive report loads its map library and download buttons from |
 | `NOMINATIM_USER_AGENT` | names this repository | Your app name and contact for OpenStreetMap address searches |
 
 ### Hazard data (tiles)
@@ -307,7 +317,7 @@ npm run test:unit
 npm run test:stdio
 ```
 
-The unit suite (444 checks, no network once the tiles are there) pins the scores of a 12-asset sample portfolio on six
+The unit suite (453 checks, no network once the tiles are there) pins the scores of a 12-asset sample portfolio on six
 continents, checks the impact curves against published reference values, and covers the exports, the HTTP API and MCP
 for both card and text clients. `npm run test:e2e` runs the official MCP client against a running Worker.
 
