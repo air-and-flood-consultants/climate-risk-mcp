@@ -18,5 +18,8 @@ No score, band, damage, downtime, value at risk or present value changes. Only t
   0.75 degree. The impacts text also loses a stray `" +` that showed between "fire." and "Disruption:".
 - The text client's "Method and limits" says protection does not change the flood scores, and adds the coastal and wind
   points.
+- `README.md` "Limits" says the same in shorter form: the flood scores use the mapped depths, FLOPROS lowers only damage,
+  downtime and days affected, waves and today's subsidence are left out of the coastal map, and wind is tropical
+  cyclones only.
 - `docs/METHODOLOGY.md` sections 3, 7 and 8 follow. Section 8 is regenerated from the code.
 - Tests: 11 checks added in `test/unit.mjs` for the wording. No existing check or pinned value changed.
