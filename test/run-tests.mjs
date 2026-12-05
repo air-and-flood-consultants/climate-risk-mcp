@@ -2,7 +2,7 @@
 //   npm run dev:slim      (in one terminal; serves the grid tiles the tests need)
 //   npm run test:e2e      (in another)
 //   MCP_URL=https://<worker>/mcp npm run test:e2e    (against a deployed worker)
-// Uses the network for one address search (Nominatim), as the live service does.
+// Uses the network for three address searches (Nominatim), as the live service does.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
@@ -25,13 +25,16 @@ if (!card.contents[0].text.includes("maplibre") || !csp.resource_domains?.includ
 const up = await client.callTool({ name: tool.name, arguments: {} });
 if (up.structuredContent?.mode !== "upload") fail("no assets should open the upload card"); else okl("no assets -> upload card");
 
-// 2. assets in the chat, with one address to look up
+// 2. assets in the chat, with an address and two bare place names to look up ("Manila" as Claude passed it on
+//    4 Dec 2026, address and city both "Manila", once found in California; "Cambridge" fits two countries)
 const t0 = Date.now();
 const r = await client.callTool({ name: tool.name, arguments: { assets: [
   { name: "Phoenix hub", latitude: 33.4373, longitude: -112.0078 },
   { name: "Rotterdam DC", latitude: 51.952, longitude: 4.045 },
   { name: "Zurich office", address: "Bahnhofstrasse 45, Zurich", country: "Switzerland" },
   { name: "Mid-Atlantic buoy", latitude: 30, longitude: -40 },
+  { name: "Manila site", address: "Manila", city: "Manila" },
+  { name: "Cambridge lab", address: "Cambridge" },
 ] } });
 const full = r._meta?.full;
 const by = Object.fromEntries((full?.assets || []).map((a) => [a.name, a]));
@@ -42,12 +45,17 @@ else {
   if (!z.location || z.location.precision === "coordinates" || Math.abs(z.location.latitude - 47.37) > 0.05) fail(`Zurich address lookup: ${JSON.stringify(z.location || z.problem)}`);
   else if (z.country !== "Switzerland") fail(`Zurich country ${z.country}`);
   if (!by["Mid-Atlantic buoy"].problem) fail("a point at sea should be reported, not scored");
+  const mn = by["Manila site"];
+  if (mn.country !== "Philippines" || Math.abs((mn.location?.latitude ?? 0) - 14.59) > 0.05 || mn.location?.precision !== "city centre") fail(`Manila: ${JSON.stringify(mn.location || mn.problem)} ${mn.country}`);
+  if (by["Cambridge lab"].location || !/more than one country/.test(by["Cambridge lab"].problem || "")) fail(`Cambridge should be refused as ambiguous: ${JSON.stringify(by["Cambridge lab"].location || by["Cambridge lab"].problem)}`);
   const ph = by["Phoenix hub"].risk;
   if (!(ph?.per?.today?.heat_lost_days > 0) || !(ph.per.ssp585_2100.heat_lost_days > ph.per.today.heat_lost_days)) fail(`Phoenix heat days lost ${JSON.stringify(ph?.per?.today)}`);
   if (!by["Phoenix hub"].scores.temperature_rise.rcp85_2100 || !by["Phoenix hub"].scores.temperature_rise.ssp126_2050) fail("RCP and SSP1-2.6 views missing");
-  okl(`4 assets via the tool in ${Date.now() - t0} ms: Phoenix heat ${by["Phoenix hub"].scores.extreme_heat.today.score}, Zurich found as "${(z.location?.found_as || "").slice(0, 50)}" (${z.location?.precision}), buoy: ${by["Mid-Atlantic buoy"].problem?.slice(0, 40)}`);
+  okl(`Manila found as "${(mn.location?.found_as || "").slice(0, 50)}" (${mn.location?.precision}); Cambridge: ${by["Cambridge lab"].problem?.slice(0, 60)}`);
+  okl(`6 assets via the tool in ${Date.now() - t0} ms: Phoenix heat ${by["Phoenix hub"].scores.extreme_heat.today.score}, Zurich found as "${(z.location?.found_as || "").slice(0, 50)}" (${z.location?.precision}), buoy: ${by["Mid-Atlantic buoy"].problem?.slice(0, 40)}`);
 }
-if (!/Screened 4 assets/.test(r.content?.[0]?.text || "")) fail("model text");
+if (!/Screened 6 assets/.test(r.content?.[0]?.text || "")) fail("model text");
+if (!/Located from a place name only[^\n]*Manila site \(Manila, [^\n]*Philippines\)/.test(r.content?.[0]?.text || "")) fail("model text should say Manila site was located from the place name");
 
 // 3. the card's own calls: screen an upload, then CSV / Excel / PDF downloads
 const post = (p, b) => fetch(BASE + p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((x) => x.json());

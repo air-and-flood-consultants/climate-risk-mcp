@@ -4,6 +4,7 @@
 // Everything here is formatting: the scores and impacts come from screen.js, unchanged.
 import { BANDS, KEY_HORIZONS, SCENARIOS, VAR, MCP_LINKS, REPO, LIMITS } from "./config.js";
 import { HAZARDS } from "./hazards.js";
+import { centreNote } from "./geocode.js";
 
 const band = (s) => (s ? `${s} ${BANDS[s].label}` : "n/a");
 const num = (v, dp = 0) => (v == null || !Number.isFinite(v) ? "n/a" : v.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp }));
@@ -94,6 +95,8 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
     }
   }
 
+  const centre = centreNote(full.assets);
+  if (centre) out.push(`\n${centre}`);
   const bad = full.assets.filter((a) => a.problem);
   if (bad.length) out.push(`\n## Not located\n` + bad.map((a) => `- ${a.name}: ${a.problem}`).join("\n"));
   if (full.dropped) out.push(`\n${full.dropped} row${full.dropped === 1 ? "" : "s"} had no name, address or coordinates and were skipped.`);

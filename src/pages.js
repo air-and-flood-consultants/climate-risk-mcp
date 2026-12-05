@@ -71,6 +71,7 @@ A CSV or Excel (.xlsx) file with one asset per row and a header row. Columns nam
 <em>value</em> and <em>revenue</em> (to put damage and disruption in money) and an ID are optional. <a href="/template.csv">Download a template</a>. Up to 250 assets at a time.</p>
 <p><strong>Why wasn't an asset located?</strong><br>
 Only the first 25 addresses without coordinates are searched in one screening, and a result coarser than a town is refused.
+A place name that fits two places about equally well (Cambridge, Springfield) is not guessed: add the country or state.
 Add latitude and longitude for the rest.</p>
 <p><strong>Is this a TCFD or ISSB report?</strong><br>
 No. It's a screening that helps you see which assets to look at first. Disclosures need your own scenario analysis,

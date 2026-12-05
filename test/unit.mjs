@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { mapHeaders, cleanAssets } from "../src/input.js";
-import { parseCoords, coordsOf, countryCode } from "../src/geocode.js";
+import { parseCoords, coordsOf, countryCode, locateAll, choosePlace, searchText, NOMINATIM } from "../src/geocode.js";
 import { screenPortfolio, buildResult } from "../src/screen.js";
 import { HAZARDS } from "../src/hazards.js";
 import { toCsv, toXlsx } from "../src/exports.js";
@@ -36,6 +36,64 @@ eq([c.assets.length, c.assets[0].name, c.assets[0].latitude, c.assets[0].value, 
 eq(cleanAssets([{ name: "B", lat: 1, lon: 2, revenue: "$2.5m" }]).assets[0].revenue, 2.5, "revenue column parsed as a number");
 eq(mapHeaders(["Name", "Lat", "Lon", "Annual turnover"]).revenue, 3, "revenue header alias");
 console.log(`ok   input parsing (${passed} checks)`);
+
+// ---------------------------------------------------------------- place names (Nominatim answers recorded in test/fixtures)
+// Seen in Claude, 4 Dec 2026: "our sites in Miami, Rotterdam and Manila" put Manila in California (the model passed
+// address "Manila" and city "Manila", searched as "Manila, Manila"), and "Manila, Philippines" was refused as a region.
+{
+  const fixtures = JSON.parse(readFileSync(new URL("./fixtures/nominatim.json", import.meta.url), "utf8"));
+  const searched = [];
+  const realFetch = globalThis.fetch, gap = NOMINATIM.gapMs;
+  globalThis.fetch = async (url) => {
+    const u = new URL(String(url));
+    if (u.host !== "nominatim.openstreetmap.org") throw new Error(`unexpected fetch ${u.host}`);
+    const key = `${u.searchParams.get("q")}|${u.searchParams.get("countrycodes") || ""}`;
+    searched.push(key);
+    return new Response(JSON.stringify(fixtures[key] || []), { headers: { "content-type": "application/json" } });
+  };
+  NOMINATIM.gapMs = 0;
+  try {
+    const one = async (a) => { const x = { name: "t", ...a }; await locateAll([x]); return x; };
+    eq(searchText({ address: "Manila", city: "Manila" }), "Manila", "address and city said once");
+    eq(searchText({ address: "Manila, Philippines", country: "Philippines" }), "Manila, Philippines", "country already in the address");
+    eq(searchText({ address: "12 Manila Road", city: "Manila" }), "12 Manila Road, Manila", "a city named in a street name is kept");
+    eq(searchText({ address: "Bahnhofstrasse 45, Zurich", city: "Zürich" }), "Bahnhofstrasse 45, Zurich", "accents ignored when matching");
+
+    const m = await one({ name: "Manila site", address: "Manila", city: "Manila" });
+    eq(searched.at(-1), "Manila|", "Manila: searched once as Manila, not Manila, Manila");
+    ok(m.location?.country_code === "PH" && Math.abs(m.location.latitude - 14.59) < 0.05 && m.location.precision === "city centre",
+      `Manila (address and city) is in the Philippines, at the city centre: ${JSON.stringify(m.location || m.problem)}`);
+    const mp = await one({ address: "Manila, Philippines" });
+    ok(mp.location?.country_code === "PH" && !mp.problem, `"Manila, Philippines" is located, not refused as a region: ${JSON.stringify(mp.location || mp.problem)}`);
+    const mc = await one({ city: "Manila", country: "Philippines" });
+    ok(mc.location?.country_code === "PH" && searched.at(-1) === "Manila|ph", "Manila with the country: searched within the Philippines");
+    ok(choosePlace(fixtures["Manila, Manila|"])?.r?.address?.country_code === "ph", "even 'Manila, Manila' (California first) picks the Philippines");
+
+    for (const [q, cc, lat] of [["Miami", "US", 25.77], ["Rotterdam", "NL", 51.92], ["Jakarta", "ID", -6.18], ["Lagos", "NG", 6.46], ["Santiago", "CL", -33.44], ["Moscow", "RU", 55.75]]) {
+      const x = await one({ address: q });
+      ok(x.location?.country_code === cc && Math.abs(x.location.latitude - lat) < 0.05, `${q}: ${cc} centre (${JSON.stringify(x.location || x.problem)})`);
+    }
+    const cam = await one({ address: "Cambridge" });
+    ok(!cam.location && /more than one country/.test(cam.problem || "") && /United Kingdom/.test(cam.problem) && /Massachusetts/.test(cam.problem) && /Add the country/.test(cam.problem),
+      `Cambridge is ambiguous, not guessed: ${cam.problem}`);
+    const spr = await one({ address: "Springfield", country: "USA" });
+    ok(!spr.location && /Add the state or region/.test(spr.problem || "") && searched.at(-1) === "Springfield|us", `Springfield, USA asks for the state: ${spr.problem}`);
+    const geo = await one({ address: "Georgia" });
+    ok(!geo.location && /^Only found as a region/.test(geo.problem || ""), "a country or state alone is refused as a region");
+
+    // the model and the text report say which assets sit at a town or city centre
+    const run = await screenPortfolio([{ name: "Manila site", address: "Manila", city: "Manila" }, { name: "Rotterdam DC", latitude: 51.952, longitude: 4.045 }], fakeEnv(), {});
+    const out = buildResult(run, "2026-12-05");
+    const note = out.text.split("\n").find((l) => l.startsWith("Located from a place name only")) || "";
+    ok(note.includes("Manila site (Manila, Capital District, Metro Manila, Philippines)") && !note.includes("Rotterdam"),
+      `model text names the assets located from a place name: ${note.slice(0, 120)}`);
+    eq(out.full.assets[0].country, "Philippines", "Manila site: country Philippines");
+  } finally {
+    globalThis.fetch = realFetch;
+    NOMINATIM.gapMs = gap;
+  }
+  console.log("ok   place names: Manila in the Philippines, ambiguous names refused, centres named");
+}
 
 // ---------------------------------------------------------------- impact functions (reference values from research/v2-damage-disruption-var.md)
 const pc = (x) => Math.round(x * 1000) / 10;

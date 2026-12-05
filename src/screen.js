@@ -5,7 +5,7 @@ import { HAZARDS, MONEY_HAZARDS, scoreLocation, overall } from "./hazards.js";
 import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRIBUTION, APP, LIMITS, VAR } from "./config.js";
 import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL } from "./impacts.js";
 import { cleanAssets } from "./input.js";
-import { locateAll, countryCode } from "./geocode.js";
+import { locateAll, countryCode, centreNote } from "./geocode.js";
 
 const COUNTRIES = GRIDS.clim.countries || [];
 const SHORT = { "United States of America": "United States", "Dem. Rep. Congo": "DR Congo", "Central African Rep.": "Central African Republic",
@@ -285,6 +285,8 @@ function modelText(r) {
   if (worst.length) {
     lines.push("Highest in 2050 under SSP5-8.5: " + worst.map((a) => `${a.name} (${L(a.overall["ssp585_2050"].score)}: ${a.overall["ssp585_2050"].drivers.map((d) => HAZARDS.find((z) => z.id === d).short).join(", ") || "no hazard above Low"}; expected damage ${a.risk.per.ssp585_2050.ead_pct.toFixed(2)}% of value a year, ${Math.round(a.risk.per.ssp585_2050.downtime_days * 10) / 10} downtime days, ${Math.round(a.risk.per.ssp585_2050.heat_lost_days * 10) / 10} working days lost to heat)`).join("; ") + ".");
   }
+  const centre = centreNote(r.assets);
+  if (centre) lines.push(centre);
   const bad = r.assets.filter((a) => a.problem);
   if (bad.length) lines.push(`Not located: ${bad.map((a) => `${a.name} (${a.problem})`).join("; ")}.`);
   lines.push("This is an indicative, desk-based screening at single points using generic damage curves, not a site-specific assessment or loss estimate. The result card shows each hazard's score, impacts and value at risk for SSP and RCP scenarios to 2100, a map, and CSV, Excel and PDF downloads.");

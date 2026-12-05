@@ -18,7 +18,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
 ## 2. How a screening runs
 
 1. **Locate.** Coordinates win. Otherwise the address is looked up on OpenStreetMap Nominatim (at most 25 a screening,
-   one a second, cached 24 hours). Results coarser than a town are refused, and points at sea are reported, not scored.
+   one a second, cached 24 hours). A town or city name is placed at its centre and the report says so; a name that
+   fits two places about equally well (Cambridge: England or Massachusetts) is not guessed, and the user is asked for
+   the country or state. Results coarser than a town are refused, and points at sea are reported, not scored.
 2. **Read the hazard tiles.** All hazard data were processed once into compact tiles that ship with the server, so a
    screening calls no outside data service. Climate tiles are on a 0.25 degree grid (about 25 km; 721 x 1,440 cells,
    206 layers, tiles of 40 x 40 cells); flood tiles are on a 30 arc-second grid (about 1 km; 21,600 x 43,200 cells,

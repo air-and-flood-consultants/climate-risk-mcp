@@ -317,7 +317,7 @@ npm run test:unit
 npm run test:stdio
 ```
 
-The unit suite (453 checks, no network once the tiles are there) pins the scores of a 12-asset sample portfolio on six
+The unit suite (473 checks, no network once the tiles are there) pins the scores of a 12-asset sample portfolio on six
 continents, checks the impact curves against published reference values, and covers the exports, the HTTP API and MCP
 for both card and text clients. `npm run test:e2e` runs the official MCP client against a running Worker.
 
