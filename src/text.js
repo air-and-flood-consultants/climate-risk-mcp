@@ -114,7 +114,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   out.push(`\n## Method and limits`);
   out.push("Indicative, desk-based screening at single points (about 1 km flood grids and 25 km climate grids) with generic damage curves: " +
     "not a site-specific assessment, flood risk assessment, valuation or loss estimate, and not investment advice. " +
-    "No surface water, groundwater or local flood defences beyond the FLOPROS protection standards. Future views are ensemble medians. " +
+    "No surface water, groundwater or local flood defences beyond the FLOPROS protection standards, which lower flood damage and downtime but not the flood scores (on the coast, only where FLOPROS records a standard within 0.75 degree). Coastal maps leave out waves, and today's has no subsidence. Wind is tropical cyclones only: extratropical windstorms are not modelled. Future views are ensemble medians. " +
     `Other views (2030 and the SSP1-2.6, RCP2.6, RCP4.5 and RCP8.5 scenarios) are in the portfolio table above and in the files. Method, code and data licences: ${REPO}.`);
   out.push(`Data: ${SHORT_SOURCES}.`);
   out.push(`For a site-specific flood or climate risk assessment, Air & Flood Consultants: ${MCP_LINKS.quote}`);

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { mapHeaders, cleanAssets } from "../src/input.js";
 import { parseCoords, coordsOf, countryCode, locateAll, choosePlace, searchText, NOMINATIM } from "../src/geocode.js";
-import { screenPortfolio, buildResult } from "../src/screen.js";
+import { screenPortfolio, buildResult, METHOD } from "../src/screen.js";
 import { HAZARDS } from "../src/hazards.js";
 import { toCsv, toXlsx } from "../src/exports.js";
 import { buildPdf } from "../src/report.js";
@@ -15,7 +15,6 @@ import { serveDemo, SAMPLE_ASSETS } from "../src/demo.js";
 import { REPORT, HORIZONS } from "../src/config.js";
 import * as I from "../src/impacts.js";
 import { fakeEnv } from "./env.mjs";
-
 let failures = 0, passed = 0;
 const ok = (cond, msg) => { if (cond) { passed++; } else { failures++; console.log("FAIL", msg); } };
 const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
@@ -278,6 +277,22 @@ ok(!ts.result.tools[0]._meta && /Markdown report/.test(ts.result.tools[0].descri
 eq((await textServer.handleMessage({ jsonrpc: "2.0", id: 2, method: "resources/list" }, env, "https://x")).result.resources, [], "stdio build: no resources");
 console.log("ok   MCP text clients: full Markdown report, interactive report, files, MCP links, batches, stdio tool");
 
+// ---------------------------------------------------------------- what the method and limits texts say (flood maps, protection, coast, wind)
+const EM_DASH = String.fromCharCode(0x2014);
+const [, , limFlood, limCoast, limWind] = METHOD.limits;
+ok(METHOD.limits.length === 8, "method limits: eight items");
+ok(METHOD.limits.every((l) => !l.includes("implicit in the global model")), "method limits: no claim that the coastal maps assume no defences");
+ok(["the flood scores use those depths", "lower only the flood damage", "FLOPROS", "0.75 degree", "else none"].every((s) => limFlood.includes(s)),
+  "method limits: item 3 says the scores use unprotected depths and what FLOPROS lowers, with the 0.75 degree spread");
+ok(limCoast.includes("waves") && limCoast.includes("subsidence"), "method limits: item 4 says the coastal maps leave out waves and have no subsidence today");
+ok(limWind.includes("tropical cyclones only") && limWind.includes("Extratropical windstorms"), "method limits: item 5 says wind is tropical cyclones only");
+ok(METHOD.impacts.includes("loss given fire. Disruption:") && !METHOD.impacts.includes('" +'), "method impacts: no stray quote and plus sign between fire and disruption");
+ok(METHOD.impacts.includes("x 40% (a typical labour share") && !METHOD.impacts.includes("${"), "method impacts: labour share still filled in from config");
+ok(METHOD.impacts.includes("within 0.75 degree"), "method impacts: coastal standard can come from within 0.75 degree");
+ok(HAZARDS.find((h) => h.id === "coastal_flood").impact.includes("within 0.75 degree"), "coastal flooding impact text: standard can come from within 0.75 degree");
+ok(![...METHOD.limits, METHOD.impacts, md].some((s) => s.includes(EM_DASH)), "method texts and text client report: no em dash");
+ok(md.includes("not the flood scores") && md.includes("Wind is tropical cyclones only"), "text client: protection does not change scores; wind is tropical cyclones only");
+console.log("ok   method and limits wording");
 // ---------------------------------------------------------------- demo page for the website
 const demo = await serveDemo(new Request("https://x/demo"), env, "https://x");
 const demoHtml = await demo.text();
