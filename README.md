@@ -235,8 +235,11 @@ local knowledge, and commission site assessments where the screening points to h
   assessment, valuation, insurance loss estimate or investment advice.
 - Flood maps are on a 1 km grid and climate indicators on a 25 km grid, so local features (defences, drainage, ground
   levels, building design) are not represented.
-- River flood maps exclude surface water (pluvial) flooding and groundwater; protection comes from FLOPROS standards,
-  not the defences at a site.
+- River and coastal flood maps exclude surface water (pluvial) flooding, groundwater and waves, and today's coastal map
+  has no land subsidence. The flood scores use the mapped depths. FLOPROS protection standards, not the defences at a
+  site, lower only the damage, downtime and days affected; on the coast they apply only where FLOPROS records a standard
+  within 0.75 degree.
+- Wind covers tropical cyclones only; extratropical windstorms such as the European winter storms are not modelled.
 - Projections are ensemble medians; individual models and years vary widely around them.
 - Damage and disruption use generic curves for the asset type. Treat them as orders of magnitude for comparing assets.
 - Known weak spots, such as built-up coastal cities on the 1 km coastal maps and landscape fire near cities, are listed

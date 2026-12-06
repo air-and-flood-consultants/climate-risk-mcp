@@ -23,7 +23,7 @@ export const HAZARDS = [
     id: "coastal_flood", label: "Coastal flooding", short: "Coastal flood", type: "acute",
     measure: "Depth of a 1-in-100-year (1% a year) coastal flood at the asset, 1 km grid",
     bands: ["Not in the mapped flood area and none within about 1 km", "Flood area within about 1 km", "Up to 0.5 m deep", "0.5 to 1.5 m deep", "1.5 m or deeper"],
-    impact: "Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the coastal protection standard where FLOPROS gives one (design or policy layers; otherwise none); the figure without defences is in the detail and the downloads; downtime from FEMA Hazus restoration times",
+    impact: "Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the coastal protection standard where FLOPROS gives one (design or policy layers, for the area or within 0.75 degree; otherwise none); the figure without defences is in the detail and the downloads; downtime from FEMA Hazus restoration times",
     source: "WRI Aqueduct Floods v2: present-day sea level; 2030, 2050 and 2080 under RCP4.5 and RCP8.5 with median sea level rise and land subsidence",
   },
   {
