@@ -1,6 +1,6 @@
 // Which grid tiles a set of points needs: the 0.25 degree climate tile holding each point, and the 1 km river and
-// coastal flood tiles within 12 cells of it (the scores look that far round). Shared by slim-assets.mjs (a small
-// asset folder for wrangler dev) and fetch-tiles.mjs (download just these tiles for the tests).
+// coastal flood tiles within 20 cells of it (the scores look 12 cells round, the card's flood layer 20). Shared by
+// slim-assets.mjs (a small asset folder for wrangler dev) and fetch-tiles.mjs (download just these tiles for the tests).
 import { readFileSync, existsSync } from "node:fs";
 const at = (p) => new URL(p, import.meta.url);
 
@@ -23,7 +23,7 @@ export function tilesFor(points) {
   for (const [lat, lon] of points) {
     const cr = Math.round((90 - lat) / 0.25), cc = ((Math.round((lon + 180) / 0.25) % 1440) + 1440) % 1440;
     want.add(`clim/${Math.floor(cr / 40)}-${Math.floor(cc / 40)}`);
-    for (const dr of [-12, 0, 12]) for (const dc of [-12, 0, 12]) {
+    for (const dr of [-20, 0, 20]) for (const dc of [-20, 0, 20]) {
       const fr = Math.floor((90 - lat) * 120) + dr, fc = ((Math.floor((lon + 180) * 120) + dc) % 43200 + 43200) % 43200;
       for (const fam of ["r", "c"]) want.add(`flood/${fam}/${Math.floor(fr / 240)}-${Math.floor(fc / 240)}`);
     }

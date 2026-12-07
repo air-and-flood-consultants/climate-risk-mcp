@@ -6,11 +6,14 @@ import { inflateRawSync } from "node:zlib";
 import { mapHeaders, cleanAssets } from "../src/input.js";
 import { parseCoords, coordsOf, countryCode, locateAll, choosePlace, searchText, NOMINATIM } from "../src/geocode.js";
 import { screenPortfolio, buildResult, METHOD } from "../src/screen.js";
-import { HAZARDS } from "../src/hazards.js";
+import { HAZARDS, viewOf, scoreLocation, FLOOD_DEPTH_BANDS_M } from "../src/hazards.js";
+import { Reader, GRIDS, floodWindowGeometry } from "../src/grids.js";
+import { floodSquare, floodSquares, floodFill, floodTip } from "../src/charts.js";
+import { testPoints, tilesFor } from "../scripts/tile-set.mjs";
 import { toCsv, toXlsx } from "../src/exports.js";
 import { buildPdf } from "../src/report.js";
 import { handleApi, serveExport } from "../src/api.js";
-import { handleMcp, textServer, CARD_URI } from "../src/tool.js";
+import { handleMcp, textServer, CARD_URI, appHtml } from "../src/tool.js";
 import { serveDemo, SAMPLE_ASSETS } from "../src/demo.js";
 import { REPORT, HORIZONS } from "../src/config.js";
 import * as I from "../src/impacts.js";
@@ -300,6 +303,220 @@ ok(demo.status === 200 && /text\/html/.test(demo.headers.get("content-type")), "
 ok(SAMPLE_ASSETS.length === 12 && SAMPLE_ASSETS.every((a) => (demoHtml.includes(JSON.stringify(a.name)))), "/demo holds all 12 sample assets");
 ok(demoHtml.includes('"ssp585_2100"') && demoHtml.includes('"rcp85_2100"'), "/demo carries every scenario and year");
 console.log("ok   demo page: sample portfolio in the card");
+
+// ---------------------------------------------------------------- the card's flood layer (POST /api/flood-window, and the drawing rules in charts.js)
+{
+  const N = 41, PER = N * N, MID = 20, I100 = GRIDS.flood.rps.indexOf(100);
+  const reader = new Reader(env);
+  const FAM = [["river", "river_flood", "r"], ["coastal", "coastal_flood", "c"]];                     // reply field, hazard id, tile family
+  const windowOf = async (lat, lon) => {                                                              // the route's reply, bytes decoded
+    const j = await (await post("/api/flood-window", { lat, lon })).json();
+    return { ...j, river: Buffer.from(j.river, "base64"), coastal: Buffer.from(j.coastal, "base64") };
+  };
+  const bandOfByte = (v, b) => (v >= 1 && v <= 254 ? (v >= b[2] ? 5 : v >= b[1] ? 4 : 3) : 0);        // the score's depth bands, on a byte
+  const norm = (lon) => ((((lon + 180) % 360) + 360) % 360) - 180;                                    // as Reader.cell
+  const wins = {};
+  for (const a of res.full.assets) wins[a.ref] = await windowOf(a.location.latitude, a.location.longitude);
+
+  // 1. P02 Rotterdam: the worked example's geometry, and the centre bytes are the depths the score reads
+  const w1 = await reader.floodWindow(51.952, 4.045, 20);
+  eq([w1.r0, w1.c0, w1.n, w1.river.length, w1.coastal.length], [4545, 22065, 41, 11767, 11767], "flood window P02: first row, first column, width and bytes per family");
+  ok(Math.abs(w1.north - 52.125) < 1e-9 && Math.abs(w1.west - 3.875) < 1e-9, `flood window P02: north-west corner ${w1.north}, ${w1.west}`);
+  const pt = await reader.floodPoint(51.952, 4.045);
+  let bad = 0;
+  for (const [fam, , k] of FAM) w1.layers.forEach((name, li) => {
+    const d = pt[k][name][I100];
+    if (w1[fam][li * PER + MID * N + MID] !== (d == null ? 255 : Math.round(d * 10))) bad++;
+  });
+  eq(bad, 0, "flood window P02: centre byte of all 7 layers, both families, equals the depth floodPoint reads");
+  for (const [fam, id] of FAM) {
+    console.log(`     P02 ${fam} centre bytes (dm): ` + w1.layers.map((name, li) => `${name}=${w1[fam][li * PER + MID * N + MID]}`).join(" "));
+    console.log(`     P02 ${id} scores: ` + ["today", "ssp245_2030", "ssp245_2050", "ssp245_2100", "ssp585_2030", "ssp585_2050", "ssp585_2100"]
+      .map((h) => `${h}[${viewOf(HORIZONS.find((x) => x.id === h)).flood}] ${A.P02.scores[id][h].score} (${A.P02.scores[id][h].value} m)`).join("; "));
+  }
+
+  // 2. The map and the score agree: 12 assets x 19 horizons x 2 families
+  let agree = 0, total = 0;
+  for (const a of res.full.assets) for (const [fam, id] of FAM) for (const h of HORIZONS) {
+    const win = wins[a.ref], s = a.scores[id][h.id], li = win.layers.indexOf(win.views[h.id].layer), at = (i, j) => win[fam][li * PER + i * N + j];
+    const ring = [-1, 0, 1].some((di) => [-1, 0, 1].some((dj) => at(MID + di, MID + dj) >= 1 && at(MID + di, MID + dj) <= 254));
+    const centre = bandOfByte(at(MID, MID), win.bands_dm);
+    const good = s.score >= 3 ? centre === s.score : s.score === 2 ? centre === 0 && ring : !ring;
+    total++; if (good) agree++; else console.log(`     disagree: ${a.ref} ${id} ${h.id} score ${s.score}, centre band ${centre}, ring wet ${ring}`);
+  }
+  eq([agree, total], [456, 456], "flood window: the centre byte and the 3 x 3 ring give the scored band for every asset, view and family");
+
+  // 3. The views come from viewOf
+  const v0 = wins.P02.views;
+  ok(Object.keys(v0).length === 19 && HORIZONS.every((h) => v0[h.id].layer === viewOf(h).flood && JSON.stringify(v0[h.id].notes) === JSON.stringify(viewOf(h).notes)),
+    "flood window: views[h].layer is viewOf(h).flood and the notes are viewOf(h).notes for all 19 horizons");
+  eq(v0.ssp126_2100, { layer: "45_2080", notes: ["Flood maps: no low-emissions run, RCP4.5 shown", "Flood maps: 2080 shown for 2100"] }, "flood window: SSP1-2.6 in 2100 reads 45_2080 and says both things");
+  eq(v0.today, { layer: "hist", notes: [] }, "flood window: Today reads the baseline");
+
+  // 4. Edges: the poles, the antimeridian, and a place with no tile
+  const north = await reader.floodWindow(89.95, 10, 20);
+  ok(north.r0 < 0, `flood window at 89.95: the window starts above row 0 (r0 ${north.r0})`);
+  let seaRows = true;
+  for (const fam of ["river", "coastal"]) for (let li = 0; li < 7; li++) for (let i = 0; i < -north.r0; i++) for (let j = 0; j < N; j++) if (north[fam][li * PER + i * N + j] !== 255) seaRows = false;
+  ok(seaRows, "flood window at 89.95: every row past the pole is 255");
+  const sq = floodSquares(north, "river").features.concat(floodSquares(north, "coastal").features);
+  ok(sq.every((f) => north.r0 + f.properties.i >= 0 && Math.max(...f.geometry.coordinates[0].map((p) => p[1])) <= 90 + 1e-9), "flood squares at 89.95: none north of 90 degrees");
+  const am = await reader.floodWindow(-17.004, 179.99, 20);
+  eq([am.river.length, am.coastal.length, (am.c0 + 40) % 43200], [7 * PER, 7 * PER, 18], "flood window at 179.99: 41 x 41 bytes per layer, and the last column is grid column 18");
+  let wrapped = 0;
+  for (const [fam, , k] of FAM) for (let i = 0; i < N; i++) {
+    const at18 = await reader.floodAt(k, am.r0 + i, 18);
+    am.layers.forEach((name, li) => { const d = at18[name][I100]; if (am[fam][li * PER + i * N + 40] === (d == null ? 255 : Math.round(d * 10))) wrapped++; });
+  }
+  eq(wrapped, 2 * N * 7, "flood window at 179.99: column j = 40 holds the bytes floodAt reads at grid column 18 (the arithmetic floodAround uses)");
+  ok(Math.abs(floodSquare(am, 0, 40)[0] - 180.15) < 1e-9, "flood window at 179.99: the last column is drawn from 180.15 degrees, not wrapped");
+  // The window at 179.99 holds no depth (only dry, sea and no-data cells), so also find one near 180 degrees that has water: the
+  // first cell with a 1-in-100-year depth within 10 columns of the antimeridian, in tile row 53 (Fiji), river or coastal.
+  let edge = null;
+  const edgeCols = [...Array(10).keys()].map((c) => 43190 + c).concat([...Array(10).keys()]);
+  for (const k of ["c", "r"]) for (let r = 53 * 240; r < 54 * 240 && !edge; r++) for (const c of edgeCols) {
+    const at = await reader.floodAt(k, r, c);
+    if (Object.values(at).some((d) => d[I100] > 0)) { edge = [90 - (r + 0.5) / 120, norm((c + 0.5) / 120 - 180)]; break; }
+  }
+  ok(edge, "flood window near 180 degrees: a cell with water was found to test the wrap with");
+  if (edge) wins.EDGE = await windowOf(edge[0], edge[1]);
+  // Every byte of a window is what floodAt reads at that cell (rows past the poles are 255; columns wrap)
+  const crossCheck = async (win) => {
+    let good = 0;
+    for (const [fam, , k] of FAM) for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const rr = win.r0 + i, cc = (((win.c0 + j) % 43200) + 43200) % 43200;
+      const at = rr < 0 || rr >= 21600 ? null : await reader.floodAt(k, rr, cc);
+      win.layers.forEach((name, li) => { const d = at ? at[name][I100] : null; if (win[fam][li * PER + i * N + j] === (d == null ? 255 : Math.round(d * 10))) good++; });
+    }
+    return good;
+  };
+  eq([await crossCheck(wins.P02), await crossCheck(am), await crossCheck(north)], [2 * 7 * PER, 2 * 7 * PER, 2 * 7 * PER],
+    "flood window: every byte at P02, at 179.99 and at 89.95 equals what floodAt reads at the same cell");
+  if (edge) {
+    const wetBytes = [wins.EDGE.river, wins.EDGE.coastal].reduce((t, b) => t + b.filter((v) => v >= 1 && v <= 254).length, 0);
+    ok(wetBytes > 0, `flood window near 180 degrees (${edge[0].toFixed(4)}, ${edge[1].toFixed(4)}): holds ${wetBytes} depth bytes`);
+    console.log(`     flood window near 180 degrees: centre ${edge[0].toFixed(4)}, ${edge[1].toFixed(4)}, ${wetBytes} depth bytes (1 to 254) in the 2 x 7 x 1,681`);
+    eq(await crossCheck(wins.EDGE), 2 * 7 * PER, "flood window near 180 degrees: every byte equals what floodAt reads at the same cell");
+  }
+  const none = await reader.floodWindow(30, -40, 20);
+  ok(none.river.every((b) => b === 0) && none.coastal.every((b) => b === 0), "flood window with no tile (mid-Atlantic): all zeros, no error");
+
+  // 5. The route
+  const url = "https://x/api/flood-window";
+  const call = (init) => handleApi("/api/flood-window", new Request(url, init), env, "https://x");
+  const send = (body) => call({ method: "POST", headers: { "Content-Type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) });
+  eq((await call({ method: "GET" })).status, 405, "flood window route: GET answers 405");
+  eq([(await send({ lat: "x" })).status, (await send({ lat: 91, lon: 0 })).status, (await send({ lat: 10, lon: 181 })).status, (await send({ lat: 10 })).status, (await send("not json")).status], [400, 400, 400, 400, 400],
+    "flood window route: a bad or missing coordinate answers 400");
+  eq((await send({ lat: 10, lon: 10, pad: "x".repeat(2000) })).status, 400, "flood window route: a body over 1 kB answers 400");
+  eq((await call({ method: "OPTIONS" })).status, 204, "flood window route: the preflight answers 204");
+  let puts = 0;
+  const spyEnv = fakeEnv(); const put = spyEnv.EXPORTS.put; spyEnv.EXPORTS.put = async (...x) => { puts++; return put(...x); };
+  const t5 = Date.now();
+  const good = await handleApi("/api/flood-window", new Request(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lat: 51.952, lon: 4.045 }) }), spyEnv, "https://x");
+  const ms5 = Date.now() - t5, text5 = await good.text(), j5 = JSON.parse(text5);
+  ok(good.status === 200 && good.headers.get("cache-control") === "no-store" && good.headers.get("access-control-allow-origin") === "*", "flood window route: 200, no-store, CORS");
+  ok(text5.length < 40000, `flood window route: reply is ${text5.length} characters (under 40 kB)`);
+  eq(j5.bands_dm, [1, Math.round(FLOOD_DEPTH_BANDS_M[4] * 10), Math.round(FLOOD_DEPTH_BANDS_M[5] * 10)], "flood window route: bands_dm come from FLOOD_DEPTH_BANDS_M");
+  eq(j5.bands_dm, [1, 5, 15], "flood window route: bands_dm are [1, 5, 15]");
+  eq([j5.n, j5.rp, j5.scale, j5.nodata, j5.ring, j5.layers.length], [41, 100, 10, 255, 1, 7], "flood window route: window, return period, scale, no-data byte, ring and layers");
+  eq(puts, 0, "flood window route: nothing is written to the EXPORTS store");
+  console.log(`     flood window route: ${text5.length} characters, ${ms5} ms in Node (P02: 8 tile requests, 2 of them for tiles that do not exist)`);
+
+  // 6. Unchanged: the score's depth bands (read through scoreLocation), the tool and the CSP lists
+  const synth = (d, near) => {
+    const fl = { r: {}, c: {} }, f1 = {};
+    for (const n of GRIDS.flood.layers) { fl.r[n] = [0, 0, 0, 0, d, 0]; fl.c[n] = [0, 0, 0, 0, d, 0]; f1[`riv_${n}`] = near; f1[`coast_${n}`] = near; }
+    return scoreLocation(null, fl, f1, f1, { cls: I.assetClass("Office"), region: "EU", protRiv: 0, protCoast: 0 });
+  };
+  eq([0, 0.1, 0.4, 0.5, 1.4, 1.5].map((d) => synth(d, 0).river_flood.today.score), [1, 3, 3, 4, 4, 5], "flood score bands at 0, 0.1, 0.4, 0.5, 1.4 and 1.5 m are unchanged");
+  eq([synth(0, 0.2).river_flood.today.score, synth(1.5, 0).coastal_flood.ssp585_2100.score], [2, 5], "flood score: a wet square within 1 km is band 2; 1.5 m in 2100 is band 5");
+  eq(FLOOD_DEPTH_BANDS_M, { 4: 0.5, 5: 1.5 }, "FLOOD_DEPTH_BANDS_M holds the score's two depths");
+  eq(card._meta.ui.csp, { connectDomains: ["https://x", "https://tiles.openfreemap.org"], resourceDomains: ["https://x", "https://tiles.openfreemap.org"] }, "card CSP (MCP Apps): own origin and base map only, as before");
+  eq(card._meta["openai/widgetCSP"].resource_domains, ["https://x", "https://tiles.openfreemap.org"], "card CSP (ChatGPT): resource domains unchanged");
+
+  // 7. Colour and popup
+  const C = ["#FEE08B", "#FC8D59", "#D73027"], CLEAR = "rgba(0,0,0,0)";
+  const fill = floodFill("k", C);
+  const stops = fill.filter((x, i) => i >= 3 && i % 2 === 1);
+  eq(stops, [0.5, 4.5, 14.5, 254.5], "floodFill: stops sit half a decimetre below each band, and at 254.5");
+  ok(stops.every((s) => !Number.isInteger(s)), "floodFill: no stop is a whole number, so no byte equals a stop");
+  const replay = (expr, v) => { let out = expr[2]; for (let i = 3; i < expr.length; i += 2) if (expr[i] < v) out = expr[i + 1]; return out; };
+  let colourOk = 0;
+  for (let v = 0; v <= 255; v++) {
+    const want = v === 0 || v === 255 ? CLEAR : v / 10 >= FLOOD_DEPTH_BANDS_M[5] ? C[2] : v / 10 >= FLOOD_DEPTH_BANDS_M[4] ? C[1] : C[0];
+    if (replay(fill, v) === want) colourOk++;
+  }
+  eq(colourOk, 256, "floodFill: every byte 0 to 255 gets the colour of its score band (0 and 255 clear)");
+  eq([replay(fill, 4), replay(fill, 5), replay(fill, 14), replay(fill, 15), replay(fill, 254), replay(fill, 255)], [C[0], C[1], C[1], C[2], C[2], CLEAR], "floodFill: the edges 4 | 5, 14 | 15 and 254 | 255");
+  eq(floodFill("k", C, [1, Math.round(FLOOD_DEPTH_BANDS_M[4] * 10), Math.round(FLOOD_DEPTH_BANDS_M[5] * 10)]), fill, "floodFill: the bands from the reply give the same expression");
+  let tipOk = 0;
+  for (let v = 0; v <= 255; v++) {
+    const t = floodTip(v, "river", "2050, SSP5-8.5", "RCP8.5 map");
+    if (v === 0 || v === 255 ? t === null : t.startsWith(v === 254 ? "At least 25.4 m deep" : (v / 10).toFixed(1) + " m deep")) tipOk++;
+  }
+  eq(tipOk, 256, "floodTip: null for 0 and 255, otherwise the depth (254 is at least 25.4 m)");
+  eq(floodTip(7, "river", "2050, SSP5-8.5", "RCP8.5 map"), "0.7 m deep in a 1-in-100-year river flood (2050, SSP5-8.5; RCP8.5 map)", "floodTip: the wording of the worked example");
+  const syn = { n: 3, r0: 100, c0: 100, res: 1 / 120, north: 52, west: 4, layers: GRIDS.flood.layers, river: new Uint8Array(7 * 9), coastal: new Uint8Array(7 * 9) };
+  syn.river[0 * 9 + 1 * 3 + 1] = 12; syn.river[5 * 9 + 1 * 3 + 1] = 255;                                 // hist 12, 85_2050 sea or no data
+  const synSq = floodSquares(syn, "river");
+  eq(synSq.features.length, 1, "floodSquares: a square 12 in one layer and 255 in another is kept (and dry squares are not)");
+  eq([synSq.features[0].properties.hist, synSq.features[0].properties["85_2050"], replay(floodFill("85_2050", C), 255), replay(floodFill("hist", C), 12)], [12, 255, CLEAR, C[1]],
+    "floodSquares: the byte of each layer is a property, and 255 in the layer on view is left clear");
+  eq(floodSquares({ ...syn, r0: -2 }, "river").features.length, 0, "floodSquares: a row above row 0 is skipped, whatever its bytes (the wet square is row -1)");
+
+  // 8. Placement
+  const inSquare = (sqr, lat, lon) => { const [w, s, e, n] = sqr, x = norm(lon); return w <= x && x < e && s < lat && lat <= n; };
+  const cases = res.full.assets.map((a) => [a.ref, a.location.latitude, a.location.longitude]).concat([["AM", -17.004, 179.99], ["L180", 10, 180]], edge ? [["EDGE", edge[0], edge[1]]] : []);
+  let placed = 0;
+  for (const [ref, lat, lon] of cases) { wins[ref] = wins[ref] || await windowOf(lat, lon); if (inSquare(floodSquare(wins[ref], 20, 20), lat, lon)) placed++; }
+  eq(placed, cases.length, "placement: square (20, 20) holds the asset for the 12 sample assets, (-17.004, 179.99), longitude 180 and the wet cell near 180");
+  for (const ref of edge ? ["P02", "AM", "EDGE"] : ["P02", "AM"]) {
+    const win = wins[ref], g = GRIDS.flood;
+    let at = 0, edgesE = 0, edgesS = 0, corners = 0;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const [w, s, e, n] = floodSquare(win, i, j), cell = Reader.cell(g, (n + s) / 2, (w + e) / 2);
+      if (cell.r === win.r0 + i && cell.c === (((win.c0 + j) % g.cols) + g.cols) % g.cols) at++;
+      if (j < N - 1 && Math.abs(e - floodSquare(win, i, j + 1)[0]) < 1e-9) edgesE++;
+      if (i < N - 1 && Math.abs(s - floodSquare(win, i + 1, j)[3]) < 1e-9) edgesS++;
+    }
+    eq([at, edgesE, edgesS], [PER, N * (N - 1), N * (N - 1)], `placement ${ref}: all 1,681 squares read back as their own cell, and neighbours share edges`);
+    for (const fam of ["river", "coastal"]) for (const f of floodSquares(win, fam).features) {
+      const [w, s, e, n] = floodSquare(win, f.properties.i, f.properties.j);
+      if (JSON.stringify(f.geometry.coordinates[0]) === JSON.stringify([[w, s], [e, s], [e, n], [w, n], [w, s]]) && Object.keys(f.properties).length === 2 + 7) corners++;
+    }
+    const polygons = floodSquares(win, "river").features.length + floodSquares(win, "coastal").features.length;
+    ok(corners === polygons && (ref === "AM" || polygons > 0), `placement ${ref}: every polygon has floodSquare's corners and all 7 layer bytes (${corners} of ${polygons} polygons)`);
+  }
+  console.log(`ok   flood layer: window, route, colours, popups and placement (agreement ${agree} of ${total}, placement ${PER} of ${PER})`);
+
+  // The tile set the tests and dev:slim use holds every tile a 41 x 41 window touches (scripts/tile-set.mjs)
+  const pts = testPoints(), have = new Set(tilesFor(pts)), g = GRIDS.flood;
+  const need = new Set(), old = new Set();
+  for (const [lat, lon] of pts) {
+    const { r0, c0, n } = floodWindowGeometry(lat, lon, 20);
+    const ty = new Set(), tx = new Set();
+    for (let i = 0; i < n; i++) if (r0 + i >= 0 && r0 + i < g.rows) ty.add(Math.floor((r0 + i) / g.tile));
+    for (let j = 0; j < n; j++) tx.add(Math.floor((((c0 + j) % g.cols) + g.cols) % g.cols / g.tile));
+    for (const a of ty) for (const b of tx) for (const fam of ["r", "c"]) need.add(`flood/${fam}/${a}-${b}`);
+    for (const dr of [-12, 0, 12]) for (const dc of [-12, 0, 12]) {                                     // the set before this change
+      const fr = Math.floor((90 - lat) * 120) + dr, fc = ((Math.floor((lon + 180) * 120) + dc) % 43200 + 43200) % 43200;
+      for (const fam of ["r", "c"]) old.add(`flood/${fam}/${Math.floor(fr / 240)}-${Math.floor(fc / 240)}`);
+    }
+  }
+  const missing = [...need].filter((t) => !have.has(t)), added = [...have].filter((t) => t.startsWith("flood/") && !old.has(t));
+  eq(missing, [], "tile set: every tile a 41 x 41 window touches is in the test tile set");
+  console.log(`ok   tile set: ${pts.length} test points, ${have.size} tiles (${[...have].filter((t) => t.startsWith("flood/")).length} flood), ${added.length} flood tiles added by radius 20: ${added.join(" ")}`);
+
+  // The card compiles: its scripts parse (the browser check runs them)
+  const cardHtml = appHtml("https://x");
+  let syntax = "";
+  const scripts = [...cardHtml.matchAll(/<script>([^]*?)<\/script>/g)].map((m) => m[1]);
+  for (const s of scripts) { try { new Function(s); } catch (e) { syntax = e.message; } }
+  ok(scripts.length >= 3 && !syntax, `the card's scripts parse: ${syntax || scripts.length + " scripts"}`);
+  ok(["/api/flood-window", "data-flood", "fl-year", "flood-cells", "flood-asset", "flood-ring"].every((s) => cardHtml.includes(s)), "the card carries the flood bar, the route call and the three map layers");
+  console.log("ok   card: scripts parse, flood bar and layers present");
+}
 
 console.log(failures ? `\n${failures} check(s) failed, ${passed} passed` : `\nAll ${passed} checks passed`);
 process.exit(failures ? 1 : 0);

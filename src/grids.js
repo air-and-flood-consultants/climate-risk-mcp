@@ -184,4 +184,53 @@ export class Reader {
     });
     return max;
   }
+
+  // The 1-in-100-year depth bytes (decimetres: 0 dry, 1 to 254 depth, 255 sea or no data) of the (2 half + 1) x (2 half + 1)
+  // flood cells round (lat, lon), for all 7 layers, river and coastal: floodWindowGeometry plus `layers`, `river` and
+  // `coastal`, each a Uint8Array laid out layer, then row, then column. It reads the tiles as floodAround does: rows past
+  // the poles are 255, columns wrap at the antimeridian, and a missing tile is dry (0), as floodAt reads it.
+  async floodWindow(lat, lon, half) {
+    const g = GRIDS.flood;
+    const geo = floodWindowGeometry(lat, lon, half);
+    const { r0, c0, n } = geo;
+    const i100 = g.rps.indexOf(100), nr = g.rps.length, per = g.tile * g.tile, nl = g.layers.length;
+    const rowOk = (rr) => rr >= 0 && rr < g.rows;
+    const colOf = (j) => (((c0 + j) % g.cols) + g.cols) % g.cols;
+    const need = new Set();
+    for (let i = 0; i < n; i++) {
+      if (!rowOk(r0 + i)) continue;
+      for (let j = 0; j < n; j++) need.add(`${Math.floor((r0 + i) / g.tile)}-${Math.floor(colOf(j) / g.tile)}`);
+    }
+    const tiles = {};
+    await Promise.all([...need].map(async (k) => {
+      const [ty, tx] = k.split("-").map(Number);
+      tiles[k] = { r: await this.floodTile("r", ty, tx), c: await this.floodTile("c", ty, tx) };
+    }));
+    const river = new Uint8Array(nl * n * n).fill(g.nodata), coastal = new Uint8Array(nl * n * n).fill(g.nodata);
+    for (let i = 0; i < n; i++) {
+      const rr = r0 + i;
+      if (!rowOk(rr)) continue;
+      const ty = Math.floor(rr / g.tile);
+      for (let j = 0; j < n; j++) {
+        const cc = colOf(j), tx = Math.floor(cc / g.tile), t = tiles[`${ty}-${tx}`];
+        const k = (rr - ty * g.tile) * g.tile + (cc - tx * g.tile);
+        for (let li = 0; li < nl; li++) {
+          const at = li * n * n + i * n + j, off = (li * nr + i100) * per + k;
+          river[at] = t.r ? t.r[off] : 0;
+          coastal[at] = t.c ? t.c[off] : 0;
+        }
+      }
+    }
+    return { ...geo, layers: g.layers.slice(), river, coastal };
+  }
+}
+
+// Where the (2 half + 1) x (2 half + 1) window of flood cells round (lat, lon) sits: the asset's cell (r, c), the window's
+// first row r0 and column c0, its width n in cells, and its north-west corner in degrees. The corner is not wrapped at the
+// antimeridian, so a window across 180 degrees stays continuous. Pure: the Worker and the card place every square from this.
+export function floodWindowGeometry(lat, lon, half) {
+  const g = GRIDS.flood;
+  const { r, c } = Reader.cell(g, lat, lon);
+  const r0 = r - half, c0 = c - half;
+  return { r, c, r0, c0, n: 2 * half + 1, res: g.res, north: g.lat0 - r0 * g.res, west: g.lon0 + c0 * g.res };
 }

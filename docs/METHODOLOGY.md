@@ -24,7 +24,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
 2. **Read the hazard tiles.** All hazard data were processed once into compact tiles that ship with the server, so a
    screening calls no outside data service. Climate tiles are on a 0.25 degree grid (about 25 km; 721 x 1,440 cells,
    206 layers, tiles of 40 x 40 cells); flood tiles are on a 30 arc-second grid (about 1 km; 21,600 x 43,200 cells,
-   river and coastal, 7 layers x 6 return periods, tiles of 240 x 240 cells, depths in decimetres).
+   river and coastal, 7 layers x 6 return periods, tiles of 240 x 240 cells, depths in decimetres). The result card can
+   also show the flood squares around a selected asset (a 41 x 41 window of 1 km cells, from 7 December 2026), read from
+   the same tiles and coloured with the depth bands the flood score uses; it changes no score.
 3. **Score.** Each of nine hazards gets a band from 1 (Very low) to 5 (Very high) for each of 19 views: today, and
    2030, 2050 and 2100 under three SSP and three RCP scenarios. The overall score is the worst hazard.
 4. **Impacts.** Flood, cyclone wind and wildfire are turned into expected annual damage (share of value) and downtime;
