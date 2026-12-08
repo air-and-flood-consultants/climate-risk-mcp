@@ -107,10 +107,38 @@ eq(Math.round(I.wbgt(35, 50) * 10) / 10, 34.8, "BoM simplified WBGT");
 ok(Math.abs(I.workLoss(34.8, "moderate") - 0.554) < 0.01, "Foster work capacity at WBGT 34.8, moderate work");
 eq(["Warehouse", "Block of flats", "Data centre", "Chemical plant", "Winery", "", "Retail park"].map((t) => I.assetClass(t).key),
   ["warehouse", "residential", "data_centre", "industrial", "agricultural", "assumed_office", "retail"], "asset type classes");
+// Hospitals (Hazus COM6) are their own class; clinics and medical offices (COM7) keep the office months
+eq(["City Hospital", "Hospitals", "Hospitality suite", "Medical centre", "Clinic", "Healthcare", "Care home"].map((t) => I.assetClass(t).key),
+  ["hospital", "hospital", "hotel", "healthcare", "healthcare", "healthcare", "residential"], "hospital and clinic asset type classes");
+eq([I.assetClass("Hospital").hazus, I.assetClass("Clinic").hazus, I.assetClass("Clinic").label], ["COM6", "COM7", "Clinic and medical office"], "hospital COM6, clinic COM7 and its label");
+eq(I.CLASS_LIST.length, 10, "ten asset classes");
 const fi = I.floodImpact([0.3, 0.6, 0.9, 1.2, 1.8, 2.6], { cls: I.assetClass("Office"), region: "AS" });
 const fp = I.floodImpact([0.3, 0.6, 0.9, 1.2, 1.8, 2.6], { cls: I.assetClass("Office"), region: "AS", protection: 100 });
 ok(fi.ead > fp.ead && fp.ead > 0 && fp.downtime_days < fi.downtime_days, "flood protection lowers damage and downtime");
 eq(I.floodImpact([0, 0, 0, 0, 0, 0], { cls: I.assetClass("Office"), region: "EU" }).ead, 0, "dry site has no flood damage");
+// Hospital flood downtime (Hazus COM6 months 19, 25, 25, 24 under the 24-month cap) against the clinic's unchanged months
+{
+  const hosp = I.assetClass("Hospital"), clin = I.assetClass("Clinic"), near = (a, b) => Math.abs(a - b) < 1e-9;
+  ok([[1, 0.2, 577.6], [2, 0.3, 729.6], [3, 0.3, 729.6], [3, 0.6, 729.6], [4, 0.3, 729.6], [0.3, 0.1, 288.8]].every(([d, r, w]) => near(I.floodDowntimeDays(d, hosp, r), w)),
+    "hospital downtime days by band, cap, total loss and ramp");
+  ok(near(I.floodDowntimeDays(1, clin, 0.2), 273.6) && near(I.floodDowntimeDays(3, clin, 0.6), 547.2), "clinic downtime days unchanged");
+  const depths = [0.3, 0.6, 0.9, 1.2, 1.8, 2.6];
+  const fh = I.floodImpact(depths, { cls: hosp, region: "AS" }), fc = I.floodImpact(depths, { cls: clin, region: "AS" });
+  ok(Math.abs(fh.downtime_days - 256.12) < 1e-6 && Math.abs(fc.downtime_days - 126.6084) < 1e-6, `hospital and clinic expected annual downtime: ${fh.downtime_days}, ${fc.downtime_days}`);
+  eq(fh.ead, fc.ead, "hospital and clinic have the same flood damage");
+  const cs = (d) => I.floodDowntimeDays(d, hosp, I.floodDamageRatio(d, "com", "CS"));
+  ok(near(cs(0.9), 577.6) && near(cs(1.0), 729.6) && cs(1.0) >= cs(0.9), "hospital downtime does not fall at the total-loss step (Central and South America, 0.9 to 1.0 m)");
+  let rising = true;
+  for (const region of ["EU", "NA", "CS", "AS", "OC", "GL"]) {
+    let last = 0;
+    for (let i = 1; i <= 60; i++) {
+      const d = i / 10, v = I.floodDowntimeDays(d, hosp, I.floodDamageRatio(d, "com", region));
+      if (v < last - 1e-9) rising = false;
+      last = v;
+    }
+  }
+  ok(rising, "hospital downtime never falls as depth rises, 0.1 to 6 m, every commercial region");
+}
 ok(Math.abs(I.presentValue({ 2026: 1, 2090: 1 }, 2050) - 17.06) < 0.05, "present value of 1 a year 2026-2050 at 3.5%");
 console.log(`ok   impact functions`);
 
@@ -199,6 +227,8 @@ ok(xf["[Content_Types].xml"] && ["Summary", "Scores", "Impacts", "Value at risk"
 ok((xf["xl/worksheets/sheet2.xml"].match(/<row /g) || []).length === 1 + 12 * HORIZONS.length, "xlsx Scores sheet: header + a row per asset and view");
 ok((xf["xl/worksheets/sheet4.xml"].match(/<row /g) || []).length === 13, "xlsx Value at risk sheet: header + 12 rows");
 ok(!/<c [^>]*t="inlineStr"[^>]*><is><t[^>]*>[^<]*[<&][^<]*<\/t>/.test(xf["xl/worksheets/sheet3.xml"]), "xlsx text escaped");
+ok(["Hospital", "COM6", "Clinic and medical office", "COM7"].every((t) => new RegExp(`<t[^>]*>${t}</t>`).test(xf["xl/worksheets/sheet5.xml"])) && !/<t[^>]*>Healthcare<\/t>/.test(xf["xl/worksheets/sheet5.xml"]),
+  "xlsx Method sheet lists Hospital (COM6) and Clinic and medical office (COM7)");
 const pdf = await buildPdf({ result: res.full, image: null, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example" });
 ok(Buffer.from(pdf.slice(0, 5)).toString() === "%PDF-" && pdf.length > 5000, `PDF built (${pdf.length} bytes)`);
 console.log(`ok   exports: CSV ${csv.length} chars, xlsx ${xlsx.length} bytes, PDF ${pdf.length} bytes`);

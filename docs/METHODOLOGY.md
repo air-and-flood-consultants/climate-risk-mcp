@@ -153,6 +153,16 @@ change to data or method that moves a result shows up in review.
 - **Sea level rise** is judged from the coastal maps plus local projected rise, not a fine-scale elevation model.
 - **Cyclone futures** in the score are held at today's frequency; only the damage uses future winds.
 - **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself.
+- **Hospital restoration times (changed 8 December 2026).** Hospitals (Hazus COM6) have their own flood restoration
+  months: 19 for 0 to 1.2 m and 25 for 1.2 to 3.7 m, and 24 for total loss, all under the 24-month cap. They are Hazus
+  Table 14.12's physical restoration of 18 months (0 to 4 ft) and 24 months (4 to 8 ft) plus 1 month to dry out, the
+  rule used for every class. Hazus prints no COM6 row above 8 ft, so the 4 to 8 ft figure is repeated. The total-loss
+  time is 24 months, the Hazus section 14.2.9 rebuild time inside the 100-year floodplain, so that hospital downtime
+  never falls as the flood deepens. Before this change hospitals took the office months (9, 13.5, 20, 18), which Hazus
+  gives to clinics and medical offices (COM7); those keep them and are now labelled "Clinic and medical office". Damage
+  does not change. Hazus calls its restoration times draft estimates, and the COM6 figures are full restoration, so a
+  hospital's operations loss is an upper-side figure. Reading Table 14.12 another way (18 and 24 months as all-in
+  times) would give about 1.4 times the earlier figure at shallow depth instead of 2.1 times.
 
 ## 8. Reference: bands, impacts and limits, from the code
 
@@ -189,7 +199,7 @@ Today uses each dataset's baseline (flood maps 1980 climate and present-day sea 
 
 ### Impacts
 
-Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. Disruption: downtime days from FEMA Hazus restoration and recovery times, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, healthcare and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture / 365 + heat days lost / 250 x 40% (a typical labour share of revenue).
+Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. Disruption: downtime days from FEMA Hazus restoration and recovery times, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture / 365 + heat days lost / 250 x 40% (a typical labour share of revenue).
 
 ### Value at risk
 

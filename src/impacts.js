@@ -17,6 +17,8 @@ export const DAMAGEABLE = 0.6;          // JRC: 40% of a building is treated as 
 // type text -> class. occ picks the JRC curve; months are Hazus restoration months (physical mid-point + 1 month to
 // dry out) for flood depth bands 0-1.2 m, 1.2-2.4 m, 2.4-3.7 m and total loss; recapture is Hazus's share of lost
 // output made up later; heat is the work intensity and the share of working time in conditioned space.
+// Hospitals (COM6) follow the same rule from Hazus's single figure per band; Hazus prints no COM6 row above 8 ft, so 2.4-3.7 m
+// repeats the 4-8 ft figure, and the total-loss time is 24 months so it is never below the repair time (Hazus 14.2.9); the cap below applies.
 const CLASSES = [
   { key: "hotel", re: /hotel|lodg|hospitality|resort/i, label: "Hotel", occ: "com", hazus: "RES4",
     months: [7.5, 11, 13, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: { intensity: "light", conditioned: 0.9 } },
@@ -32,7 +34,9 @@ const CLASSES = [
     months: [2.5, 2.5, 2.5, 2.5], recapture: 0.75, wind: [0, 0, 0.05, 0.1, 0.2], heat: { intensity: "heavy", conditioned: 0 } },
   { key: "retail", re: /retail|shop|store|mall|supermarket|outlet/i, label: "Retail", occ: "com", hazus: "COM1",
     months: [11, 17, 26, 18], recapture: 0.87, wind: [0.5, 0.1, 0.1, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 } },
-  { key: "healthcare", re: /hospital|clinic|health|medical|care home/i, label: "Healthcare", occ: "com", hazus: "COM6",
+  { key: "hospital", re: /hospital(?!ity)/i, label: "Hospital", occ: "com", hazus: "COM6",
+    months: [19, 25, 25, 24], recapture: 0.6, wind: [0.5, 0.1, 0.5, 0.5, 0.5], heat: { intensity: "light", conditioned: 0.9 } },
+  { key: "healthcare", re: /clinic|health|medical|care home/i, label: "Clinic and medical office", occ: "com", hazus: "COM7",
     months: [9, 13.5, 20, 18], recapture: 0.6, wind: [0.5, 0.1, 0.5, 0.5, 0.5], heat: { intensity: "light", conditioned: 0.9 } },
   { key: "office", re: /office|bank|headquarter|\bhq\b|professional|commercial|campus/i, label: "Office", occ: "com", hazus: "COM4",
     months: [9, 13.5, 20, 18], recapture: 0.9, wind: [0.5, 0.1, 0.1, 0.2, 0.3], heat: { intensity: "light", conditioned: 0.9 } },
