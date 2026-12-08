@@ -565,7 +565,7 @@ window.__AFC__ = __CONFIG__;
   var mapEl = document.createElement("div");
   mapEl.id = "map";
   mapEl.innerHTML = '<button type="button" class="fsbtn" data-action="fullscreen" id="fsbtn">Full screen</button>';
-  var map = null, mapLoading = false, mapFailed = false, popup = null, fitted = false;
+  var map = null, mapLoading = false, mapFailed = false, popup = null, popupFor = null, fitted = false;
 
   // ---------------- flood layer: River or Coastal draws the 41 x 41 squares of 1 km flood depth round the selected asset.
   // The squares come from the Worker (POST /api/flood-window) as bytes. Where each square goes, its colour and its popup
@@ -871,10 +871,20 @@ window.__AFC__ = __CONFIG__;
     if (!map || !map.getSource("assets")) return;
     map.getSource("assets").setData(geojson());
     sizeKey();
+    refreshPopup();
   }
+  // The asset popup names the year and scenario, so every change of view redraws it for the view now on show; it closes
+  // when its asset is no longer in the result.
+  function refreshPopup() {
+    if (!popup || !popup.isOpen()) return;
+    var a = S.result && S.result.assets.filter(function (x) { return x.i === popupFor; })[0];
+    if (a && a.location) showPopup(a); else closePopup();
+  }
+  function closePopup() { if (popup) popup.remove(); popup = null; popupFor = null; }
   function showPopup(a) {
     if (!map || !a || !a.location) return;
     if (popup) popup.remove();
+    popupFor = a.i;
     var o = a.overall && a.overall[S.horizon];
     popup = new maplibregl.Popup({ closeButton: false, offset: 10 }).setLngLat([a.location.longitude, a.location.latitude])
       .setHTML('<strong>' + esc(a.name) + '</strong><br>' + (o ? esc(BANDS[o.score].label) + ' overall, ' + esc(horizon(S.horizon).label) : esc(a.problem || ""))).addTo(map);
@@ -1078,6 +1088,7 @@ window.__AFC__ = __CONFIG__;
     var first = full.assets.filter(function (a) { return a.overall; }).sort(function (a, b) { return b.overall[S.horizon].score - a.overall[S.horizon].score; })[0];
     S.sel = first ? first.i : null;
     fitted = false;
+    closePopup();                                                     // a new screening: the old asset's popup goes
     renderResult();
     if (map) { updateMarkers(); if (flood.fam !== "off") loadFlood(true); else fitAll(); }
   }

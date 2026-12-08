@@ -518,5 +518,45 @@ console.log("ok   demo page: sample portfolio in the card");
   console.log("ok   card: scripts parse, flood bar and layers present");
 }
 
+// The asset popup follows the view (browser check, 8 Dec 2026: Rotterdam's popup kept "2100, SSP5-8.5" after the card
+// moved to 2030 RCP4.5). The card's own popup functions run here against a stand-in map and popup.
+{
+  const src = readFileSync(new URL("../src/app.html", import.meta.url), "utf8");
+  const fnSrc = (name) => {
+    const one = src.match(new RegExp(`^  function ${name}\\(.*\\}$`, "m"));
+    if (one) return one[0];
+    const m = src.match(new RegExp(`^  function ${name}\\([^]*?^  \\}$`, "m"));
+    return m ? m[0] : "";
+  };
+  const names = ["updateMarkers", "refreshPopup", "closePopup", "showPopup"];
+  const body = names.map(fnSrc);
+  ok(body.every(Boolean), `popup: the card has ${names.join(", ")}`);
+  class FakePopup {
+    constructor() { this.open = false; this.html = ""; }
+    setLngLat() { return this; } setHTML(h) { this.html = h; return this; } addTo() { this.open = true; return this; }
+    remove() { this.open = false; return this; } isOpen() { return this.open; }
+  }
+  const labels = { ssp585_2100: "2100, SSP5-8.5", rcp45_2030: "2030, RCP4.5" };
+  const S = { horizon: "ssp585_2100", result: { assets: [{ i: 0, name: "Rotterdam port", location: { latitude: 51.95, longitude: 4.14 },
+    overall: { ssp585_2100: { score: 5 }, rcp45_2030: { score: 3 } } }] } };
+  const BANDS = [null, { label: "Very low" }, { label: "Low" }, { label: "Medium" }, { label: "High" }, { label: "Very high" }];
+  const make = new Function("S", "BANDS", "horizon", "esc", "maplibregl", "map", "geojson", "sizeKey",
+    "var popup = null, popupFor = null;\n" + body.join("\n") +
+    "\nreturn { updateMarkers: updateMarkers, showPopup: showPopup, closePopup: closePopup, popup: function () { return popup; } };");
+  const c = make(S, BANDS, (id) => ({ label: labels[id] }), (x) => String(x), { Popup: FakePopup },
+    { getSource: () => ({ setData() {} }) }, () => ({}), () => {});
+  c.showPopup(S.result.assets[0]);
+  ok(c.popup().html.includes("Very high overall, 2100, SSP5-8.5"), `popup: opens on the view on show: ${c.popup().html}`);
+  S.horizon = "rcp45_2030"; c.updateMarkers();
+  ok(c.popup().isOpen() && c.popup().html.includes("Medium overall, 2030, RCP4.5") && !c.popup().html.includes("2100"),
+    `popup: a change of year and scenario redraws it: ${c.popup().html}`);
+  c.popup().remove(); S.horizon = "ssp585_2100"; c.updateMarkers();
+  ok(!c.popup().isOpen(), "popup: one the user closed stays closed when the view changes");
+  c.showPopup(S.result.assets[0]); S.result = { assets: [] }; c.updateMarkers();
+  ok(c.popup() === null, "popup: closes when its asset has gone from the result");
+  ok(/closePopup\(\)/.test(fnSrc("setResult")), "popup: a new screening closes the old asset's popup");
+  console.log("ok   card: the asset popup follows the year and scenario, and closes with a new screening");
+}
+
 console.log(failures ? `\n${failures} check(s) failed, ${passed} passed` : `\nAll ${passed} checks passed`);
 process.exit(failures ? 1 : 0);
