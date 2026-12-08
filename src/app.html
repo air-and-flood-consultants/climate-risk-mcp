@@ -125,9 +125,15 @@
   /* flood layer bar, under the map */
   .floodbar { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 12px; }
   .floodbar .frow { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 6px; color: var(--muted); }
-  .floodbar input[type=range] { flex: 1 1 180px; min-width: 0; margin: 0; accent-color: var(--blue); }
-  .floodbar .yearlab { min-width: 116px; font-weight: 700; color: var(--text); }
-  .floodbar .ticks { display: flex; justify-content: space-between; margin: -2px 4px 6px; font-size: 11px; color: var(--muted); }
+  /* the year row is a grid so the tick labels share the slider's column and sit under its stops; the 8px side margins
+     are half the slider's thumb, which is where the first and last stops fall */
+  .floodbar .yrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "lab sl val" ". tk ."; gap: 2px 10px; align-items: center; margin: 0 0 8px; color: var(--muted); }
+  .floodbar .yrow label { grid-area: lab; }
+  .floodbar .yrow input[type=range] { grid-area: sl; width: 100%; min-width: 0; margin: 0; accent-color: var(--blue); }
+  .floodbar .yearlab { grid-area: val; min-width: 116px; font-weight: 700; color: var(--text); }
+  .floodbar .ticks { grid-area: tk; position: relative; height: 15px; margin: 0 8px; font-size: 11px; color: var(--muted); }
+  .floodbar .ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  @media (max-width: 480px) { .floodbar .yrow { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lab" "sl" "tk" "val"; } }
   .floodbar .legend { margin-bottom: 4px; }
   .floodbar .sw.sq { border-radius: 2px; }
   .floodbar .ol { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--text); }
@@ -580,9 +586,11 @@ window.__AFC__ = __CONFIG__;
     '<div class="frow" role="group" aria-label="Flood layer"><span>Flood layer</span>' + segHtml("data-flood", [["off", "Off"], ["river", "River"], ["coastal", "Coastal"]], "off") +
       '<span id="fl-hint">Shows the 1 km flood squares round the selected asset.</span></div>' +
     '<div id="fl-body" hidden>' +
-      '<div class="frow"><label for="fl-year">Year</label><input type="range" id="fl-year" min="0" max="' + (YEAR_STOPS.length - 1) + '" step="1" value="' + Math.max(0, YEAR_STOPS.indexOf(S.year)) + '">' +
-        '<span class="yearlab" id="fl-yearlab"></span></div>' +
-      '<div class="ticks" aria-hidden="true">' + YEAR_STOPS.map(function (y) { return '<span>' + (y === "today" ? "Today" : esc(y)) + '</span>'; }).join("") + '</div>' +
+      '<div class="yrow"><label for="fl-year">Year</label><input type="range" id="fl-year" min="0" max="' + (YEAR_STOPS.length - 1) + '" step="1" value="' + Math.max(0, YEAR_STOPS.indexOf(S.year)) + '">' +
+        '<span class="yearlab" id="fl-yearlab"></span>' +
+        '<div class="ticks" aria-hidden="true">' + YEAR_STOPS.map(function (y, i) {
+          return '<span style="left:' + (100 * i / (YEAR_STOPS.length - 1)) + '%">' + (y === "today" ? "Today" : esc(y)) + '</span>';
+        }).join("") + '</div></div>' +
       '<div class="frow"><span>Scenario</span><span id="fl-scen"></span></div>' +
       '<div class="legend" id="fl-legend"></div>' +
       '<p>Each square is about 1 km. The score uses the square the asset is in and the squares within about 1 km.</p>' +
