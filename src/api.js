@@ -1,12 +1,15 @@
 // HTTP API the result card calls.
 //   POST /api/screen  { assets: [...] }                         -> full result (assets uploaded or pasted in the card)
 //   POST /api/export  { format: csv|xlsx|pdf, assets: [...located], image?, bounds? } -> private link, kept 24 h
+//   POST /api/flood-window { lat, lon }                          -> the 1-in-100-year flood depths round one point (the card's flood layer)
 //   GET  /export/<id>.<csv|xlsx|pdf>                             -> the stored file
 // Exports are re-scored on the server from the assets' coordinates: the browser never supplies scores.
 import { screenPortfolio, buildResult } from "./screen.js";
 import { toCsv, toXlsx } from "./exports.js";
 import { buildPdf } from "./report.js";
-import { EXPORT_TTL_SECONDS, LIMITS, REPORT, LINKS } from "./config.js";
+import { Reader, GRIDS } from "./grids.js";
+import { viewOf, FLOOD_DEPTH_BANDS_M } from "./hazards.js";
+import { EXPORT_TTL_SECONDS, LIMITS, REPORT, LINKS, HORIZONS } from "./config.js";
 
 const API_CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -37,6 +40,13 @@ function randomId() {
   return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 function base64ToBytes(b64) { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+function bytesToBase64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+// The flood layer draws 41 x 41 squares (20 either side of the asset's own), and the score's ring is the 3 x 3 around it.
+const FLOOD_WINDOW_HALF = 20, FLOOD_RING = 1;
 const today = () => new Date().toISOString().slice(0, 10);
 
 function jpeg(body) {
@@ -94,6 +104,26 @@ export async function handleApi(path, request, env, origin) {
       const filename = `${REPORT.filePrefix}-${out.checked_on}.${fmt}`;
       await env.EXPORTS.put(`x/${id}`, bytes, { expirationTtl: EXPORT_TTL_SECONDS, metadata: { filename, fmt } });
       return json({ url: `${origin}/export/${id}.${fmt}`, filename, expires_in_hours: Math.round(EXPORT_TTL_SECONDS / 3600) });
+    }
+
+    // Read-only and stateless: the coordinates are used to cut a window out of the flood tiles and are neither stored nor logged.
+    if (path === "/api/flood-window") {
+      const body = await readJson(request, 1024);
+      const lat = body?.lat, lon = body?.lon;
+      if (typeof lat !== "number" || typeof lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+        return apiError("BAD_REQUEST", "Send { lat, lon } in degrees: latitude from -90 to 90 and longitude from -180 to 180.");
+      }
+      const win = await new Reader(env, origin).floodWindow(lat, lon, FLOOD_WINDOW_HALF);
+      const flood = GRIDS.flood;
+      const views = {};
+      for (const h of HORIZONS) { const v = viewOf(h); views[h.id] = { layer: v.flood, notes: v.notes }; }
+      return json({
+        r0: win.r0, c0: win.c0, n: win.n, res: win.res, north: win.north, west: win.west,
+        rp: 100, scale: flood.scale, nodata: flood.nodata, layers: win.layers,
+        bands_dm: [1, Math.round(FLOOD_DEPTH_BANDS_M[4] * flood.scale), Math.round(FLOOD_DEPTH_BANDS_M[5] * flood.scale)], ring: FLOOD_RING,
+        river: bytesToBase64(win.river), coastal: bytesToBase64(win.coastal), views,
+        source: "WRI Aqueduct Floods v2 (Ward et al. 2020), CC BY 4.0",
+      });
     }
 
     return apiError("NOT_FOUND", "Not found.", 404);

@@ -308,6 +308,12 @@ curl -s https://afc-climate-risk.airandfloodconsultants.workers.dev/api/screen \
 
 The reply has `structured` (every asset, hazard and view as JSON) and `text` (a short summary). Up to 250 assets a call.
 
+`POST /api/flood-window` with `{"lat": 51.952, "lon": 4.045}` returns the 1-in-100-year flood depths round one point,
+which the result card draws as its flood layer: a 41 x 41 window of the 1 km flood cells (about 38 km north to south),
+river and coastal, for all 7 flood layers, as base64 bytes in tenths of a metre (0 dry, 255 sea or no data), with the
+window's position, the depth bands of the flood score and the flood layer each of the 19 views reads. It is read-only:
+nothing is stored or logged, and the reply is about 33 kB.
+
 ## Tests
 
 ```bash

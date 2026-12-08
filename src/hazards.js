@@ -141,11 +141,15 @@ function windsOf(c, h) {
 }
 
 // ---------------------------------------------------------------- scores
+// Depth (m) of a 1-in-100-year flood at which the flood score reaches band 4 and band 5. The card's flood squares are
+// coloured with the same two numbers, through /api/flood-window, so the map and the score cannot disagree.
+export const FLOOD_DEPTH_BANDS_M = { 4: 0.5, 5: 1.5 };
+
 function floodScore(d, near, what) {
   if (d == null) d = 0;
   if (near == null) near = 0;
-  if (d >= 1.5) return { score: 5, value: r1(d), text: `${r1(d)} m deep in a 1-in-100-year ${what} flood` };
-  if (d >= 0.5) return { score: 4, value: r1(d), text: `${r1(d)} m deep in a 1-in-100-year ${what} flood` };
+  if (d >= FLOOD_DEPTH_BANDS_M[5]) return { score: 5, value: r1(d), text: `${r1(d)} m deep in a 1-in-100-year ${what} flood` };
+  if (d >= FLOOD_DEPTH_BANDS_M[4]) return { score: 4, value: r1(d), text: `${r1(d)} m deep in a 1-in-100-year ${what} flood` };
   if (d > 0) return { score: 3, value: r1(d), text: `Up to ${Math.max(0.1, r1(d))} m deep in a 1-in-100-year ${what} flood` };
   if (near > 0) return { score: 2, value: 0, text: `Just outside the mapped 1-in-100-year ${what} flood area (within about 1 km)` };
   return { score: 1, value: 0, text: `Not in the mapped 1-in-100-year ${what} flood area` };

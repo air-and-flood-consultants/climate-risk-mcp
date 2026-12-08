@@ -263,4 +263,55 @@ function chartArrows(r, hid, opt) {
     legend: [{ label: "Rises", colour: "#C53030", shape: "line" }, { label: "Falls", colour: "#2F855A", shape: "line" }] };
 }
 
-export { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows, chartNum, chartPct, HAZ_COLOURS, SCEN_COLOURS };
+// ---------------------------------------------------------------- the card's flood layer (not used by the PDF)
+// The 41 x 41 window of 1 km flood squares round an asset, from POST /api/flood-window. These four functions are the
+// whole drawing rule: one places every square, the asset's outline and the dashed ring, one colours them with the bands
+// the flood score uses, one words the popup. `win` is the reply with `river` and `coastal` decoded to Uint8Arrays of
+// 7 layers x n x n bytes (decimetres: 0 dry, 1 to 254 depth, 255 sea or no data), laid out layer, row, column.
+
+// [west, south, east, north] of window square (i, j), counted from the window's north-west corner. Longitudes are not
+// wrapped at 180 degrees, so a window across the antimeridian stays continuous.
+function floodSquare(win, i, j) {
+  return [win.west + j * win.res, win.north - (i + 1) * win.res, win.west + (j + 1) * win.res, win.north - i * win.res];
+}
+
+// A GeoJSON FeatureCollection of the squares that are 1 to 254 in at least one layer (a square dry or sea in the layer
+// shown is kept, so the layer can change without new data). Each feature has i, j and the raw byte of every layer.
+function floodSquares(win, fam) {
+  const n = win.n, bytes = win[fam], rows = Math.round(180 / win.res), features = [];
+  for (let i = 0; i < n; i++) {
+    if (win.r0 + i < 0 || win.r0 + i >= rows) continue;
+    for (let j = 0; j < n; j++) {
+      const props = { i, j };
+      let wet = false;
+      win.layers.forEach((key, li) => {
+        const v = bytes[li * n * n + i * n + j];
+        props[key] = v;
+        if (v >= 1 && v <= 254) wet = true;
+      });
+      if (!wet) continue;
+      const [w, s, e, nth] = floodSquare(win, i, j);
+      features.push({ type: "Feature", properties: props, geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, nth], [w, nth], [w, s]]] } });
+    }
+  }
+  return { type: "FeatureCollection", features };
+}
+
+// The MapLibre fill-color expression for the layer `key`: colours = [band 3, band 4, band 5], bandsDm = the bands in
+// decimetres from the reply ([1, 5, 15]: wet, 0.5 m, 1.5 m). The stops sit half a decimetre below each band and at 254.5,
+// and a byte is a whole number, so no byte ever equals a stop: 0 is clear, 1-4 band 3, 5-14 band 4, 15-254 band 5, and
+// 255 (sea or no data) is clear again.
+function floodFill(key, colours, bandsDm) {
+  const b = bandsDm || [1, 5, 15], clear = "rgba(0,0,0,0)";
+  return ["step", ["get", key], clear, b[0] - 0.5, colours[0], b[1] - 0.5, colours[1], b[2] - 0.5, colours[2], 254.5, clear];
+}
+
+// The popup text for a square holding byte v, or null for dry (0) and sea or no data (255). 254 is the cap: 25.4 m or more.
+function floodTip(v, what, viewLabel, mapLabel) {
+  if (!(v >= 1 && v <= 254)) return null;
+  const depth = (v === 254 ? "At least " : "") + (v / 10).toFixed(1) + " m deep";
+  return `${depth} in a 1-in-100-year ${what} flood (${viewLabel}; ${mapLabel})`;
+}
+
+export { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows, chartNum, chartPct, HAZ_COLOURS, SCEN_COLOURS,
+  floodSquare, floodSquares, floodFill, floodTip };
