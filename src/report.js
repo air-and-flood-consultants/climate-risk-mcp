@@ -94,10 +94,20 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     const c = S.by_horizon[h.id].counts;
     y -= 15;
     text(h.label, M + 4, y + 4, { size: 8.5 });
-    [5, 4, 3, 2, 1].forEach((b, i) => { if (c[b]) chip(cx[1] + i * cw + 3, y + 1, b, 14, 12); text(String(c[b]), cx[1] + i * cw + 21, y + 4, { size: 8.5 }); });
+    // one number per cell: the count of assets, on the band's colour when there are any (the column names the band)
+    [5, 4, 3, 2, 1].forEach((b, i) => {
+      const x0 = cx[1] + i * cw + 3, t = String(c[b] || 0), tw0 = bold.widthOfTextAtSize(t, 8.5);
+      if (c[b]) {
+        const [col, white] = BANDC[b];
+        page.drawRectangle({ x: x0, y: y + 1, width: 22, height: 12, color: hex(col) });
+        text(t, x0 + (22 - tw0) / 2, y + 4, { f: bold, size: 8.5, color: white ? C.white : C.text });
+      } else text(t, x0 + (22 - font.widthOfTextAtSize(t, 8.5)) / 2, y + 4, { size: 8.5, color: C.muted });
+    });
     text(String(S.by_horizon[h.id].high_or_above), cx[1] + 5 * cw + 3, y + 4, { f: bold, size: 8.5 });
     page.drawLine({ start: { x: M, y: y - 1 }, end: { x: M + tw, y: y - 1 }, thickness: 0.4, color: C.line });
   }
+  y -= 9;
+  text("Each cell is the number of assets with that overall score; High+ counts High and Very high.", M + 4, y, { size: 6.5, color: C.muted });
   // value at risk
   y -= 16;
   text("Expected annual losses and value at risk", M, y, { f: bold, size: 9.5, color: C.blueDark });
