@@ -51,3 +51,9 @@ No score, band, damage, downtime, value at risk or present value changes. Only t
   cyclones only.
 - `docs/METHODOLOGY.md` sections 3, 7 and 8 follow. Section 8 is regenerated from the code.
 - Tests: 11 checks added in `test/unit.mjs` for the wording. No existing check or pinned value changed.
+
+### Added: a coastal flood trace in the unit tests (c010)
+
+Tests only. `test/unit.mjs` prints the coastal flood chain (depths, FLOPROS standard, damage with and without it, scores,
+nearby depths, local sea level) at six sample sites and checks what the code guarantees. No score, impact, value at risk,
+export, text or tool definition changes.
