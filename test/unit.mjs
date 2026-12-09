@@ -535,8 +535,10 @@ console.log("ok   demo page: sample portfolio in the card");
   const scripts = [...cardHtml.matchAll(/<script>([^]*?)<\/script>/g)].map((m) => m[1]);
   for (const s of scripts) { try { new Function(s); } catch (e) { syntax = e.message; } }
   ok(scripts.length >= 3 && !syntax, `the card's scripts parse: ${syntax || scripts.length + " scripts"}`);
-  ok(["/api/flood-window", "data-flood", "fl-year", "flood-cells", "flood-asset", "flood-ring"].every((s) => cardHtml.includes(s)), "the card carries the flood bar, the route call and the three map layers");
-  console.log("ok   card: scripts parse, flood bar and layers present");
+  ok(["/api/flood-window", "/api/hazard-window", "data-layer", "data-step", "mb-year", "mb-own", "cells", "frame-asset", "frame-ring", "frame-far", "frame-edge"].every((s) => cardHtml.includes(s)), "the card carries the map bar, both route calls and the five map layers");
+  ok(!/<span>Horizon<\/span>|data-flood|fl-year|flood-cells|floodbar/.test(cardHtml) && cardHtml.includes('<div class="controls"><span>Show</span>') && (cardHtml.match(/id="mb-year"/g) || []).length === 1,
+    "the card: the top row has only Show, there is one year slider, and the old flood bar ids are gone");
+  console.log("ok   card: scripts parse, map bar and layers present");
 }
 
 // The asset popup follows the view (browser check, 8 Dec 2026: Rotterdam's popup kept "2100, SSP5-8.5" after the card
@@ -561,11 +563,12 @@ console.log("ok   demo page: sample portfolio in the card");
   const S = { horizon: "ssp585_2100", result: { assets: [{ i: 0, name: "Rotterdam port", location: { latitude: 51.95, longitude: 4.14 },
     overall: { ssp585_2100: { score: 5 }, rcp45_2030: { score: 3 } } }] } };
   const BANDS = [null, { label: "Very low" }, { label: "Low" }, { label: "Medium" }, { label: "High" }, { label: "Very high" }];
-  const make = new Function("S", "BANDS", "horizon", "esc", "maplibregl", "map", "geojson", "sizeKey",
+  const make = new Function("S", "BANDS", "horizon", "esc", "maplibregl", "map", "geojson", "sizeKey", "lay", "hz", "popupOptions",
     "var popup = null, popupFor = null;\n" + body.join("\n") +
     "\nreturn { updateMarkers: updateMarkers, showPopup: showPopup, closePopup: closePopup, popup: function () { return popup; } };");
+  const lay = { id: "off" };
   const c = make(S, BANDS, (id) => ({ label: labels[id] }), (x) => String(x), { Popup: FakePopup },
-    { getSource: () => ({ setData() {} }) }, () => ({}), () => {});
+    { getSource: () => ({ setData() {} }) }, () => ({}), () => {}, lay, () => ({ short: "Heat" }), (o) => o);
   c.showPopup(S.result.assets[0]);
   ok(c.popup().html.includes("Very high overall, 2100, SSP5-8.5"), `popup: opens on the view on show: ${c.popup().html}`);
   S.horizon = "rcp45_2030"; c.updateMarkers();
@@ -573,6 +576,11 @@ console.log("ok   demo page: sample portfolio in the card");
     `popup: a change of year and scenario redraws it: ${c.popup().html}`);
   c.popup().remove(); S.horizon = "ssp585_2100"; c.updateMarkers();
   ok(!c.popup().isOpen(), "popup: one the user closed stays closed when the view changes");
+  S.horizon = "ssp585_2100"; lay.id = "extreme_heat"; S.result.assets[0].scores = { extreme_heat: { ssp585_2100: { score: 4 } } }; c.showPopup(S.result.assets[0]);
+  ok(c.popup().html.includes("High heat, 2100, SSP5-8.5; Very high overall") && !c.popup().html.includes("High overall"), `popup: with a hazard on it gives the hazard's band, then the overall one: ${c.popup().html}`);
+  S.result.assets[0].scores = { extreme_heat: { ssp585_2100: null } }; c.showPopup(S.result.assets[0]);
+  ok(c.popup().html.includes("No heat score, 2100, SSP5-8.5; Very high overall"), `popup: a hazard with no score says so: ${c.popup().html}`);
+  lay.id = "off";
   c.showPopup(S.result.assets[0]); S.result = { assets: [] }; c.updateMarkers();
   ok(c.popup() === null, "popup: closes when its asset has gone from the result");
   ok(/closePopup\(\)/.test(fnSrc("setResult")), "popup: a new screening closes the old asset's popup");
