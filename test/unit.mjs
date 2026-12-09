@@ -111,6 +111,55 @@ const fi = I.floodImpact([0.3, 0.6, 0.9, 1.2, 1.8, 2.6], { cls: I.assetClass("Of
 const fp = I.floodImpact([0.3, 0.6, 0.9, 1.2, 1.8, 2.6], { cls: I.assetClass("Office"), region: "AS", protection: 100 });
 ok(fi.ead > fp.ead && fp.ead > 0 && fp.downtime_days < fi.downtime_days, "flood protection lowers damage and downtime");
 eq(I.floodImpact([0, 0, 0, 0, 0, 0], { cls: I.assetClass("Office"), region: "EU" }).ead, 0, "dry site has no flood damage");
+// Flood downtime days: Hazus Table 14.12 full restoration months (physical mid-point + add-ons), months x 30.4 x ramp, capped at 24 months
+{
+  const near = (a, b, tol, msg) => ok(Math.abs(a - b) < tol, `${msg}: got ${a}, want ${b}`);
+  const down = (type, depth, dr) => I.floodDowntimeDays(depth, I.assetClass(type), dr);
+  near(down("Office", 1, 0.2), 425.6, 1e-9, "Office 0-1.2 m: 14 months");
+  near(down("Office", 2, 0.3), 562.4, 1e-9, "Office 1.2-2.4 m: 18.5 months");
+  near(down("Office", 3, 0.3), 729.6, 1e-9, "Office 2.4-3.7 m: 25 months, capped at 24");
+  near(down("Office", 0.3, 0.05), 212.8, 1e-9, "Office at 0.3 m: 14 months x ramp of 0.5");
+  near(down("Clinic", 1, 0.2), 425.6, 1e-9, "Clinic takes the office row (COM4) until hospitals have their own class");
+  near(down("Hotel", 1, 0.2), 380, 1e-9, "Hotel 0-1.2 m: 12.5 months");
+  near(down("Hotel", 2, 0.3), 486.4, 1e-9, "Hotel 1.2-2.4 m: 16 months");
+  near(down("Hotel", 3, 0.3), 547.2, 1e-9, "Hotel 2.4-3.7 m: 18 months");
+  near(down("Retail park", 1, 0.2), 486.4, 1e-9, "Retail 0-1.2 m: 16 months");
+  near(down("Retail park", 2, 0.3), 668.8, 1e-9, "Retail 1.2-2.4 m: 22 months");
+  near(down("Retail park", 2, 0.6), 668.8, 1e-9, "Retail total loss at 2 m takes the 22-month repair, not 18");
+  near(down("Data centre", 1, 0.2), 547.2, 1e-9, "Data centre 0-1.2 m: 18 months");
+  near(down("Data centre", 2, 0.3), 729.6, 1e-9, "Data centre 1.2-2.4 m: 24 months");
+  near(down("Data centre", 4, 0.3), 729.6, 1e-9, "Data centre at 3.7 m or deeper: 33 months, capped at 24");
+  near(down("Chemical plant", 1, 0.2), 182.4, 1e-9, "Industrial: 6 months");
+  near(down("Chemical plant", 4, 0.6), 182.4, 1e-9, "Industrial total loss: 6 months");
+  near(down("Winery", 1, 0.2), 197.6, 1e-9, "Agricultural: 6.5 months");
+  near(down("Office", 0, 0), 0, 1e-9, "no depth, no downtime");
+  // worked example: 0.3 to 2.6 m at 2 to 1000 years, office, Asia commercial curve
+  const dtA = [0.3, 0.6, 0.9, 1.2, 1.8, 2.6];
+  const fw = I.floodImpact(dtA, { cls: I.assetClass("Office"), region: "AS" });
+  near(fw.downtime_days, 191.3756, 1e-6, "office worked example: flood downtime days a year");
+  near(fw.ead, 0.12076908, 1e-9, "office worked example: expected annual damage is unchanged by the downtime");
+  // a total loss never takes less than the repair at the same depth (AFC assumption), so downtime does not fall as water deepens
+  near(I.floodDowntimeDays(1.9, I.assetClass("Retail"), I.floodDamageRatio(1.9, "com", "OC")), 668.8, 1e-9, "retail, Oceania, 1.9 m: repair, 22 months");
+  near(I.floodDowntimeDays(2.0, I.assetClass("Retail"), I.floodDamageRatio(2.0, "com", "OC")), 668.8, 1e-9, "retail, Oceania, 2.0 m: total loss, still 22 months");
+  const typeOf = { hotel: "Hotel", data_centre: "Data centre", warehouse: "Warehouse", residential: "Block of flats", industrial: "Chemical plant",
+    agricultural: "Winery", retail: "Retail park", healthcare: "Clinic", office: "Office" };
+  eq(I.CLASS_LIST.map((c) => c.key).filter((k) => !typeOf[k]), [], "downtime sweep names a type for every asset class (add the new class here)");
+  let dips = 0, swept = 0;
+  for (const c of I.CLASS_LIST) {
+    const cls = I.assetClass(typeOf[c.key]);
+    if (cls.key !== c.key) { dips++; continue; }
+    for (const region of Object.keys(I.CONTINENT_LABEL)) {
+      let last = 0;
+      for (let k = 1; k <= 60; k++) {
+        const depth = k / 10, v = I.floodDowntimeDays(depth, cls, I.floodDamageRatio(depth, cls.occ, region));
+        swept++;
+        if (v < last) dips++;
+        last = v;
+      }
+    }
+  }
+  eq([dips, swept], [0, I.CLASS_LIST.length * 7 * 60], "flood downtime never falls as depth rises, every class and JRC region, 0.1 to 6 m");
+}
 ok(Math.abs(I.presentValue({ 2026: 1, 2090: 1 }, 2050) - 17.06) < 0.05, "present value of 1 a year 2026-2050 at 3.5%");
 console.log(`ok   impact functions`);
 
@@ -292,6 +341,8 @@ ok(limWind.includes("tropical cyclones only") && limWind.includes("Extratropical
 ok(METHOD.impacts.includes("loss given fire. Disruption:") && !METHOD.impacts.includes('" +'), "method impacts: no stray quote and plus sign between fire and disruption");
 ok(METHOD.impacts.includes("x 40% (a typical labour share") && !METHOD.impacts.includes("${"), "method impacts: labour share still filled in from config");
 ok(METHOD.impacts.includes("within 0.75 degree"), "method impacts: coastal standard can come from within 0.75 degree");
+ok(METHOD.impacts.includes("full restoration times for floods") && METHOD.impacts.includes("recovery times for wind and fire") && !METHOD.impacts.includes("restoration and recovery times"),
+  "method impacts: flood downtime is the full Hazus restoration time");
 ok(HAZARDS.find((h) => h.id === "coastal_flood").impact.includes("within 0.75 degree"), "coastal flooding impact text: standard can come from within 0.75 degree");
 ok(![...METHOD.limits, METHOD.impacts, md].some((s) => s.includes(EM_DASH)), "method texts and text client report: no em dash");
 ok(md.includes("not the flood scores") && md.includes("Wind is tropical cyclones only"), "text client: protection does not change scores; wind is tropical cyclones only");
