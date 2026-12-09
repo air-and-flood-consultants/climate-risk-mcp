@@ -1,7 +1,7 @@
 // Screens a portfolio: locate each asset, read the hazard grids, score every hazard for every horizon,
 // and summarise. All scoring is server-side; the card and the exports only display it.
 import { Reader, GRIDS } from "./grids.js";
-import { HAZARDS, MONEY_HAZARDS, scoreLocation, overall } from "./hazards.js";
+import { HAZARDS, MONEY_HAZARDS, FLOOD_RINGS, scoreLocation, overall } from "./hazards.js";
 import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRIBUTION, APP, LIMITS, VAR } from "./config.js";
 import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL } from "./impacts.js";
 import { cleanAssets } from "./input.js";
@@ -54,7 +54,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
   const one = async (a) => {
     const { latitude: lat, longitude: lon } = a.location;
     const [c, f, f1, f10] = await Promise.all([
-      reader.point("clim", lat, lon), reader.floodPoint(lat, lon), reader.floodAround(lat, lon, 1), reader.floodAround(lat, lon, 12),
+      reader.point("clim", lat, lon), reader.floodPoint(lat, lon), reader.floodAround(lat, lon, FLOOD_RINGS.near), reader.floodAround(lat, lon, FLOOD_RINGS.far),
     ]);
     if (c.tas_hist == null) { a.problem = "This point is at sea, so it couldn't be scored. Check the coordinates."; delete a.location; return; }
     const typed = country(a);

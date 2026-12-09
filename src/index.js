@@ -2,6 +2,7 @@
 //   POST /mcp                                  -> the MCP server (ChatGPT, Claude, Codex and other MCP clients)
 //   POST /api/screen, /api/export              -> card: screen an uploaded list; make a CSV / Excel / PDF (kept 24 h)
 //   POST /api/flood-window                     -> card: the 1-in-100-year flood depths round one point (read-only, nothing kept)
+//   POST /api/hazard-window                    -> card: AFC's band and its figures for the climate squares round one point (read-only, nothing kept)
 //   GET  /export/<id>.<csv|xlsx|pdf|html>      -> a stored download (html: the interactive report for MCP clients)
 //   GET  /demo                                 -> the result card with the sample portfolio, for the website
 //   GET  /vendor/*, /grids/*, /template.csv    -> map library, hazard grids, upload template (static assets)
