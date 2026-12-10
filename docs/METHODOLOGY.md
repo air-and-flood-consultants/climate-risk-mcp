@@ -118,14 +118,18 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   hazardous materials delay where the table prints one (data centres 2, industrial 1, agricultural 2). Version 2.0
   counted only the middle of the range plus 1 month for the three partial-damage depth bands, so flood downtime for
   those bands is now longer: by 45% to 67% for homes, hotels, offices, shops, warehouses and data centres in shallow
-  floods, 100% for industrial and 160% for agricultural assets. A total loss is as before (12 months to rebuild plus 6, so
-  18, and 20 for data centres), and a total loss never takes less time than a repair at the same depth. That last rule
-  is an AFC assumption, not Hazus's: Hazus prints an 18-month rebuild where some deep repairs take longer (offices 25
-  months, shops and warehouses 31), and the engine follows the longer repair, up to the existing 24-month cap. Hazus
-  describes its restoration model as draft estimates, not calibrated against observed business interruption, and some
-  occupancies reopen in part sooner, so the full time is an upper central estimate of operations lost. It also applies to
-  frequent shallow floods, scaled down only for depths under 0.6 m: an office flooded to 0.3 m every 2 years loses 7
-  months each time. That is where a sceptical reader should look first.
+  floods, 100% for industrial and 160% for agricultural assets. For the classes with depth bands (homes, hotels, offices,
+  shops, warehouses and data centres) a total loss is as before: 12 months to rebuild plus 6, so 18, and 20 for data
+  centres. Industrial and agricultural assets have one Hazus row for any depth, so they take it (6 and 6.5 months) at every
+  depth, total loss included. Their total loss therefore rises from 3 to 6 months and from 2.5 to 6.5, the same x 2 and
+  x 2.6 as their partial damage. Hazus also gives a general 18-month rebuild for a total loss, and whether these two
+  classes should take it instead is not decided. A total loss never takes less time than a repair at the same depth. That
+  last rule is an AFC assumption, not Hazus's: Hazus prints an 18-month rebuild where some deep repairs take longer
+  (offices 25 months, shops and warehouses 31), and the engine follows the longer repair, up to the existing 24-month cap.
+  Hazus calls its restoration times draft estimates, and AFC has found no calibration of them against observed business
+  interruption. Some occupancies also reopen in part sooner, so the full time is an upper central estimate of operations
+  lost. It also applies to frequent shallow floods, scaled down only for depths under 0.6 m: an office flooded to 0.3 m
+  every 2 years loses 7 months each time. That is where a sceptical reader should look first.
 
 ## 6. Checks
 

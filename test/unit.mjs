@@ -120,6 +120,14 @@ eq(I.floodImpact([0, 0, 0, 0, 0, 0], { cls: I.assetClass("Office"), region: "EU"
   near(down("Office", 3, 0.3), 729.6, 1e-9, "Office 2.4-3.7 m: 25 months, capped at 24");
   near(down("Office", 0.3, 0.05), 212.8, 1e-9, "Office at 0.3 m: 14 months x ramp of 0.5");
   near(down("Clinic", 1, 0.2), 425.6, 1e-9, "Clinic takes the office row (COM4) until hospitals have their own class");
+  near(down("Clinic", 2, 0.3), 562.4, 1e-9, "Clinic 1.2-2.4 m: 18.5 months");
+  near(down("Clinic", 3, 0.3), 729.6, 1e-9, "Clinic 2.4-3.7 m: 25 months, capped at 24");
+  near(down("Warehouse", 1, 0.2), 486.4, 1e-9, "Warehouse 0-1.2 m: 16 months");
+  near(down("Warehouse", 2, 0.3), 668.8, 1e-9, "Warehouse 1.2-2.4 m: 22 months");
+  near(down("Warehouse", 3, 0.3), 729.6, 1e-9, "Warehouse 2.4-3.7 m: 31 months, capped at 24");
+  near(down("Block of flats", 1, 0.2), 380, 1e-9, "Residential 0-1.2 m: 12.5 months");
+  near(down("Block of flats", 2, 0.3), 486.4, 1e-9, "Residential 1.2-2.4 m: 16 months");
+  near(down("Block of flats", 3, 0.3), 547.2, 1e-9, "Residential 2.4-3.7 m: 18 months");
   near(down("Hotel", 1, 0.2), 380, 1e-9, "Hotel 0-1.2 m: 12.5 months");
   near(down("Hotel", 2, 0.3), 486.4, 1e-9, "Hotel 1.2-2.4 m: 16 months");
   near(down("Hotel", 3, 0.3), 547.2, 1e-9, "Hotel 2.4-3.7 m: 18 months");

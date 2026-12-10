@@ -15,10 +15,12 @@ export const DAMAGEABLE = 0.6;          // JRC: 40% of a building is treated as 
 
 // ---------------------------------------------------------------- asset classes
 // type text -> class. occ picks the JRC curve; months are Hazus Table 14.12 full restoration months (physical mid-point
-// + dry-out, inspections and permits, contractor availability and hazmat where the table prints them; total loss 12 + 6
-// months, IND5 + 2 hazmat) for flood depth bands 0-1.2 m, 1.2-2.4 m, 2.4-3.7 m and total loss. A total loss never takes
-// less than the repair at the same depth: that is an AFC assumption (Hazus prints 18 months for the rebuild). recapture is
-// Hazus's share of lost output made up later; heat is the work intensity and the share of working time in conditioned space.
+// + dry-out, inspections and permits, contractor availability and hazmat where the table prints them) for flood depth
+// bands 0-1.2 m, 1.2-2.4 m, 2.4-3.7 m and total loss. Total loss is 12 + 6 months (IND5 + 2 hazmat) for the banded classes;
+// industrial and agricultural have one Hazus row for any depth, so the same months fill all four slots, total loss included.
+// A total loss never takes less than the repair at the same depth: that is an AFC assumption (Hazus prints 18 months for
+// the rebuild). recapture is Hazus's share of lost output made up later; heat is the work intensity and the share of
+// working time in conditioned space.
 const CLASSES = [
   { key: "hotel", re: /hotel|lodg|hospitality|resort/i, label: "Hotel", occ: "com", hazus: "RES4",
     months: [12.5, 16, 18, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: { intensity: "light", conditioned: 0.9 } },
