@@ -57,3 +57,41 @@ No score, band, damage, downtime, value at risk or present value changes. Only t
 Tests only. `test/unit.mjs` prints the coastal flood chain (depths, FLOPROS standard, damage with and without it, scores,
 nearby depths, local sea level) at six sample sites and checks what the code guarantees. No score, impact, value at risk,
 export, text or tool definition changes.
+
+### Changed: flood downtime uses the full Hazus restoration time (science, c006)
+
+Flood downtime days rise for every asset type that floods. Flood damage (expected annual damage), scores and bands do not
+change. Flood operations lost, disruption, annual loss and the value at risk rise with the downtime, most where Hazus
+recapture is low (residential, hotels, healthcare). Cyclone wind, wildfire and heat downtime do not change.
+
+- Version 2.0 gave the three partial-damage flood depth bands (0 to 1.2 m, 1.2 to 2.4 m, 2.4 to 3.7 m) the middle of the
+  Hazus physical restoration range plus 1 month to dry out, but gave total loss the full Hazus time (for the classes with
+  a total-loss line in Table 14.12). Hazus defines the restoration time that drives loss of income as the full time
+  (Flood Technical Manual 2.1, section 14.2.9 and equation 14-7). The three bands now use the full time too: the middle
+  of the physical range plus every add-on Table 14.12 prints for the class (dry-out and clean-up 1 month, inspections and
+  permits 2, contractor availability 3, and the hazardous materials delay where printed).
+- New `months` in `src/impacts.js` (bands 0 to 1.2 m, 1.2 to 2.4 m, 2.4 to 3.7 m, total loss; old value in brackets):
+  hotel and residential 12.5, 16, 18, 18 (7.5, 11, 13, 18); office and healthcare 14, 18.5, 25, 18 (9, 13.5, 20, 18);
+  retail and warehouse 16, 22, 31, 18 (11, 17, 26, 18); data centre 18, 24, 33, 20 (11, 17, 26, 20); industrial 6 for
+  every slot (3); agricultural 6.5 for every slot (2.5). The assumed-office default follows the office row. Total loss
+  stays at 18 months (20 for data centres) for the classes with depth bands. Industrial and agricultural assets have one
+  Hazus row for any depth, so their total loss moves with it: from 3 to 6 months and from 2.5 to 6.5. Whether they should
+  take Hazus's general 18-month rebuild instead is not decided here.
+- `floodDowntimeDays` (`src/impacts.js`): a total loss (damage ratio of 0.5 or more, or a depth of 3.7 m or more) now takes
+  the longer of the total-loss time and the repair time at the same depth, so downtime no longer falls as water deepens.
+  Before, an office at 2.4 to 3.7 m took 20 months and one at 3.7 m or more took 18. This is an AFC assumption, not
+  Hazus's: Hazus prints an 18-month rebuild. The ramp below 0.6 m, the 24-month cap and 30.4 days a month are unchanged.
+- Size of the change, per flood event, after the 24-month cap: up to x 1.67 for homes, hotels, offices, shops, warehouses
+  and data centres (most in shallow floods; unchanged where the cap already applied or the rebuild was already the
+  longest), x 2 for industrial and x 2.6 for agricultural. The expected annual figure moves by at most the same ratio.
+  Example: an office on the Asia commercial curve with flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at return
+  periods of 2, 5, 10, 25, 100 and 1000 years goes from 126.6084 to 191.3756 flood downtime days a year (+51.2%).
+- The `impacts` method text in `src/screen.js` and `docs/METHODOLOGY.md` section 8 (regenerated) now say "full
+  restoration times for floods" and list the add-ons. Section 5 of `docs/METHODOLOGY.md` has a new "Flood downtime" item that
+  says the figures are an upper central estimate, that the total-loss rule is an AFC assumption, and that shallow, frequent
+  floods now carry the full permit and contractor time.
+- Tests (`test/unit.mjs`): `floodDowntimeDays` pinned per class (office, hotel, retail park, warehouse, block of flats,
+  data centre, chemical plant, winery, clinic) at each depth band, at total loss and in the ramp; the 6-depth office worked example (191.3756 downtime
+  days a year, damage unchanged); the total-loss rule at 1.9 m and 2.0 m for retail in Oceania; and, for every class and
+  every JRC region of its curve, downtime that never falls as depth rises from 0.1 to 6 m. No existing check or pinned
+  value changed.
