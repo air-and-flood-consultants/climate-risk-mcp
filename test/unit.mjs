@@ -230,6 +230,61 @@ console.log(`ok   screening: 12 assets in ${ms} ms; ${res.full.summary.by_horizo
 const odd = await screenPortfolio([{ name: "Mid-Atlantic", latitude: 30, longitude: -40 }, { name: "Nowhere" }], env, {});
 eq(odd.assets.map((a) => !!a.problem), [true, true], "assets at sea or without a location are reported, not scored");
 
+// ---------------------------------------------------------------- coastal chain at the sample's coastal sites (c010)
+// The Miami-Dade and Harris coastal benchmark cases return exactly 0 (Climate/validation/coastal-flood-zero-at-us-sample-sites.md).
+// This prints every step of the coastal chain at six sample sites: the raw depths at the cell, the FLOPROS standard, damage
+// with and without it, the scores, the nearby maxima and the local sea level. It asserts only what the code guarantees, so
+// no depth, score or damage value is pinned. Engine objects come from run.assets: the slimmed result drops `protection`,
+// equal or zero `ead_unprotected` and any hazard with no damage (screen.js slimScores and slimRisk).
+{
+  const RA = Object.fromEntries(run.assets.map((a) => [a.ref, a]));
+  const reader = new Reader(env);
+  const g = GRIDS.flood, I100 = I.FLOOD_RPS.indexOf(100), VIEWS = ["today", "ssp245_2030", "ssp245_2050"];
+  const before = passed;
+  const layerOf = (hid) => viewOf(HORIZONS.find((h) => h.id === hid)).flood;
+  const d2 = (x) => (x == null ? "sea" : x.toFixed(2));                                              // null is sea or no data
+  const sig = (x) => (x == null ? "n/a" : x === 0 ? "0" : x.toPrecision(4));
+  const step100 = (x, y) => (x == null || y == null ? null : Math.round((x - y) * 10) / 10);         // depths are whole decimetres
+  const diag = (d) => (d.some((x) => x === null) ? "sea" : d.every((x) => x === 0) ? "dry" : "wet");
+  const rising = (d) => d.every((x, i) => i === 0 || (x ?? 0) >= (d[i - 1] ?? 0));                   // null read as 0, as the engine does
+  for (const ref of ["P02", "P03", "P04", "P06", "P09", "P12"]) {
+    const a = RA[ref], { latitude: lat, longitude: lon } = a.location;
+    const cell = Reader.cell(g, lat, lon), ty = Math.floor(cell.r / g.tile), tx = Math.floor(cell.c / g.tile);
+    const [pt, n1, n12, clim] = await Promise.all([reader.floodPoint(lat, lon), reader.floodAround(lat, lon, 1), reader.floodAround(lat, lon, 12), reader.point("clim", lat, lon)]);
+    const S = a.ctx.protCoast, qual = S <= 2 || I.FLOOD_RPS.includes(S) || S >= 1000;                // when ead <= ead_unprotected is guaranteed
+    ok((await reader.floodTile("c", ty, tx)) !== null, `${ref}: coastal tile c/${ty}-${tx} is present (a missing tile reads as dry everywhere)`);
+    console.log(`     c010 ${ref} ${a.name} (${lat}, ${lon}) cell ${cell.r},${cell.c} tile c/${ty}-${tx} S=${S} prot_coast=${clim.prot_coast}`);
+    const hist = layerOf("today"), Dh = diag(pt.c[hist]);
+    for (const hid of VIEWS) {
+      const L = layerOf(hid), dd = pt.c[L], D = diag(dd);
+      let step = "";
+      if (L !== hist) {
+        const m = a.scores.sea_level_rise[hid]?.msl_m ?? null, delta = step100(pt.c[L][I100], pt.c[hist][I100]);
+        const E = Dh === "wet" && D === "wet" ? (m == null ? "n/a" : (delta - m).toFixed(2)) : Dh === "dry" && D === "wet" ? "dry to wet" : "n/a";
+        step = `  Δ100=${delta == null ? "n/a" : delta.toFixed(2)}  msl=${m ?? "n/a"}  E=${E}${hid === "ssp245_2030" && delta != null && delta >= 0.5 ? "  large step" : ""}`;
+      }
+      console.log(`       ${L.padEnd(7)} d(${I.FLOOD_RPS.join(",")}) = ${dd.map(d2).join(",")} D=${D}${rising(dd) ? "" : " non-monotone"}${step}`);
+    }
+    console.log(`       d100 by layer: ${g.layers.map((L) => `${L}=${d2(pt.c[L][I100])}`).join(" ")}`);
+    const near = (n) => VIEWS.map((v) => `${layerOf(v)}=${d2(n[`coast_${layerOf(v)}`])}`).join(" ");
+    console.log(`       near1 (3x3 cells): ${near(n1)}; near12 (25x25 cells): ${near(n12)}`);
+    for (const hid of VIEWS) {
+      const sc = a.scores.coastal_flood[hid], im = sc.impact, pct = a.risk.per[hid].by.coastal_flood?.ead_pct, sl = a.scores.sea_level_rise[hid];
+      const flags = [!qual ? "S between mapped periods" : "", im.ead > im.ead_unprotected + 1e-12 ? "protected above unprotected" : ""].filter(Boolean);
+      console.log(`       ${hid}: coastal ${sc.score} (${sc.value} m) ead_pct=${sig(pct)} ead=${sig(im.ead)} ead_unprotected=${sig(im.ead_unprotected)}` +
+        `${im.ead_unprotected > 0 ? ` kept=${(im.ead / im.ead_unprotected).toFixed(3)}` : ""} protection=${im.protection}` +
+        `${sl ? `; sea level ${sl.score} (${sl.value} m, msl ${sl.msl_m ?? "n/a"})` : ""}${flags.length ? "  " + flags.join(", ") : ""}`);
+    }
+    for (const h of HORIZONS) {
+      const dd = pt.c[viewOf(h).flood], allDry = dd.every((x) => x === null || x === 0), im = a.scores.coastal_flood[h.id].impact;
+      if (rising(dd)) ok((im.ead === 0) === allDry, `${ref} ${h.id}: ead is 0 exactly when every coastal depth is 0 or sea (depths ${dd}, ead ${im.ead})`);
+      else ok(!allDry || im.ead === 0, `${ref} ${h.id}: all coastal depths 0 or sea gives ead 0 (depths ${dd}, ead ${im.ead})`);
+      if (qual) ok(im.ead <= im.ead_unprotected + 1e-12, `${ref} ${h.id}: protected damage ${im.ead} is no higher than unprotected ${im.ead_unprotected} (S ${S})`);
+    }
+  }
+  console.log(`ok   coastal chain at six sample sites (c010): ${passed - before} checks, nothing pinned`);
+}
+
 // ---------------------------------------------------------------- exports
 const csv = toCsv(res.full, "https://example");
 const csvLines = csv.split("\r\n");

@@ -52,6 +52,12 @@ No score, band, damage, downtime, value at risk or present value changes. Only t
 - `docs/METHODOLOGY.md` sections 3, 7 and 8 follow. Section 8 is regenerated from the code.
 - Tests: 11 checks added in `test/unit.mjs` for the wording. No existing check or pinned value changed.
 
+### Added: a coastal flood trace in the unit tests (c010)
+
+Tests only. `test/unit.mjs` prints the coastal flood chain (depths, FLOPROS standard, damage with and without it, scores,
+nearby depths, local sea level) at six sample sites and checks what the code guarantees. No score, impact, value at risk,
+export, text or tool definition changes.
+
 ### Changed: flood downtime uses the full Hazus restoration time (science, c006)
 
 Flood downtime days rise for every asset type that floods. Flood damage (expected annual damage), scores and bands do not
