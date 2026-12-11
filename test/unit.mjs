@@ -643,6 +643,17 @@ console.log("ok   demo page: sample portfolio in the card");
   eq(jrcPick(mk((dr, dc) => (!dr && !dc ? [Z, 2] : nb(dr, dc) ? [Z, 1] : [Z, 0])), 0).reason, "water", "rule 4: a flag-2 cell with no flag-0 neighbour keeps Aqueduct (water)");
   eq(jrcPick(mk((dr, dc) => (!dr && !dc ? [Z, 4] : nb(dr, dc) ? [Z, 2] : [Z, 0])), 0).reason, "no_data", "rule 4: a flag-4 cell with no flag-0 neighbour keeps Aqueduct (no_data)");
   eq(jrcPick(mk((dr, dc) => (!dr && !dc ? [Z, 1] : [Z, 0])), 0).reason, "spurious", "rule 4: a flag-1 cell keeps Aqueduct (spurious)");
+  // The masks as the files hold them: 1 (set) or 255 (the file's nodata, not set), never 0 (S1, 11 December 2026). The builder sets a
+  // flag where the mask equals 1, so a window of 255s with two 1s has two flagged cells, not all 529. Here: spurious at (43, 6), water at (45, 2).
+  const maskFlag = (spur, water) => (spur === 1 ? 1 : 0) | (water === 1 ? 2 : 0);
+  const mcells = [];
+  for (let r = 38; r <= 48; r++) for (let c = 0; c <= 12; c++) mcells.push([r, c, r === 41 && c === 4 ? [0, 0, 0, 0, 12, 12, 12] : Z, maskFlag(r === 43 && c === 6 ? 1 : 255, r === 45 && c === 2 ? 1 : 255)]);
+  const mwin = await new Reader(withJrc(new Map([[keyOf(331, 1352), tileOf(mcells)]]))).jrcCells(...DH, 11);
+  eq(mwin.cells.filter((x) => x.f).map((x) => [x.dr, x.dc, x.f]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), [[0, 5, 1], [2, 1, 2]],
+    "masks of 1 and 255: only the cells whose mask is 1 are flagged (255 is the file's no-data, not set)");
+  const mpick = jrcPick(mwin, 1.8);
+  eq([mpick.reason, mpick.clear.length, Math.max(...mpick.clear.map((x) => x.d[4]))], [undefined, 527, 12],
+    "masks of 1 and 255: the asset's cell reads at 90 m, and rule 5's window skips only the two flagged cells");
   const clearDry = mk(() => [Z, 0]);
   eq([jrcPick(clearDry, 1.8).reason, jrcPick(clearDry, 0).reason, jrcPick(clearDry, 0).J], ["not_mapped", undefined, Z], "rule 4: a window dry at RP500 with no flagged cell keeps Aqueduct where Aqueduct is wet, and reads dry where it is dry");
   eq([jrcPick(mk((dr, dc) => (dr === 0 && dc === 5 ? [Z, 2] : [Z, 0])), 1.8).reason, jrcPick(mk((dr, dc) => (dr === 3 && dc === 3 ? [Z, 1] : [Z, 0])), 1.8).reason], [undefined, undefined],

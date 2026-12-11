@@ -36,11 +36,11 @@ The card's flood squares stay Aqueduct 1 km, so a 90 m score can disagree with t
 - `src/grids.js`: `Reader.jrcTile`, `Reader.jrcCell`, `Reader.jrcCells` and `Reader.jrcAvailable`; tiles are classed by
   the text before the first "/" and at most 24 `flood-jrc` tiles are kept a request. `src/impacts.js`: `jrcDepthAt`,
   `shiftedRp` and `jrcRiverDepths`. `src/screen.js`: `jrcPick` (the asset's cell, rule 4).
-- Tests: the unit suite now runs 590 checks. New: the depth curve, the return-period shift (the worked example, a drier and
+- Tests: the unit suite now runs 592 checks. New: the depth curve, the return-period shift (the worked example, a drier and
   a wetter view, crossing, flat and dipping curves, 1,000 random curves), the expected annual damage of the worked example,
   the reader on an in-memory binding (Dhaka's cell, no wrap east of the mosaic, a missing tile reads dry, a window across two
-  tiles, the tile cache), rule 4 for each reason, and screening with and without the binding (Rotterdam and Dhaka). No
-  existing check or pinned value changed.
+  tiles, the tile cache), rule 4 for each reason, a window whose masks hold 1 (set) and 255 (not set), and screening with and
+  without the binding (Rotterdam and Dhaka). No existing check or pinned value changed.
 
 ### Added: a flood layer in the result card (v3 maps 1)
 
