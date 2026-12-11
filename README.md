@@ -184,7 +184,7 @@ One read-only tool, `screen_climate_risk`. Pass up to 60 assets a call (the Chat
 | `name` | yes | Asset or site name |
 | `latitude`, `longitude` | one of these or `address` | Decimal degrees |
 | `address`, `city`, `country` | one of these or coordinates | Looked up on OpenStreetMap Nominatim (25 a screening at most) |
-| `type` | no | Office, retail, hotel, healthcare, residential, data centre, warehouse and logistics, industrial or agricultural (free text is matched to these); sets the damage curves and heat work intensity |
+| `type` | no | Office, retail, hotel, hospital, clinic, residential, data centre, warehouse and logistics, industrial or agricultural (free text is matched to these); sets the damage curves and heat work intensity. Give the kind of asset, not its name: free text is matched in a fixed order, so a name such as "Southport hospital" can match an earlier class (here industrial, from "port"). |
 | `value` | no | Asset value in any currency, for damage in money and the share of value at risk |
 | `revenue` | no | Annual revenue, rent or net operating income (same currency), to value disruption |
 | `ref` | no | Your own asset ID |

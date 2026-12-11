@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+### Changed: hospitals use the Hazus hospital flood restoration times (COM6)
+
+Flood downtime for hospitals rises by about 70% at shallow depth. Flood damage, every score, and every other asset type are
+unchanged. The class `key`, `label` and `hazus` tag in the result JSON change for healthcare assets (see "For API users").
+
+- Hospitals carried the Hazus tag COM6 but the office restoration months (14, 18.5, 25 and 18 since c006). Hazus Flood
+  Technical Manual 2.1, Table 14.12 gives COM6 longer times: 18 months of physical restoration for 0 to 4 ft and 24 months
+  for 4 to 8 ft. The office row (COM4) is the one Hazus also gives to clinics and medical offices (COM7).
+- New class `hospital` (COM6). Flood months are 24 for 0 to 1.2 m, 30 for 1.2 to 2.4 m and for 2.4 to 3.7 m, and 24 for
+  total loss, all under the existing 24-month cap, so a hospital reaches the cap from 0.6 m. These follow the rule c006
+  set for every class: physical restoration plus the Table 14.12 add-ons (dry-out 1 month, inspections and permits 2,
+  contractor availability 3). This entry was rebuilt on top of c006 when both were merged on 11 December 2026. Hazus prints no COM6 row above 8 ft, so 2.4 to 3.7 m repeats the 4 to 8 ft figure. Total loss is 24
+  months, the Hazus section 14.2.9 rebuild time inside the 100-year floodplain, so a hospital's downtime never falls as the
+  flood deepens. Recapture (60%), wind multipliers, heat settings and the JRC commercial damage curve are as before.
+- The `healthcare` class keeps its months (the office row), recapture, wind and heat settings. It is now tagged COM7 and labelled "Clinic
+  and medical office". It no longer matches "hospital".
+- **For API users.** The result JSON gives each asset's `class` as `{ key, label, hazus, recapture }`. For an asset whose
+  type contains "hospital", `key` changes from `healthcare` to `hospital` and `label` from "Healthcare" to "Hospital"
+  (`hazus` stays COM6). For every other healthcare asset, `key` stays `healthcare`, `label` becomes "Clinic and medical
+  office" and `hazus` becomes COM7. Anything keyed on `healthcare` keeps working for clinics, not for hospitals. The
+  `classes` list in the result has one more entry (ten, not nine).
+- Effect: for an asset typed as a hospital, river and coastal flood `downtime_days` rise by up to 71% (x 1.71 below
+  1.2 m, x 1.30 from 1.2 to 2.4 m, and no change from 2.4 m, where both rows already reach the 24-month cap), and the flood part of `ops_loss_pct`, the disruption figure, the annual loss and the value
+  at risk rise with them. Expected annual damage does not change. Assets typed "Clinic", "Medical" or "Health..." keep
+  their numbers. A type such as "Healthcare" with no "hospital" in it stays a clinic, so say "hospital" for a hospital.
+- Text only: the README `type` line now lists "hospital, clinic" and says to give the kind of asset, not its name (free
+  text is matched in a fixed order, so "Southport hospital" can match industrial, from "port"). The work intensity sentence
+  in `src/screen.js` and `docs/METHODOLOGY.md` says "hospitals, clinics". `docs/METHODOLOGY.md` section 7 has a dated note
+  with the sources. The Excel Method sheet gets a "Hospital, COM6, Commercial, 60%" row and the clinic row is relabelled.
+- Tests: checks added in `test/unit.mjs` for the class lookup, the COM6 and COM7 tags, ten classes, the hospital downtime
+  days by band and in the ramp, the worked example at 310.08 flood downtime days a year (191.3756 for a clinic or office)
+  with the same damage, hospitals in c006's sweep of every class and region (downtime never falls with depth), and the
+  Method sheet rows. No pinned value changed; one check message now names the clinic COM7. The benchmark
+  has no hospital and no downtime metric, so its unchanged scorecard says nothing for or against this change.
+
 ### Added: a flood layer in the result card (v3 maps 1)
 
 No score, impact, value at risk, export, text or tool definition changes, no library is added and the card loads from no

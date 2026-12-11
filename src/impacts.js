@@ -21,6 +21,9 @@ export const DAMAGEABLE = 0.6;          // JRC: 40% of a building is treated as 
 // A total loss never takes less than the repair at the same depth: that is an AFC assumption (Hazus prints 18 months for
 // the rebuild). recapture is Hazus's share of lost output made up later; heat is the work intensity and the share of
 // working time in conditioned space.
+// Hospitals (COM6): Hazus prints one physical figure per band (18 and 24 months) and no row above 8 ft, so
+// 2.4-3.7 m repeats the 4-8 ft figure; with the same add-ons that gives 24 and 30 months. Total loss is 24
+// months (Hazus 14.2.9), and the 24-month cap below applies. Clinics and medical offices (COM7) take the office row.
 const CLASSES = [
   { key: "hotel", re: /hotel|lodg|hospitality|resort/i, label: "Hotel", occ: "com", hazus: "RES4",
     months: [12.5, 16, 18, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: { intensity: "light", conditioned: 0.9 } },
@@ -36,7 +39,9 @@ const CLASSES = [
     months: [6.5, 6.5, 6.5, 6.5], recapture: 0.75, wind: [0, 0, 0.05, 0.1, 0.2], heat: { intensity: "heavy", conditioned: 0 } },
   { key: "retail", re: /retail|shop|store|mall|supermarket|outlet/i, label: "Retail", occ: "com", hazus: "COM1",
     months: [16, 22, 31, 18], recapture: 0.87, wind: [0.5, 0.1, 0.1, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 } },
-  { key: "healthcare", re: /hospital|clinic|health|medical|care home/i, label: "Healthcare", occ: "com", hazus: "COM6",
+  { key: "hospital", re: /hospital(?!ity)/i, label: "Hospital", occ: "com", hazus: "COM6",
+    months: [24, 30, 30, 24], recapture: 0.6, wind: [0.5, 0.1, 0.5, 0.5, 0.5], heat: { intensity: "light", conditioned: 0.9 } },
+  { key: "healthcare", re: /clinic|health|medical|care home/i, label: "Clinic and medical office", occ: "com", hazus: "COM7",
     months: [14, 18.5, 25, 18], recapture: 0.6, wind: [0.5, 0.1, 0.5, 0.5, 0.5], heat: { intensity: "light", conditioned: 0.9 } },
   { key: "office", re: /office|bank|headquarter|\bhq\b|professional|commercial|campus/i, label: "Office", occ: "com", hazus: "COM4",
     months: [14, 18.5, 25, 18], recapture: 0.9, wind: [0.5, 0.1, 0.1, 0.2, 0.3], heat: { intensity: "light", conditioned: 0.9 } },
