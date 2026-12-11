@@ -4,35 +4,37 @@
 
 ### Changed: hospitals use the Hazus hospital flood restoration times (COM6)
 
-Flood downtime for hospitals about doubles at shallow depth. Flood damage, every score, and every other asset type are
+Flood downtime for hospitals rises by about 70% at shallow depth. Flood damage, every score, and every other asset type are
 unchanged. The class `key`, `label` and `hazus` tag in the result JSON change for healthcare assets (see "For API users").
 
-- Hospitals carried the Hazus tag COM6 but the office restoration months (9, 13.5, 20 and 18). Hazus Flood Technical
-  Manual 2.1, Table 14.12 gives COM6 longer times: 18 months of physical restoration for 0 to 4 ft and 24 months for 4 to
-  8 ft, with 1 month to dry out. The office row (COM4) is the one Hazus also gives to clinics and medical offices (COM7).
-- New class `hospital` (COM6). Flood months are 19 for 0 to 1.2 m, 25 for 1.2 to 2.4 m and for 2.4 to 3.7 m, and 24 for
-  total loss, all under the existing 24-month cap. These follow the rule used for every class, physical restoration plus
-  1 month to dry out. Hazus prints no COM6 row above 8 ft, so 2.4 to 3.7 m repeats the 4 to 8 ft figure. Total loss is 24
+- Hospitals carried the Hazus tag COM6 but the office restoration months (14, 18.5, 25 and 18 since c006). Hazus Flood
+  Technical Manual 2.1, Table 14.12 gives COM6 longer times: 18 months of physical restoration for 0 to 4 ft and 24 months
+  for 4 to 8 ft. The office row (COM4) is the one Hazus also gives to clinics and medical offices (COM7).
+- New class `hospital` (COM6). Flood months are 24 for 0 to 1.2 m, 30 for 1.2 to 2.4 m and for 2.4 to 3.7 m, and 24 for
+  total loss, all under the existing 24-month cap, so a hospital reaches the cap from 0.6 m. These follow the rule c006
+  set for every class: physical restoration plus the Table 14.12 add-ons (dry-out 1 month, inspections and permits 2,
+  contractor availability 3). This entry was rebuilt on top of c006 when both were merged on 11 December 2026. Hazus prints no COM6 row above 8 ft, so 2.4 to 3.7 m repeats the 4 to 8 ft figure. Total loss is 24
   months, the Hazus section 14.2.9 rebuild time inside the 100-year floodplain, so a hospital's downtime never falls as the
   flood deepens. Recapture (60%), wind multipliers, heat settings and the JRC commercial damage curve are as before.
-- The `healthcare` class keeps its months, recapture, wind and heat settings. It is now tagged COM7 and labelled "Clinic
+- The `healthcare` class keeps its months (the office row), recapture, wind and heat settings. It is now tagged COM7 and labelled "Clinic
   and medical office". It no longer matches "hospital".
 - **For API users.** The result JSON gives each asset's `class` as `{ key, label, hazus, recapture }`. For an asset whose
   type contains "hospital", `key` changes from `healthcare` to `hospital` and `label` from "Healthcare" to "Hospital"
   (`hazus` stays COM6). For every other healthcare asset, `key` stays `healthcare`, `label` becomes "Clinic and medical
   office" and `hazus` becomes COM7. Anything keyed on `healthcare` keeps working for clinics, not for hospitals. The
   `classes` list in the result has one more entry (ten, not nine).
-- Effect: for an asset typed as a hospital, river and coastal flood `downtime_days` rise by up to 111% (x 2.11 at shallow
-  depth, x 1.33 at total loss), and the flood part of `ops_loss_pct`, the disruption figure, the annual loss and the value
+- Effect: for an asset typed as a hospital, river and coastal flood `downtime_days` rise by up to 71% (x 1.71 below
+  1.2 m, x 1.30 from 1.2 to 2.4 m, and no change from 2.4 m, where both rows already reach the 24-month cap), and the flood part of `ops_loss_pct`, the disruption figure, the annual loss and the value
   at risk rise with them. Expected annual damage does not change. Assets typed "Clinic", "Medical" or "Health..." keep
   their numbers. A type such as "Healthcare" with no "hospital" in it stays a clinic, so say "hospital" for a hospital.
 - Text only: the README `type` line now lists "hospital, clinic" and says to give the kind of asset, not its name (free
   text is matched in a fixed order, so "Southport hospital" can match industrial, from "port"). The work intensity sentence
   in `src/screen.js` and `docs/METHODOLOGY.md` says "hospitals, clinics". `docs/METHODOLOGY.md` section 7 has a dated note
   with the sources. The Excel Method sheet gets a "Hospital, COM6, Commercial, 60%" row and the clinic row is relabelled.
-- Tests: 10 checks added in `test/unit.mjs` (class lookup, COM6 and COM7 tags, ten classes, the hospital and clinic
-  downtime days, the worked example at 256.12 and 126.6084 days a year, the total-loss step in Central and South America,
-  downtime never falling with depth, and the Method sheet rows). No existing check or pinned value changed. The benchmark
+- Tests: checks added in `test/unit.mjs` for the class lookup, the COM6 and COM7 tags, ten classes, the hospital downtime
+  days by band and in the ramp, the worked example at 310.08 flood downtime days a year (191.3756 for a clinic or office)
+  with the same damage, hospitals in c006's sweep of every class and region (downtime never falls with depth), and the
+  Method sheet rows. No pinned value changed; one check message now names the clinic COM7. The benchmark
   has no hospital and no downtime metric, so its unchanged scorecard says nothing for or against this change.
 
 ### Added: a flood layer in the result card (v3 maps 1)
@@ -84,3 +86,47 @@ No score, band, damage, downtime, value at risk or present value changes. Only t
   cyclones only.
 - `docs/METHODOLOGY.md` sections 3, 7 and 8 follow. Section 8 is regenerated from the code.
 - Tests: 11 checks added in `test/unit.mjs` for the wording. No existing check or pinned value changed.
+
+### Added: a coastal flood trace in the unit tests (c010)
+
+Tests only. `test/unit.mjs` prints the coastal flood chain (depths, FLOPROS standard, damage with and without it, scores,
+nearby depths, local sea level) at six sample sites and checks what the code guarantees. No score, impact, value at risk,
+export, text or tool definition changes.
+
+### Changed: flood downtime uses the full Hazus restoration time (science, c006)
+
+Flood downtime days rise for every asset type that floods. Flood damage (expected annual damage), scores and bands do not
+change. Flood operations lost, disruption, annual loss and the value at risk rise with the downtime, most where Hazus
+recapture is low (residential, hotels, healthcare). Cyclone wind, wildfire and heat downtime do not change.
+
+- Version 2.0 gave the three partial-damage flood depth bands (0 to 1.2 m, 1.2 to 2.4 m, 2.4 to 3.7 m) the middle of the
+  Hazus physical restoration range plus 1 month to dry out, but gave total loss the full Hazus time (for the classes with
+  a total-loss line in Table 14.12). Hazus defines the restoration time that drives loss of income as the full time
+  (Flood Technical Manual 2.1, section 14.2.9 and equation 14-7). The three bands now use the full time too: the middle
+  of the physical range plus every add-on Table 14.12 prints for the class (dry-out and clean-up 1 month, inspections and
+  permits 2, contractor availability 3, and the hazardous materials delay where printed).
+- New `months` in `src/impacts.js` (bands 0 to 1.2 m, 1.2 to 2.4 m, 2.4 to 3.7 m, total loss; old value in brackets):
+  hotel and residential 12.5, 16, 18, 18 (7.5, 11, 13, 18); office and healthcare 14, 18.5, 25, 18 (9, 13.5, 20, 18);
+  retail and warehouse 16, 22, 31, 18 (11, 17, 26, 18); data centre 18, 24, 33, 20 (11, 17, 26, 20); industrial 6 for
+  every slot (3); agricultural 6.5 for every slot (2.5). The assumed-office default follows the office row. Total loss
+  stays at 18 months (20 for data centres) for the classes with depth bands. Industrial and agricultural assets have one
+  Hazus row for any depth, so their total loss moves with it: from 3 to 6 months and from 2.5 to 6.5. Whether they should
+  take Hazus's general 18-month rebuild instead is not decided here.
+- `floodDowntimeDays` (`src/impacts.js`): a total loss (damage ratio of 0.5 or more, or a depth of 3.7 m or more) now takes
+  the longer of the total-loss time and the repair time at the same depth, so downtime no longer falls as water deepens.
+  Before, an office at 2.4 to 3.7 m took 20 months and one at 3.7 m or more took 18. This is an AFC assumption, not
+  Hazus's: Hazus prints an 18-month rebuild. The ramp below 0.6 m, the 24-month cap and 30.4 days a month are unchanged.
+- Size of the change, per flood event, after the 24-month cap: up to x 1.67 for homes, hotels, offices, shops, warehouses
+  and data centres (most in shallow floods; unchanged where the cap already applied or the rebuild was already the
+  longest), x 2 for industrial and x 2.6 for agricultural. The expected annual figure moves by at most the same ratio.
+  Example: an office on the Asia commercial curve with flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at return
+  periods of 2, 5, 10, 25, 100 and 1000 years goes from 126.6084 to 191.3756 flood downtime days a year (+51.2%).
+- The `impacts` method text in `src/screen.js` and `docs/METHODOLOGY.md` section 8 (regenerated) now say "full
+  restoration times for floods" and list the add-ons. Section 5 of `docs/METHODOLOGY.md` has a new "Flood downtime" item that
+  says the figures are an upper central estimate, that the total-loss rule is an AFC assumption, and that shallow, frequent
+  floods now carry the full permit and contractor time.
+- Tests (`test/unit.mjs`): `floodDowntimeDays` pinned per class (office, hotel, retail park, warehouse, block of flats,
+  data centre, chemical plant, winery, clinic) at each depth band, at total loss and in the ramp; the 6-depth office worked example (191.3756 downtime
+  days a year, damage unchanged); the total-loss rule at 1.9 m and 2.0 m for retail in Oceania; and, for every class and
+  every JRC region of its curve, downtime that never falls as depth rises from 0.1 to 6 m. No existing check or pinned
+  value changed.

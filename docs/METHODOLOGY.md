@@ -111,6 +111,25 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
 - **Thresholds.** Flooding uses the 1% annual chance (1-in-100-year) map, the line used by British Land, Moody's and
   SASB; cyclones use Saffir-Simpson hurricane force (64 kt) and major hurricane (96 kt) one-minute winds; heat uses days
   above 35 C (as MSCI and Jupiter do) or a heat index of 39 C; drought uses SPEI-12 (as the ECB and S&P do).
+- **Flood downtime** (changed 9 December 2026) uses Hazus's full restoration time (Flood Technical Manual 2.1, Table 14.12:
+  the middle of the physical restoration range plus every add-on the table prints for the class), the definition Hazus
+  uses for loss of income (section 14.2.9 and equation 14-7), not the time to a first partial reopening. The add-ons are
+  1 month to dry out and clean up, 2 for inspections, permits and approvals and 3 for contractor availability, plus the
+  hazardous materials delay where the table prints one (data centres 2, industrial 1, agricultural 2). Version 2.0
+  counted only the middle of the range plus 1 month for the three partial-damage depth bands, so flood downtime for
+  those bands is now longer: by 45% to 67% for homes, hotels, offices, shops, warehouses and data centres in shallow
+  floods, 100% for industrial and 160% for agricultural assets. For the classes with depth bands (homes, hotels, offices,
+  shops, warehouses and data centres) a total loss is as before: 12 months to rebuild plus 6, so 18, and 20 for data
+  centres. Industrial and agricultural assets have one Hazus row for any depth, so they take it (6 and 6.5 months) at every
+  depth, total loss included. Their total loss therefore rises from 3 to 6 months and from 2.5 to 6.5, the same x 2 and
+  x 2.6 as their partial damage. Hazus also gives a general 18-month rebuild for a total loss, and whether these two
+  classes should take it instead is not decided. A total loss never takes less time than a repair at the same depth. That
+  last rule is an AFC assumption, not Hazus's: Hazus prints an 18-month rebuild where some deep repairs take longer
+  (offices 25 months, shops and warehouses 31), and the engine follows the longer repair, up to the existing 24-month cap.
+  Hazus calls its restoration times draft estimates, and AFC has found no calibration of them against observed business
+  interruption. Some occupancies also reopen in part sooner, so the full time is an upper central estimate of operations
+  lost. It also applies to frequent shallow floods, scaled down only for depths under 0.6 m: an office flooded to 0.3 m
+  every 2 years loses 7 months each time. That is where a sceptical reader should look first.
 
 ## 6. Checks
 
@@ -153,16 +172,18 @@ change to data or method that moves a result shows up in review.
 - **Sea level rise** is judged from the coastal maps plus local projected rise, not a fine-scale elevation model.
 - **Cyclone futures** in the score are held at today's frequency; only the damage uses future winds.
 - **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself.
-- **Hospital restoration times (changed 8 December 2026).** Hospitals (Hazus COM6) have their own flood restoration
-  months: 19 for 0 to 1.2 m and 25 for 1.2 to 3.7 m, and 24 for total loss, all under the 24-month cap. They are Hazus
-  Table 14.12's physical restoration of 18 months (0 to 4 ft) and 24 months (4 to 8 ft) plus 1 month to dry out, the
-  rule used for every class. Hazus prints no COM6 row above 8 ft, so the 4 to 8 ft figure is repeated. The total-loss
-  time is 24 months, the Hazus section 14.2.9 rebuild time inside the 100-year floodplain, so that hospital downtime
-  never falls as the flood deepens. Before this change hospitals took the office months (9, 13.5, 20, 18), which Hazus
-  gives to clinics and medical offices (COM7); those keep them and are now labelled "Clinic and medical office". Damage
-  does not change. Hazus calls its restoration times draft estimates, and the COM6 figures are full restoration, so a
-  hospital's operations loss is an upper-side figure. Reading Table 14.12 another way (18 and 24 months as all-in
-  times) would give about 1.4 times the earlier figure at shallow depth instead of 2.1 times.
+- **Hospital restoration times (changed 8 December 2026; rebuilt on the full restoration times, 11 December).**
+  Hospitals (Hazus COM6) have their own flood restoration months: 24 for 0 to 1.2 m and 30 for 1.2 to 3.7 m, and 24
+  for total loss, all under the 24-month cap, so a hospital reaches the cap from 0.6 m. They are Hazus Table 14.12's
+  physical restoration of 18 months (0 to 4 ft) and 24 months (4 to 8 ft) plus the add-ons used for every class (dry-out
+  1 month, inspections and permits 2, contractor availability 3; see "Flood downtime" in section 5). Hazus prints no
+  COM6 row above 8 ft, so the 4 to 8 ft figure is repeated. The total-loss time is 24 months, the Hazus section 14.2.9
+  rebuild time inside the 100-year floodplain. Before this change hospitals took the office months (14, 18.5, 25, 18),
+  which Hazus gives to clinics and medical offices (COM7); those keep them and are now labelled "Clinic and medical
+  office". Damage does not change. Hazus calls its restoration times draft estimates, and the COM6 figures are full
+  restoration, so a hospital's operations loss is an upper-side figure. Reading Table 14.12 another way (18 and 24
+  months as all-in times) would give about 1.3 times the office figure at shallow depth (18 months against 14)
+  instead of 1.7 times.
 
 ## 8. Reference: bands, impacts and limits, from the code
 
@@ -199,7 +220,7 @@ Today uses each dataset's baseline (flood maps 1980 climate and present-day sea 
 
 ### Impacts
 
-Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. Disruption: downtime days from FEMA Hazus restoration and recovery times, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture / 365 + heat days lost / 250 x 40% (a typical labour share of revenue).
+Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture / 365 + heat days lost / 250 x 40% (a typical labour share of revenue).
 
 ### Value at risk
 

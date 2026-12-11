@@ -14,32 +14,37 @@ export const STORM_RPS = [10, 20, 50, 100, 200, 500, 1000];
 export const DAMAGEABLE = 0.6;          // JRC: 40% of a building is treated as never damaged by a flood
 
 // ---------------------------------------------------------------- asset classes
-// type text -> class. occ picks the JRC curve; months are Hazus restoration months (physical mid-point + 1 month to
-// dry out) for flood depth bands 0-1.2 m, 1.2-2.4 m, 2.4-3.7 m and total loss; recapture is Hazus's share of lost
-// output made up later; heat is the work intensity and the share of working time in conditioned space.
-// Hospitals (COM6) follow the same rule from Hazus's single figure per band; Hazus prints no COM6 row above 8 ft, so 2.4-3.7 m
-// repeats the 4-8 ft figure, and the total-loss time is 24 months so it is never below the repair time (Hazus 14.2.9); the cap below applies.
+// type text -> class. occ picks the JRC curve; months are Hazus Table 14.12 full restoration months (physical mid-point
+// + dry-out, inspections and permits, contractor availability and hazmat where the table prints them) for flood depth
+// bands 0-1.2 m, 1.2-2.4 m, 2.4-3.7 m and total loss. Total loss is 12 + 6 months (IND5 + 2 hazmat) for the banded classes;
+// industrial and agricultural have one Hazus row for any depth, so the same months fill all four slots, total loss included.
+// A total loss never takes less than the repair at the same depth: that is an AFC assumption (Hazus prints 18 months for
+// the rebuild). recapture is Hazus's share of lost output made up later; heat is the work intensity and the share of
+// working time in conditioned space.
+// Hospitals (COM6): Hazus prints one physical figure per band (18 and 24 months) and no row above 8 ft, so
+// 2.4-3.7 m repeats the 4-8 ft figure; with the same add-ons that gives 24 and 30 months. Total loss is 24
+// months (Hazus 14.2.9), and the 24-month cap below applies. Clinics and medical offices (COM7) take the office row.
 const CLASSES = [
   { key: "hotel", re: /hotel|lodg|hospitality|resort/i, label: "Hotel", occ: "com", hazus: "RES4",
-    months: [7.5, 11, 13, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: { intensity: "light", conditioned: 0.9 } },
+    months: [12.5, 16, 18, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: { intensity: "light", conditioned: 0.9 } },
   { key: "data_centre", re: /data ?cent|data ?center|\bdc\b|server|colo/i, label: "Data centre", occ: "ind", hazus: "IND5",
-    months: [11, 17, 26, 20], recapture: 0.98, wind: [0.5, 0.2, 0.2, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 }, cooling: true },
+    months: [18, 24, 33, 20], recapture: 0.98, wind: [0.5, 0.2, 0.2, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 }, cooling: true },
   { key: "warehouse", re: /warehouse|logistic|distribution|depot|wholesale|storage|fulfil|cold store/i, label: "Warehouse and logistics", occ: "ind", hazus: "COM2",
-    months: [11, 17, 26, 18], recapture: 0.87, wind: [0.5, 0.1, 0.2, 0.3, 0.4], heat: { intensity: "moderate", conditioned: 0.25 } },
+    months: [16, 22, 31, 18], recapture: 0.87, wind: [0.5, 0.1, 0.2, 0.3, 0.4], heat: { intensity: "moderate", conditioned: 0.25 } },
   { key: "residential", re: /resid|\bhomes?\b|\bhouses?\b|housing|\bflats?\b|apartment|dwelling|condo/i, label: "Residential", occ: "res", hazus: "RES3",
-    months: [7.5, 11, 13, 18], recapture: 0, wind: [0, 0, 0.5, 1, 1], heat: null },
+    months: [12.5, 16, 18, 18], recapture: 0, wind: [0, 0, 0.5, 1, 1], heat: null },
   { key: "industrial", re: /industr|factory|manufactur|plant|chemical|refiner|mill|works|foundry|mine|port|terminal|power|utility|substation|energy/i,
-    label: "Industrial", occ: "ind", hazus: "IND1", months: [3, 3, 3, 3], recapture: 0.98, wind: [0.5, 0.5, 1, 1, 1], heat: { intensity: "moderate", conditioned: 0.5 } },
+    label: "Industrial", occ: "ind", hazus: "IND1", months: [6, 6, 6, 6], recapture: 0.98, wind: [0.5, 0.5, 1, 1, 1], heat: { intensity: "moderate", conditioned: 0.5 } },
   { key: "agricultural", re: /agri|farm|winery|vineyard|crop|orchard|plantation|greenhouse/i, label: "Agricultural", occ: "ind", hazus: "AGR1",
-    months: [2.5, 2.5, 2.5, 2.5], recapture: 0.75, wind: [0, 0, 0.05, 0.1, 0.2], heat: { intensity: "heavy", conditioned: 0 } },
+    months: [6.5, 6.5, 6.5, 6.5], recapture: 0.75, wind: [0, 0, 0.05, 0.1, 0.2], heat: { intensity: "heavy", conditioned: 0 } },
   { key: "retail", re: /retail|shop|store|mall|supermarket|outlet/i, label: "Retail", occ: "com", hazus: "COM1",
-    months: [11, 17, 26, 18], recapture: 0.87, wind: [0.5, 0.1, 0.1, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 } },
+    months: [16, 22, 31, 18], recapture: 0.87, wind: [0.5, 0.1, 0.1, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 } },
   { key: "hospital", re: /hospital(?!ity)/i, label: "Hospital", occ: "com", hazus: "COM6",
-    months: [19, 25, 25, 24], recapture: 0.6, wind: [0.5, 0.1, 0.5, 0.5, 0.5], heat: { intensity: "light", conditioned: 0.9 } },
+    months: [24, 30, 30, 24], recapture: 0.6, wind: [0.5, 0.1, 0.5, 0.5, 0.5], heat: { intensity: "light", conditioned: 0.9 } },
   { key: "healthcare", re: /clinic|health|medical|care home/i, label: "Clinic and medical office", occ: "com", hazus: "COM7",
-    months: [9, 13.5, 20, 18], recapture: 0.6, wind: [0.5, 0.1, 0.5, 0.5, 0.5], heat: { intensity: "light", conditioned: 0.9 } },
+    months: [14, 18.5, 25, 18], recapture: 0.6, wind: [0.5, 0.1, 0.5, 0.5, 0.5], heat: { intensity: "light", conditioned: 0.9 } },
   { key: "office", re: /office|bank|headquarter|\bhq\b|professional|commercial|campus/i, label: "Office", occ: "com", hazus: "COM4",
-    months: [9, 13.5, 20, 18], recapture: 0.9, wind: [0.5, 0.1, 0.1, 0.2, 0.3], heat: { intensity: "light", conditioned: 0.9 } },
+    months: [14, 18.5, 25, 18], recapture: 0.9, wind: [0.5, 0.1, 0.1, 0.2, 0.3], heat: { intensity: "light", conditioned: 0.9 } },
 ];
 const DEFAULT_CLASS = { ...CLASSES.find((c) => c.key === "office"), key: "assumed_office", label: "Office (assumed: no type given)" };
 
@@ -113,8 +118,9 @@ export function floodDamageRatio(depth, occ, region) {
 export function floodDowntimeDays(depth, cls, dr) {
   if (!(depth > 0)) return 0;
   const m = cls.months;
-  let months = depth < 1.2 ? m[0] : depth < 2.4 ? m[1] : depth < 3.7 ? m[2] : m[3];
-  if (dr >= 0.5) months = m[3];                         // Hazus: at 50% damage the building is rebuilt
+  const band = depth < 1.2 ? 0 : depth < 2.4 ? 1 : 2;   // repair band: 3.7 m and deeper uses the 2.4-3.7 m repair figure
+  let months = m[band];
+  if (depth >= 3.7 || dr >= 0.5) months = Math.max(months, m[3]);   // Hazus: at 50% damage the building is rebuilt; AFC assumption: never sooner than the repair
   const ramp = depth < 0.6 ? depth / 0.6 : 1;           // Hazus applies restoration above about 10% damage
   return Math.min(24, months) * 30.4 * ramp;
 }
