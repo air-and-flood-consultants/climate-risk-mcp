@@ -124,8 +124,11 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     text(String(Math.round((b.downtime_days || 0) * 10) / 10), vcol[3] + 2, y + 3, { size: 8 });
   }
   y -= 14;
-  const pvLine = Object.entries(r.scenarios).flatMap(([f, sc]) => Object.entries(sc).map(([k, x]) => `${x.label} ${num(S.pv[`${f}${k}`].value_2050)}`)).join(" · ");
-  para(`Present value of expected losses ${r.var.startYear} to 2050 (${+(r.var.discountRate * 100).toFixed(2)}% discount): ${pvLine}.`, { width: tw, size: 7.8, color: C.muted });
+  const pvLine = Object.entries(r.scenarios).flatMap(([f, sc]) => Object.entries(sc).map(([k, x]) => {
+    const p = S.pv[`${f}${k}`];
+    return `${x.label} ${num(p.value_2050)} (climate change ${num(p.climate_value_2050)})`;
+  })).join(" · ");
+  para(`Present value of expected losses ${r.var.startYear} to 2050, discounted at the ${r.var.discountText}: ${pvLine}.`, { width: tw, size: 7.8, color: C.muted });
   y -= 8;
   text("Most exposed assets, 2050 under SSP5-8.5", M, y, { f: bold, size: 9.5, color: C.blueDark });
   y -= 4;

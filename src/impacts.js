@@ -8,6 +8,8 @@
 //   wind downtime    FEMA Hazus Hurricane Technical Manual 4.2.3, loss-of-use curve and Table 8-15 multipliers
 //   heat             Foster et al. (2021) physical work capacity versus WBGT, shifted by work intensity (AFC assumption)
 //   wildfire         USDA Forest Service Wildfire Risk to Communities response function; 11% loss given fire (assumption)
+//   discounting      HM Treasury Green Book declining schedule (VAR.discount in config.js)
+import { VAR } from "./config.js";
 
 export const FLOOD_RPS = [2, 5, 10, 25, 100, 1000];
 export const STORM_RPS = [10, 20, 50, 100, 200, 500, 1000];
@@ -270,7 +272,10 @@ export function fireImpact(bp, cls, evacuationDays = 5) {
 
 // ---------------------------------------------------------------- value at risk
 // points: { [year]: annual loss } (e.g. 2026, 2030, 2050, 2090); linear between them, flat after the last.
-export function presentValue(points, toYear, { startYear = 2026, rate = 0.035 } = {}) {
+// rate: a flat rate (0 gives the undiscounted sum) or a schedule [[last year of the band, forward rate], ...] such as
+// VAR.discount. With a schedule the factor is cumulative: DF(0) = 1 and DF(t) = DF(t - 1) / (1 + r(t)), where r(t) is
+// the rate of the first band whose last year is t or later, and the last rate holds beyond the last band.
+export function presentValue(points, toYear, { startYear = 2026, rate = VAR.discount } = {}) {
   const ys = Object.keys(points).map(Number).sort((a, b) => a - b);
   const at = (y) => {
     if (y <= ys[0]) return points[ys[0]];
@@ -279,7 +284,11 @@ export function presentValue(points, toYear, { startYear = 2026, rate = 0.035 } 
     }
     return points[ys[ys.length - 1]];
   };
-  let pv = 0;
-  for (let y = startYear; y <= toYear; y++) pv += at(y) / (1 + rate) ** (y - startYear);
+  const rateAt = (t) => (typeof rate === "number" ? rate : (rate.find(([last]) => t <= last) || rate[rate.length - 1])[1]);
+  let pv = 0, df = 1;
+  for (let y = startYear; y <= toYear; y++) {
+    if (y > startYear) df /= 1 + rateAt(y - startYear);
+    pv += at(y) * df;
+  }
   return pv;
 }

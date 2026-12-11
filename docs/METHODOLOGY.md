@@ -32,7 +32,8 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
 4. **Impacts.** Flood, cyclone wind and wildfire are turned into expected annual damage (share of value) and downtime;
    heat into working days lost.
 5. **Value at risk.** Where values (and optionally revenue) are given: expected annual losses and their present value
-   to 2050 and 2100.
+   to 2050 and 2100, with the climate change part of each present value, the undiscounted sums and a 1-in-100 event
+   damage for each asset and view.
 6. **Portfolio.** Counts by band, share of value at High or above (the IFRS S2 paragraph 29(c) style metric), expected
    annual damage and present values, summed across assets.
 
@@ -111,6 +112,32 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
 - **Thresholds.** Flooding uses the 1% annual chance (1-in-100-year) map, the line used by British Land, Moody's and
   SASB; cyclones use Saffir-Simpson hurricane force (64 kt) and major hurricane (96 kt) one-minute winds; heat uses days
   above 35 C (as MSCI and Jupiter do) or a heat index of 39 C; drought uses SPEI-12 (as the ECB and S&P do).
+- **Discount rate for present values (11 December 2026).** Present values use the HM Treasury Green Book declining
+  schedule, written as forward rates: 3.00% a year for years 1 to 30, 2.50% for years 31 to 75 and 2.25% for years 76
+  to 125 (HM Treasury 2026, Box 1.A, updated 28 October 2026). The discount factor for year t is the factor for year
+  t - 1 divided by 1 plus the rate for year t, so year 31's factor is 1.03^-30 x 1.025^-1 (0.401938). It replaces the
+  flat 3.5% a year of version 2.0.0. The Green Book rate is a social rate for UK public appraisal, not a standard for
+  private screening: the method names it as the source of the rate and does not offer it as an endorsement, and the
+  undiscounted sums let a user apply their own rate. The 2100 horizon is year 74, so the 2.25% band is never reached.
+  For a loss that is the same every year the present value rises by about 5% to 2050 and 15% to 2100; for a loss that
+  starts late it rises by up to about 9% to 2050 and 44% to 2100.
+- **The climate change part (11 December 2026).** The present value includes the loss an asset already faces at
+  today's climate. The climate change part is the total minus what today's annual loss would add up to over the same
+  years (damage capped at 100% of value in both, before subtracting). It can be negative, where a scenario lowers a
+  hazard, and is shown signed. It is measured from each dataset's baseline: 1980 for the flood maps, so it includes
+  change that has already happened, 1995-2014 for the climate indicators, and for coastal flooding it also includes the
+  modelled land subsidence that the 2030, 2050 and 2080 maps add and today's map leaves out. No claim is made that it
+  equals the figure of any other provider.
+- **Undiscounted sums (11 December 2026).** The files also give each present value with no discounting (the same
+  interpolation and the same 100% cap on damage), for users who apply their own rate. IFRS S2 paragraphs 15 to 21
+  prescribe no discount rate.
+- **1-in-100 event damage (11 December 2026).** For each asset and view: the damage at the 1-in-100-year river flood
+  depth, coastal flood depth or cyclone wind (after flood protection, so zero for a flood where the protection standard
+  is 1 in 100 years or more), taken for the worst of the three, never their sum. Losses are not negative, so an asset's
+  1-in-100 loss from all hazards together is at least each hazard's own, and the worst of them is a floor; a sum would
+  assume the three 1-in-100 events happen in the same year, which nothing supports. Wildfire and heat have no such
+  return-period damage in the engine and are left out. The portfolio figure names the one asset with the largest event
+  damage today and is never summed across assets. The files and text report carry it; the card does not.
 
 ## 6. Checks
 
@@ -153,6 +180,11 @@ change to data or method that moves a result shows up in review.
 - **Sea level rise** is judged from the coastal maps plus local projected rise, not a fine-scale elevation model.
 - **Cyclone futures** in the score are held at today's frequency; only the damage uses future winds.
 - **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself.
+- **The climate change part and the 1-in-100 event damage are not validated.** No source checks the size of the climate
+  change part: it inherits every assumption of the expected annual damage, and its baseline is not the same period for
+  every hazard (see section 5). The 1-in-100 event damage is per asset and per view, at one return period, from generic
+  curves. It is not a probable maximum loss, and the portfolio figure names one asset rather than modelling one event
+  across many.
 
 ## 8. Reference: bands, impacts and limits, from the code
 
@@ -193,7 +225,7 @@ Impacts are expected annual figures. Damage: flood depths at return periods of 2
 
 ### Value at risk
 
-Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. Present value to 2050 and to 2100 sums the expected annual losses from 2026, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at 3.5% a year; damage over a horizon is capped at the asset's value. Portfolio figures are simple sums; they do not allow for one event hitting several assets.
+Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. Present value to 2050 and to 2100 sums the expected annual losses from 2026, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at the HM Treasury Green Book declining rate (3% a year for years 1 to 30, 2.5% for years 31 to 75); damage over a horizon is capped at the asset's value. That total includes the loss the asset already faces at today's climate. The climate change part is the total minus what today's annual loss would add up to over the same years; the files also give the sums undiscounted. The climate change part is measured from each dataset's baseline (1980 for the flood maps), so it includes change that has already happened, and for coastal flooding it also includes the land subsidence in the future maps. The 1-in-100 event damage is the damage at the 1-in-100-year river or coastal flood depth, or cyclone wind, at the asset (after flood protection), for the worst of those hazards: a single severe event, not an annual average; it leaves out wildfire and heat, and it is not added across hazards or assets. Portfolio figures are simple sums; they do not allow for one event hitting several assets.
 
 ### Limits
 
@@ -222,6 +254,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - FEMA, Hazus Flood Model Technical Manual 2.1 and Hazus Hurricane Model Technical Manual 4.2.3.
 - Foster, J. et al. (2021) Advances and gaps in the science and practice of work capacity loss due to heat. *International Journal of Biometeorology*. doi:10.1007/s00484-021-02105-0.
 - Garner, G. G. et al. (2021) IPCC AR6 Sea Level Projections. Zenodo. doi:10.5281/zenodo.5914709.
+- HM Treasury (2026) Green Book Discount Rate Review: HM Treasury response, Box 1.A (updated 28 October 2026). https://www.gov.uk/government/publications/green-book-discount-rate-review-2026/green-book-discount-rate-review-hm-treasury-response. Crown copyright, Open Government Licence v3.0.
 - Huizinga, J., de Moel, H. and Szewczyk, W. (2017) Global flood depth-damage functions. JRC Technical Report, European Commission. doi:10.2760/16510.
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629.
 - Knapp, K. R. et al. (2010) The International Best Track Archive for Climate Stewardship (IBTrACS). *Bulletin of the American Meteorological Society* 91, 363-376. Data: doi:10.25921/82ty-9e16.
