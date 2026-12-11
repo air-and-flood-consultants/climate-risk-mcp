@@ -14,10 +14,10 @@ const every = (rate) => (rate >= 1 ? `${r1(rate)} a year` : `about 1 in ${Math.m
 export const HAZARDS = [
   {
     id: "river_flood", label: "River flooding", short: "River flood", type: "acute",
-    measure: "Depth of a 1-in-100-year (1% a year) river flood at the asset, 1 km grid",
+    measure: "Depth of a 1-in-100-year (1% a year) river flood at the asset, 90 m grid (1 km where the 90 m map is not used)",
     bands: ["Not in the mapped flood area and none within about 1 km", "Flood area within about 1 km", "Up to 0.5 m deep", "0.5 to 1.5 m deep", "1.5 m or deeper"],
     impact: "Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the local flood protection standard (FLOPROS); downtime from FEMA Hazus restoration times",
-    source: "WRI Aqueduct Floods v2: 1980 baseline; 2030, 2050 and 2080 under RCP4.5 and RCP8.5, median of five climate models",
+    source: "JRC/CEMS global river flood hazard maps v2.1.2 (90 m, present climate); change to 2030, 2050 and 2080 under RCP4.5 and RCP8.5 from WRI Aqueduct Floods v2, median of five climate models",
   },
   {
     id: "coastal_flood", label: "Coastal flooding", short: "Coastal flood", type: "acute",
@@ -142,7 +142,8 @@ function windsOf(c, h) {
 
 // ---------------------------------------------------------------- scores
 // Depth (m) of a 1-in-100-year flood at which the flood score reaches band 4 and band 5. The card's flood squares are
-// coloured with the same two numbers, through /api/flood-window, so the map and the score cannot disagree.
+// coloured with the same two numbers, through /api/flood-window. The squares stay Aqueduct 1 km until c053, so they can
+// disagree with a river score taken from the 90 m map.
 export const FLOOD_DEPTH_BANDS_M = { 4: 0.5, 5: 1.5 };
 
 function floodScore(d, near, what) {

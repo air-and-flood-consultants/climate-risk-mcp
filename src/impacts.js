@@ -168,6 +168,54 @@ export function floodImpact(depths, { cls, region, protection = 0, duration = 3 
   };
 }
 
+// ---------------------------------------------------------------- river flood depths from the JRC 90 m maps
+// The JRC/CEMS maps (v2.1.2) give today's depth at these return periods. They have no future, so a future view keeps
+// Aqueduct's own change by a return-period shift on Aqueduct's 1 km curve (docs/METHODOLOGY.md, "River flood at 90 m").
+export const JRC_RPS = [10, 20, 50, 75, 100, 200, 500];
+const BANKFULL_RP = 1.5;      // years: the CEMS maps subtract the 1.5-year discharge as bankfull, so there is no depth at or below it
+const nz = (x) => (x == null ? 0 : x);
+const runMax = (a) => { let m = -Infinity; return a.map((x) => (m = Math.max(m, x))); };    // a curve that never falls
+
+// Depth (m) of today's flood at return period rho, from the 90 m depths J at JRC_RPS (m). J is first made non-decreasing
+// (runs for different return periods can cross). Zero at 1.5 years or less, in ln(RP) between the maps, and the 500-year
+// depth beyond it.
+export function jrcDepthAt(rho, J) {
+  const j = runMax(J), K = JRC_RPS, n = K.length;
+  if (!(rho > BANKFULL_RP)) return 0;
+  if (rho <= K[0]) return (j[0] * Math.log(rho / BANKFULL_RP)) / Math.log(K[0] / BANKFULL_RP);
+  if (rho >= K[n - 1]) return j[n - 1];
+  for (let i = 0; i < n - 1; i++) {
+    if (rho <= K[i + 1]) return j[i] + ((j[i + 1] - j[i]) * Math.log(rho / K[i])) / Math.log(K[i + 1] / K[i]);
+  }
+  return j[n - 1];
+}
+
+// The return period at which today's 90 m flood is read for a future view, at return period r of FLOOD_RPS. Ah: Aqueduct's
+// 1980 river depths at FLOOD_RPS (m, null as 0). t: the view's Aqueduct depth at r. The return period is the one at which
+// Aqueduct's 1980 curve reaches t: r itself where it already does, else the nearest point of the interval where it equals t.
+export function shiftedRp(r, t, Ah) {
+  const R = FLOOD_RPS, n = R.length, A = runMax(Ah.map(nz));
+  if (A.every((x) => !(x > 0))) return r;                                  // Aqueduct maps no river flood here: nothing to carry
+  const seg = (i) => R[i - 1] * (R[i] / R[i - 1]) ** ((t - A[i - 1]) / (A[i] - A[i - 1]));
+  let L = R[n - 1], U = R[n - 1];
+  if (t <= A[0]) L = R[0];
+  else if (t <= A[n - 1]) { for (let i = 1; i < n; i++) if (A[i - 1] < t && t <= A[i]) { L = seg(i); break; } }
+  if (t < A[0]) U = R[0];
+  else if (t < A[n - 1]) { for (let i = n - 1; i >= 1; i--) if (A[i - 1] <= t && t < A[i]) { U = seg(i); break; } }
+  return Math.min(Math.max(r, L), U);
+}
+
+// River depths (m) at FLOOD_RPS for one layer of one asset: J is the asset's 90 m depths at JRC_RPS (m), Ah the Aqueduct
+// 1980 depths and As the layer's, both at FLOOD_RPS (null as 0, each made non-decreasing). Also the return period read
+// at each, and whether Aqueduct maps no river flood here (so the layer equals today's 90 m depths).
+export function jrcRiverDepths(J, Ah, As) {
+  const H = runMax(Ah.map(nz)), S = runMax(As.map(nz));
+  const no_change = H.every((x) => !(x > 0));
+  const same = S.every((x, i) => x === H[i]);
+  const rho = FLOOD_RPS.map((r, i) => (no_change || same ? r : shiftedRp(r, S[i], H)));
+  return { depths: rho.map((x) => jrcDepthAt(x, J)), rho, no_change };
+}
+
 // ---------------------------------------------------------------- tropical cyclone wind
 // Eberenz et al. (2021) regions and v_half (m/s, TDR calibration); v_thresh 25.7 m/s, 1-minute sustained wind.
 const TC_REGION = [
