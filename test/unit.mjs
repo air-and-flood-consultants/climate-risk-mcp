@@ -201,7 +201,9 @@ let SHA_PAIR = "";
 // c002 test 1: scoreLocation's output is the same, to the character and in key order, as on main before climateScores
 // was split out of it (9 Dec 2026, the 12 sample assets, which include the four benchmark sites). The fixture holds
 // SHA-256 hashes of that output (the tests cannot write files): of all 12, of each asset, and of each hazard
-// (first 16 hex digits), so a difference names the asset and hazard.
+// (first 16 hex digits), so a difference names the asset and hazard. Re-pinned on 13 Dec 2026 to main at ff5aaf1 (after
+// c006, c007 and c010 moved river flood at P04 and P05 and coastal flood at P12): taken by running main's own code and grids
+// on the same 12 assets, not from this branch's output.
 {
   const sha = (x) => createHash("sha256").update(JSON.stringify(x)).digest("hex");
   const fixture = JSON.parse(readFileSync(new URL("./fixtures/scores-main.json", import.meta.url), "utf8"));
