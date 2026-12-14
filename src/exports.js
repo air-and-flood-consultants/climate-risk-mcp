@@ -15,7 +15,7 @@ function rowsFor(r) {
   const head = ["Ref", "Asset", "Type given", "Treated as", "Country", "Latitude", "Longitude", "Located from", "Value", "Annual revenue",
     "View", "Family", "Scenario", "Year", "Overall score", "Overall", ...Z.map((z) => `${z.short} score`),
     "Expected annual damage % of value", ...MONEY.map((id) => `${Z.find((z) => z.id === id).short} damage %`),
-    "Damage % in a 1-in-100 event (worst of flood and cyclone)",
+    "Damage % in a 1-in-100 event after flood protection (worst of flood and cyclone)",
     "Downtime days a year", "Working days lost to heat", "Operations lost %", "Expected annual damage (value)", "Disruption (revenue)", "Annual loss",
     "PV of losses to 2050", "PV of losses to 2100", "Of which climate change, PV to 2050", "Of which climate change, PV to 2100",
     "Undiscounted losses to 2050", "Undiscounted losses to 2100", "Notes"];
@@ -157,7 +157,7 @@ export function xlsxSheets(r, footerUrl) {
   }
   // 3. Impacts: asset x view x hazard
   const imp = [["Asset", "View", "Hazard", "Score", "What it means", "Expected annual damage %", "Damage % without defences", "Downtime days a year", "Days affected a year",
-    "Working days lost to heat", "1-in-100 depth (m) or wind (m/s)", "Damage % in a 1-in-100 event", "Protection (1 in N years)", "Notes"].map((t) => [t, 1])];
+    "Working days lost to heat", "1-in-100 depth (m) or wind (m/s)", "Damage % in a 1-in-100 event after flood protection", "Protection (1 in N years)", "Notes"].map((t) => [t, 1])];
   for (const a of r.assets) {
     if (!a.scores) continue;
     for (const h of H) for (const z of Z) {
@@ -174,9 +174,9 @@ export function xlsxSheets(r, footerUrl) {
   }
   // 4. Value at risk: one row per asset
   const scen = Object.entries(r.scenarios).flatMap(([f, sc]) => Object.entries(sc).map(([k, x]) => ({ key: `${f}${k}`, label: x.label })));
-  const varHead = ["Ref", "Asset", "Treated as", "Value", "Annual revenue", "Damage % today", "Annual loss today", "1-in-100 event damage % today", "1-in-100 event loss today",
+  const varHead = ["Ref", "Asset", "Treated as", "Value", "Annual revenue", "Damage % today", "Annual loss today", "1-in-100 event damage % today (after flood protection)", "1-in-100 event loss today (after flood protection)",
     ...scen.flatMap((x) => [`Damage % 2050 ${x.label}`, `Annual loss 2050 ${x.label}`, `PV to 2050 ${x.label}`, `PV to 2100 ${x.label}`,
-      `1-in-100 event damage % 2050 ${x.label}`, `Of which climate change, PV to 2050 ${x.label}`, `Of which climate change, PV to 2100 ${x.label}`])];
+      `1-in-100 event damage % 2050 ${x.label} (after flood protection)`, `Of which climate change, PV to 2050 ${x.label}`, `Of which climate change, PV to 2100 ${x.label}`])];
   const vr = [varHead.map((t) => [t, 1])];
   for (const a of r.assets) {
     if (!a.risk) continue;

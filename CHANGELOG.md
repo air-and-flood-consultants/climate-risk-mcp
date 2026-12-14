@@ -37,14 +37,16 @@ discount rate changes, and new figures sit beside them.
   undiscounted sum or the 1-in-100 event damage. The compact result for the model gains `climate_change_to_2050` and
   `climate_change_to_2100` for each scenario. The model's text, the text client's report and the PDF name the discount and
   give "(of which climate change ...)" for each scenario; the text report also names the largest 1-in-100 event damage
-  today and gains a "1-in-100 event damage today" column in its asset table.
-- **Files.** CSV: five new columns. "Damage % in a 1-in-100 event (worst of flood and cyclone)" comes after the four hazard
-  damage columns, so every column from "Downtime days a year" on moves one place right; "Of which climate change, PV to
-  2050", "... to 2100", "Undiscounted losses to 2050" and "... to 2100" come after "PV of losses to 2100", before "Notes".
-  Excel Summary: the present value table has four more columns on the right, and a line names the largest 1-in-100 event
-  damage today. Excel Impacts: a "Damage % in a 1-in-100 event" column after "1-in-100 depth (m) or wind (m/s)", so
-  "Protection" and "Notes" move one place right. Excel Value at risk: two columns after "Annual loss today" and three more
-  for each scenario, so every scenario's columns move.
+  today and gains a "1-in-100 event damage today (after flood protection)" column in its asset table.
+- **Files.** CSV: five new columns. "Damage % in a 1-in-100 event after flood protection (worst of flood and cyclone)"
+  comes after the four hazard damage columns, so every column from "Downtime days a year" on moves one place right; "Of
+  which climate change, PV to 2050", "... to 2100", "Undiscounted losses to 2050" and "... to 2100" come after "PV of
+  losses to 2100", before "Notes". Excel Summary: the present value table has four more columns on the right, and a line
+  names the largest 1-in-100 event damage today. Excel Impacts: a "Damage % in a 1-in-100 event after flood protection"
+  column after "1-in-100 depth (m) or wind (m/s)", so "Protection" and "Notes" move one place right. Excel Value at risk:
+  two columns after "Annual loss today" and three more for each scenario, so every scenario's columns move. Every
+  1-in-100 column header says "after flood protection", because a 0 there can mean a protection standard of 1 in 100
+  years or more, not that there is no flood.
 - **`METHOD.var`** (and so the method sheet, the text and `docs/METHODOLOGY.md` section 8) names the discount and says what
   the three new figures mean. `docs/METHODOLOGY.md` sections 2, 5, 7 and the references, the README (feature list and "Value
   at risk") and `DATA-LICENCES.md` ("Methods and curves in the code") follow.
@@ -53,6 +55,7 @@ discount rate changes, and new figures sit beside them.
   undiscounted identities on the sample portfolio, and the new columns and lines in the files and text. The existing
   `presentValue` check (17.06 at 3.5%) now passes `rate: 0.035`, because the default is no longer 3.5%; its value and
   tolerance are unchanged. No other existing check changed.
+
 ### Fixed: the data centre type pattern no longer catches distribution centres, places and words that contain "colo" or "server" (c068)
 
 The asset class is the first class, in a fixed order, whose pattern matches the free-text `type`. The data centre pattern is

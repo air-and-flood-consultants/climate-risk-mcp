@@ -66,7 +66,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
     const head = ["#", "Asset", "Country", "Type", ...key.map((k) => `Overall ${H[k].short}`), "Main hazards " + H[late].short,
       "Expected damage % of value", "Downtime days", "Working days lost to heat"];
     if (hasMoney) head.push("Annual loss");
-    if (s.total_value) head.push("1-in-100 event damage today");
+    if (s.total_value) head.push("1-in-100 event damage today (after flood protection)");
     out.push(table(head, located.map((a) => {
       const today = a.risk.per.today, fut = a.risk.per[late];
       const drivers = a.overall[late].drivers.map((d) => HAZARDS.find((z) => z.id === d)?.short).filter(Boolean).join(", ") || "none above Low";

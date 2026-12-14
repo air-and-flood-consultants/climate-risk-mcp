@@ -356,44 +356,6 @@ const rel = (x, y, tol) => Math.abs(x - y) <= tol * Math.max(1, Math.abs(y));
   eq([riskOf(hand(null)).pv.ssp585.value_2050, riskOf(hand(null)).pv.ssp585.climate_value_2050, riskOf(hand(null)).pv.ssp585.undiscounted_value_2100], [null, null, null], "no value and no revenue: value, climate change and undiscounted values are null");
 }
 console.log(`ok   value at risk: climate change part, undiscounted sums and 1-in-100 event damage`);
-// Figures for the build notes of item c015, printed at the end of the run and not asserted (the runner shows only the end of the
-// output). Main's present values are the same sums at a flat 3.5%.
-const c015Figures = async () => {
-  const fig = { ssp245a: [], ssp245b: [], ssp245c: [], ssp585a: [], ssp585b: [], ssp585c: [], tail: [] };
-  const n0 =(v) => (v == null ? "-" : Math.round(v).toLocaleString("en-GB"));
-  const chg = (to, was) => (was ? `${to / was - 1 >= 0 ? "+" : ""}${(100 * (to / was - 1)).toFixed(1)}%` : "n/a");
-  let moved25 = 0, moved30 = 0, maxMove = 0;
-  for (const key of ["ssp245", "ssp585"]) for (const a of run.located) {
-    const per = a.risk.per, pts = (f) => ({ 2026: per.today[f], 2030: per[`${key}_2030`][f], 2050: per[`${key}_2050`][f], 2090: per[`${key}_2100`][f] }), flat35 = { rate: 0.035 };
-    const d50 = Math.min(100, I.presentValue(pts("ead_pct"), 2050, flat35)), d100 = Math.min(100, I.presentValue(pts("ead_pct"), 2100, flat35));
-    const v50 = (a.value || 0) * d50 / 100 + (a.revenue || 0) * I.presentValue(pts("ops_loss_pct"), 2050, flat35) / 100;
-    const v100 = (a.value || 0) * d100 / 100 + (a.revenue || 0) * I.presentValue(pts("ops_loss_pct"), 2100, flat35) / 100;
-    const p = a.risk.pv[key], t = per.today;
-    if (key === "ssp585") {
-      const m = Math.max(v100 ? Math.abs(p.value_2100 / v100 - 1) : 0, d100 ? Math.abs(p.damage_pct_2100 / d100 - 1) : 0) * 100;
-      if (m > 25) moved25++; if (m > 30) moved30++; maxMove = Math.max(maxMove, m);
-    }
-    fig[`${key}a`].push(`${a.ref} v2050 ${n0(v50)}->${n0(p.value_2050)} (${chg(p.value_2050, v50)}) v2100 ${n0(v100)}->${n0(p.value_2100)} (${chg(p.value_2100, v100)}) dmg2100 ${d100.toFixed(3)}->${p.damage_pct_2100.toFixed(3)} (${chg(p.damage_pct_2100, d100)})`);
-    fig[`${key}b`].push(`${a.ref} ${n0(p.climate_value_2050)}/${n0(p.climate_value_2100)} (${p.climate_pct_2050.toFixed(3)}/${p.climate_pct_2100.toFixed(3)} pts)`);
-    fig[`${key}c`].push(`${a.ref} ${n0(p.undiscounted_value_2050)}/${n0(p.undiscounted_value_2100)}`);
-    if (key === "ssp245") fig.tail.push(`${a.ref} ${t.tail_100_pct.toFixed(2)}% ${t.tail_100_hazard} ${n0(t.tail_100_loss)}`);
-  }
-  console.log(`     c015 SSP2-4.5 present value, main->branch: ${fig.ssp245a.join(" | ")}`);
-  console.log(`     c015 SSP5-8.5 present value, main->branch: ${fig.ssp585a.join(" | ")}`);
-  console.log(`     c015 SSP2-4.5 climate change part, value to 2050/2100: ${fig.ssp245b.join(" | ")}; undiscounted: ${fig.ssp245c.join(" | ")}`);
-  console.log(`     c015 SSP5-8.5 climate change part, value to 2050/2100: ${fig.ssp585b.join(" | ")}; undiscounted: ${fig.ssp585c.join(" | ")}`);
-  console.log(`     c015 1-in-100 event damage today: ${fig.tail.join(" | ")}`);
-  console.log(`     c015 SSP5-8.5, value_2100 or damage_pct_2100 moving more than 25%: ${moved25} of ${run.located.length}; more than 30%: ${moved30}; largest move ${maxMove.toFixed(2)}%`);
-  // the full result's size: the new fields stripped out give main's size (the other change is var.discountRate -> var.discount and var.discountText)
-  const strip = (k, v) => (/^(climate_|undiscounted_|tail_100_|dr100_pct$|tail_largest$)/.test(k) ? undefined : v);
-  const bigRun = await screenPortfolio(Array.from({ length: 250 }, (_, i) => rows[i % rows.length]), env, {});
-  const bigFull = buildResult(bigRun, "2026-12-03").full;
-  const size = (full) => [JSON.stringify(full).length, JSON.stringify(full, strip).length, JSON.stringify(full.assets).length, JSON.stringify(full.assets, strip).length];
-  const [s12, s12m, a12, a12m] = size(res.full), [s250, s250m, a250, a250m] = size(bigFull);
-  console.log(`     c015 full result size, characters: 12 assets ${s12m} on main -> ${s12} on the branch (assets ${a12m} -> ${a12}, ${Math.round(a12m / 12)} -> ${Math.round(a12 / 12)} each); ` +
-    `${bigRun.located.length} assets ${s250m} -> ${s250} (assets ${a250m} -> ${a250}, ${Math.round(a250m / 250)} -> ${Math.round(a250 / 250)} each)`);
-};
-
 // an asset at sea, and one with nothing to locate (no network used: both fail before any address search)
 const odd = await screenPortfolio([{ name: "Mid-Atlantic", latitude: 30, longitude: -40 }, { name: "Nowhere" }], env, {});
 eq(odd.assets.map((a) => !!a.problem), [true, true], "assets at sea or without a location are reported, not scored");
@@ -488,7 +450,7 @@ ok(Buffer.from(pdf.slice(0, 5)).toString() === "%PDF-" && pdf.length > 5000, `PD
   const rowsOf = (xml) => [...xml.matchAll(/<row r="(\d+)">([^]*?)<\/row>/g)].map((m) => ({ n: Number(m[1]), xml: m[2] }));
   const cells = (r) => (r.xml.match(/<c /g) || []).length;
   const escXml = (s) => s.replace(/&/g, "&amp;");
-  ok(csvLines[0].includes("Damage % in a 1-in-100 event (worst of flood and cyclone)")
+  ok(csvLines[0].includes("Damage % in a 1-in-100 event after flood protection (worst of flood and cyclone)")
     && csvLines[0].endsWith('PV of losses to 2100,"Of which climate change, PV to 2050","Of which climate change, PV to 2100",Undiscounted losses to 2050,Undiscounted losses to 2100,Notes'),
     "CSV header: the damage in a 1-in-100 event column, and four columns for the climate change part and the undiscounted sums before Notes");
   const sum1 = xf["xl/worksheets/sheet1.xml"], sumRows = rowsOf(sum1);
@@ -498,18 +460,21 @@ ok(Buffer.from(pdf.slice(0, 5)).toString() === "%PDF-" && pdf.length > 5000, `PD
   ok(sum1.includes("discounted at the HM Treasury Green Book declining rate") && sum1.includes("Largest 1-in-100 event damage today: ") && sum1.includes("Event damages are not added across assets."),
     "Excel Summary: the Green Book rate in the title and a line for the largest 1-in-100 event damage today");
   const impRows = rowsOf(xf["xl/worksheets/sheet3.xml"]);
-  const dmgCol = impRows[0].xml.match(/<c r="([A-Z]+)1"[^>]*t="inlineStr"><is><t[^>]*>Damage % in a 1-in-100 event<\/t>/)?.[1];
+  const dmgCol = impRows[0].xml.match(/<c r="([A-Z]+)1"[^>]*t="inlineStr"><is><t[^>]*>Damage % in a 1-in-100 event after flood protection<\/t>/)?.[1];
   const p03 = impRows.find((r) => r.xml.includes(`>${escXml(A.P03.name)}</t>`) && r.xml.includes(`>${HORIZONS[0].label}</t>`) && r.xml.includes(">Tropical cyclones</t>"));
   const p03Cell = dmgCol && p03 && p03.xml.match(new RegExp(`<c r="${dmgCol}${p03.n}"[^>]*><v>([^<]+)</v></c>`));
-  ok(p03Cell && Number(p03Cell[1]) > 0, `Excel Impacts: Miami, today, tropical cyclones has a number in "Damage % in a 1-in-100 event" (column ${dmgCol}: ${p03Cell && p03Cell[1]})`);
+  ok(p03Cell && Number(p03Cell[1]) > 0, `Excel Impacts: Miami, today, tropical cyclones has a number in "Damage % in a 1-in-100 event after flood protection" (column ${dmgCol}: ${p03Cell && p03Cell[1]})`);
   const nScen = Object.values(res.full.scenarios).reduce((t, s) => t + Object.keys(s).length, 0);
   eq([nScen, cells(rowsOf(xf["xl/worksheets/sheet4.xml"])[0])], [6, 9 + 7 * 6], "Excel Value at risk: the header has 9 + 7 columns for each of the 6 scenarios");
+  // a 0 in a 1-in-100 column must not read as "no flood risk": every such header says the damage is after flood protection (code-r0 MINOR)
+  const varHeads = [...rowsOf(xf["xl/worksheets/sheet4.xml"])[0].xml.matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map((m) => m[1]).filter((t) => t.includes("1-in-100"));
+  eq([varHeads.length, varHeads.every((t) => t.includes("after flood protection"))], [2 + 6, true], "Excel Value at risk: the two 1-in-100 columns today and the one for each of the 6 scenarios say after flood protection");
   const sampleMd = reportText(res.full);
   const tlName = res.full.summary.by_horizon.today.tail_largest.name;
   const flat35 = /3\.5% (a year|discount)/;   // the removed flat rate, as the old texts wrote it
   ok(res.text.includes("climate change") && res.text.includes("Green Book") && !res.text.includes("3.5%") && !flat35.test(res.text), "model text: Green Book discount and the climate change part, no flat 3.5%");
   ok(sampleMd.includes("of which climate change") && sampleMd.includes("Green Book") && !flat35.test(sampleMd), "text client report: Green Book discount and the climate change part, no flat 3.5%");
-  ok(sampleMd.includes(`Largest 1-in-100 event damage today: ${tlName}, `) && sampleMd.includes("1-in-100 event damage today |") && sampleMd.includes("Event damages are not added across assets."),
+  ok(sampleMd.includes(`Largest 1-in-100 event damage today: ${tlName}, `) && sampleMd.includes("1-in-100 event damage today (after flood protection) |") && sampleMd.includes("Event damages are not added across assets."),
     "text client report: names the largest 1-in-100 event damage today and has the asset table column");
   ok(METHOD.var.includes("Green Book") && !METHOD.var.includes("3.5%") && METHOD.var.includes("The climate change part is the total minus") && METHOD.var.includes("1980 for the flood maps") && METHOD.var.includes("subsidence")
     && METHOD.var.includes("1-in-100 event damage") && !METHOD.var.includes(String.fromCharCode(0x2014)), "METHOD.var: Green Book rate, climate change part measured from each dataset's baseline, event damage, no flat 3.5%, no em dash");
@@ -880,8 +845,14 @@ console.log("ok   demo page: sample portfolio in the card");
   ok(c.popup() === null, "popup: closes when its asset has gone from the result");
   ok(/closePopup\(\)/.test(fnSrc("setResult")), "popup: a new screening closes the old asset's popup");
   console.log("ok   card: the asset popup follows the year and scenario, and closes with a new screening");
+
+  // The climate change part is signed (c015): a small negative part prints as 0.0%, not -0.0% (code-r0 MINOR); the asset box has no two brackets in a row
+  const fmtP = new Function(fnSrc("fmtP") + "\nreturn fmtP;")();
+  eq([fmtP(-0.004, 1), fmtP(-2.94, 1), fmtP(0.755, 1), fmtP(0, 1), fmtP(0.004, 1), fmtP(-0.0004, 3), fmtP(null, 1)], ["0.0%", "-2.9%", "0.8%", "0.0%", "<0.1%", "0.000%", "–"],
+    "card: fmtP prints a negative part that rounds to zero without the minus sign, and keeps the sign otherwise");
+  ok(!src.includes("' (' + fmtN(pv.value_2050)") && src.includes("'; ' + fmtN(pv.value_2050) + ' / ' + fmtN(pv.value_2100) + ' incl. disruption'"),
+    "card: the asset box puts a semicolon, not a second bracket, before the money figures");
 }
 
-await c015Figures();
 console.log(failures ? `\n${failures} check(s) failed, ${passed} passed` : `\nAll ${passed} checks passed`);
 process.exit(failures ? 1 : 0);
