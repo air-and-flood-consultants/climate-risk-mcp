@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed: the class label no longer says "no type given" when a type was given and not recognised (c074)
+
+An asset with no type is still shown as "Office (assumed: no type given)". An asset whose type is a text that matches none of
+the ten class patterns ("School", "Laboratory", "Car park", "Edge DC") is now shown as "Office (assumed: type not
+recognised)", so the user can see that a type should be written the engine knows. Both are the same assumed office: the
+result's `class.key` is `assumed_office` for both, and every constant, score and money figure is unchanged. Only the
+`class.label` text (and the compact result's `type`, the summary table, the card's "treated as" line and the "Treated as"
+column of the CSV and Excel exports) changes. The `classes` list is unchanged (ten entries). The README `type` row and
+METHODOLOGY section 7 say the same.
+
 ### Fixed: the data centre type pattern no longer catches distribution centres, places and words that contain "colo" or "server" (c068)
 
 The asset class is the first class, in a fixed order, whose pattern matches the free-text `type`. The data centre pattern is
@@ -16,11 +26,11 @@ every constant of every class are as before.
 - A bare "DC" is no longer a data centre. "DC" stays a data centre only where the same text says "data", "hosting" or
   "hyperscale", in either order ("Hosting DC", "DC hosting", "Data DC", "Hyperscale DC"); with "colocation" or "servers" the
   text already matches the earlier parts. "Edge DC" and "Tier III DC" have no such word, so they fall to the assumed office.
-  A text that matches no class is shown as "Office (assumed: no type given)", so the result says that the type was not read.
+  A text that matches no class is shown as "Office (assumed: type not recognised)", so the result says that the type was not read.
 - "colo" and "server" must be whole words: "colo", "colos", "colocation", "server" and "servers" still match, and "Colorado",
   "Cologne", "Colombo", "colour", "ecology" and "observer" do not. "Webserver room" and "Colocated hall" no longer match either.
 - The hyphenated forms "data-centre", "data-center", "co-location" and "co-lo" now match. They fell to the assumed office before.
-- **Type texts that change class** (the class `key`; "assumed_office" is "Office (assumed: no type given)"):
+- **Type texts that change class** (the class `key`; for these texts "assumed_office" is shown as "Office (assumed: type not recognised)"):
 
   | Type text | Before | After |
   |---|---|---|
@@ -62,7 +72,7 @@ every constant of every class are as before.
   centre" or "distribution centre", not a bare "DC".
 - Tests: one check in `test/unit.mjs` maps 33 type texts (every row above, in both directions, plus "Servers", "Co-lo",
   "Data DC", "Hyperscale DC" and the in-word cases) to their class key, and one checks that "DC" is labelled
-  "Office (assumed: no type given)". No existing check and no pinned value changed.
+  "Office (assumed: type not recognised)". No existing check and no pinned value changed.
 
 ### Changed: hospitals use the Hazus hospital flood restoration times (COM6)
 
