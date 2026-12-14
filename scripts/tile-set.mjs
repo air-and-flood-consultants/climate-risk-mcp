@@ -29,6 +29,7 @@ export function tilesFor(points) {
     }
     for (const dr of [-20, 0, 20]) for (const dc of [-20, 0, 20]) {
       const fr = Math.floor((90 - lat) * 120) + dr, fc = ((Math.floor((lon + 180) * 120) + dc) % 43200 + 43200) % 43200;
+      if (fr < 0 || fr >= 21600) continue;                                  // a window past a pole has no tile there (21,600 rows)
       for (const fam of ["r", "c"]) want.add(`flood/${fam}/${Math.floor(fr / 240)}-${Math.floor(fc / 240)}`);
     }
   }

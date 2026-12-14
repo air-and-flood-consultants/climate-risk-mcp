@@ -203,9 +203,11 @@ let SHA_PAIR = "";
 // SHA-256 hashes of that output (the tests cannot write files): of all 12, of each asset, and of each hazard
 // (first 16 hex digits), so a difference names the asset and hazard. Re-pinned on 13 Dec 2026 to main at ff5aaf1 (after
 // c006, c007 and c010 moved river flood at P04 and P05 and coastal flood at P12): taken by running main's own code and grids
-// on the same 12 assets, not from this branch's output.
+// on the same 12 assets, not from this branch's output. Every number is rounded to 12 significant figures before hashing:
+// `**` and Math.pow end in a different binary digit on Node 22 (GitHub) and Node 26, and windDamageRatio's `vn ** 3` reaches
+// the tropical cyclone ead, downtime and dr100 unrounded. Re-pinned on 14 Dec 2026 with that rounding, again from main's code at ff5aaf1.
 {
-  const sha = (x) => createHash("sha256").update(JSON.stringify(x)).digest("hex");
+  const sha = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => (typeof v === "number" ? +v.toPrecision(12) : v))).digest("hex");
   const fixture = JSON.parse(readFileSync(new URL("./fixtures/scores-main.json", import.meta.url), "utf8"));
   const mineNow = Object.fromEntries(run.assets.filter((a) => a.scores).map((a) => [a.ref, a.scores]));
   let same = 0;
