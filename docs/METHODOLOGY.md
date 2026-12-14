@@ -26,7 +26,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    206 layers, tiles of 40 x 40 cells); flood tiles are on a 30 arc-second grid (about 1 km; 21,600 x 43,200 cells,
    river and coastal, 7 layers x 6 return periods, tiles of 240 x 240 cells, depths in decimetres). The result card can
    also show the flood squares around a selected asset (a 41 x 41 window of 1 km cells, from 7 December 2026), read from
-   the same tiles and coloured with the depth bands the flood score uses; it changes no score.
+   the same tiles and coloured with the depth bands the flood score uses; it changes no score. For the six climate
+   hazards it shows a 17 x 17 window of 0.25 degree squares (from 9 December 2026), each square scored by the same code
+   that scores an asset standing at its centre, with the figures that set the band; this changes no score either.
 3. **Score.** Each of nine hazards gets a band from 1 (Very low) to 5 (Very high) for each of 19 views: today, and
    2030, 2050 and 2100 under three SSP and three RCP scenarios. The overall score is the worst hazard.
 4. **Impacts.** Flood, cyclone wind and wildfire are turned into expected annual damage (share of value) and downtime;
