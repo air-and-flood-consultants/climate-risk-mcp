@@ -27,7 +27,7 @@ export const DAMAGEABLE = 0.6;          // JRC: 40% of a building is treated as 
 const CLASSES = [
   { key: "hotel", re: /hotel|lodg|hospitality|resort/i, label: "Hotel", occ: "com", hazus: "RES4",
     months: [12.5, 16, 18, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: { intensity: "light", conditioned: 0.9 } },
-  { key: "data_centre", re: /data ?cent|data ?center|\bdc\b|server|colo/i, label: "Data centre", occ: "ind", hazus: "IND5",
+  { key: "data_centre", re: /data[- ]?cent|\bco-?lo(?:cation)?s?\b|\bservers?\b|\bdc\b.*\b(?:data|hosting|hyperscale)\b|\b(?:data|hosting|hyperscale)\b.*\bdc\b/i, label: "Data centre", occ: "ind", hazus: "IND5",
     months: [18, 24, 33, 20], recapture: 0.98, wind: [0.5, 0.2, 0.2, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 }, cooling: true },
   { key: "warehouse", re: /warehouse|logistic|distribution|depot|wholesale|storage|fulfil|cold store/i, label: "Warehouse and logistics", occ: "ind", hazus: "COM2",
     months: [16, 22, 31, 18], recapture: 0.87, wind: [0.5, 0.1, 0.2, 0.3, 0.4], heat: { intensity: "moderate", conditioned: 0.25 } },
@@ -47,10 +47,13 @@ const CLASSES = [
     months: [14, 18.5, 25, 18], recapture: 0.9, wind: [0.5, 0.1, 0.1, 0.2, 0.3], heat: { intensity: "light", conditioned: 0.9 } },
 ];
 const DEFAULT_CLASS = { ...CLASSES.find((c) => c.key === "office"), key: "assumed_office", label: "Office (assumed: no type given)" };
+// Same office constants and key as DEFAULT_CLASS: only the label differs, for a type that was given and matches no class.
+const UNRECOGNISED_CLASS = { ...DEFAULT_CLASS, label: "Office (assumed: type not recognised)" };
 
 export function assetClass(type) {
-  const t = String(type || "");
-  return (t && CLASSES.find((c) => c.re.test(t))) || DEFAULT_CLASS;
+  const t = String(type || "").trim();
+  if (!t) return DEFAULT_CLASS;
+  return CLASSES.find((c) => c.re.test(t)) || UNRECOGNISED_CLASS;
 }
 export const CLASS_LIST = CLASSES.map(({ key, label, hazus, occ, recapture }) => ({ key, label, hazus, occ, recapture }));
 

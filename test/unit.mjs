@@ -109,6 +109,31 @@ eq(Math.round(I.wbgt(35, 50) * 10) / 10, 34.8, "BoM simplified WBGT");
 ok(Math.abs(I.workLoss(34.8, "moderate") - 0.554) < 0.01, "Foster work capacity at WBGT 34.8, moderate work");
 eq(["Warehouse", "Block of flats", "Data centre", "Chemical plant", "Winery", "", "Retail park"].map((t) => I.assetClass(t).key),
   ["warehouse", "residential", "data_centre", "industrial", "agricultural", "assumed_office", "retail"], "asset type classes");
+// c068: the data centre pattern keeps data centres and stops catching distribution centres ("DC"), places and words that
+// contain "colo" or "server" (Colorado, Cologne, colour, observer). Each row: type text, class after the change.
+const dcTypes = [
+  ["DC", "assumed_office"], ["Grocery DC", "assumed_office"], ["Regional DC", "assumed_office"],
+  ["Distribution DC", "warehouse"], ["Distribution centre (DC)", "warehouse"], ["Washington DC office", "office"],
+  ["Colorado office", "office"], ["Cologne office", "office"], ["Colombo port", "industrial"], ["Colour works", "industrial"],
+  ["Ecology centre", "assumed_office"], ["Observer station", "assumed_office"],
+  ["Data-centre", "data_centre"], ["Co-location facility", "data_centre"],
+  ["Data centre", "data_centre"], ["Data center", "data_centre"], ["Datacenter", "data_centre"], ["Colocation facility", "data_centre"],
+  ["Colo", "data_centre"], ["Server farm", "data_centre"], ["Server room", "data_centre"],
+  ["Hosting DC", "data_centre"], ["DC hosting", "data_centre"], ["Data warehouse", "warehouse"], ["Warehouse", "warehouse"],
+  ["Servers", "data_centre"], ["Co-lo", "data_centre"], ["Data DC", "data_centre"], ["Hyperscale DC", "data_centre"],
+  ["Edge DC", "assumed_office"], ["Tier III DC", "assumed_office"], ["Webserver room", "assumed_office"], ["Colocated hall", "assumed_office"],
+];
+eq(dcTypes.map(([t]) => I.assetClass(t).key), dcTypes.map(([, k]) => k), "data centre type pattern (c068)");
+eq(I.assetClass("DC").label, "Office (assumed: type not recognised)", "a bare DC shows as an assumed office (c068)");
+// c074: an empty type and a type that matches no class are both the assumed office, with their own labels and the same numbers
+const noType = "Office (assumed: no type given)", notRecognised = "Office (assumed: type not recognised)";
+const fallbackInputs = ["", "   ", null, undefined, "School", "Laboratory", "Car park", "Edge DC"];
+eq(fallbackInputs.map((t) => I.assetClass(t).label), [noType, noType, noType, noType, notRecognised, notRecognised, notRecognised, notRecognised],
+  "empty type says no type given, an unmatched type says not recognised (c074)");
+eq(fallbackInputs.map((t) => I.assetClass(t).key), fallbackInputs.map(() => "assumed_office"), "both fallbacks keep the key assumed_office (c074)");
+const classFields = (c, skip) => ["key", "label", "occ", "hazus", "months", "recapture", "wind", "heat"].filter((f) => !skip.includes(f)).map((f) => c[f]);
+eq(classFields(I.assetClass("School"), ["label"]), classFields(I.assetClass(""), ["label"]), "unrecognised and empty types take the same constants (c074)");
+eq(classFields(I.assetClass(""), ["key", "label"]), classFields(I.assetClass("Office"), ["key", "label"]), "the fallback is still the office class (c074)");
 // Hospitals (Hazus COM6) are their own class; clinics and medical offices (COM7) keep the office months
 eq(["City Hospital", "Hospitals", "Hospitality suite", "Medical centre", "Clinic", "Healthcare", "Care home"].map((t) => I.assetClass(t).key),
   ["hospital", "hospital", "hotel", "healthcare", "healthcare", "healthcare", "residential"], "hospital and clinic asset type classes");
