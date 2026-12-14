@@ -2,11 +2,12 @@
 // real hazard grids in public/grids (test/env.mjs stands in for the ASSETS and EXPORTS bindings).
 //   node test/unit.mjs
 import { readFileSync } from "node:fs";
-import { inflateRawSync } from "node:zlib";
+import { inflateRawSync, inflateSync } from "node:zlib";
 import { mapHeaders, cleanAssets } from "../src/input.js";
 import { parseCoords, coordsOf, countryCode, locateAll, choosePlace, searchText, NOMINATIM } from "../src/geocode.js";
-import { screenPortfolio, buildResult, METHOD } from "../src/screen.js";
-import { HAZARDS, viewOf, scoreLocation, FLOOD_DEPTH_BANDS_M } from "../src/hazards.js";
+import { screenPortfolio, buildResult, summarise, METHOD } from "../src/screen.js";
+import { HAZARDS, viewOf, scoreLocation, overall, FLOOD_DEPTH_BANDS_M } from "../src/hazards.js";
+import { PAGES } from "../src/pages.js";
 import { Reader, GRIDS, floodWindowGeometry } from "../src/grids.js";
 import { floodSquare, floodSquares, floodFill, floodTip } from "../src/charts.js";
 import { testPoints, tilesFor } from "../scripts/tile-set.mjs";
@@ -243,9 +244,16 @@ for (const a of res.full.assets) {
   ok(a.risk.pv.ssp585.damage_pct_2100 >= a.risk.pv.ssp585.damage_pct_2050, `${a.name}: PV to 2100 at least PV to 2050`);
   const k = a.risk.per.ssp585_2050;
   ok(Math.abs((k.annual_loss ?? 0) - ((k.eal ?? 0) + (k.disruption ?? 0))) <= 2, `${a.name}: annual loss = damage + disruption`);
+  // The overall score counts every hazard except the indicator (temperature rise, c042): its maxima, drivers and High count
   for (const h of HORIZONS) {
-    const max = Math.max(...HAZARDS.map((z) => a.scores[z.id][h.id]?.score || 0));
-    eq(a.overall[h.id].score, max, `${a.name}: overall ${h.id} is the highest hazard score`);
+    const o = a.overall[h.id], counted = HAZARDS.filter((z) => !z.indicator);
+    const top = (zs) => { const v = zs.map((z) => a.scores[z.id][h.id]?.score).filter((s) => s != null); return v.length ? Math.max(...v) : null; };
+    eq(o.score, top(counted), `${a.name}: overall ${h.id} is the highest score of the hazards that count`);
+    eq(o.chronic, top(counted.filter((z) => z.type === "chronic")), `${a.name}: chronic maximum ${h.id} leaves out the indicator`);
+    eq(o.acute, top(counted.filter((z) => z.type === "acute")), `${a.name}: acute maximum ${h.id}`);
+    eq(o.score, Math.max(o.acute ?? 0, o.chronic ?? 0), `${a.name}: overall ${h.id} is the higher of the acute and chronic maxima`);
+    ok(!o.drivers.includes("temperature_rise"), `${a.name}: temperature rise is never a driver of the overall score (${h.id})`);
+    eq(o.high_count, counted.filter((z) => (a.scores[z.id][h.id]?.score || 0) >= 4).length, `${a.name}: High count ${h.id} counts only the hazards that count`);
   }
 }
 const R = (ref, h) => A[ref].risk.per[h];
@@ -263,6 +271,92 @@ ok(HORIZONS.length === 19 && A.P05.scores.extreme_heat.rcp85_2100 && A.P05.score
 ok(res.text.includes("Screened 12 assets") && res.text.includes("indicative"), "model text");
 ok(JSON.stringify(res.compact).length < 20000, `compact result for the model is small (${JSON.stringify(res.compact).length} chars)`);
 console.log(`ok   screening: 12 assets in ${ms} ms; ${res.full.summary.by_horizon["ssp585_2050"].high_or_above} High or above in 2050 SSP5-8.5; expected damage ${Math.round(res.full.summary.by_horizon.ssp585_2050.eal).toLocaleString("en-GB")} a year`);
+
+// ---------------------------------------------------------------- the overall score leaves out temperature rise (c042)
+// Temperature rise is an indicator: scored and shown, not counted in the overall score (Nick, 8 Dec 2026). No hazard score
+// or impact changes, so "before" is the overall() of main before c042 (copied here) run on the same scores.
+const overallBefore = (scores) => {
+  const res = {};
+  const maxOf = (h, type) => {
+    let best = null; const drivers = [];
+    for (const hz of HAZARDS) {
+      if (type && hz.type !== type) continue;
+      const s = scores[hz.id]?.[h.id]?.score;
+      if (s == null) continue;
+      if (best == null || s > best) { best = s; drivers.length = 0; }
+      if (s === best) drivers.push(hz.id);
+    }
+    return { best, drivers };
+  };
+  for (const h of HORIZONS) {
+    const all = maxOf(h), acute = maxOf(h, "acute"), chronic = maxOf(h, "chronic");
+    res[h.id] = { score: all.best, drivers: all.best >= 3 ? all.drivers : [], acute: acute.best, chronic: chronic.best,
+      high_count: HAZARDS.filter((hz) => (scores[hz.id]?.[h.id]?.score || 0) >= 4).length };
+  }
+  for (const h of HORIZONS) if (h.family) res[h.id].worse_than_today = (res[h.id].acute || 0) > (res.today.acute || 0);
+  return res;
+};
+{
+  const t0 = passed, V = "ssp585_2100";
+  // 1. overall() on hand-built scores: one view, a hazard not given has no score unless `rest` is set
+  const mk = (given, rest = null) => Object.fromEntries(HAZARDS.map((z) => { const s = given[z.id] ?? rest; return [z.id, s == null ? {} : { [V]: { score: s } }]; }));
+  const shape = (o) => [o.score, o.drivers, o.acute, o.chronic, o.high_count];
+  eq(shape(overall(mk({ temperature_rise: 5, river_flood: 2, extreme_heat: 3, drought: 4 }))[V]), [4, ["drought"], 3, 4, 1], "overall: temperature rise 5 does not set the score");
+  eq(shape(overall(mk({ temperature_rise: 5, extreme_heat: 2, drought: 2 }, 1))[V]), [2, [], 2, 2, 0], "overall: temperature rise 5 over a Low asset leaves it Low, with no drivers");
+  eq(shape(overall(mk({ temperature_rise: 5, extreme_heat: 5 }))[V]), [5, ["extreme_heat"], 5, null, 1], "overall: heat 5 sets the score and the drivers, temperature rise is neither");
+  eq(shape(overall(mk({ temperature_rise: 4, extreme_heat: 4, drought: 1 }))[V]), [4, ["extreme_heat"], 4, 1, 1], "overall: temperature rise 4 beside heat 4 is not a driver and not in the High count");
+  for (const given of [{}, { river_flood: 1 }, { extreme_heat: 3, drought: 3, wildfire: 2 }, { river_flood: 5, coastal_flood: 4, drought: 4, sea_level_rise: 4, precipitation_change: 2 }]) {
+    eq(overall(mk(given)), overallBefore(mk(given)), `overall: with no temperature rise score the result is as before (${JSON.stringify(given)})`);
+  }
+
+  // 3. exactly one indicator, in the full result and in the card's own hazard list
+  eq(HAZARDS.filter((z) => z.indicator).map((z) => z.id), ["temperature_rise"], "exactly one indicator hazard: temperature rise");
+  ok(res.full.hazards.find((z) => z.id === "temperature_rise").indicator === true, "the full result carries indicator on temperature rise");
+  const cfgText = appHtml("https://x").match(/window\.__AFC__ = (\{[^\n]*\});/);
+  ok(cfgText, "the card's config is on one line");
+  const cardHazards = cfgText ? JSON.parse(cfgText[1]).hazards : [];
+  eq(cardHazards.filter((z) => z.indicator).map((z) => z.id), ["temperature_rise"], "the card's hazard list carries indicator on temperature rise only");
+  ok(cardHazards.length === HAZARDS.length && cardHazards.every((z) => z.indicator === undefined || z.indicator === true), "the card's hazard list: indicator is true or absent");
+
+  // 4. nothing else moves: the acute maximum, "worse than today" and today's overall are as before, and the score
+  // changes only where temperature rise is strictly above every other hazard
+  const flat = HAZARDS.filter((z) => !z.indicator);
+  const moved = [], kept = { only: 0, views: 0 };
+  for (const a of run.assets.filter((x) => x.location)) {
+    const b = overallBefore(a.scores);
+    for (const h of HORIZONS) {
+      const o = a.overall[h.id], p = b[h.id], tr = a.scores.temperature_rise[h.id]?.score ?? null;
+      const rest = Math.max(...flat.map((z) => a.scores[z.id][h.id]?.score || 0));
+      kept.views++;
+      if (h.id === "today") eq(o, p, `${a.ref}: today's overall is as before`);
+      else eq([o.acute, o.worse_than_today], [p.acute, p.worse_than_today], `${a.ref}: ${h.id} acute maximum and "worse than today" are as before`);
+      if (tr != null && tr > rest) { kept.only++; ok(o.score === rest && o.score < p.score, `${a.ref}: ${h.id} temperature rise is the only top score, so the overall falls to ${rest}`); }
+      else ok(o.score === p.score, `${a.ref}: ${h.id} temperature rise is not the only top score, so the overall is as before`);
+      if (o.score !== p.score) moved.push({ ref: a.ref, h: h.id, from: p.score, to: o.score, drivers: o.drivers.map((d) => HAZARDS.find((z) => z.id === d).short) });
+    }
+  }
+  eq(moved.length, kept.only, "every site-view where temperature rise is the only top score moves, and no other");
+
+  // 5. the table for Nick: every overall score before and after, and the portfolio
+  const group = (s) => `${s[0]} ${s.slice(1, 4)} ${s.slice(4, 7)} ${s.slice(7, 10)} ${s.slice(10, 13)} ${s.slice(13, 16)} ${s.slice(16, 19)}`;
+  const largest = moved.reduce((m, x) => ((x.from - x.to) / x.from > (m.from - m.to) / m.from ? x : m), { ref: "none", h: "-", from: 1, to: 1 });
+  console.log(`     c042 overall score, before -> after: today, then 2030 2050 2100 for SSP1-2.6, SSP2-4.5, SSP5-8.5, RCP2.6, RCP4.5, RCP8.5`);
+  for (const a of run.assets.filter((x) => x.location)) {
+    const digits = (o) => HORIZONS.map((h) => o[h.id].score).join("");
+    console.log(`     c042 ${a.ref} ${group(digits(overallBefore(a.scores)))} -> ${group(digits(a.overall))}`);
+  }
+  console.log(`     c042 ${moved.length} of ${kept.views} site-views move; the largest move is ${largest.ref} ${largest.h}, ${largest.from} to ${largest.to} (${Math.round(100 * (largest.from - largest.to) / largest.from)}%)`);
+  for (const ref of [...new Set(moved.map((x) => x.ref))]) {
+    console.log(`     c042 ${ref} after: ` + moved.filter((x) => x.ref === ref).map((x) => `${x.h} ${x.from}>${x.to} [${x.drivers.join(", ") || "none above Low"}]`).join("; "));
+  }
+  const sBefore = summarise(run.assets.map((a) => (a.location ? { ...a, overall: overallBefore(a.scores) } : a))), sAfter = summarise(run.assets);
+  for (const h of HORIZONS) {
+    const x = sBefore.by_horizon[h.id], y = sAfter.by_horizon[h.id];
+    ok(y.high_or_above <= x.high_or_above && y.counts.reduce((s, n) => s + n, 0) === x.counts.reduce((s, n) => s + n, 0), `portfolio ${h.id}: High or above can only fall and every asset is still counted`);
+    console.log(`     c042 ${h.id}: Very high to Very low ${x.counts.slice(1).reverse().join("-")} -> ${y.counts.slice(1).reverse().join("-")}; value at High or above ${x.high_value_share}% -> ${y.high_value_share}%`);
+  }
+  console.log(`ok   overall score leaves out temperature rise (c042): ${passed - t0} checks, ${moved.length} of ${kept.views} site-views move`);
+}
 
 // an asset at sea, and one with nothing to locate (no network used: both fail before any address search)
 const odd = await screenPortfolio([{ name: "Mid-Atlantic", latitude: 30, longitude: -40 }, { name: "Nowhere" }], env, {});
@@ -450,6 +544,36 @@ ok(HAZARDS.find((h) => h.id === "coastal_flood").impact.includes("within 0.75 de
 ok(![...METHOD.limits, METHOD.impacts, md].some((s) => s.includes(EM_DASH)), "method texts and text client report: no em dash");
 ok(md.includes("not the flood scores") && md.includes("Wind is tropical cyclones only"), "text client: protection does not change scores; wind is tropical cyclones only");
 console.log("ok   method and limits wording");
+
+// ---------------------------------------------------------------- the texts say temperature rise is not counted (c042)
+{
+  const t0 = passed;
+  // the PDF's text: inflate each stream, take the hex strings the text operators show, and drop the spaces (lines wrap)
+  const pdfBytes = Buffer.from(pdf), pdfLatin = pdfBytes.toString("latin1");
+  let pdfText = "";
+  for (const m of pdfLatin.matchAll(/stream\r?\n/g)) {
+    const end = pdfLatin.indexOf("endstream", m.index + m[0].length);
+    let raw; try { raw = inflateSync(pdfBytes.subarray(m.index + m[0].length, end)); } catch { continue; }
+    for (const s of raw.toString("latin1").matchAll(/<([0-9A-Fa-f]+)>\s*Tj/g)) pdfText += Buffer.from(s[1], "hex").toString("latin1");
+  }
+  pdfText = pdfText.replace(/\s+/g, "");
+  ok(METHOD.scale.includes("leaving out temperature rise") && METHOD.scale.includes("not counted"), "method scale: temperature rise is left out of the overall score");
+  ok(md.includes("overall score is its worst hazard, leaving out temperature rise (shown as an indicator)"), "text report: the opening says temperature rise is left out");
+  const why = (md.split("## Why the High and Very high scores")[1] || "").split("\n## ")[0];
+  ok(why.includes("Heat 5 Very high") && !why.includes("Warming"), "text report: the Why list names heat and has no Warming entry");
+  ok(/\| Asset \|[^\n]*\| Warming \|/.test(md), "text report: the hazard score table keeps its Warming column");
+  ok(A.P05.scores.temperature_rise.ssp585_2050.score >= 4, "Phoenix: Warming is High or above in 2050 SSP5-8.5, so the lists leave out a real High score");
+  const phoenix = res.compact.assets.find((a) => a.name === "Phoenix logistics hub").high_hazards_2050_ssp585;
+  ok(phoenix.includes("Extreme heat") && res.compact.assets.every((a) => !(a.high_hazards_2050_ssp585 || []).includes("Temperature rise")), "compact result: high_hazards_2050_ssp585 has no Temperature rise");
+  ok(res.compact.note.includes("Temperature rise is shown in the card but not counted in the overall score or in high_hazards_2050_ssp585"), "compact result: the note says temperature rise is not counted");
+  ok(csv.includes("leaving out temperature rise (Warming), which is shown but not counted"), "CSV footer: temperature rise is left out of the overall score");
+  ok(pdfText.includes("leavingouttemperaturerise(shownasanindicator)"), "PDF opening paragraph: temperature rise is left out of the overall score");
+  const method = PAGES.method.replace(/\s+/g, " ");
+  ok(method.includes("The five-band scale, the use of the highest hazard as the overall score, the split into acute and chronic hazards and the scenario set"), "methodology page: the line about the highest hazard is as before");
+  ok(method.includes("Temperature rise is shown as an indicator and left out of the overall score. This is AFC's choice (December 2026), not taken from a published method"), "methodology page: says the exclusion is AFC's choice");
+  ok(method.includes("leaving out temperature rise, which is shown as an indicator of background warming but not counted"), "methodology page: the scale sentence says temperature rise is left out");
+  console.log(`ok   temperature rise is not counted: ${passed - t0} text checks`);
+}
 // ---------------------------------------------------------------- demo page for the website
 const demo = await serveDemo(new Request("https://x/demo"), env, "https://x");
 const demoHtml = await demo.text();

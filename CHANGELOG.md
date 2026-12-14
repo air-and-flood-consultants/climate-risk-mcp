@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Changed: temperature rise no longer counts towards the overall score (c042)
+
+Temperature rise is now an indicator (Nick, 8 December 2026). It keeps its score, value and text in every view and stays a
+row in the card, the table, the charts, the PDF, the text report and the exports, but the overall score is the highest score
+of the other eight hazards. It also leaves `overall.chronic`, `overall.drivers` and `overall.high_count`, so the overall is
+still the higher of the acute and chronic maxima. The hazard list in the full result and in the card carries
+`indicator: true` on temperature rise only. Today does not change, because temperature rise has no Today score. No hazard
+score, damage, downtime or value at risk changes, and no benchmark case moves.
+
+- **What moves, measured on the 12 sample sites in 19 views.** 7 of 228 overall scores fall, all in 2100 and all where
+  temperature rise was the only top score: Rotterdam and Sydney from 5 to 4, and Santa Rosa from 5 to 3, at 2100 under
+  SSP5-8.5 and under RCP8.5; Santa Rosa from 4 to 3 at 2100 under SSP2-4.5. The largest move is 5 to 3 (40%). At 2100 under
+  SSP5-8.5 the sample goes from 12 Very high to 9 Very high, 2 High and 1 Medium, and the share of value at High or above
+  from 100% to 98%. London stays Very high there, because drought is also 5. Temperature rise at 2100 under SSP5-8.5 is 3.1
+  to 5.1 C at the 12 sites, so all 12 score 5 for it.
+- **Where it shows.** The overall score and its drivers in every output; the portfolio counts by band and the share of
+  value at High or above; "Main hazards" in the card's summary line; the "Why the High and Very high scores" list in the
+  text report; `high_hazards_2050_ssp585` in the compact result, which no longer lists Temperature rise (the compact result's
+  note says so); the card's map colours, sort and chart bubbles, which follow the overall score.
+- **Wording.** `METHOD.scale` (so METHODOLOGY section 8, the methodology page, the PDF, the Excel file and the card's "About
+  these scores" panel), the text report's opening, the PDF's opening paragraph and the CSV footer say temperature rise is
+  left out. The methodology page adds that this is AFC's choice and not taken from a published method; the sentence about the
+  highest hazard is as before. METHODOLOGY sections 2 and 5 say the same, with the measured figures, and the README excerpt is
+  regenerated from a run (Rotterdam's 2100 SSP5-8.5 column and Phoenix's "Why" line change).
+- **The card.** The Warming cell tooltip and the detail panel add "(not counted in the overall score)", and a line under
+  the table in a future view says what the overall score leaves out.
+- **Tests.** The overall check over the sample now counts every hazard except the indicator. New checks: `overall()` on
+  hand-built scores, exactly one indicator, the old `overall()` as a reference (the acute maximum, "worse than today" and
+  Today are as before, and the score moves only where temperature rise is the only top score), the texts above, and a printed
+  table of every overall score before and after.
+
 ### Fixed: the class label no longer says "no type given" when a type was given and not recognised (c074)
 
 An asset with no type is still shown as "Office (assumed: no type given)". An asset whose type is a text that matches none of

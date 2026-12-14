@@ -28,7 +28,8 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    also show the flood squares around a selected asset (a 41 x 41 window of 1 km cells, from 7 December 2026), read from
    the same tiles and coloured with the depth bands the flood score uses; it changes no score.
 3. **Score.** Each of nine hazards gets a band from 1 (Very low) to 5 (Very high) for each of 19 views: today, and
-   2030, 2050 and 2100 under three SSP and three RCP scenarios. The overall score is the worst hazard.
+   2030, 2050 and 2100 under three SSP and three RCP scenarios. The overall score is the worst hazard, leaving out
+   temperature rise.
 4. **Impacts.** Flood, cyclone wind and wildfire are turned into expected annual damage (share of value) and downtime;
    heat into working days lost.
 5. **Value at risk.** Where values (and optionally revenue) are given: expected annual losses and their present value
@@ -103,7 +104,12 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
 - **Five bands, Very low to Very high**, set from physical thresholds wherever a recognised one exists. Most providers
   publish three or four classes; five keep a class at each end.
 - **Overall = the worst hazard**, never an average, so one severe hazard is not averaged away (as the ECB keeps hazards
-  separate and S&P rescales). Acute and chronic maxima and the driving hazards are kept too.
+  separate and S&P rescales). Acute and chronic maxima and the driving hazards are kept too. Temperature rise is scored
+  and shown but not counted (changed 14 December 2026, Nick, 8 December 2026). Mean warming is a regional signal on a
+  25 km grid. At 2100 under SSP5-8.5 it was 3.1 to 5.1 C at the 12 sample sites, so every sample site scored Very high
+  for warming, and three (Rotterdam, Sydney and Santa Rosa) were Very high only because of it. The acute and chronic
+  maxima leave it out too. Warming still acts on the overall through the heat, wildfire and drought scores. No
+  published method was found either for or against counting mean warming in a composite score.
 - **Scenarios and horizons.** A low, a middle and a high pathway (SSP1-2.6, SSP2-4.5, SSP5-8.5, or the RCP
   equivalents) at 2030, 2050 and 2100. Scenarios barely separate by 2030, as Moody's notes; all are shown anyway.
 - **Portfolio metric.** Count and share of value at High or above, the IFRS S2 paragraph 29(c) style metric ("the
@@ -207,7 +213,7 @@ _Generated from the code of version 2.0.0. Edit src/hazards.js, src/screen.js or
 
 ### Scoring
 
-Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon.
+Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon, leaving out temperature rise, which is shown as an indicator of background warming but not counted.
 
 ### Scenarios and horizons
 

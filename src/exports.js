@@ -44,7 +44,7 @@ const csvCell = (v) => {
 export function toCsv(r, footer) {
   const { head, rows } = rowsFor(r);
   const lines = [head, ...rows].map((row) => row.map(csvCell).join(","));
-  lines.push("", csvCell(`Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. Damage and disruption use generic published curves; not a site-specific assessment or loss estimate. ${footer || ""}`));
+  lines.push("", csvCell(`Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. The overall score is the highest hazard score, leaving out temperature rise (Warming), which is shown but not counted. Damage and disruption use generic published curves; not a site-specific assessment or loss estimate. ${footer || ""}`));
   lines.push(csvCell(`Sources: ${r.attribution}`));
   return "﻿" + lines.join("\r\n") + "\r\n";
 }
