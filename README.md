@@ -209,7 +209,7 @@ Every band, threshold, curve and source, with the checks made against historical
 ## Value at risk
 
 Expected annual loss = expected annual damage x asset value + operations lost x annual revenue, where operations lost
-combines downtime (net of FEMA Hazus recapture) and heat working days lost (at a 40% labour share). The present value
+combines downtime (net of FEMA Hazus recapture, none for data centres: an AFC judgement) and heat working days lost (at a 40% labour share). The present value
 sums expected annual losses from 2026 to 2050 and to 2100, interpolated between the horizons and discounted at 3.5% a
 year; damage is capped at the asset's value. Portfolio figures are simple sums and do not model one event hitting
 several assets.

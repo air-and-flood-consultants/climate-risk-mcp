@@ -3,7 +3,8 @@
 //
 // Sources (see research/v2-damage-disruption-var.md for the tables, licences and checks):
 //   flood damage     JRC global flood depth-damage functions (Huizinga et al. 2017), x 0.6 for the damageable share
-//   flood downtime   FEMA Hazus Flood Technical Manual 2.1, Table 14.12 (restoration time), Table 14.16 (recapture)
+//   flood downtime   FEMA Hazus Flood Technical Manual 2.1, Table 14.12 (restoration time), Table 14.16 (recapture);
+//                    data centres take no recapture (AFC judgement)
 //   wind damage      Emanuel (2011) impact function with Eberenz et al. (2021) regional v_half (TDR calibration)
 //   wind downtime    FEMA Hazus Hurricane Technical Manual 4.2.3, loss-of-use curve and Table 8-15 multipliers
 //   heat             Foster et al. (2021) physical work capacity versus WBGT, shifted by work intensity (AFC assumption)
@@ -19,8 +20,9 @@ export const DAMAGEABLE = 0.6;          // JRC: 40% of a building is treated as 
 // bands 0-1.2 m, 1.2-2.4 m, 2.4-3.7 m and total loss. Total loss is 12 + 6 months (IND5 + 2 hazmat) for the banded classes;
 // industrial and agricultural have one Hazus row for any depth, so the same months fill all four slots, total loss included.
 // A total loss never takes less than the repair at the same depth: that is an AFC assumption (Hazus prints 18 months for
-// the rebuild). recapture is Hazus's share of lost output made up later; heat is the work intensity and the share of
-// working time in conditioned space.
+// the rebuild). recapture is Hazus's share of lost output made up later, except for data centres, which take none: an AFC
+// judgement (5 December 2026), not Hazus, whose IND5 class gives 98%; a data centre's lost hours of service are not made up
+// later. heat is the work intensity and the share of working time in conditioned space.
 // Hospitals (COM6): Hazus prints one physical figure per band (18 and 24 months) and no row above 8 ft, so
 // 2.4-3.7 m repeats the 4-8 ft figure; with the same add-ons that gives 24 and 30 months. Total loss is 24
 // months (Hazus 14.2.9), and the 24-month cap below applies. Clinics and medical offices (COM7) take the office row.
@@ -28,7 +30,7 @@ const CLASSES = [
   { key: "hotel", re: /hotel|lodg|hospitality|resort/i, label: "Hotel", occ: "com", hazus: "RES4",
     months: [12.5, 16, 18, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: { intensity: "light", conditioned: 0.9 } },
   { key: "data_centre", re: /data[- ]?cent|\bco-?lo(?:cation)?s?\b|\bservers?\b|\bdc\b.*\b(?:data|hosting|hyperscale)\b|\b(?:data|hosting|hyperscale)\b.*\bdc\b/i, label: "Data centre", occ: "ind", hazus: "IND5",
-    months: [18, 24, 33, 20], recapture: 0.98, wind: [0.5, 0.2, 0.2, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 }, cooling: true },
+    months: [18, 24, 33, 20], recapture: 0, wind: [0.5, 0.2, 0.2, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 }, cooling: true },
   { key: "warehouse", re: /warehouse|logistic|distribution|depot|wholesale|storage|fulfil|cold store/i, label: "Warehouse and logistics", occ: "ind", hazus: "COM2",
     months: [16, 22, 31, 18], recapture: 0.87, wind: [0.5, 0.1, 0.2, 0.3, 0.4], heat: { intensity: "moderate", conditioned: 0.25 } },
   { key: "residential", re: /resid|\bhomes?\b|\bhouses?\b|housing|\bflats?\b|apartment|dwelling|condo/i, label: "Residential", occ: "res", hazus: "RES3",
