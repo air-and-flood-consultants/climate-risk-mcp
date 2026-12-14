@@ -24,12 +24,14 @@ new domain. Cyclone tracks (c037) and the compare swipe (c045) are separate item
   in every view the hazard has (11 to 37 kB of JSON). It reads the tiles scoring reads, is public with CORS `*`, and stores
   and logs nothing. `/api/flood-window` gains `slr_bands_dm` and `rings`; its other fields are unchanged.
 - `climateScores` (`src/hazards.js`) holds the six climate scores, moved out of `scoreLocation` unchanged, and the score and
-  the route both call it. `scoreLocation`'s output is identical to the character (SHA-256 checked, `test/fixtures/scores-main.json`).
+  the route both call it. `scoreLocation`'s output is identical to main's (SHA-256 checked, `test/fixtures/scores-main.json`;
+  every number is rounded to 12 significant figures first, because `**` ends in a different binary digit on Node 22 and 26).
   `BAND_CUTS`, `SEA_LEVEL_DEPTH_BAND_M` and `FLOOD_RINGS` hold the cut-offs and rings that were literals; the values did not
   change. `bandMeasures`, `climWindowGeometry`, `Reader.climWindow`, and `climSquares`, `bandFill`, `seaLevelFill`, `figureText`
   and `cellTip` (`src/charts.js`, inlined into the card) place, colour and word the squares.
 - `scripts/tile-set.mjs` fetches the climate tiles within 8 cells of each test point, so `tiles:test` and `dev:slim` hold every
-  tile a 17 x 17 window touches.
+  tile a 17 x 17 window touches. `test/points.json` gains a point at 89.9 N, which the pole test reads, and a window past a
+  pole no longer names a flood tile that cannot exist.
 - Tests: `scoreLocation` unchanged for the 12 sample assets; the map's centre digit equals the table for 12 assets x 19 views
   x 6 hazards; the band follows from the printed figures in every square and view (384,948 checks); an asset standing on a
   corner or edge square scores that square's digit (10,944); sea level bands and rings (228); geometry, the poles, the
