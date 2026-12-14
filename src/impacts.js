@@ -17,7 +17,9 @@ export const DAMAGEABLE = 0.6;          // JRC: 40% of a building is treated as 
 // type text -> class. occ picks the JRC curve; months are Hazus Table 14.12 full restoration months (physical mid-point
 // + dry-out, inspections and permits, contractor availability and hazmat where the table prints them) for flood depth
 // bands 0-1.2 m, 1.2-2.4 m, 2.4-3.7 m and total loss. Total loss is 12 + 6 months (IND5 + 2 hazmat) for the banded classes;
-// industrial and agricultural have one Hazus row for any depth, so the same months fill all four slots, total loss included.
+// industrial and agricultural have one Hazus row for any depth, which fills the three depth bands; their total loss takes
+// 18 months, AFC's reading of Hazus section 14.2.9 (a building at 50% damage is rebuilt in 12 + 6 months), not a printed
+// Hazus value: Table 14.12 gives these classes no total-loss line.
 // A total loss never takes less than the repair at the same depth: that is an AFC assumption (Hazus prints 18 months for
 // the rebuild). recapture is Hazus's share of lost output made up later; heat is the work intensity and the share of
 // working time in conditioned space.
@@ -34,9 +36,9 @@ const CLASSES = [
   { key: "residential", re: /resid|\bhomes?\b|\bhouses?\b|housing|\bflats?\b|apartment|dwelling|condo/i, label: "Residential", occ: "res", hazus: "RES3",
     months: [12.5, 16, 18, 18], recapture: 0, wind: [0, 0, 0.5, 1, 1], heat: null },
   { key: "industrial", re: /industr|factory|manufactur|plant|chemical|refiner|mill|works|foundry|mine|port|terminal|power|utility|substation|energy/i,
-    label: "Industrial", occ: "ind", hazus: "IND1", months: [6, 6, 6, 6], recapture: 0.98, wind: [0.5, 0.5, 1, 1, 1], heat: { intensity: "moderate", conditioned: 0.5 } },
+    label: "Industrial", occ: "ind", hazus: "IND1", months: [6, 6, 6, 18], recapture: 0.98, wind: [0.5, 0.5, 1, 1, 1], heat: { intensity: "moderate", conditioned: 0.5 } },
   { key: "agricultural", re: /agri|farm|winery|vineyard|crop|orchard|plantation|greenhouse/i, label: "Agricultural", occ: "ind", hazus: "AGR1",
-    months: [6.5, 6.5, 6.5, 6.5], recapture: 0.75, wind: [0, 0, 0.05, 0.1, 0.2], heat: { intensity: "heavy", conditioned: 0 } },
+    months: [6.5, 6.5, 6.5, 18], recapture: 0.75, wind: [0, 0, 0.05, 0.1, 0.2], heat: { intensity: "heavy", conditioned: 0 } },
   { key: "retail", re: /retail|shop|store|mall|supermarket|outlet/i, label: "Retail", occ: "com", hazus: "COM1",
     months: [16, 22, 31, 18], recapture: 0.87, wind: [0.5, 0.1, 0.1, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 } },
   { key: "hospital", re: /hospital(?!ity)/i, label: "Hospital", occ: "com", hazus: "COM6",
