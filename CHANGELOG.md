@@ -41,6 +41,102 @@ The card's flood squares stay Aqueduct 1 km, so a 90 m score can disagree with t
   the reader on an in-memory binding (Dhaka's cell, no wrap east of the mosaic, a missing tile reads dry, a window across two
   tiles, the tile cache), rule 4 for each reason, a window whose masks hold 1 (set) and 255 (not set), and screening with and
   without the binding (Rotterdam and Dhaka). No existing check or pinned value changed.
+### Fixed: the data centre type pattern no longer catches distribution centres, places and words that contain "colo" or "server" (c068)
+
+The asset class is the first class, in a fixed order, whose pattern matches the free-text `type`. The data centre pattern is
+second, before warehouse, industrial and office, and it matched far more than data centres: "DC" (the usual short form of
+distribution centre), "Colorado office", "Cologne office", "Colombo port", "Colour works", "Ecology centre" and "Observer
+station" were all read as data centres and given the data centre damage curve, restoration months, wind multipliers, heat
+settings and 98% recapture. Only that one pattern changes. The class order, the other nine patterns, the default class and
+every constant of every class are as before.
+
+- Old pattern: `/data ?cent|data ?center|\bdc\b|server|colo/i`.
+- New pattern: `/data[- ]?cent|\bco-?lo(?:cation)?s?\b|\bservers?\b|\bdc\b.*\b(?:data|hosting|hyperscale)\b|\b(?:data|hosting|hyperscale)\b.*\bdc\b/i`.
+- A bare "DC" is no longer a data centre. "DC" stays a data centre only where the same text says "data", "hosting" or
+  "hyperscale", in either order ("Hosting DC", "DC hosting", "Data DC", "Hyperscale DC"); with "colocation" or "servers" the
+  text already matches the earlier parts. "Edge DC" and "Tier III DC" have no such word, so they fall to the assumed office.
+  A text that matches no class is shown as "Office (assumed: no type given)", so the result says that the type was not read.
+- "colo" and "server" must be whole words: "colo", "colos", "colocation", "server" and "servers" still match, and "Colorado",
+  "Cologne", "Colombo", "colour", "ecology" and "observer" do not. "Webserver room" and "Colocated hall" no longer match either.
+- The hyphenated forms "data-centre", "data-center", "co-location" and "co-lo" now match. They fell to the assumed office before.
+- **Type texts that change class** (the class `key`; "assumed_office" is "Office (assumed: no type given)"):
+
+  | Type text | Before | After |
+  |---|---|---|
+  | DC, Grocery DC, Regional DC | `data_centre` | `assumed_office` |
+  | Edge DC, Tier III DC | `data_centre` | `assumed_office` |
+  | Distribution DC, Distribution centre (DC) | `data_centre` | `warehouse` (from "distribution") |
+  | Washington DC office, Colorado office, Cologne office | `data_centre` | `office` (from "office") |
+  | Colombo port | `data_centre` | `industrial` (from "port") |
+  | Colour works | `data_centre` | `industrial` (from "works") |
+  | Ecology centre, Observer station | `data_centre` | `assumed_office` |
+  | Webserver room, Colocated hall | `data_centre` | `assumed_office` |
+  | Data-centre, Co-location facility, Co-lo | `assumed_office` | `data_centre` |
+
+  These stay as they were: Data centre, Data center, Datacenter, Colocation facility, Colo, Servers, Server farm and Server
+  room, Hosting DC, DC hosting, Data DC and Hyperscale DC (all `data_centre`), and Data warehouse and Warehouse (both
+  `warehouse`).
+- **For API users.** For an asset whose type text is in the table above, the result's `class` (`key`, `label`, `hazus` and
+  `recapture`) changes to that of its new class, and so do the figures that class sets (below). Anything keyed on
+  `data_centre` no longer receives those assets. The `classes` list is unchanged (ten entries). No benchmark case, sample
+  asset or demo asset changes class: their types are "Data centre", "Industrial", "Warehouse", "Agricultural" and
+  "Office", each of which takes the same class as before.
+- Effect: only assets whose type text matched the old pattern by "dc", by "colo" or "server" inside a word, or are the
+  hyphenated forms change; every other asset is unchanged. For an asset that leaves the data centre class: heat days lost
+  rise by up to about 10 times, x 8.6 to x 10.0 (+755% to +900%) as a warehouse and x 5.7 to x 6.7 (+470% to +567%) as
+  industrial (work intensity light to moderate, and the share of time in conditioned space 90% to 25% or 50%). As an
+  office or assumed office, or as a warehouse, the flood part of `ops_loss_pct` and the disruption figure rise as
+  recapture falls from 98% to 90% or to 87%: x 3.90 and x 5.82 (+482%) in the worked example below. Expected annual flood
+  damage falls by about a quarter where the JRC curve moves from industrial to commercial (-26.3% in that example).
+  "Colombo port" and "Colour works" take
+  industrial's flat 6 months of flood downtime, 182.4 days an event from 0.6 m against 547.2 to 729.6 for a data centre.
+  Cyclone downtime multipliers change with the class too. Annual loss moves little in the worked example: -23.9% for
+  "Grocery DC" or "Colorado office" and +3.6% for "Distribution DC". Worked example, an asset with value 18,000,000 and
+  revenue 1,100,000 in North America, no flood protection, river flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at the 2,
+  5, 10, 25, 100 and 1000-year return periods (the set the unit tests use), flood only: as a data centre, expected annual
+  damage is 0.10945056 and the flood part of operations lost 1.34426%; as an assumed office or office, 0.08071842 and
+  5.24317%; as a warehouse, 0.10945056 and 7.82929%.
+- Trade-off: a real data centre typed only "DC", "Edge DC" or "Tier III DC" now reads as an assumed office, with a lower
+  damage curve and a lower recapture figure, until the type is corrected. The README `type` row now says to write "data
+  centre" or "distribution centre", not a bare "DC".
+- Tests: one check in `test/unit.mjs` maps 33 type texts (every row above, in both directions, plus "Servers", "Co-lo",
+  "Data DC", "Hyperscale DC" and the in-word cases) to their class key, and one checks that "DC" is labelled
+  "Office (assumed: no type given)". No existing check and no pinned value changed.
+
+### Changed: hospitals use the Hazus hospital flood restoration times (COM6)
+
+Flood downtime for hospitals rises by about 70% at shallow depth. Flood damage, every score, and every other asset type are
+unchanged. The class `key`, `label` and `hazus` tag in the result JSON change for healthcare assets (see "For API users").
+
+- Hospitals carried the Hazus tag COM6 but the office restoration months (14, 18.5, 25 and 18 since c006). Hazus Flood
+  Technical Manual 2.1, Table 14.12 gives COM6 longer times: 18 months of physical restoration for 0 to 4 ft and 24 months
+  for 4 to 8 ft. The office row (COM4) is the one Hazus also gives to clinics and medical offices (COM7).
+- New class `hospital` (COM6). Flood months are 24 for 0 to 1.2 m, 30 for 1.2 to 2.4 m and for 2.4 to 3.7 m, and 24 for
+  total loss, all under the existing 24-month cap, so a hospital reaches the cap from 0.6 m. These follow the rule c006
+  set for every class: physical restoration plus the Table 14.12 add-ons (dry-out 1 month, inspections and permits 2,
+  contractor availability 3). This entry was rebuilt on top of c006 when both were merged on 11 December 2026. Hazus prints no COM6 row above 8 ft, so 2.4 to 3.7 m repeats the 4 to 8 ft figure. Total loss is 24
+  months, the Hazus section 14.2.9 rebuild time inside the 100-year floodplain, so a hospital's downtime never falls as the
+  flood deepens. Recapture (60%), wind multipliers, heat settings and the JRC commercial damage curve are as before.
+- The `healthcare` class keeps its months (the office row), recapture, wind and heat settings. It is now tagged COM7 and labelled "Clinic
+  and medical office". It no longer matches "hospital".
+- **For API users.** The result JSON gives each asset's `class` as `{ key, label, hazus, recapture }`. For an asset whose
+  type contains "hospital", `key` changes from `healthcare` to `hospital` and `label` from "Healthcare" to "Hospital"
+  (`hazus` stays COM6). For every other healthcare asset, `key` stays `healthcare`, `label` becomes "Clinic and medical
+  office" and `hazus` becomes COM7. Anything keyed on `healthcare` keeps working for clinics, not for hospitals. The
+  `classes` list in the result has one more entry (ten, not nine).
+- Effect: for an asset typed as a hospital, river and coastal flood `downtime_days` rise by up to 71% (x 1.71 below
+  1.2 m, x 1.30 from 1.2 to 2.4 m, and no change from 2.4 m, where both rows already reach the 24-month cap), and the flood part of `ops_loss_pct`, the disruption figure, the annual loss and the value
+  at risk rise with them. Expected annual damage does not change. Assets typed "Clinic", "Medical" or "Health..." keep
+  their numbers. A type such as "Healthcare" with no "hospital" in it stays a clinic, so say "hospital" for a hospital.
+- Text only: the README `type` line now lists "hospital, clinic" and says to give the kind of asset, not its name (free
+  text is matched in a fixed order, so "Southport hospital" can match industrial, from "port"). The work intensity sentence
+  in `src/screen.js` and `docs/METHODOLOGY.md` says "hospitals, clinics". `docs/METHODOLOGY.md` section 7 has a dated note
+  with the sources. The Excel Method sheet gets a "Hospital, COM6, Commercial, 60%" row and the clinic row is relabelled.
+- Tests: checks added in `test/unit.mjs` for the class lookup, the COM6 and COM7 tags, ten classes, the hospital downtime
+  days by band and in the ramp, the worked example at 310.08 flood downtime days a year (191.3756 for a clinic or office)
+  with the same damage, hospitals in c006's sweep of every class and region (downtime never falls with depth), and the
+  Method sheet rows. No pinned value changed; one check message now names the clinic COM7. The benchmark
+  has no hospital and no downtime metric, so its unchanged scorecard says nothing for or against this change.
 
 ### Added: a flood layer in the result card (v3 maps 1)
 
@@ -91,3 +187,47 @@ No score, band, damage, downtime, value at risk or present value changes. Only t
   cyclones only.
 - `docs/METHODOLOGY.md` sections 3, 7 and 8 follow. Section 8 is regenerated from the code.
 - Tests: 11 checks added in `test/unit.mjs` for the wording. No existing check or pinned value changed.
+
+### Added: a coastal flood trace in the unit tests (c010)
+
+Tests only. `test/unit.mjs` prints the coastal flood chain (depths, FLOPROS standard, damage with and without it, scores,
+nearby depths, local sea level) at six sample sites and checks what the code guarantees. No score, impact, value at risk,
+export, text or tool definition changes.
+
+### Changed: flood downtime uses the full Hazus restoration time (science, c006)
+
+Flood downtime days rise for every asset type that floods. Flood damage (expected annual damage), scores and bands do not
+change. Flood operations lost, disruption, annual loss and the value at risk rise with the downtime, most where Hazus
+recapture is low (residential, hotels, healthcare). Cyclone wind, wildfire and heat downtime do not change.
+
+- Version 2.0 gave the three partial-damage flood depth bands (0 to 1.2 m, 1.2 to 2.4 m, 2.4 to 3.7 m) the middle of the
+  Hazus physical restoration range plus 1 month to dry out, but gave total loss the full Hazus time (for the classes with
+  a total-loss line in Table 14.12). Hazus defines the restoration time that drives loss of income as the full time
+  (Flood Technical Manual 2.1, section 14.2.9 and equation 14-7). The three bands now use the full time too: the middle
+  of the physical range plus every add-on Table 14.12 prints for the class (dry-out and clean-up 1 month, inspections and
+  permits 2, contractor availability 3, and the hazardous materials delay where printed).
+- New `months` in `src/impacts.js` (bands 0 to 1.2 m, 1.2 to 2.4 m, 2.4 to 3.7 m, total loss; old value in brackets):
+  hotel and residential 12.5, 16, 18, 18 (7.5, 11, 13, 18); office and healthcare 14, 18.5, 25, 18 (9, 13.5, 20, 18);
+  retail and warehouse 16, 22, 31, 18 (11, 17, 26, 18); data centre 18, 24, 33, 20 (11, 17, 26, 20); industrial 6 for
+  every slot (3); agricultural 6.5 for every slot (2.5). The assumed-office default follows the office row. Total loss
+  stays at 18 months (20 for data centres) for the classes with depth bands. Industrial and agricultural assets have one
+  Hazus row for any depth, so their total loss moves with it: from 3 to 6 months and from 2.5 to 6.5. Whether they should
+  take Hazus's general 18-month rebuild instead is not decided here.
+- `floodDowntimeDays` (`src/impacts.js`): a total loss (damage ratio of 0.5 or more, or a depth of 3.7 m or more) now takes
+  the longer of the total-loss time and the repair time at the same depth, so downtime no longer falls as water deepens.
+  Before, an office at 2.4 to 3.7 m took 20 months and one at 3.7 m or more took 18. This is an AFC assumption, not
+  Hazus's: Hazus prints an 18-month rebuild. The ramp below 0.6 m, the 24-month cap and 30.4 days a month are unchanged.
+- Size of the change, per flood event, after the 24-month cap: up to x 1.67 for homes, hotels, offices, shops, warehouses
+  and data centres (most in shallow floods; unchanged where the cap already applied or the rebuild was already the
+  longest), x 2 for industrial and x 2.6 for agricultural. The expected annual figure moves by at most the same ratio.
+  Example: an office on the Asia commercial curve with flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at return
+  periods of 2, 5, 10, 25, 100 and 1000 years goes from 126.6084 to 191.3756 flood downtime days a year (+51.2%).
+- The `impacts` method text in `src/screen.js` and `docs/METHODOLOGY.md` section 8 (regenerated) now say "full
+  restoration times for floods" and list the add-ons. Section 5 of `docs/METHODOLOGY.md` has a new "Flood downtime" item that
+  says the figures are an upper central estimate, that the total-loss rule is an AFC assumption, and that shallow, frequent
+  floods now carry the full permit and contractor time.
+- Tests (`test/unit.mjs`): `floodDowntimeDays` pinned per class (office, hotel, retail park, warehouse, block of flats,
+  data centre, chemical plant, winery, clinic) at each depth band, at total loss and in the ramp; the 6-depth office worked example (191.3756 downtime
+  days a year, damage unchanged); the total-loss rule at 1.9 m and 2.0 m for retail in Oceania; and, for every class and
+  every JRC region of its curve, downtime that never falls as depth rises from 0.1 to 6 m. No existing check or pinned
+  value changed.
