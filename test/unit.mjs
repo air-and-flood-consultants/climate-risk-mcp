@@ -122,7 +122,16 @@ const dcTypes = [
   ["Edge DC", "assumed_office"], ["Tier III DC", "assumed_office"], ["Webserver room", "assumed_office"], ["Colocated hall", "assumed_office"],
 ];
 eq(dcTypes.map(([t]) => I.assetClass(t).key), dcTypes.map(([, k]) => k), "data centre type pattern (c068)");
-eq(I.assetClass("DC").label, "Office (assumed: no type given)", "a bare DC shows as an assumed office (c068)");
+eq(I.assetClass("DC").label, "Office (assumed: type not recognised)", "a bare DC shows as an assumed office (c068)");
+// c074: an empty type and a type that matches no class are both the assumed office, with their own labels and the same numbers
+const noType = "Office (assumed: no type given)", notRecognised = "Office (assumed: type not recognised)";
+const fallbackInputs = ["", "   ", null, undefined, "School", "Laboratory", "Car park", "Edge DC"];
+eq(fallbackInputs.map((t) => I.assetClass(t).label), [noType, noType, noType, noType, notRecognised, notRecognised, notRecognised, notRecognised],
+  "empty type says no type given, an unmatched type says not recognised (c074)");
+eq(fallbackInputs.map((t) => I.assetClass(t).key), fallbackInputs.map(() => "assumed_office"), "both fallbacks keep the key assumed_office (c074)");
+const classFields = (c, skip) => ["key", "label", "occ", "hazus", "months", "recapture", "wind", "heat"].filter((f) => !skip.includes(f)).map((f) => c[f]);
+eq(classFields(I.assetClass("School"), ["label"]), classFields(I.assetClass(""), ["label"]), "unrecognised and empty types take the same constants (c074)");
+eq(classFields(I.assetClass(""), ["key", "label"]), classFields(I.assetClass("Office"), ["key", "label"]), "the fallback is still the office class (c074)");
 // Hospitals (Hazus COM6) are their own class; clinics and medical offices (COM7) keep the office months
 eq(["City Hospital", "Hospitals", "Hospitality suite", "Medical centre", "Clinic", "Healthcare", "Care home"].map((t) => I.assetClass(t).key),
   ["hospital", "hospital", "hotel", "healthcare", "healthcare", "healthcare", "residential"], "hospital and clinic asset type classes");

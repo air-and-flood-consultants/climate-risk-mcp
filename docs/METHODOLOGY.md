@@ -184,9 +184,12 @@ change to data or method that moves a result shows up in review.
   restoration, so a hospital's operations loss is an upper-side figure. Reading Table 14.12 another way (18 and 24
   months as all-in times) would give about 1.3 times the office figure at shallow depth (18 months against 14)
   instead of 1.7 times.
-- **The asset class is read from the free-text type (data centre rule changed 13 December 2026).** The class is the first
-  one, in a fixed order, whose pattern matches the type text; a text that matches none is screened as an office and
-  labelled "Office (assumed: no type given)". This is AFC's own rule, not a published one. Until 13 December 2026 the data
+- **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
+  an unrecognised type separated 14 December 2026).** The class is the first one, in a fixed order, whose pattern matches
+  the type text. An empty type is screened as an office and labelled "Office (assumed: no type given)". A text that
+  matches none is screened as the same office, with the same figures, and labelled "Office (assumed: type not
+  recognised)". Both have the class key `assumed_office`; only the label differs (c074). This is AFC's own rule, not a
+  published one. Until 13 December 2026 the data
   centre pattern, which comes before warehouse, industrial and office, also matched "DC" on its own (the usual short form of
   distribution centre) and "colo" or "server" inside longer words, so assets typed "Grocery DC", "Washington DC office",
   "Colorado office", "Cologne office", "Colombo port", "Colour works", "Ecology centre" or "Observer station" were screened
