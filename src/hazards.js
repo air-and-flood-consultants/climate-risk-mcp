@@ -17,7 +17,7 @@ export const HAZARDS = [
     measure: "Depth of a 1-in-100-year (1% a year) river flood at the asset, 90 m grid (1 km where the 90 m map is not used)",
     bands: ["Not in the mapped flood area and none within about 1 km", "Flood area within about 1 km", "Up to 0.5 m deep", "0.5 to 1.5 m deep", "1.5 m or deeper"],
     impact: "Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the local flood protection standard (FLOPROS); downtime from FEMA Hazus restoration times",
-    source: "JRC/CEMS global river flood hazard maps v2.1.2 (90 m, present climate); change to 2030, 2050 and 2080 under RCP4.5 and RCP8.5 from WRI Aqueduct Floods v2, median of five climate models",
+    source: "JRC/CEMS global river flood hazard maps v2.1.2 (90 m, present climate) where the 90 m map is used, else WRI Aqueduct Floods v2 (1980 baseline); change to 2030, 2050 and 2080 under RCP4.5 and RCP8.5 from WRI Aqueduct Floods v2, median of five climate models",
   },
   {
     id: "coastal_flood", label: "Coastal flooding", short: "Coastal flood", type: "acute",

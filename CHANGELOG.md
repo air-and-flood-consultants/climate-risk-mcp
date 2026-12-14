@@ -31,16 +31,25 @@ The card's flood squares stay Aqueduct 1 km, so a 90 m score can disagree with t
 - New in the result: `region.river_map` ("JRC 90 m" or "Aqueduct 1 km") and, for Aqueduct, `region.river_map_reason`. No
   new number. The hazard text, the scenarios text, the limits and the attribution change, and
   `docs/METHODOLOGY.md` sections 2, 3, 4, 6, 7 and 8 and the README follow (section 8 is regenerated).
+- **The river flood source line is true with or without the tiles.** The card, the PDF and the Excel method sheet print it,
+  and none of them shows `region.river_map`, so it now reads "JRC/CEMS global river flood hazard maps v2.1.2 (90 m,
+  present climate) where the 90 m map is used, else WRI Aqueduct Floods v2 (1980 baseline); change to 2030, 2050 and 2080
+  ...". A server without the tiles no longer names the 90 m maps as the source of Aqueduct's numbers.
+- **`not_mapped` tests every return period.** A cell with no flag counts as dry for rule 4's `not_mapped` test only if its
+  seven depth bytes are all 0, as the running maximum of rule 1 gives (a cell wet at 100 years but no data at 500 is
+  wet). The session's check of 13 December found no such cell in the 16 sample tiles, so its results do not change.
 - New builder `scripts/grids/build_flood_jrc.py`, which reads the grid from the GeoTIFF tags. A session runs it: the
   committed `src/grids-flood-jrc.generated.js` is the manifest from the session's read of all 271 RP100 tags.
 - `src/grids.js`: `Reader.jrcTile`, `Reader.jrcCell`, `Reader.jrcCells` and `Reader.jrcAvailable`; tiles are classed by
   the text before the first "/" and at most 24 `flood-jrc` tiles are kept a request. `src/impacts.js`: `jrcDepthAt`,
   `shiftedRp` and `jrcRiverDepths`. `src/screen.js`: `jrcPick` (the asset's cell, rule 4).
-- Tests: the unit suite now runs 592 checks. New: the depth curve, the return-period shift (the worked example, a drier and
-  a wetter view, crossing, flat and dipping curves, 1,000 random curves), the expected annual damage of the worked example,
-  the reader on an in-memory binding (Dhaka's cell, no wrap east of the mosaic, a missing tile reads dry, a window across two
-  tiles, the tile cache), rule 4 for each reason, a window whose masks hold 1 (set) and 255 (not set), and screening with and
-  without the binding (Rotterdam and Dhaka). No existing check or pinned value changed.
+- Tests: the unit suite now runs 834 checks, with main's. New here: the depth curve, the return-period shift (the worked
+  example, a drier and a wetter view, crossing, flat and dipping curves, 1,000 random curves), the expected annual damage
+  of the worked example, the reader on an in-memory binding (Dhaka's cell, no wrap east of the mosaic, a missing tile reads
+  dry, a window across two tiles, the tile cache), rule 4 for each reason (including a cell wet at 100 years but 0 at 500),
+  a window whose masks hold 1 (set) and 255 (not set), and screening with and without the binding (Rotterdam and Dhaka).
+  No existing check or pinned value changed.
+
 ### Fixed: the data centre type pattern no longer catches distribution centres, places and words that contain "colo" or "server" (c068)
 
 The asset class is the first class, in a fixed order, whose pattern matches the free-text `type`. The data centre pattern is

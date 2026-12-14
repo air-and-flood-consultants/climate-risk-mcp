@@ -804,6 +804,8 @@ console.log("ok   demo page: sample portfolio in the card");
   eq([jrcPick(mk((dr, dc) => (dr === 0 && dc === 5 ? [Z, 2] : [Z, 0])), 1.8).reason, jrcPick(mk((dr, dc) => (dr === 3 && dc === 3 ? [Z, 1] : [Z, 0])), 1.8).reason], [undefined, undefined],
     "rule 4: one flag-2 cell, or one flag-1 cell away from the asset, counts the window as mapped, so the asset reads dry at 90 m");
   eq(jrcPick(mk((dr, dc) => (dr === 4 && dc === 0 ? [[0, 0, 0, 0, 0, 0, 1], 0] : [Z, 0])), 1.8).reason, undefined, "rule 4: a cell wet at RP500 in the window counts the window as mapped");
+  eq(jrcPick(mk((dr, dc) => (dr === 4 && dc === 0 ? [[0, 0, 0, 0, 5, 0, 0], 0] : [Z, 0])), 1.8).reason, undefined,
+    "rule 4: a cell wet at RP100 but 0 at RP500 in the window counts the window as mapped (the test is the running maximum, not the raw RP500 byte)");
   eq(jrcPick({ r: 0, c: 0, cells: [] }, 0).reason, "outside", "rule 4: no cell for the asset (outside the grid) keeps Aqueduct");
   const rd = new Reader(withJrc(new Map()));
   await rd.point("clim", 51.5, -0.02);

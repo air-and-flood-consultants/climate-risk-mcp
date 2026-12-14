@@ -64,7 +64,8 @@ export function jrcPick(win, hist100) {
   }
   // JRC maps rivers over 500 km2 only: no water of any kind and no flood in the window, where Aqueduct is wet, means the maps
   // disagree about whether there is a river. A flagged cell (a modelled channel, lake or the sea) counts as mapped.
-  if (!win.cells.some((x) => x.f & 3) && clear.every((x) => x.d[JRC_RPS.length - 1] === 0) && hist100 > 0) return { reason: "not_mapped" };
+  // Wet at any return period counts as flood: a cell wet at 100 years but no data at 500 is not dry (rule 1 takes the running maximum).
+  if (!win.cells.some((x) => x.f & 3) && clear.every((x) => x.d.every((b) => b === 0)) && hist100 > 0) return { reason: "not_mapped" };
   return { J, clear };
 }
 
