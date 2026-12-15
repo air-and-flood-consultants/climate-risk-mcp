@@ -2,6 +2,53 @@
 
 ## Unreleased
 
+### Changed: river flooding reads the JRC/CEMS 90 m maps where the Worker has them
+
+River flood scores, damage and downtime read the JRC/CEMS global river flood hazard maps v2.1.2 (3 arc seconds, about
+90 m) at the asset, in place of WRI Aqueduct's 1 km maps, for all seven JRC return periods (10 to 500 years). Coastal
+flooding, sea level rise, FLOPROS protection, the depth-damage curves, downtime and every other hazard are unchanged.
+The card's flood squares stay Aqueduct 1 km, so a 90 m score can disagree with the square it sits in.
+
+- **Many assets will move by more than 25%, up or down.** At one asset the river damage can fall to zero or rise from
+  zero. The pinned values of the sample portfolio and the benchmark do not move, because they run without the 90 m tiles.
+- **Data and licence.** The maps are CC BY 4.0 by the dataset's `copyright.txt` (last modified 5 March 2026); its README
+  still says ODbL v1.0. `ATTRIBUTION` gains "River flood depths today, where the 90 m map is used: Baugh et al. (2024),
+  JRC, Copernicus Emergency Management Service, CC BY 4.0, modified." `DATA-LICENCES.md` has a new row.
+- **Where the tiles live.** A private R2 bucket, read through the optional Worker binding `FLOOD_JRC` (tiles of 240 x 240
+  cells, 8 layers, under `flood-jrc/v2.1.2/`). They are not static assets, so the Worker's asset count does not change.
+  Without the binding, which includes every self-hosted and stdio server, the river maps are Aqueduct's and the result
+  says so. `CLIMATE_RISK_JRC_DIR` points the stdio server at a folder of tiles.
+- **Today** is the JRC depth at the asset's cell, with no depth at or below the 1.5-year (bankfull) flow, read in
+  ln(return period) between the maps and held at the 500-year depth beyond it. The 1000-year depth is the 500-year one.
+- **Futures** keep Aqueduct's own change by a return-period shift: the 90 m map is read at the return period at which
+  Aqueduct's 1980 curve reaches the view's depth. This is AFC's own rule, not a published method, and the JRC years are
+  not stated (the GloFAS reanalysis starts in 1979), so part of the change to 2030 may be counted twice.
+- **When Aqueduct is kept** for an asset, with a reason in `region.river_map_reason` and a note on its river flood
+  score: `no_tiles` (no binding, no note), `outside` (no source tile), `water` or `no_data` (the cell is permanent water
+  or not modelled and no neighbour is clear), `spurious` (JRC's spurious-depth area), `not_mapped` (JRC shows no water of
+  any kind and no flood within about 1 km where Aqueduct is wet at 100 years) and `unavailable` (the tile read failed).
+- **Within about 1 km** (score band 2) now looks at the 23 x 23 window of 90 m cells round the asset, skipping flagged cells.
+- New in the result: `region.river_map` ("JRC 90 m" or "Aqueduct 1 km") and, for Aqueduct, `region.river_map_reason`. No
+  new number. The hazard text, the scenarios text, the limits and the attribution change, and
+  `docs/METHODOLOGY.md` sections 2, 3, 4, 6, 7 and 8 and the README follow (section 8 is regenerated).
+- **The river flood source line is true with or without the tiles.** The card, the PDF and the Excel method sheet print it,
+  and none of them shows `region.river_map`, so it now reads "JRC/CEMS global river flood hazard maps v2.1.2 (90 m,
+  present climate) where the 90 m map is used, else WRI Aqueduct Floods v2 (1980 baseline); change to 2030, 2050 and 2080
+  ...". A server without the tiles no longer names the 90 m maps as the source of Aqueduct's numbers.
+- **`not_mapped` tests every return period.** A cell with no flag counts as dry for rule 4's `not_mapped` test only if its
+  seven depth bytes are all 0, as the running maximum of rule 1 gives (a cell wet at 100 years but no data at 500 is
+  wet). The session's check of 13 December found no such cell in the 16 sample tiles, so its results do not change.
+- New builder `scripts/grids/build_flood_jrc.py`, which reads the grid from the GeoTIFF tags. A session runs it: the
+  committed `src/grids-flood-jrc.generated.js` is the manifest from the session's read of all 271 RP100 tags.
+- `src/grids.js`: `Reader.jrcTile`, `Reader.jrcCell`, `Reader.jrcCells` and `Reader.jrcAvailable`; tiles are classed by
+  the text before the first "/" and at most 24 `flood-jrc` tiles are kept a request. `src/impacts.js`: `jrcDepthAt`,
+  `shiftedRp` and `jrcRiverDepths`. `src/screen.js`: `jrcPick` (the asset's cell, rule 4).
+- Tests: the unit suite now runs 914 checks, with main's. New here: the depth curve, the return-period shift (the worked
+  example, a drier and a wetter view, crossing, flat and dipping curves, 1,000 random curves), the expected annual damage
+  of the worked example, the reader on an in-memory binding (Dhaka's cell, no wrap east of the mosaic, a missing tile reads
+  dry, a window across two tiles, the tile cache), rule 4 for each reason (including a cell wet at 100 years but 0 at 500),
+  a window whose masks hold 1 (set) and 255 (not set), and screening with and without the binding (Rotterdam and Dhaka).
+  No existing check or pinned value changed.
 ### Added: every hazard on the card's map (v3 maps 2)
 
 No score, impact, value at risk, export, text or tool definition changes, no library is added and the card loads from no
