@@ -2,6 +2,113 @@
 
 ## Unreleased
 
+### Added: every hazard on the card's map (v3 maps 2)
+
+No score, impact, value at risk, export, text or tool definition changes, no library is added and the card loads from no
+new domain. Cyclone tracks (c037) and the compare swipe (c045) are separate items.
+
+- The map bar under the map now has a row of layer chips: Overall, River flood, Coastal flood, Cyclone, Wildfire, Heat,
+  Warming, Rainfall, Drought and Sea level. A hazard colours the asset circles by its score for the view, and draws squares
+  round the selected asset. River flood, coastal flood and sea level use the 1 km flood squares of the flood layer (sea
+  level: bands 4 and 5 as squares, bands 3 and 2 as the dashed and dotted rings). The six climate hazards use 17 x 17
+  squares of the 0.25 degree grid (about 470 km north to south), each coloured by AFC's own band for that square.
+  Previous and Next step through the located assets in the table's order. The year and scenario controls moved from the
+  top of the card into the bar, so they appear once. The stop labels under the slider are buttons.
+- A square's popup, and a new line in the bar for the asset's own square, print the figures that set the band: for heat the
+  higher of days above 35 C and heat index days of 39 C or more, for rainfall both the annual and the wettest-5-days change,
+  for cyclones all three storm rates, for wildfire the burnt share, the fire years and how a raised band was reached. They
+  are rounded toward zero, so a figure never reads into the band above. A grey frame marks where the squares stop.
+  Under 480 px of width both popups are smaller. With a layer on, the PDF's map image still shows the portfolio coloured by
+  overall score.
+- New route `POST /api/hazard-window` with `{ lat, lon, hazard }`: AFC's band, and the figures behind it, for the 289 squares
+  in every view the hazard has (11 to 37 kB of JSON). It reads the tiles scoring reads, is public with CORS `*`, and stores
+  and logs nothing. `/api/flood-window` gains `slr_bands_dm` and `rings`; its other fields are unchanged.
+- `climateScores` (`src/hazards.js`) holds the six climate scores, moved out of `scoreLocation` unchanged, and the score and
+  the route both call it. `scoreLocation`'s output is identical to main's (SHA-256 checked, `test/fixtures/scores-main.json`;
+  every number is rounded to 12 significant figures first, because `**` ends in a different binary digit on Node 22 and 26).
+  `BAND_CUTS`, `SEA_LEVEL_DEPTH_BAND_M` and `FLOOD_RINGS` hold the cut-offs and rings that were literals; the values did not
+  change. `bandMeasures`, `climWindowGeometry`, `Reader.climWindow`, and `climSquares`, `bandFill`, `seaLevelFill`, `figureText`
+  and `cellTip` (`src/charts.js`, inlined into the card) place, colour and word the squares.
+- `scripts/tile-set.mjs` fetches the climate tiles within 8 cells of each test point, so `tiles:test` and `dev:slim` hold every
+  tile a 17 x 17 window touches. `test/points.json` gains a point at 89.9 N, which the pole test reads, and a window past a
+  pole no longer names a flood tile that cannot exist.
+- Tests: `scoreLocation` unchanged for the 12 sample assets; the map's centre digit equals the table for 12 assets x 19 views
+  x 6 hazards; the band follows from the printed figures in every square and view (384,948 checks); an asset standing on a
+  corner or edge square scores that square's digit (10,944); sea level bands and rings (228); geometry, the poles, the
+  antimeridian, no tile, and the route (405, 400, size, headers, no writes); the fill expressions and popup text. Two card
+  tests that named the flood bar's ids now name the map bar's.
+### Fixed: the class label no longer says "no type given" when a type was given and not recognised (c074)
+
+An asset with no type is still shown as "Office (assumed: no type given)". An asset whose type is a text that matches none of
+the ten class patterns ("School", "Laboratory", "Car park", "Edge DC") is now shown as "Office (assumed: type not
+recognised)", so the user can see that a type should be written the engine knows. Both are the same assumed office: the
+result's `class.key` is `assumed_office` for both, and every constant, score and money figure is unchanged. Only the
+`class.label` text (and the compact result's `type`, the summary table, the card's "treated as" line and the "Treated as"
+column of the CSV and Excel exports) changes. The `classes` list is unchanged (ten entries). The README `type` row and
+METHODOLOGY section 7 say the same.
+
+### Fixed: the data centre type pattern no longer catches distribution centres, places and words that contain "colo" or "server" (c068)
+
+The asset class is the first class, in a fixed order, whose pattern matches the free-text `type`. The data centre pattern is
+second, before warehouse, industrial and office, and it matched far more than data centres: "DC" (the usual short form of
+distribution centre), "Colorado office", "Cologne office", "Colombo port", "Colour works", "Ecology centre" and "Observer
+station" were all read as data centres and given the data centre damage curve, restoration months, wind multipliers, heat
+settings and 98% recapture. Only that one pattern changes. The class order, the other nine patterns, the default class and
+every constant of every class are as before.
+
+- Old pattern: `/data ?cent|data ?center|\bdc\b|server|colo/i`.
+- New pattern: `/data[- ]?cent|\bco-?lo(?:cation)?s?\b|\bservers?\b|\bdc\b.*\b(?:data|hosting|hyperscale)\b|\b(?:data|hosting|hyperscale)\b.*\bdc\b/i`.
+- A bare "DC" is no longer a data centre. "DC" stays a data centre only where the same text says "data", "hosting" or
+  "hyperscale", in either order ("Hosting DC", "DC hosting", "Data DC", "Hyperscale DC"); with "colocation" or "servers" the
+  text already matches the earlier parts. "Edge DC" and "Tier III DC" have no such word, so they fall to the assumed office.
+  A text that matches no class is shown as "Office (assumed: type not recognised)", so the result says that the type was not read.
+- "colo" and "server" must be whole words: "colo", "colos", "colocation", "server" and "servers" still match, and "Colorado",
+  "Cologne", "Colombo", "colour", "ecology" and "observer" do not. "Webserver room" and "Colocated hall" no longer match either.
+- The hyphenated forms "data-centre", "data-center", "co-location" and "co-lo" now match. They fell to the assumed office before.
+- **Type texts that change class** (the class `key`; for these texts "assumed_office" is shown as "Office (assumed: type not recognised)"):
+
+  | Type text | Before | After |
+  |---|---|---|
+  | DC, Grocery DC, Regional DC | `data_centre` | `assumed_office` |
+  | Edge DC, Tier III DC | `data_centre` | `assumed_office` |
+  | Distribution DC, Distribution centre (DC) | `data_centre` | `warehouse` (from "distribution") |
+  | Washington DC office, Colorado office, Cologne office | `data_centre` | `office` (from "office") |
+  | Colombo port | `data_centre` | `industrial` (from "port") |
+  | Colour works | `data_centre` | `industrial` (from "works") |
+  | Ecology centre, Observer station | `data_centre` | `assumed_office` |
+  | Webserver room, Colocated hall | `data_centre` | `assumed_office` |
+  | Data-centre, Co-location facility, Co-lo | `assumed_office` | `data_centre` |
+
+  These stay as they were: Data centre, Data center, Datacenter, Colocation facility, Colo, Servers, Server farm and Server
+  room, Hosting DC, DC hosting, Data DC and Hyperscale DC (all `data_centre`), and Data warehouse and Warehouse (both
+  `warehouse`).
+- **For API users.** For an asset whose type text is in the table above, the result's `class` (`key`, `label`, `hazus` and
+  `recapture`) changes to that of its new class, and so do the figures that class sets (below). Anything keyed on
+  `data_centre` no longer receives those assets. The `classes` list is unchanged (ten entries). No benchmark case, sample
+  asset or demo asset changes class: their types are "Data centre", "Industrial", "Warehouse", "Agricultural" and
+  "Office", each of which takes the same class as before.
+- Effect: only assets whose type text matched the old pattern by "dc", by "colo" or "server" inside a word, or are the
+  hyphenated forms change; every other asset is unchanged. For an asset that leaves the data centre class: heat days lost
+  rise by up to about 10 times, x 8.6 to x 10.0 (+755% to +900%) as a warehouse and x 5.7 to x 6.7 (+470% to +567%) as
+  industrial (work intensity light to moderate, and the share of time in conditioned space 90% to 25% or 50%). As an
+  office or assumed office, or as a warehouse, the flood part of `ops_loss_pct` and the disruption figure rise as
+  recapture falls from 98% to 90% or to 87%: x 3.90 and x 5.82 (+482%) in the worked example below. Expected annual flood
+  damage falls by about a quarter where the JRC curve moves from industrial to commercial (-26.3% in that example).
+  "Colombo port" and "Colour works" take
+  industrial's flat 6 months of flood downtime, 182.4 days an event from 0.6 m against 547.2 to 729.6 for a data centre.
+  Cyclone downtime multipliers change with the class too. Annual loss moves little in the worked example: -23.9% for
+  "Grocery DC" or "Colorado office" and +3.6% for "Distribution DC". Worked example, an asset with value 18,000,000 and
+  revenue 1,100,000 in North America, no flood protection, river flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at the 2,
+  5, 10, 25, 100 and 1000-year return periods (the set the unit tests use), flood only: as a data centre, expected annual
+  damage is 0.10945056 and the flood part of operations lost 1.34426%; as an assumed office or office, 0.08071842 and
+  5.24317%; as a warehouse, 0.10945056 and 7.82929%.
+- Trade-off: a real data centre typed only "DC", "Edge DC" or "Tier III DC" now reads as an assumed office, with a lower
+  damage curve and a lower recapture figure, until the type is corrected. The README `type` row now says to write "data
+  centre" or "distribution centre", not a bare "DC".
+- Tests: one check in `test/unit.mjs` maps 33 type texts (every row above, in both directions, plus "Servers", "Co-lo",
+  "Data DC", "Hyperscale DC" and the in-word cases) to their class key, and one checks that "DC" is labelled
+  "Office (assumed: type not recognised)". No existing check and no pinned value changed.
+
 ### Changed: hospitals use the Hazus hospital flood restoration times (COM6)
 
 Flood downtime for hospitals rises by about 70% at shallow depth. Flood damage, every score, and every other asset type are
