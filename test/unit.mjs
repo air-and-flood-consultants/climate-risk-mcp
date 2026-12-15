@@ -2,11 +2,12 @@
 // real hazard grids in public/grids (test/env.mjs stands in for the ASSETS and EXPORTS bindings).
 //   node test/unit.mjs
 import { readFileSync } from "node:fs";
-import { inflateRawSync } from "node:zlib";
+import { inflateRawSync, gzipSync } from "node:zlib";
 import { mapHeaders, cleanAssets } from "../src/input.js";
 import { parseCoords, coordsOf, countryCode, locateAll, choosePlace, searchText, NOMINATIM } from "../src/geocode.js";
-import { screenPortfolio, buildResult, METHOD } from "../src/screen.js";
-import { HAZARDS, viewOf, scoreLocation, climateOf, climateScores, bandMeasures, wildfireRaised, toward0, printed, BAND_CUTS, BAND_MEASURES, CLIMATE_IDS,
+import { screenPortfolio, buildResult, METHOD, riskOf } from "../src/screen.js";
+import { PAGES } from "../src/pages.js";
+import { HAZARDS, viewOf, scoreLocation, climateOf, climateScores, bandMeasures, toward0, printed, BAND_CUTS, BAND_MEASURES, CLIMATE_IDS,
   FLOOD_DEPTH_BANDS_M, FLOOD_RINGS, SEA_LEVEL_DEPTH_BAND_M } from "../src/hazards.js";
 import { Reader, GRIDS, floodWindowGeometry, climWindowGeometry } from "../src/grids.js";
 import { floodSquare, floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill, cellTip } from "../src/charts.js";
@@ -16,8 +17,9 @@ import { buildPdf } from "../src/report.js";
 import { handleApi, serveExport } from "../src/api.js";
 import { handleMcp, textServer, CARD_URI, appHtml } from "../src/tool.js";
 import { serveDemo, SAMPLE_ASSETS } from "../src/demo.js";
-import { REPORT, HORIZONS } from "../src/config.js";
+import { REPORT, HORIZONS, ATTRIBUTION } from "../src/config.js";
 import * as I from "../src/impacts.js";
+import { jrcPick } from "../src/screen.js";
 import { fakeEnv } from "./env.mjs";
 let failures = 0, passed = 0;
 const ok = (cond, msg) => { if (cond) { passed++; } else { failures++; console.log("FAIL", msg); } };
@@ -164,6 +166,7 @@ eq(I.floodImpact([0, 0, 0, 0, 0, 0], { cls: I.assetClass("Office"), region: "EU"
   near(down("Hotel", 3, 0.3), 547.2, 1e-9, "Hotel 2.4-3.7 m: 18 months");
   near(down("Retail park", 1, 0.2), 486.4, 1e-9, "Retail 0-1.2 m: 16 months");
   near(down("Retail park", 2, 0.3), 668.8, 1e-9, "Retail 1.2-2.4 m: 22 months");
+  near(down("Retail park", 3, 0.3), 729.6, 1e-9, "Retail 2.4-3.7 m: 31 months, capped at 24");
   near(down("Retail park", 2, 0.6), 668.8, 1e-9, "Retail total loss at 2 m takes the 22-month repair, not 18");
   near(down("Data centre", 1, 0.2), 547.2, 1e-9, "Data centre 0-1.2 m: 18 months");
   near(down("Data centre", 2, 0.3), 729.6, 1e-9, "Data centre 1.2-2.4 m: 24 months");
@@ -206,6 +209,29 @@ eq(I.floodImpact([0, 0, 0, 0, 0, 0], { cls: I.assetClass("Office"), region: "EU"
     }
   }
   eq([dips, swept], [0, I.CLASS_LIST.length * 7 * 60], "flood downtime never falls as depth rises, every class and JRC region, 0.1 to 6 m");
+}
+// Output recapture (c049): Hazus nets lost output by a share made up later; data centres take none (AFC judgement, 5 Dec 2026),
+// every other class keeps its Hazus figure
+eq(I.CLASS_LIST.map((c) => [c.key, c.recapture]), [["hotel", 0.6], ["data_centre", 0], ["warehouse", 0.87], ["residential", 0], ["industrial", 0.98],
+  ["agricultural", 0.75], ["retail", 0.87], ["hospital", 0.6], ["healthcare", 0.6], ["office", 0.9]], "recapture per class: only the data centre changed (0.98 to 0)");
+{
+  const near = (a, b, tol, msg) => ok(Math.abs(a - b) < tol, `${msg}: got ${a}, want ${b}`);
+  // worked example: the six flood depths of c006's example, data centre, North America, no protection, revenue 12,000,000 (P03)
+  const depths = [0.3, 0.6, 0.9, 1.2, 1.8, 2.6];
+  const fdc = I.floodImpact(depths, { cls: I.assetClass("Data centre"), region: "NA" });
+  near(fdc.downtime_days, 245.328, 1e-6, "data centre worked example: flood downtime days a year");
+  const flooded = (type, downtime_days) => {
+    const scores = { river_flood: {} };
+    for (const h of HORIZONS) scores.river_flood[h.id] = { impact: { ead: 0.01, downtime_days } };
+    return riskOf({ value: 60000000, revenue: 12000000, ctx: { cls: I.assetClass(type) }, scores }).per;
+  };
+  const dc = flooded("Data centre", 245.328).today, off = flooded("Office", 245.328).today;
+  near(dc.ops_loss_pct, 67.2131506849315, 1e-9, "data centre: operations lost counts every downtime day (245.328 / 365)");
+  near(dc.disruption, 8065578.08219178, 1e-6, "data centre: disruption is revenue x operations lost");
+  eq([dc.downtime_days, dc.ead_pct, dc.eal], [245.328, 1, 600000], "data centre: downtime days, damage % and expected annual damage");
+  near(off.ops_loss_pct, 6.72131506849315, 1e-9, "office with the same downtime: 10% of it counts, as before");
+  eq([off.ead_pct, off.eal], [dc.ead_pct, dc.eal], "damage does not depend on recapture");
+  eq(flooded("Data centre", 400).today.ops_loss_pct, 100, "operations lost is capped at 100% of a year's revenue");
 }
 ok(Math.abs(I.presentValue({ 2026: 1, 2090: 1 }, 2050) - 17.06) < 0.05, "present value of 1 a year 2026-2050 at 3.5%");
 console.log(`ok   impact functions`);
@@ -257,6 +283,30 @@ ok(R("P03", "ssp585_2050").by.tropical_cyclone.ead_pct >= R("P03", "today").by.t
 ok(R("P05", "today").heat_lost_days > 10, `Phoenix warehouse: working days lost to heat today (${R("P05", "today").heat_lost_days.toFixed(1)})`);
 ok(R("P05", "ssp585_2100").heat_lost_days > R("P05", "today").heat_lost_days, "Phoenix: more heat days lost by 2100 under SSP5-8.5");
 ok(R("P01", "today").heat_lost_days < 0.5, "London office: almost no heat days lost");
+// P03 Miami is the one data centre in the sample portfolio: no recapture (c049). The identity reads the engine objects, whose
+// figures are not rounded (the slimmed result keeps 4 significant figures); 0.4 is VAR.heatLabourShare.
+{
+  const P03 = run.assets.find((a) => a.ref === "P03");
+  eq(P03.ctx.cls.key, "data_centre", "P03 Miami is screened as a data centre");
+  let gap = 0;
+  for (const h of HORIZONS) {
+    const k = P03.risk.per[h.id];
+    gap = Math.max(gap, Math.abs(k.ops_loss_pct - Math.min(100, (k.downtime_days / 365 + (k.heat_lost_days / 250) * 0.4) * 100)));
+  }
+  ok(gap < 1e-9, `P03: operations lost = (downtime days / 365 + heat days lost / 250 x 0.4) x 100 in every view, no recapture (largest gap ${gap})`);
+  ok(R("P03", "today").downtime_days > 0, "P03 has downtime today (its cyclone damage is above zero), so the checks on it mean something");
+  const rt = R("P03", "today");
+  ok(rt.ops_loss_pct - (rt.heat_lost_days / 250) * 40 > (rt.downtime_days / 365) * 100 * 0.5, "P03: the downtime part of operations lost is far above the 2% share it counted at 98% recapture (a sanity check on the slimmed result)");
+  // the same asset as version 2.0 screened it (recapture 0.98): the downtime part rises by 1 / (1 - 0.98) = 50, nothing else moves
+  const old = riskOf({ ...P03, ctx: { ...P03.ctx, cls: { ...P03.ctx.cls, recapture: 0.98 } } });
+  for (const v of ["today", "ssp585_2050"]) {
+    const a = P03.risk.per[v], b = old.per[v], heat = (a.heat_lost_days / 250) * 40;
+    ok(a.ops_loss_pct < 100 && b.ops_loss_pct < 100, `P03 ${v}: neither figure reaches the cap of 100`);
+    ok(Math.abs((a.ops_loss_pct - heat) / (b.ops_loss_pct - heat) - 50) < 1e-6, `P03 ${v}: the downtime part of operations lost is 50 times the 98% recapture figure`);
+    eq([a.ead_pct, a.downtime_days, a.heat_lost_days, a.eal], [b.ead_pct, b.downtime_days, b.heat_lost_days, b.eal], `P03 ${v}: damage, downtime days and heat days lost do not change`);
+    console.log(`     c049 P03 ${v}: ops_loss_pct ${b.ops_loss_pct.toPrecision(6)} -> ${a.ops_loss_pct.toPrecision(6)} (x ${(a.ops_loss_pct / b.ops_loss_pct).toFixed(3)}), disruption ${Math.round(b.disruption)} -> ${Math.round(a.disruption)}, pv.ssp585.value_2050 ${Math.round(old.pv.ssp585.value_2050)} -> ${Math.round(P03.risk.pv.ssp585.value_2050)} (x ${(P03.risk.pv.ssp585.value_2050 / old.pv.ssp585.value_2050).toFixed(3)})`);
+  }
+}
 ok(A.P01.region.river_protection >= 1000, "London: Thames protection 1 in 1000 years or more (FLOPROS)");
 ok(A.P01.scores.river_flood.today.impact.ead <= (A.P01.scores.river_flood.today.impact.ead_unprotected ?? A.P01.scores.river_flood.today.impact.ead), "London: protected river damage no higher than unprotected");
 ok(res.full.summary.pv.ssp585.value_2050 > res.full.summary.pv.ssp126.value_2050 * 0.9, "portfolio PV to 2050: SSP5-8.5 not far below SSP1-2.6");
@@ -352,6 +402,15 @@ ok((xf["xl/worksheets/sheet4.xml"].match(/<row /g) || []).length === 13, "xlsx V
 ok(!/<c [^>]*t="inlineStr"[^>]*><is><t[^>]*>[^<]*[<&][^<]*<\/t>/.test(xf["xl/worksheets/sheet3.xml"]), "xlsx text escaped");
 ok(["Hospital", "COM6", "Clinic and medical office", "COM7"].every((t) => new RegExp(`<t[^>]*>${t}</t>`).test(xf["xl/worksheets/sheet5.xml"])) && !/<t[^>]*>Healthcare<\/t>/.test(xf["xl/worksheets/sheet5.xml"]),
   "xlsx Method sheet lists Hospital (COM6) and Clinic and medical office (COM7)");
+{
+  // residential also prints 0%, so the four cells must sit in the one row (c049)
+  const rowOf = (label) => (xf["xl/worksheets/sheet5.xml"].match(/<row [^>]*>[\s\S]*?<\/row>/g) || []).find((r) => new RegExp(`<t[^>]*>${label}</t>`).test(r)) || "";
+  const dcRow = rowOf("Data centre");
+  ok(["Data centre", "IND5", "Industrial", "0%"].every((t) => new RegExp(`<t[^>]*>${t}</t>`).test(dcRow)) && !dcRow.includes("98%"),
+    "xlsx Method sheet: the data centre row reads IND5, Industrial, 0%");
+  ok(/<t[^>]*>Data centres take no recapture \(0%\)\. This is AFC's judgement, decided on 5 December 2026, not a Hazus figure[^<]*<\/t>/.test(xf["xl/worksheets/sheet5.xml"])
+    && !xf["xl/worksheets/sheet5.xml"].includes("<mergeCell"), "xlsx Method sheet: one unmerged cell says the data centre figure is AFC's judgement");
+}
 const pdf = await buildPdf({ result: res.full, image: null, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example" });
 ok(Buffer.from(pdf.slice(0, 5)).toString() === "%PDF-" && pdf.length > 5000, `PDF built (${pdf.length} bytes)`);
 console.log(`ok   exports: CSV ${csv.length} chars, xlsx ${xlsx.length} bytes, PDF ${pdf.length} bytes`);
@@ -447,6 +506,8 @@ ok(METHOD.impacts.includes("x 40% (a typical labour share") && !METHOD.impacts.i
 ok(METHOD.impacts.includes("within 0.75 degree"), "method impacts: coastal standard can come from within 0.75 degree");
 ok(METHOD.impacts.includes("full restoration times for floods") && METHOD.impacts.includes("recovery times for wind and fire") && !METHOD.impacts.includes("restoration and recovery times"),
   "method impacts: flood downtime is the full Hazus restoration time");
+ok(METHOD.impacts.includes("none for data centres") && METHOD.impacts.includes("judgement"), "method impacts: data centres take no Hazus recapture, an AFC judgement (c049)");
+ok(PAGES.method.includes("recapture factors (none for data centres: an AFC judgement)"), "public method page: the sources line says data centres take no recapture (c049)");
 ok(HAZARDS.find((h) => h.id === "coastal_flood").impact.includes("within 0.75 degree"), "coastal flooding impact text: standard can come from within 0.75 degree");
 ok(![...METHOD.limits, METHOD.impacts, md].some((s) => s.includes(EM_DASH)), "method texts and text client report: no em dash");
 ok(md.includes("not the flood scores") && md.includes("Wind is tropical cyclones only"), "text client: protection does not change scores; wind is tropical cyclones only");
@@ -721,6 +782,156 @@ console.log("ok   demo page: sample portfolio in the card");
   console.log("ok   card: the asset popup follows the year and scenario, and closes with a new screening");
 }
 
+// ---------------------------------------------------------------- river flood at 90 m (JRC/CEMS v2.1.2)
+// The 90 m maps come from the R2 binding FLOOD_JRC. Here it is an in-memory stand-in holding synthetic tiles, so nothing
+// below needs the real ones (a session checks those against the GeoTIFFs). Without the binding every other test is unchanged.
+{
+  const near = (got, want, tol, msg) => ok(got.length === want.length && got.every((x, i) => Math.abs(x - want[i]) < tol),
+    `${msg}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+  const R = I.FLOOD_RPS, J = [0.2, 0.4, 0.7, 0.8, 0.9, 1.1, 1.4];
+  const Ah = [0.3, 0.6, 0.9, 1.2, 1.8, 2.6], As = [0.4, 0.8, 1.1, 1.4, 2.0, 2.6];       // the worked example (test values, not measured depths)
+  const todayOf = (jj) => R.map((r) => I.jrcDepthAt(r, jj));
+
+  // 1. jrcDepthAt: rules 1 and 2
+  const dToday = todayOf(J);
+  near(dToday, [0.030328294967, 0.126926374074, 0.2, 0.473058760790, 0.9, 1.4], 1e-9, "jrcDepthAt: today's depths at 2, 5, 10, 25, 100 and 1000 years");
+  near([I.jrcDepthAt(1.5, J), I.jrcDepthAt(1, J), I.jrcDepthAt(50, J), I.jrcDepthAt(2000, J)], [0, 0, 0.7, 1.4], 1e-9, "jrcDepthAt: nothing at 1.5 years or less, the map's value at 50, the 500-year depth beyond");
+  near([I.jrcDepthAt(50, [0.2, 0.4, 0.3, 0.8, 0.9, 1.1, 1.4])], [0.4], 1e-9, "jrcDepthAt: runs that cross are made non-decreasing (0.3 after 0.4 is read as 0.4)");
+
+  // 2. shiftedRp and jrcRiverDepths: rule 3
+  const fut = I.jrcRiverDepths(J, Ah, As);
+  near(fut.rho, [2.714417616595, 7.937005259841, 18.420157493202, 39.685026299205, 177.827941003892, 1000], 1e-9, "jrcRiverDepths: the return periods read for 2050, SSP5-8.5");
+  near(fut.depths, [0.062527654670, 0.175642124691, 0.376257079318, 0.624352920263, 1.066096404744, 1.4], 1e-9, "jrcRiverDepths: the worked example's future depths");
+  near([I.shiftedRp(2, 0.4, Ah)], [2.714417616595], 1e-9, "shiftedRp: one return period");
+  const drier = I.jrcRiverDepths(J, Ah, [0.4, 0.8, 1.1, 1.4, 1.5, 2.6]), wetter = I.jrcRiverDepths(J, Ah, [0.4, 0.8, 1.1, 1.4, 2.0, 3.0]);
+  near([drier.rho[4], drier.depths[4], wetter.rho[5], wetter.depths[5]], [50, 0.7, 1000, 1.4], 1e-9, "jrcRiverDepths: a drier 100-year reads the 50-year map; a deeper 1000-year gets no extra depth");
+  const cross = I.jrcRiverDepths(J, Ah, [1.0, 0.1, 0.9, 1.2, 1.8, 2.6]);
+  near(cross.rho, [13.572088082975, 13.572088082975, 13.572088082975, 25, 100, 1000], 1e-9, "jrcRiverDepths: crossing Aqueduct depths are made non-decreasing first");
+  near(cross.depths, [0.288128539659, 0.288128539659, 0.288128539659, 0.473058760790, 0.9, 1.4], 1e-9, "jrcRiverDepths: crossing case depths");
+  const flatAh = [0.3, 0.6, 0.6, 1.2, 1.8, 2.6];
+  near([I.jrcRiverDepths(J, flatAh, [0.6, 0.6, 0.6, 1.2, 1.8, 2.6]).depths[0]], [0.126926374074], 1e-9, "jrcRiverDepths: a flat stretch reads the nearest return period of it (5 years)");
+  near(I.jrcRiverDepths(J, flatAh, flatAh).rho, R, 1e-12, "jrcRiverDepths: as many years as Aqueduct's own curve gives today's return periods");
+  near(I.jrcRiverDepths(J, [0.3, 0.6, 0.5, 1.2, 1.8, 2.6], [0.3, 0.6, 0.5, 1.2, 1.8, 2.6]).depths, dToday, 1e-12, "jrcRiverDepths: a dip in Aqueduct's curve changes nothing");
+  const none = I.jrcRiverDepths(J, [0, 0, 0, 0, 0, 0], As);
+  near(none.depths, dToday, 1e-12, "jrcRiverDepths: where Aqueduct maps no flood the future equals today");
+  ok(none.no_change === true && fut.no_change === false, "jrcRiverDepths: says when there is no 1 km change to carry");
+  let seed = 12345;                                                                      // mulberry32, so the draws are the same every run
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const draw = (n, step) => Array.from({ length: n }, () => Math.floor(rnd() * 8) * step);   // multiples of a step, so flats and crossings turn up
+  let rising = 0, equal = 0;
+  for (let k = 0; k < 1000; k++) {
+    const j = draw(7, 0.25), ah = draw(6, 0.5), as = draw(6, 0.5), d = I.jrcRiverDepths(j, ah, as).depths, own = I.jrcRiverDepths(j, ah, ah).depths, td = todayOf(j);
+    if (d.every((x, i) => i === 0 || x >= d[i - 1] - 1e-12)) rising++;
+    if (own.every((x, i) => Math.abs(x - td[i]) < 1e-12)) equal++;
+  }
+  eq([rising, equal], [1000, 1000], "1,000 random curves: depths never fall as the return period rises, and an unchanged climate gives today's depths");
+
+  // 3. floodImpact on the worked example's depths
+  const OFFICE = { cls: I.assetClass("Office"), region: "EU", protection: 0 };
+  near([I.floodImpact(dToday, OFFICE).ead, I.floodImpact(fut.depths, OFFICE).ead], [0.016644989393, 0.023614722142], 1e-9, "floodImpact: expected annual damage of the worked example, today and in 2050");
+
+  // 4. The reader, the manifest and rules 4 and 5, on an in-memory FLOOD_JRC
+  const JG = GRIDS["flood-jrc"], JP = JG.tile * JG.tile;
+  const store = (tiles, log) => ({ async get(key) { log?.push(key); const b = tiles.get(key); return b ? { arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) } : null; } });
+  const tileOf = (cells) => {                          // cells: [row, col, seven depth bytes, flag byte] inside one 240 x 240 tile
+    const a = new Uint8Array(JP * JG.layers);
+    for (const [r, c, d, f] of cells) { d.forEach((b, i) => { a[i * JP + r * JG.tile + c] = b; }); a[7 * JP + r * JG.tile + c] = f; }
+    return gzipSync(a);
+  };
+  const keyOf = (ty, tx) => `${JG.prefix}${ty}-${tx}.bin`;
+  const withJrc = (tiles, log) => ({ ...fakeEnv(), FLOOD_JRC: store(tiles, log) });
+  eq([JG.grid, JG.version, JG.tile, JG.layers, JG.rps, JG.nodata_means, JG.cover.length], ["flood-jrc", "2.1.2", 240, 8, [10, 20, 50, 75, 100, 200, 500], "dry", 271], "the committed manifest: grid, version, tile, layers, return periods, no-data meaning, 271 boxes");
+  // Dhaka P07 (23.7639, 90.4011): row floor((90.0004 - 23.7639) / 0.0008333333356347339) = floor(79,483.80) = 79,483;
+  // column floor((90.4011 + 180.0004159) / 0.0008333333356347339) = floor(324,481.82) = 324,481; tile 331-1352, cell (43, 1) in it
+  const DH = [23.7639, 90.4011], dh = Reader.jrcCell(...DH);
+  eq([dh.r, dh.c, Math.floor(dh.r / 240), Math.floor(dh.c / 240), dh.r % 240, dh.c % 240], [79483, 324481, 331, 1352, 43, 1], "Dhaka P07: the 90 m cell from the manifest's lat0, lon0 and res");
+  eq([Reader.jrcCell(0, 179.99), Reader.jrcCell(60, -180).c, Reader.jrcCell(60, 180).c], [null, 0, 0], "a point east of the mosaic's last column is outside and does not wrap to column 0");
+  const bare = new Reader(fakeEnv()), bound = new Reader(withJrc(new Map()));
+  eq([bare.jrcAvailable(...DH), bound.jrcAvailable(...DH), bound.jrcAvailable(0, 179.99), bound.jrcAvailable(-70, 0)], [false, true, false, false], "jrcAvailable: needs the binding and a point inside a source tile's box");
+  eq((await bound.jrcCells(0, 179.99, 11)).cells.length, 0, "jrcCells: no cells east of the mosaic");
+  const log = [], dry = await new Reader(withJrc(new Map(), log)).jrcCells(...DH, 11);
+  eq([dry.cells.length, dry.cells.every((x) => x.f === 0 && x.d.every((b) => b === 0)), log.sort()], [529, true, [keyOf(331, 1351), keyOf(331, 1352)]], "a missing tile reads dry: 23 x 23 cells from two tiles at Dhaka");
+  const tiles = new Map([
+    [keyOf(331, 1351), tileOf([[43, 239, [0, 0, 0, 0, 25, 30, 40], 0]])],              // dc = -2 in the neighbouring tile: 2.5 m at RP100, no flag
+    [keyOf(331, 1352), tileOf([[43, 4, [0, 0, 0, 0, 200, 200, 200], 2]])],             // dc = +3: 20 m, permanent water
+  ]);
+  const win = await new Reader(withJrc(tiles)).jrcCells(...DH, 11), cellAt = (dr, dc) => win.cells.find((x) => x.dr === dr && x.dc === dc);
+  eq([win.cells.length, cellAt(0, -2).d, cellAt(0, -2).f, cellAt(0, 3).d[4], cellAt(0, 3).f, cellAt(0, 0).f], [529, [0, 0, 0, 0, 25, 30, 40], 0, 200, 2, 0], "the window spans two tiles at a tile edge, and carries each cell's seven depths and flag");
+  const own = jrcPick(win, 0);
+  eq([own.reason, own.clear.length, own.clear.some((x) => x.f), Math.max(...own.clear.map((x) => x.d[4])), own.J], [undefined, 528, false, 25, [0, 0, 0, 0, 0, 0, 0]],
+    "rule 5's window skips the flagged cell, and keeps the wet one in the next tile; the asset's own cell is dry");
+  const mk = (fn) => ({ r: 0, c: 0, cells: Array.from({ length: 23 * 23 }, (_, i) => { const dr = Math.floor(i / 23) - 11, dc = (i % 23) - 11, [d, f] = fn(dr, dc); return { dr, dc, d, f }; }) });
+  const Z = [0, 0, 0, 0, 0, 0, 0], nb = (dr, dc) => Math.abs(dr) <= 1 && Math.abs(dc) <= 1 && (dr || dc);
+  const deep = jrcPick(mk((dr, dc) => (!dr && !dc ? [Z, 2] : dr === 0 && dc === 1 ? [[0, 0, 3, 3, 5, 5, 5], 0] : dr === 1 && dc === 0 ? [[1, 1, 1, 1, 1, 9, 9], 0] : [Z, 0])), 0);
+  eq(deep.J, [0.1, 0.1, 0.3, 0.3, 0.5, 0.9, 0.9], "rule 4: a flag-2 cell takes the deepest flag-0 neighbour at each return period");
+  eq(jrcPick(mk((dr, dc) => (!dr && !dc ? [Z, 2] : nb(dr, dc) ? [Z, 1] : [Z, 0])), 0).reason, "water", "rule 4: a flag-2 cell with no flag-0 neighbour keeps Aqueduct (water)");
+  eq(jrcPick(mk((dr, dc) => (!dr && !dc ? [Z, 4] : nb(dr, dc) ? [Z, 2] : [Z, 0])), 0).reason, "no_data", "rule 4: a flag-4 cell with no flag-0 neighbour keeps Aqueduct (no_data)");
+  eq(jrcPick(mk((dr, dc) => (!dr && !dc ? [Z, 1] : [Z, 0])), 0).reason, "spurious", "rule 4: a flag-1 cell keeps Aqueduct (spurious)");
+  // The masks as the files hold them: 1 (set) or 255 (the file's nodata, not set), never 0 (S1, 11 December 2026). The builder sets a
+  // flag where the mask equals 1, so a window of 255s with two 1s has two flagged cells, not all 529. Here: spurious at (43, 6), water at (45, 2).
+  const maskFlag = (spur, water) => (spur === 1 ? 1 : 0) | (water === 1 ? 2 : 0);
+  const mcells = [];
+  for (let r = 38; r <= 48; r++) for (let c = 0; c <= 12; c++) mcells.push([r, c, r === 41 && c === 4 ? [0, 0, 0, 0, 12, 12, 12] : Z, maskFlag(r === 43 && c === 6 ? 1 : 255, r === 45 && c === 2 ? 1 : 255)]);
+  const mwin = await new Reader(withJrc(new Map([[keyOf(331, 1352), tileOf(mcells)]]))).jrcCells(...DH, 11);
+  eq(mwin.cells.filter((x) => x.f).map((x) => [x.dr, x.dc, x.f]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), [[0, 5, 1], [2, 1, 2]],
+    "masks of 1 and 255: only the cells whose mask is 1 are flagged (255 is the file's no-data, not set)");
+  const mpick = jrcPick(mwin, 1.8);
+  eq([mpick.reason, mpick.clear.length, Math.max(...mpick.clear.map((x) => x.d[4]))], [undefined, 527, 12],
+    "masks of 1 and 255: the asset's cell reads at 90 m, and rule 5's window skips only the two flagged cells");
+  const clearDry = mk(() => [Z, 0]);
+  eq([jrcPick(clearDry, 1.8).reason, jrcPick(clearDry, 0).reason, jrcPick(clearDry, 0).J], ["not_mapped", undefined, Z], "rule 4: a window dry at RP500 with no flagged cell keeps Aqueduct where Aqueduct is wet, and reads dry where it is dry");
+  eq([jrcPick(mk((dr, dc) => (dr === 0 && dc === 5 ? [Z, 2] : [Z, 0])), 1.8).reason, jrcPick(mk((dr, dc) => (dr === 3 && dc === 3 ? [Z, 1] : [Z, 0])), 1.8).reason], [undefined, undefined],
+    "rule 4: one flag-2 cell, or one flag-1 cell away from the asset, counts the window as mapped, so the asset reads dry at 90 m");
+  eq(jrcPick(mk((dr, dc) => (dr === 4 && dc === 0 ? [[0, 0, 0, 0, 0, 0, 1], 0] : [Z, 0])), 1.8).reason, undefined, "rule 4: a cell wet at RP500 in the window counts the window as mapped");
+  eq(jrcPick(mk((dr, dc) => (dr === 4 && dc === 0 ? [[0, 0, 0, 0, 5, 0, 0], 0] : [Z, 0])), 1.8).reason, undefined,
+    "rule 4: a cell wet at RP100 but 0 at RP500 in the window counts the window as mapped (the test is the running maximum, not the raw RP500 byte)");
+  eq(jrcPick({ r: 0, c: 0, cells: [] }, 0).reason, "outside", "rule 4: no cell for the asset (outside the grid) keeps Aqueduct");
+  const rd = new Reader(withJrc(new Map()));
+  await rd.point("clim", 51.5, -0.02);
+  for (let i = 0; i < 30; i++) await rd.jrcTile(100 + i, 200);
+  const held = [...rd.tiles.keys()];
+  eq([held.filter((k) => k.startsWith("flood-jrc/")).length, held.filter((k) => k.startsWith("clim/")).length, held.includes("flood-jrc/100-200"), held.includes("flood-jrc/129-200")], [24, 1, false, true],
+    "remember: at most 24 flood-jrc tiles, the oldest dropped first, and no climate tile evicted for them");
+
+  // 5. screenPortfolio with the binding. Rotterdam P02: the unit tests read the real Aqueduct tiles, so the river tile of Aqueduct is
+  //    swapped for one holding the worked example's depths at the asset's 1 km cell (hist 3, 6, 9, 12, 18, 26 dm; 85_2050 4, 8, 11, 14, 20, 26 dm)
+  const RT = [51.952, 4.045], fc = Reader.cell(GRIDS.flood, ...RT), fty = Math.floor(fc.r / 240), ftx = Math.floor(fc.c / 240), fk = (fc.r - fty * 240) * 240 + (fc.c - ftx * 240);
+  const aq = new Uint8Array(GRIDS.flood.layers.length * 6 * 240 * 240);
+  GRIDS.flood.layers.forEach((name, li) => [3, 6, 9, 12, 18, 26].forEach((b, ri) => { aq[(li * 6 + ri) * 240 * 240 + fk] = name === "85_2050" ? [4, 8, 11, 14, 20, 26][ri] : b; }));
+  const swap = (e) => ({ ...e, ASSETS: { fetch: (req) => (new URL(req.url).pathname === `/grids/flood/r/${fty}-${ftx}.bin` ? Promise.resolve(new Response(gzipSync(aq))) : e.ASSETS.fetch(req)) } });
+  const rj = Reader.jrcCell(...RT), rtiles = new Map([[keyOf(Math.floor(rj.r / 240), Math.floor(rj.c / 240)), tileOf([[rj.r % 240, rj.c % 240, [2, 4, 7, 8, 9, 11, 14], 0]])]]);
+  const asset = { name: "Rotterdam office", latitude: RT[0], longitude: RT[1], type: "Office" };
+  const mapRun = await screenPortfolio([asset], swap(withJrc(rtiles)), {}), plainRun = await screenPortfolio([asset], swap(fakeEnv()), {});
+  const mapped = mapRun.assets[0], plain = plainRun.assets[0], river = (a, h) => a.scores.river_flood[h];
+  near([river(mapped, "today").impact.ead_unprotected, river(mapped, "ssp585_2050").impact.ead_unprotected], [0.016644989393, 0.023614722142], 1e-9, "screenPortfolio with the binding: river damage equals the worked example, today and in 2050 under SSP5-8.5");
+  eq([river(mapped, "today").score, river(mapped, "today").value, river(mapped, "ssp585_2050").score, river(mapped, "ssp585_2050").value], [4, 0.9, 4, 1.1], "screenPortfolio with the binding: river score and depth, today (0.9 m) and 2050 (1.066 m, shown 1.1)");
+  ok(river(plain, "today").impact.ead_unprotected > 0.05 && river(plain, "today").value === 1.8, "screenPortfolio without the binding: Aqueduct's own depths (1.8 m at 100 years)");
+  const built = buildResult(mapRun, "2026-12-11").full.assets[0], builtPlain = buildResult(plainRun, "2026-12-11").full.assets[0];
+  eq([built.region.river_map, built.region.river_map_reason, builtPlain.region.river_map, builtPlain.region.river_map_reason], ["JRC 90 m", undefined, "Aqueduct 1 km", "no_tiles"], "region: which map the river flood used, and why not the 90 m one");
+  ok(buildResult(mapRun, "2026-12-11").full.attribution === ATTRIBUTION && ATTRIBUTION.includes("River flood depths today, where the 90 m map is used: Baugh et al. (2024), JRC, Copernicus Emergency Management Service, CC BY 4.0, modified."), "attribution carries the JRC credit");
+  eq(JSON.stringify(mapped.scores.coastal_flood), JSON.stringify(plain.scores.coastal_flood), "screenPortfolio with the binding: coastal flood results and notes equal those without it");
+  eq(mapped.scores.sea_level_rise.today, plain.scores.sea_level_rise.today, "screenPortfolio with the binding: sea level rise unchanged");
+  ok(!(river(plain, "ssp585_2050").notes || []).some((n) => /River flood:/.test(n)), "no per-asset note without the binding");
+
+  // Dhaka P07: Aqueduct has no river flood at its 1 km cell, so no change is carried; the window holds a wet cell in the next tile
+  const dhRun = await screenPortfolio([{ name: "Dhaka", latitude: DH[0], longitude: DH[1], type: "Office" }], withJrc(tiles), {}), dhA = dhRun.assets[0];
+  eq([river(dhA, "today").score, river(dhA, "today").value, dhA.ctx.riverMap], [2, 0, "jrc90"], "Dhaka: dry at the asset, wet within about 1 km in the next tile (band 2); the flagged cell is not counted");
+  const noteIn = (a, h) => (river(a, h).notes || []).filter((n) => n.startsWith("River flood:"));
+  eq([noteIn(dhA, "ssp585_2050"), noteIn(dhA, "today"), (dhA.scores.coastal_flood.ssp585_2050.notes || []).filter((n) => /River flood/.test(n))],
+    [["River flood: no 1 km change available here; today's 90 m depths are shown for every future"], [], []], "Dhaka: the no-change note is on the river flood of the futures only, not the coastal score");
+  eq(river(dhA, "ssp585_2050").impact.d100, river(dhA, "today").impact.d100, "Dhaka: without a 1 km change the future equals today");
+  // a failed read keeps Aqueduct for the asset and says so; a point outside every source tile is told so
+  const failing = { ...fakeEnv(), FLOOD_JRC: { async get() { throw new Error("R2 is down"); } } };
+  const failedRun = await screenPortfolio([{ name: "Dhaka", latitude: DH[0], longitude: DH[1], type: "Office" }], failing, {}), failedA = failedRun.assets[0];
+  eq([failedA.ctx.riverMap, failedA.ctx.riverReason, noteIn(failedA, "today")], ["aqueduct1km", "unavailable", ["River flood: the 1 km Aqueduct map is used here (the 90 m tiles could not be read)"]], "an R2 read that fails keeps Aqueduct for that asset instead of failing the screening");
+  const hono = (await screenPortfolio([{ name: "Honolulu", latitude: 21.3069, longitude: -157.8583, type: "Office" }], withJrc(new Map()), {})).assets[0];
+  eq([hono.problem, hono.ctx?.riverReason, hono.ctx && noteIn(hono, "today")], [undefined, "outside", ["River flood: the 1 km Aqueduct map is used here (this point is outside the 90 m map)"]], "a point outside every source tile keeps Aqueduct (outside)");
+
+  // 6. Without the binding (as in CI): the sample portfolio is screened on Aqueduct, as before
+  ok(res.full.assets.every((a) => a.region.river_map === "Aqueduct 1 km" && a.region.river_map_reason === "no_tiles"), "without the binding every sample asset reads Aqueduct 1 km (no_tiles)");
+  console.log("ok   river flood at 90 m: depth curves, return-period shift, reader, rules 4 and 5, screening with and without the binding");
+}
+
 // ---------------------------------------------------------------- every hazard on the card's map (c002): POST /api/hazard-window and the drawing rules
 {
   const N = 17, PER = N * N, MID = 144, FN = 41, FMID = 20, IDS = CLIMATE_IDS;
@@ -878,6 +1089,7 @@ console.log("ok   demo page: sample portfolio in the card");
   eq(cellTip({ ...wfReply, views: { v: { bands: "4", raised: "2" } } }, 0, "v", labels).includes("because it gets at least 1.0 C warmer and drier (SPEI-12 down 0.3 or more). 2050"), true, "cellTip: a band raised by the warmer-and-drier rule says so");
   // The warmer-and-drier raise (c072): no square of the 12 windows takes it, so one synthetic cell does. This mirrors
   // hazardWindow's steps (src/api.js: climateScores, bandMeasures, wildfireRaised on one cell and view); it does not call the route
+  const { wildfireRaised } = await import("../src/hazards.js");
   const wdCell = (more) => synth({ fire_bf: 0.006, fire_yrs: 14, tas_d_245_2050: 1.2, spei_hist: 0, spei_245_2050: -0.4, ...more });
   const wdView = (cell) => { const h = H("ssp245_2050"), s = climateScores(cell, h, ["wildfire"]).wildfire, m = bandMeasures(cell, h, "wildfire");
     return { s, reply: { measures: BAND_MEASURES.wildfire, legend: wfLegend, fixed: { burnt: [m.burnt], fire_years: [m.fire_years] },

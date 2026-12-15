@@ -46,8 +46,9 @@ on the Air & Flood Consultants website.
 - **Interactive report and files.** The result card as a web page you can open from Claude Code, Codex or any client:
   a world map, a sortable table and charts, switching between every scenario and year. Plus an Excel workbook (every
   asset, hazard and view, with the method), a PDF report with charts, and a CSV.
-- **Open data only.** WRI Aqueduct Floods, World Bank CCKP CMIP6, the IPCC AR6 Atlas, NOAA IBTrACS, STORM, GFED5,
-  FLOPROS and others, all with open licences. Screening calls no paid API and needs no key.
+- **Open data only.** WRI Aqueduct Floods, the JRC/CEMS global river flood hazard maps, World Bank CCKP CMIP6, the
+  IPCC AR6 Atlas, NOAA IBTrACS, STORM, GFED5, FLOPROS and others, all with open licences. Screening calls no paid API
+  and needs no key.
 - **Fast.** All hazard data ship as pre-processed tiles, so 60 assets screen in under a second.
 
 **Who it is for:** sustainability and ESG reporting teams, asset and fund managers, real estate owners, lenders,
@@ -193,8 +194,8 @@ One read-only tool, `screen_climate_risk`. Pass up to 60 assets a call (the Chat
 
 | Hazard | What is measured | Main dataset |
 | --- | --- | --- |
-| River flooding | Depth of a 1-in-100-year flood at the asset (about 1 km grid); damage over return periods 2 to 1000 years above local protection | WRI Aqueduct Floods v2, FLOPROS |
-| Coastal flooding | As river, with sea level rise and subsidence | WRI Aqueduct Floods v2, FLOPROS |
+| River flooding | Depth of a 1-in-100-year flood at the asset (90 m grid, 1 km where the 90 m map is not used); damage over return periods 2 to 1000 years above local protection | JRC/CEMS river flood maps v2.1.2, WRI Aqueduct Floods v2, FLOPROS |
+| Coastal flooding | Depth of a 1-in-100-year coastal flood at the asset (about 1 km grid), with sea level rise and subsidence; damage over return periods 2 to 1000 years above local protection | WRI Aqueduct Floods v2, FLOPROS |
 | Tropical cyclones | Hurricane and typhoon-force passages within 100 km, 1980-2024; damage from wind return periods | NOAA IBTrACS, STORM |
 | Wildfire | Share of the surrounding land burnt each year, damped in dense urban areas, scaled by fire weather | GFED5, Quilcaille et al. 2023, GPW v4 |
 | Extreme heat | Days above 35 C or with a heat index of 39 C or more; working days lost | World Bank CCKP CMIP6, IPCC AR6 Atlas CMIP5 |
@@ -209,10 +210,10 @@ Every band, threshold, curve and source, with the checks made against historical
 ## Value at risk
 
 Expected annual loss = expected annual damage x asset value + operations lost x annual revenue, where operations lost
-combines downtime (net of FEMA Hazus recapture) and heat working days lost (at a 40% labour share). The present value
-sums expected annual losses from 2026 to 2050 and to 2100, interpolated between the horizons and discounted at 3.5% a
-year; damage is capped at the asset's value. Portfolio figures are simple sums and do not model one event hitting
-several assets.
+combines downtime (net of FEMA Hazus recapture, none for data centres: an AFC judgement) and heat working days lost
+(at a 40% labour share). The present value sums expected annual losses from 2026 to 2050 and to 2100, interpolated
+between the horizons and discounted at 3.5% a year; damage is capped at the asset's value. Portfolio figures are simple
+sums and do not model one event hitting several assets.
 
 ## Using it for TCFD, ISSB IFRS S2, CSRD ESRS E1 and ESG reporting
 
@@ -233,8 +234,8 @@ local knowledge, and commission site assessments where the screening points to h
 
 - Indicative screening at single points, for portfolio prioritisation. Not a site-specific risk assessment, flood risk
   assessment, valuation, insurance loss estimate or investment advice.
-- Flood maps are on a 1 km grid and climate indicators on a 25 km grid, so local features (defences, drainage, ground
-  levels, building design) are not represented.
+- Flood maps are on a 90 m grid for rivers (1 km where it is not used) and a 1 km grid for coasts, and climate
+  indicators on a 25 km grid, so local features (defences, drainage, ground levels, building design) are not represented.
 - River and coastal flood maps exclude surface water (pluvial) flooding, groundwater and waves, and today's coastal map
   has no land subsidence. The flood scores use the mapped depths. FLOPROS protection standards, not the defences at a
   site, lower only the damage, downtime and days affected; on the coast they apply only where FLOPROS records a standard
