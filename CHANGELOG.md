@@ -19,8 +19,8 @@ and band, and every other asset class are unchanged.
 - **What it assumes.** None of the lost hours are made up later, and none are served from another site. An operator that fails
   over to another site keeps some revenue through an outage, so for such a portfolio the new figure is an upper bound.
 - **Size.** The downtime part of operations lost is multiplied by (1 - 0) / (1 - 0.98) = 50, except where the cap of 100%
-  binds (more than 365 days of expected downtime a year). Heat days lost add a part that does not change, so the whole
-  figure rises by less than 50 times where heat counts. Worked example, a data centre in North America with no flood
+  binds (where downtime days / 365 plus the heat part pass 100%). Heat days lost add a part that does not change, so the
+  whole figure rises by less than 50 times where heat counts. Worked example, a data centre in North America with no flood
   protection and river flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at the 2, 5, 10, 25, 100 and 1000-year return
   periods, flood only, annual revenue 12,000,000: expected annual downtime is 245.328 days either way; operations lost
   goes from 1.3443% to 67.2132% of a year's revenue, and disruption from 161,311.56 to 8,065,578.08. One cyclone event at
@@ -56,6 +56,50 @@ and band, and every other asset class are unchanged.
   objects (no recapture in every view, and exactly 50 times the 98% figure for the downtime part today and in 2050 under
   SSP5-8.5), the method text, the Excel Method sheet row and the public method page. No existing check and no pinned value
   changed. The benchmark scores expected annual damage only, so its scorecard says nothing for or against this change.
+### Added: every hazard on the card's map (v3 maps 2)
+
+No score, impact, value at risk, export, text or tool definition changes, no library is added and the card loads from no
+new domain. Cyclone tracks (c037) and the compare swipe (c045) are separate items.
+
+- The map bar under the map now has a row of layer chips: Overall, River flood, Coastal flood, Cyclone, Wildfire, Heat,
+  Warming, Rainfall, Drought and Sea level. A hazard colours the asset circles by its score for the view, and draws squares
+  round the selected asset. River flood, coastal flood and sea level use the 1 km flood squares of the flood layer (sea
+  level: bands 4 and 5 as squares, bands 3 and 2 as the dashed and dotted rings). The six climate hazards use 17 x 17
+  squares of the 0.25 degree grid (about 470 km north to south), each coloured by AFC's own band for that square.
+  Previous and Next step through the located assets in the table's order. The year and scenario controls moved from the
+  top of the card into the bar, so they appear once. The stop labels under the slider are buttons.
+- A square's popup, and a new line in the bar for the asset's own square, print the figures that set the band: for heat the
+  higher of days above 35 C and heat index days of 39 C or more, for rainfall both the annual and the wettest-5-days change,
+  for cyclones all three storm rates, for wildfire the burnt share, the fire years and how a raised band was reached. They
+  are rounded toward zero, so a figure never reads into the band above. A grey frame marks where the squares stop.
+  Under 480 px of width both popups are smaller. With a layer on, the PDF's map image still shows the portfolio coloured by
+  overall score.
+- New route `POST /api/hazard-window` with `{ lat, lon, hazard }`: AFC's band, and the figures behind it, for the 289 squares
+  in every view the hazard has (11 to 37 kB of JSON). It reads the tiles scoring reads, is public with CORS `*`, and stores
+  and logs nothing. `/api/flood-window` gains `slr_bands_dm` and `rings`; its other fields are unchanged.
+- `climateScores` (`src/hazards.js`) holds the six climate scores, moved out of `scoreLocation` unchanged, and the score and
+  the route both call it. `scoreLocation`'s output is identical to main's (SHA-256 checked, `test/fixtures/scores-main.json`;
+  every number is rounded to 12 significant figures first, because `**` ends in a different binary digit on Node 22 and 26).
+  `BAND_CUTS`, `SEA_LEVEL_DEPTH_BAND_M` and `FLOOD_RINGS` hold the cut-offs and rings that were literals; the values did not
+  change. `bandMeasures`, `climWindowGeometry`, `Reader.climWindow`, and `climSquares`, `bandFill`, `seaLevelFill`, `figureText`
+  and `cellTip` (`src/charts.js`, inlined into the card) place, colour and word the squares.
+- `scripts/tile-set.mjs` fetches the climate tiles within 8 cells of each test point, so `tiles:test` and `dev:slim` hold every
+  tile a 17 x 17 window touches. `test/points.json` gains a point at 89.9 N, which the pole test reads, and a window past a
+  pole no longer names a flood tile that cannot exist.
+- Tests: `scoreLocation` unchanged for the 12 sample assets; the map's centre digit equals the table for 12 assets x 19 views
+  x 6 hazards; the band follows from the printed figures in every square and view (384,948 checks); an asset standing on a
+  corner or edge square scores that square's digit (10,944); sea level bands and rings (228); geometry, the poles, the
+  antimeridian, no tile, and the route (405, 400, size, headers, no writes); the fill expressions and popup text. Two card
+  tests that named the flood bar's ids now name the map bar's.
+### Fixed: the class label no longer says "no type given" when a type was given and not recognised (c074)
+
+An asset with no type is still shown as "Office (assumed: no type given)". An asset whose type is a text that matches none of
+the ten class patterns ("School", "Laboratory", "Car park", "Edge DC") is now shown as "Office (assumed: type not
+recognised)", so the user can see that a type should be written the engine knows. Both are the same assumed office: the
+result's `class.key` is `assumed_office` for both, and every constant, score and money figure is unchanged. Only the
+`class.label` text (and the compact result's `type`, the summary table, the card's "treated as" line and the "Treated as"
+column of the CSV and Excel exports) changes. The `classes` list is unchanged (ten entries). The README `type` row and
+METHODOLOGY section 7 say the same.
 
 ### Fixed: the data centre type pattern no longer catches distribution centres, places and words that contain "colo" or "server" (c068)
 
@@ -71,11 +115,11 @@ every constant of every class are as before.
 - A bare "DC" is no longer a data centre. "DC" stays a data centre only where the same text says "data", "hosting" or
   "hyperscale", in either order ("Hosting DC", "DC hosting", "Data DC", "Hyperscale DC"); with "colocation" or "servers" the
   text already matches the earlier parts. "Edge DC" and "Tier III DC" have no such word, so they fall to the assumed office.
-  A text that matches no class is shown as "Office (assumed: no type given)", so the result says that the type was not read.
+  A text that matches no class is shown as "Office (assumed: type not recognised)", so the result says that the type was not read.
 - "colo" and "server" must be whole words: "colo", "colos", "colocation", "server" and "servers" still match, and "Colorado",
   "Cologne", "Colombo", "colour", "ecology" and "observer" do not. "Webserver room" and "Colocated hall" no longer match either.
 - The hyphenated forms "data-centre", "data-center", "co-location" and "co-lo" now match. They fell to the assumed office before.
-- **Type texts that change class** (the class `key`; "assumed_office" is "Office (assumed: no type given)"):
+- **Type texts that change class** (the class `key`; for these texts "assumed_office" is shown as "Office (assumed: type not recognised)"):
 
   | Type text | Before | After |
   |---|---|---|
@@ -120,7 +164,7 @@ every constant of every class are as before.
   centre" or "distribution centre", not a bare "DC".
 - Tests: one check in `test/unit.mjs` maps 33 type texts (every row above, in both directions, plus "Servers", "Co-lo",
   "Data DC", "Hyperscale DC" and the in-word cases) to their class key, and one checks that "DC" is labelled
-  "Office (assumed: no type given)". No existing check and no pinned value changed.
+  "Office (assumed: type not recognised)". No existing check and no pinned value changed.
 
 ### Changed: hospitals use the Hazus hospital flood restoration times (COM6)
 

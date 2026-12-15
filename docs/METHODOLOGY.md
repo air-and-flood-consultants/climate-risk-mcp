@@ -26,7 +26,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    206 layers, tiles of 40 x 40 cells); flood tiles are on a 30 arc-second grid (about 1 km; 21,600 x 43,200 cells,
    river and coastal, 7 layers x 6 return periods, tiles of 240 x 240 cells, depths in decimetres). The result card can
    also show the flood squares around a selected asset (a 41 x 41 window of 1 km cells, from 7 December 2026), read from
-   the same tiles and coloured with the depth bands the flood score uses; it changes no score.
+   the same tiles and coloured with the depth bands the flood score uses; it changes no score. For the six climate
+   hazards it shows a 17 x 17 window of 0.25 degree squares (from 9 December 2026), each square scored by the same code
+   that scores an asset standing at its centre, with the figures that set the band; this changes no score either.
 3. **Score.** Each of nine hazards gets a band from 1 (Very low) to 5 (Very high) for each of 19 views: today, and
    2030, 2050 and 2100 under three SSP and three RCP scenarios. The overall score is the worst hazard.
 4. **Impacts.** Flood, cyclone wind and wildfire are turned into expected annual damage (share of value) and downtime;
@@ -120,7 +122,8 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   those bands is now longer: by 45% to 67% for homes, hotels, offices, shops, warehouses and data centres in shallow
   floods, 100% for industrial and 160% for agricultural assets. For the classes with depth bands (homes, hotels, offices,
   shops, warehouses and data centres) the rebuild figure is as before (12 months plus 6, so 18, and 20 for data centres);
-  with the rule below, a total loss takes the longer of that and the repair at the same depth. Industrial and agricultural assets have one Hazus row for any depth, so they take it (6 and 6.5 months) at every
+  with the rule below, a total loss takes the longer of that and the repair at the same depth.
+  Industrial and agricultural assets have one Hazus row for any depth, so they take it (6 and 6.5 months) at every
   depth, total loss included. Their total loss therefore rises from 3 to 6 months and from 2.5 to 6.5, the same x 2 and
   x 2.6 as their partial damage. Hazus also gives a general 18-month rebuild for a total loss, and whether these two
   classes should take it instead is not decided. A total loss never takes less time than a repair at the same depth. That
@@ -191,9 +194,12 @@ change to data or method that moves a result shows up in review.
   restoration, so a hospital's operations loss is an upper-side figure. Reading Table 14.12 another way (18 and 24
   months as all-in times) would give about 1.3 times the office figure at shallow depth (18 months against 14)
   instead of 1.7 times.
-- **The asset class is read from the free-text type (data centre rule changed 13 December 2026).** The class is the first
-  one, in a fixed order, whose pattern matches the type text; a text that matches none is screened as an office and
-  labelled "Office (assumed: no type given)". This is AFC's own rule, not a published one. Until 13 December 2026 the data
+- **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
+  an unrecognised type separated 14 December 2026).** The class is the first one, in a fixed order, whose pattern matches
+  the type text. An empty type is screened as an office and labelled "Office (assumed: no type given)". A text that
+  matches none is screened as the same office, with the same figures, and labelled "Office (assumed: type not
+  recognised)". Both have the class key `assumed_office`; only the label differs (c074). This is AFC's own rule, not a
+  published one. Until 13 December 2026 the data
   centre pattern, which comes before warehouse, industrial and office, also matched "DC" on its own (the usual short form of
   distribution centre) and "colo" or "server" inside longer words, so assets typed "Grocery DC", "Washington DC office",
   "Colorado office", "Cologne office", "Colombo port", "Colour works", "Ecology centre" or "Observer station" were screened

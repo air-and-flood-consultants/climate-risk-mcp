@@ -2,14 +2,16 @@
 // real hazard grids in public/grids (test/env.mjs stands in for the ASSETS and EXPORTS bindings).
 //   node test/unit.mjs
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { inflateRawSync } from "node:zlib";
 import { mapHeaders, cleanAssets } from "../src/input.js";
 import { parseCoords, coordsOf, countryCode, locateAll, choosePlace, searchText, NOMINATIM } from "../src/geocode.js";
 import { screenPortfolio, buildResult, METHOD, riskOf } from "../src/screen.js";
 import { PAGES } from "../src/pages.js";
-import { HAZARDS, viewOf, scoreLocation, FLOOD_DEPTH_BANDS_M } from "../src/hazards.js";
-import { Reader, GRIDS, floodWindowGeometry } from "../src/grids.js";
-import { floodSquare, floodSquares, floodFill, floodTip } from "../src/charts.js";
+import { HAZARDS, viewOf, scoreLocation, climateOf, climateScores, bandMeasures, toward0, printed, BAND_CUTS, BAND_MEASURES, CLIMATE_IDS,
+  FLOOD_DEPTH_BANDS_M, FLOOD_RINGS, SEA_LEVEL_DEPTH_BAND_M } from "../src/hazards.js";
+import { Reader, GRIDS, floodWindowGeometry, climWindowGeometry } from "../src/grids.js";
+import { floodSquare, floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill, cellTip } from "../src/charts.js";
 import { testPoints, tilesFor } from "../scripts/tile-set.mjs";
 import { toCsv, toXlsx } from "../src/exports.js";
 import { buildPdf } from "../src/report.js";
@@ -123,7 +125,16 @@ const dcTypes = [
   ["Edge DC", "assumed_office"], ["Tier III DC", "assumed_office"], ["Webserver room", "assumed_office"], ["Colocated hall", "assumed_office"],
 ];
 eq(dcTypes.map(([t]) => I.assetClass(t).key), dcTypes.map(([, k]) => k), "data centre type pattern (c068)");
-eq(I.assetClass("DC").label, "Office (assumed: no type given)", "a bare DC shows as an assumed office (c068)");
+eq(I.assetClass("DC").label, "Office (assumed: type not recognised)", "a bare DC shows as an assumed office (c068)");
+// c074: an empty type and a type that matches no class are both the assumed office, with their own labels and the same numbers
+const noType = "Office (assumed: no type given)", notRecognised = "Office (assumed: type not recognised)";
+const fallbackInputs = ["", "   ", null, undefined, "School", "Laboratory", "Car park", "Edge DC"];
+eq(fallbackInputs.map((t) => I.assetClass(t).label), [noType, noType, noType, noType, notRecognised, notRecognised, notRecognised, notRecognised],
+  "empty type says no type given, an unmatched type says not recognised (c074)");
+eq(fallbackInputs.map((t) => I.assetClass(t).key), fallbackInputs.map(() => "assumed_office"), "both fallbacks keep the key assumed_office (c074)");
+const classFields = (c, skip) => ["key", "label", "occ", "hazus", "months", "recapture", "wind", "heat"].filter((f) => !skip.includes(f)).map((f) => c[f]);
+eq(classFields(I.assetClass("School"), ["label"]), classFields(I.assetClass(""), ["label"]), "unrecognised and empty types take the same constants (c074)");
+eq(classFields(I.assetClass(""), ["key", "label"]), classFields(I.assetClass("Office"), ["key", "label"]), "the fallback is still the office class (c074)");
 // Hospitals (Hazus COM6) are their own class; clinics and medical offices (COM7) keep the office months
 eq(["City Hospital", "Hospitals", "Hospitality suite", "Medical centre", "Clinic", "Healthcare", "Care home"].map((t) => I.assetClass(t).key),
   ["hospital", "hospital", "hotel", "healthcare", "healthcare", "healthcare", "residential"], "hospital and clinic asset type classes");
@@ -236,6 +247,29 @@ const res = buildResult(run, "2026-12-03");
 const ms = Date.now() - t0;
 const A = Object.fromEntries(res.full.assets.map((a) => [a.ref, a]));
 const sc = (ref, hz, h) => A[ref].scores[hz][h]?.score;
+let SHA_PAIR = "";
+// c002 test 1: scoreLocation's output is the same, to the character and in key order, as on main before climateScores
+// was split out of it (9 Dec 2026, the 12 sample assets, which include the four benchmark sites). The fixture holds
+// SHA-256 hashes of that output (the tests cannot write files): of all 12, of each asset, and of each hazard
+// (first 16 hex digits), so a difference names the asset and hazard. Re-pinned on 13 Dec 2026 to main at ff5aaf1 (after
+// c006, c007 and c010 moved river flood at P04 and P05 and coastal flood at P12): taken by running main's own code and grids
+// on the same 12 assets, not from this branch's output. Every number is rounded to 12 significant figures before hashing:
+// `**` and Math.pow end in a different binary digit on Node 22 (GitHub) and Node 26, and windDamageRatio's `vn ** 3` reaches
+// the tropical cyclone ead, downtime and dr100 unrounded. Re-pinned on 14 Dec 2026 with that rounding, again from main's code at ff5aaf1.
+{
+  const sha = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => (typeof v === "number" ? +v.toPrecision(12) : v))).digest("hex");
+  const fixture = JSON.parse(readFileSync(new URL("./fixtures/scores-main.json", import.meta.url), "utf8"));
+  const mineNow = Object.fromEntries(run.assets.filter((a) => a.scores).map((a) => [a.ref, a.scores]));
+  let same = 0;
+  for (const [ref, s] of Object.entries(mineNow)) {
+    const want = fixture.assets[ref];
+    const bad = want ? Object.entries(s).filter(([id, v]) => sha(v).slice(0, 16) !== want.hazards[id]).map(([id]) => id) : ["no fixture"];
+    ok(!bad.length && sha(s) === want?.all, `scoreLocation ${ref} differs from main in: ${bad.join(", ") || "the key order of the whole"}`);
+    if (!bad.length) same++;
+  }
+  eq([same, Object.keys(mineNow).length, sha(mineNow) === fixture.all], [12, 12, true], "scoreLocation: the 12 sample assets are identical to main, character for character (refactor unchanged)");
+  SHA_PAIR = `SHA-256 of scoreLocation's 12 sample outputs: branch ${sha(mineNow)}, main ${fixture.all}`;
+}
 eq(res.full.summary.located, 12, "all 12 sample assets located");
 ok(ms < 5000, `screening 12 assets took ${ms} ms`);
 // Pinned expectations, checked against the source data on 3 Dec 2026 (see research/RESEARCH.md, sanity checks)
@@ -496,7 +530,7 @@ ok(METHOD.impacts.includes("within 0.75 degree"), "method impacts: coastal stand
 ok(METHOD.impacts.includes("full restoration times for floods") && METHOD.impacts.includes("recovery times for wind and fire") && !METHOD.impacts.includes("restoration and recovery times"),
   "method impacts: flood downtime is the full Hazus restoration time");
 ok(METHOD.impacts.includes("none for data centres") && METHOD.impacts.includes("judgement"), "method impacts: data centres take no Hazus recapture, an AFC judgement (c049)");
-ok(PAGES.method.includes("none for data centres"), "public method page: sources say data centres take no recapture (c049)");
+ok(PAGES.method.includes("recapture factors (none for data centres: an AFC judgement)"), "public method page: the sources line says data centres take no recapture (c049)");
 ok(HAZARDS.find((h) => h.id === "coastal_flood").impact.includes("within 0.75 degree"), "coastal flooding impact text: standard can come from within 0.75 degree");
 ok(![...METHOD.limits, METHOD.impacts, md].some((s) => s.includes(EM_DASH)), "method texts and text client report: no em dash");
 ok(md.includes("not the flood scores") && md.includes("Wind is tropical cyclones only"), "text client: protection does not change scores; wind is tropical cyclones only");
@@ -719,8 +753,10 @@ console.log("ok   demo page: sample portfolio in the card");
   const scripts = [...cardHtml.matchAll(/<script>([^]*?)<\/script>/g)].map((m) => m[1]);
   for (const s of scripts) { try { new Function(s); } catch (e) { syntax = e.message; } }
   ok(scripts.length >= 3 && !syntax, `the card's scripts parse: ${syntax || scripts.length + " scripts"}`);
-  ok(["/api/flood-window", "data-flood", "fl-year", "flood-cells", "flood-asset", "flood-ring"].every((s) => cardHtml.includes(s)), "the card carries the flood bar, the route call and the three map layers");
-  console.log("ok   card: scripts parse, flood bar and layers present");
+  ok(["/api/flood-window", "/api/hazard-window", "data-layer", "data-step", "mb-year", "mb-own", "cells", "frame-asset", "frame-ring", "frame-far", "frame-edge"].every((s) => cardHtml.includes(s)), "the card carries the map bar, both route calls and the five map layers");
+  ok(!/<span>Horizon<\/span>|data-flood|fl-year|flood-cells|floodbar/.test(cardHtml) && cardHtml.includes('<div class="controls"><span>Show</span>') && (cardHtml.match(/id="mb-year"/g) || []).length === 1,
+    "the card: the top row has only Show, there is one year slider, and the old flood bar ids are gone");
+  console.log("ok   card: scripts parse, map bar and layers present");
 }
 
 // The asset popup follows the view (browser check, 8 Dec 2026: Rotterdam's popup kept "2100, SSP5-8.5" after the card
@@ -745,11 +781,12 @@ console.log("ok   demo page: sample portfolio in the card");
   const S = { horizon: "ssp585_2100", result: { assets: [{ i: 0, name: "Rotterdam port", location: { latitude: 51.95, longitude: 4.14 },
     overall: { ssp585_2100: { score: 5 }, rcp45_2030: { score: 3 } } }] } };
   const BANDS = [null, { label: "Very low" }, { label: "Low" }, { label: "Medium" }, { label: "High" }, { label: "Very high" }];
-  const make = new Function("S", "BANDS", "horizon", "esc", "maplibregl", "map", "geojson", "sizeKey",
+  const make = new Function("S", "BANDS", "horizon", "esc", "maplibregl", "map", "geojson", "sizeKey", "lay", "hz", "popupOptions",
     "var popup = null, popupFor = null;\n" + body.join("\n") +
     "\nreturn { updateMarkers: updateMarkers, showPopup: showPopup, closePopup: closePopup, popup: function () { return popup; } };");
+  const lay = { id: "off" };
   const c = make(S, BANDS, (id) => ({ label: labels[id] }), (x) => String(x), { Popup: FakePopup },
-    { getSource: () => ({ setData() {} }) }, () => ({}), () => {});
+    { getSource: () => ({ setData() {} }) }, () => ({}), () => {}, lay, () => ({ short: "Heat" }), (o) => o);
   c.showPopup(S.result.assets[0]);
   ok(c.popup().html.includes("Very high overall, 2100, SSP5-8.5"), `popup: opens on the view on show: ${c.popup().html}`);
   S.horizon = "rcp45_2030"; c.updateMarkers();
@@ -757,10 +794,218 @@ console.log("ok   demo page: sample portfolio in the card");
     `popup: a change of year and scenario redraws it: ${c.popup().html}`);
   c.popup().remove(); S.horizon = "ssp585_2100"; c.updateMarkers();
   ok(!c.popup().isOpen(), "popup: one the user closed stays closed when the view changes");
+  S.horizon = "ssp585_2100"; lay.id = "extreme_heat"; S.result.assets[0].scores = { extreme_heat: { ssp585_2100: { score: 4 } } }; c.showPopup(S.result.assets[0]);
+  ok(c.popup().html.includes("High heat, 2100, SSP5-8.5; Very high overall") && !c.popup().html.includes("High overall"), `popup: with a hazard on it gives the hazard's band, then the overall one: ${c.popup().html}`);
+  S.result.assets[0].scores = { extreme_heat: { ssp585_2100: null } }; c.showPopup(S.result.assets[0]);
+  ok(c.popup().html.includes("No heat score, 2100, SSP5-8.5; Very high overall"), `popup: a hazard with no score says so: ${c.popup().html}`);
+  lay.id = "off";
   c.showPopup(S.result.assets[0]); S.result = { assets: [] }; c.updateMarkers();
   ok(c.popup() === null, "popup: closes when its asset has gone from the result");
   ok(/closePopup\(\)/.test(fnSrc("setResult")), "popup: a new screening closes the old asset's popup");
   console.log("ok   card: the asset popup follows the year and scenario, and closes with a new screening");
 }
-console.log(failures ? `\n${failures} check(s) failed, ${passed} passed` : `\nAll ${passed} checks passed`);
+
+// ---------------------------------------------------------------- every hazard on the card's map (c002): POST /api/hazard-window and the drawing rules
+{
+  const N = 17, PER = N * N, MID = 144, FN = 41, FMID = 20, IDS = CLIMATE_IDS;
+  const assets = res.full.assets, hz = (id) => HAZARDS.find((z) => z.id === id);
+  const norm = (lon) => ((((lon + 180) % 360) + 360) % 360) - 180;
+  const info = [SHA_PAIR];
+  const get = async (lat, lon, hazard) => (await post("/api/hazard-window", { lat, lon, hazard })).json();
+  const win = {};                                                                              // win[ref][hazard] = the route's reply
+  const t0w = Date.now();
+  for (const a of assets) { win[a.ref] = {}; for (const id of IDS) win[a.ref][id] = await get(a.location.latitude, a.location.longitude, id); }
+  const msWin = Date.now() - t0w;
+  const bandOf = (v, cuts) => 1 + cuts.filter((c) => v >= c).length;                           // hazards.js band(), spelt out
+
+  // 2. Map equals table, centre: 12 assets x 19 horizons x 6 hazards
+  let c2 = 0, t2 = 0;
+  for (const a of assets) for (const id of IDS) for (const h of HORIZONS) {
+    const s = a.scores[id][h.id], v = win[a.ref][id].views[h.id];
+    t2++;
+    if (v ? Number(v.bands[MID]) === (s ? s.score : 0) : hz(id).type === "chronic" && !h.family && s === null) c2++;
+    else console.log(`     centre differs: ${a.ref} ${id} ${h.id}: table ${s?.score}, map ${v?.bands[MID]}`);
+  }
+  eq([c2, t2], [1368, 1368], "hazard window: the centre digit is the table's score for 12 assets x 19 views x 6 hazards (a chronic hazard at Today has no view and no score)");
+  eq(IDS.map((id) => Object.keys(win.P03[id].views).length), [19, 19, 19, 18, 18, 18], "hazard window: 19 views for cyclone, wildfire and heat, the 18 future ones for the chronic three");
+
+  // 3. The printed figures give the band, in every square and view
+  const T2 = (x) => Math.floor(x * 100 + 1e-9) / 100;                                          // what the popup prints of a storm rate
+  const fromFigures = (id, r, v, k) => {
+    const f = (key) => (r.measures.find((m) => m.key === key).where === "fixed" ? r.fixed : v)[key][k];
+    if (id === "tropical_cyclone") { const a = T2(f("tc34")), b = T2(f("tc64")), c = T2(f("tc96")); return c >= 0.05 || b >= 0.25 ? 5 : b >= 0.1 || c >= 0.02 ? 4 : b >= 0.03 || a >= 0.2 ? 3 : a >= 0.02 ? 2 : 1; }
+    if (id === "wildfire") { const p = f("burnt"), y = f("fire_years"); return (p >= 5 ? 5 : p >= 1.5 ? 4 : p >= 0.5 ? 3 : p >= 0.05 || y >= 8 ? 2 : 1) + Number(v.raised[k]); }
+    if (id === "extreme_heat") return bandOf(f("days"), BAND_CUTS.extreme_heat);
+    if (id === "temperature_rise") return bandOf(f("dT"), BAND_CUTS.temperature_rise);
+    if (id === "precipitation_change") { const rx = f("rx5"); return Math.max(bandOf(Math.abs(f("pr")), BAND_CUTS.precipitation_change), rx == null ? 1 : bandOf(rx, BAND_CUTS.precipitation_change)); }
+    return bandOf(-f("spei"), BAND_CUTS.drought);
+  };
+  let c3 = 0, t3 = 0;
+  for (const a of assets) for (const id of IDS) {
+    const r = win[a.ref][id];
+    for (const [hid, v] of Object.entries(r.views)) for (let k = 0; k < PER; k++) {
+      const b = Number(v.bands[k]);
+      const got = b === 0 ? (r.measures.every((m) => (m.where === "fixed" ? r.fixed : v)[m.key][k] === null) && (!v.raised || v.raised[k] === "0") ? 0 : -1) : fromFigures(id, r, v, k);
+      t3++;
+      if (got === b) c3++; else if (t3 - c3 < 6) console.log(`     figures differ: ${a.ref} ${id} ${hid} square ${k}: digit ${b}, figures give ${got}`);
+    }
+  }
+  eq([c3, t3], [384948, 384948], "hazard window: in every square of the 12 windows and every view, the band follows from the printed figures by the score's own rule (no score: no figures)");
+  eq([toward0(0.29, 2), toward0(61.4, 0), toward0(-0.29, 2), toward0(1.46, 1)], [0.29, 61, -0.29, 1.4], "figures: rounded toward zero (0.29 is 0.29, not 0.28; 61.4 is 61; 1.46 is 1.4)");
+  eq(printed(20 - 1e-12, 0, (v) => bandOf(v, [5, 10, 20, 30])), 19, "figures: a value just under a cut, which would round onto the cut, steps one print step toward zero (20 - 1e-12 prints 19)");
+  const synth = (more) => ({ tas_hist: 10, ...more });
+  const H = (id) => HORIZONS.find((x) => x.id === id);
+  const spei = synth({ spei_hist: 0.7, spei_245_2050: 0.4 });                                 // 0.4 - 0.7 = -0.29999999999999993, which the score puts in band 2
+  eq([climateScores(spei, H("ssp245_2050"), ["drought"]).drought.score, bandMeasures(spei, H("ssp245_2050"), "drought").spei], [2, -0.29], "figures: SPEI 0.40 less 0.70 is band 2 and prints -0.29, not -0.30");
+  const rcpHeat = synth({ hd35_hist: 2.3, hd35_d_r85_2050: -0.3 });                           // 2.3 - 0.3 = 1.9999999999999998, band 1
+  eq([climateScores(rcpHeat, H("rcp85_2050"), ["extreme_heat"]).extreme_heat.score, bandMeasures(rcpHeat, H("rcp85_2050"), "extreme_heat").days], [1, 1], "figures: RCP heat days 2.3 less 0.3 is band 1 and prints 1, not 2");
+  eq(climateScores(null, H("today")), Object.fromEntries(IDS.map((id) => [id, null])), "climateScores: a sea cell scores nothing");
+  eq(IDS.map((id) => climateScores(synth({}), H("today"), [id])[id]), IDS.map(() => null), "climateScores: a land cell with no data scores nothing, and a chronic hazard at Today is null");
+
+  // 4. Off the centre: the score of an asset standing on a corner or edge square is the square's digit
+  const SQ = [[0, 0], [0, 8], [0, 16], [8, 0], [8, 16], [16, 0], [16, 8], [16, 16]];
+  let c4 = 0, t4 = 0, land4 = 0;
+  for (const a of assets) for (const [i, j] of SQ) {
+    const [w, s, e, nth] = floodSquare(win[a.ref].wildfire, i, j);
+    const one = (await screenPortfolio([{ name: "square", latitude: (s + nth) / 2, longitude: norm((w + e) / 2) }], env, {})).assets[0];
+    if (one.scores) land4++;
+    for (const id of IDS) for (const h of HORIZONS) {
+      const v = win[a.ref][id].views[h.id], sc4 = one.scores ? one.scores[id][h.id] : null;
+      t4++;
+      if (v ? Number(v.bands[i * N + j]) === (sc4 ? sc4.score : 0) : sc4 === null) c4++;
+      else console.log(`     off-centre differs: ${a.ref} square (${i}, ${j}) ${id} ${h.id}`);
+    }
+  }
+  eq([c4, t4], [10944, 10944], "hazard window: an asset at the centre of a corner or edge square scores the digit the reply gives that square (12 assets x 8 squares x 6 hazards x 19 views)");
+  info.push(`tests 2 to 5: ${c2} of ${t2}; ${c3} of ${t3}; ${c4} of ${t4} (${land4} of 96 corner and edge squares are land)`);
+
+  // 5. Sea level: the map's bands and rings are the score's
+  const flood = {};
+  for (const a of assets) { const j = await (await post("/api/flood-window", { lat: a.location.latitude, lon: a.location.longitude })).json(); flood[a.ref] = { ...j, coastal: Buffer.from(j.coastal, "base64") }; }
+  let c5 = 0, t5 = 0;
+  for (const a of assets) for (const h of HORIZONS) {
+    const fw = flood[a.ref], s = a.scores.sea_level_rise[h.id];
+    t5++;
+    if (!h.family) { if (s === null) c5++; continue; }
+    const li = fw.layers.indexOf(fw.views[h.id].layer), at = (i, j) => fw.coastal[li * FN * FN + i * FN + j], wet = (v) => v >= 1 && v <= 254;
+    const ring = (rad) => { for (let di = -rad; di <= rad; di++) for (let dj = -rad; dj <= rad; dj++) if (wet(at(FMID + di, FMID + dj))) return true; return false; };
+    const centre = at(FMID, FMID);
+    const band = wet(centre) ? (centre >= fw.slr_bands_dm[1] ? 5 : 4) : ring(FLOOD_RINGS.near) ? 3 : ring(FLOOD_RINGS.far) ? 2 : 1;
+    if (s.score === band) c5++; else console.log(`     sea level differs: ${a.ref} ${h.id}: score ${s.score}, map ${band}`);
+  }
+  eq([c5, t5], [228, 228], "sea level: the centre byte, the 3 x 3 ring and the 25 x 25 ring give the scored band for 12 assets x 19 views (Today has none)");
+
+  // 6. Geometry and the route
+  const mia = await new Reader(env).climWindow(25.7617, -80.1918, 8), g6 = climWindowGeometry(25.7617, -80.1918, 8);
+  eq([g6.r0, g6.c0, g6.north, g6.west, g6.n, g6.rows, g6.cols, mia.cells.length], [249, 391, 27.875, -82.375, 17, 721, 1440, PER], "hazard window P03 Miami: first row and column, corner, size and 289 cells");
+  const inSquare = (r, lat, lon) => { const [w, s, e, n] = floodSquare(r, 8, 8), x = lon - 360 * Math.round((lon - (w + e) / 2) / 360); return w <= x && x < e && s < lat && lat <= n; };
+  const am = await get(-17.004, 179.99, "wildfire"), pole = await get(89.9, 0, "extreme_heat"), none = await get(30, -40, "drought");
+  ok(assets.every((a) => inSquare(win[a.ref].wildfire, a.location.latitude, a.location.longitude)) && inSquare(am, -17.004, 179.99),
+    "hazard window: square (8, 8) holds the point, for the 12 assets and across the antimeridian (-17.004, 179.99)");
+  eq([am.west, am.c0, am.r0, am.north], [-182.125, -8, 420, -14.875], "hazard window at 179.99: the corner is not wrapped, as the worked example says");
+  let cellOk = 0;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const [w, s, e, nth] = floodSquare(win.P03.wildfire, i, j), cell = Reader.cell(GRIDS.clim, (s + nth) / 2, (w + e) / 2);
+    if (cell.r === win.P03.wildfire.r0 + i && cell.c === (win.P03.wildfire.c0 + j + 1440) % 1440) cellOk++;
+  }
+  eq(cellOk, PER, "hazard window P03: every square's centre reads back as grid cell (r0 + i, c0 + j)");
+  const poleSq = climSquares(pole);
+  ok(pole.r0 === -8 && Object.values(pole.views).every((v) => v.bands.length === PER) && poleSq.features.length > 0 && poleSq.features.every((f) => f.properties.i >= 8 && Math.max(...f.geometry.coordinates[0].map((p) => p[1])) <= 90),
+    `hazard window at 89.9: rows past the pole are skipped, no square is north of 90 degrees, and each view still has 289 digits (${poleSq.features.length} squares)`);
+  ok(Object.values(none.views).every((v) => /^0{289}$/.test(v.bands)) && climSquares(none).features.length === 0, "hazard window with no tile (mid-Atlantic): every digit 0 and no squares, not an error");
+  const url = "https://x/api/hazard-window", call = (init) => handleApi("/api/hazard-window", new Request(url, init), env, "https://x");
+  const send = (body) => call({ method: "POST", headers: { "Content-Type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) });
+  eq((await call({ method: "GET" })).status, 405, "hazard window route: GET answers 405");
+  eq([await send({ lat: 91, lon: 0, hazard: "wildfire" }), await send({ lat: 0, lon: 0, hazard: "river_flood" }), await send({ lat: 0, lon: 0 }), await send({ lat: 0, hazard: "wildfire" }), await send("not json")].map((x) => x.status),
+    [400, 400, 400, 400, 400], "hazard window route: a bad point, a hazard that is not a climate one, or no hazard answers 400");
+  eq((await send({ lat: 10, lon: 10, hazard: "wildfire", pad: "x".repeat(2000) })).status, 400, "hazard window route: a body over 1 kB answers 400");
+  eq((await call({ method: "OPTIONS" })).status, 204, "hazard window route: the preflight answers 204");
+  let puts = 0;
+  const spyEnv = fakeEnv(); const put = spyEnv.EXPORTS.put; spyEnv.EXPORTS.put = async (...x) => { puts++; return put(...x); };
+  const sizes = [];
+  for (const [ref, id] of ["P03", "P11"].flatMap((r) => IDS.map((i) => [r, i]))) {
+    const a = A[ref], t1 = Date.now();
+    const rsp = await handleApi("/api/hazard-window", new Request(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lat: a.location.latitude, lon: a.location.longitude, hazard: id }) }), spyEnv, "https://x");
+    const text = await rsp.text(), j = JSON.parse(text);
+    ok(rsp.status === 200 && rsp.headers.get("cache-control") === "no-store" && rsp.headers.get("access-control-allow-origin") === "*" && text.length < 64000, `hazard window ${ref} ${id}: 200, no-store, CORS, ${text.length} characters (under 64 kB)`);
+    ok(JSON.stringify(j.legend) === JSON.stringify(hz(id).bands) && Object.values(j.views).every((v) => v.bands.length === PER && j.measures.every((m) => m.where === "fixed" || v[m.key].length === PER))
+      && Object.values(j.fixed).every((f) => f.length === PER), `hazard window ${ref} ${id}: the legend is the hazard's bands and every view has 289 digits and 289 figures`);
+    sizes.push(`${ref} ${id.replace(/_.*/, "")} ${text.length}`); if (ref === "P03" && id === "wildfire") info.push(`one /api/hazard-window call (P03 wildfire, 19 views x 289 squares) took ${Date.now() - t1} ms in Node with the fake env`);
+  }
+  eq(puts, 0, "hazard window route: nothing is written to the EXPORTS store");
+  info.push(`reply sizes in characters (P03 then P11): ${sizes.join(", ")}`);
+  const fw = await (await post("/api/flood-window", { lat: 51.952, lon: 4.045 })).json();
+  eq([fw.slr_bands_dm, fw.rings, fw.ring, fw.bands_dm, fw.n, fw.rp], [[1, Math.round(SEA_LEVEL_DEPTH_BAND_M * 10)], { near: 1, far: 12 }, 1, [1, 5, 15], 41, 100], "flood window route: keeps its old fields and adds slr_bands_dm [1, 10] and rings { near: 1, far: 12 }");
+  eq([SEA_LEVEL_DEPTH_BAND_M, FLOOD_RINGS], [1.0, { near: 1, far: 12 }], "the two constants keep the engine's values");
+
+  // 7. Colour and popup rules, replayed on the card's own output
+  const C5 = ["#1A9850", "#91CF60", "#FEE08B", "#FC8D59", "#D73027"], CLEAR = "rgba(0,0,0,0)";
+  const matchOf = (expr, v) => { for (let i = 2; i + 1 < expr.length; i += 2) if (expr[i] === v) return expr[i + 1]; return expr[expr.length - 1]; };   // strict equality, as MapLibre's match
+  const sqs = climSquares(win.P03.extreme_heat);
+  let c7 = 0, t7 = 0;
+  for (const [hid, v] of Object.entries(win.P03.extreme_heat.views)) {
+    const fill = bandFill(hid, C5);
+    for (const f of sqs.features) { const b = Number(v.bands[f.properties.k]); t7++; if (matchOf(fill, f.properties[hid]) === (b === 0 ? CLEAR : C5[b - 1])) c7++; }
+  }
+  eq([c7, t7], [t7, t7], `bandFill: on climSquares' own output (${sqs.features.length} P03 heat squares x 19 views) every square gets the colour of its digit, 0 clear`);
+  ok(sqs.features.every((f) => Object.values(f.properties).every((x) => typeof x === "number")) && sqs.features.length > 0 && sqs.features.length <= PER, "climSquares: every property is a number (a match on a string would leave every square clear)");
+  eq([matchOf(bandFill("v", C5), 0), matchOf(bandFill("v", C5), "3"), matchOf(bandFill("v", C5), undefined), matchOf(bandFill("v", C5), 5)], [CLEAR, CLEAR, CLEAR, C5[4]], "bandFill: 0, a string and a missing property are clear");
+  const sl = seaLevelFill("k", [C5[3], C5[4]], [1, 10]);
+  const stepOf = (expr, v) => { let out = expr[2]; for (let i = 3; i < expr.length; i += 2) if (expr[i] < v) out = expr[i + 1]; return out; };
+  let c7s = 0;
+  for (let v = 0; v <= 255; v++) if (stepOf(sl, v) === (v === 0 || v === 255 ? CLEAR : v / 10 >= SEA_LEVEL_DEPTH_BAND_M ? C5[4] : C5[3])) c7s++;
+  eq([c7s, sl.filter((x, i) => i >= 3 && i % 2 === 1)], [256, [0.5, 9.5, 254.5]], "seaLevelFill: all 256 bytes get the colour of the sea level score band (0 and 255 clear), stops at 0.5, 9.5 and 254.5");
+  const labels = { bands: [null, "Very low", "Low", "Medium", "High", "Very high"], view: "2050, SSP5-8.5" };
+  const wfLegend = hz("wildfire").bands, wfReply = { measures: BAND_MEASURES.wildfire, legend: wfLegend, fixed: { burnt: [1.2], fire_years: [14] }, views: { ssp585_2050: { bands: "4", raised: "1" } } };
+  eq(cellTip(wfReply, 0, "ssp585_2050", labels), "High: 1.5% to 5% a year. 1.2% of the surrounding land burnt in an average year; fires in 14 of 20 years. Raised one band from Medium (0.5% to 1.5% a year) because fire weather days rise by half or more. 2050, SSP5-8.5.",
+    "cellTip: the wildfire worked example");
+  eq(cellTip({ ...wfReply, views: { v: { bands: "4", raised: "2" } } }, 0, "v", labels).includes("because it gets at least 1.0 C warmer and drier (SPEI-12 down 0.3 or more). 2050"), true, "cellTip: a band raised by the warmer-and-drier rule says so");
+  eq(cellTip({ ...wfReply, views: { v: { bands: "0", raised: "0" } } }, 0, "v", labels), null, "cellTip: band 0 has no popup");
+  const heatReply = (days) => ({ measures: BAND_MEASURES.extreme_heat, legend: hz("extreme_heat").bands, fixed: {}, views: { v: { bands: "5", days: [days] } } });
+  eq([cellTip(heatReply(61), 0, "v", labels), cellTip(heatReply(1), 0, "v", labels).includes("1 day a year"), cellTip(heatReply(null), 0, "v", labels).includes("No data a year above 35 C")],
+    ["Very high: 60 days or more. 61 days a year above 35 C or with a heat index of 39 C or more, whichever is higher. 2050, SSP5-8.5.", true, true], "cellTip: heat prints the figure that set the band, the singular 'day', and 'no data'");
+  const tcReply = (a, b, c) => ({ measures: BAND_MEASURES.tropical_cyclone, legend: hz("tropical_cyclone").bands, fixed: { tc34: [a], tc64: [b], tc96: [c] }, views: { v: { bands: "4" } } });
+  ok(cellTip(tcReply(0.425, 0.04, 0.02), 0, "v", labels).includes("tropical storms (34 kt+) 0.42, hurricane-force (64 kt+) 0.04, major (96 kt+) 0.02") && cellTip(tcReply(0.004, 0, 0), 0, "v", labels).includes("tropical storms (34 kt+) under 0.01, hurricane-force (64 kt+) 0.00"),
+    "cellTip: storm rates print to two decimals, and a rate above zero but below 0.01 says 'under 0.01'");
+  ok(cellTip({ measures: BAND_MEASURES.drought, legend: hz("drought").bands, fixed: {}, views: { v: { bands: "2", spei: [-0.29] } } }, 0, "v", labels).includes("SPEI-12 drought index -0.29 (negative means drier)")
+    && cellTip({ measures: BAND_MEASURES.precipitation_change, legend: hz("precipitation_change").bands, fixed: {}, views: { v: { bands: "4", pr: [2], rx5: [23] } } }, 0, "v", labels).includes("Annual rainfall +2%, wettest 5 days +23%; the larger counts"),
+    "cellTip: signed figures (drought -0.29, rainfall +2% and +23%)");
+
+  // 8. Unchanged
+  eq([CARD_URI, tools.length, tools[0].name], ["ui://widget/climate-risk-v2b.html", 1, "screen_climate_risk"], "tool list and CARD_URI are unchanged");
+
+  // Information for the build notes
+  const reader = new Reader(env);
+  const heatSetBy = { hi: 0, hd: 0, tot: 0 }, rainSetBy = { rx: 0, pr: 0, tot: 0 };
+  for (const a of assets) {
+    const w = await reader.climWindow(a.location.latitude, a.location.longitude, 8);
+    for (const cell of w.cells) for (const h of HORIZONS) {
+      if (!cell || cell.tas_hist == null) continue;
+      const cl = climateOf(cell, h);
+      if (cl.hd35 != null || cl.hi39 != null) { heatSetBy.tot++; const d = bandOf(cl.hd35 ?? 0, BAND_CUTS.extreme_heat), i = bandOf(cl.hi39 ?? 0, BAND_CUTS.extreme_heat); if (i > d) heatSetBy.hi++; else if (d > i) heatSetBy.hd++; }
+      if (h.family && cl.pr_pct != null) { rainSetBy.tot++; const p = bandOf(Math.abs(cl.pr_pct), BAND_CUTS.precipitation_change), x = cl.rx5_pct == null ? 1 : bandOf(cl.rx5_pct, BAND_CUTS.precipitation_change); if (x > p) rainSetBy.rx++; else if (p > x) rainSetBy.pr++; }
+    }
+  }
+  info.push(`across the 12 windows: heat square-views ${heatSetBy.tot}, heat index (hi39) sets the band in ${heatSetBy.hi}, days above 35 C in ${heatSetBy.hd}; rainfall square-views ${rainSetBy.tot}, Rx5day sets the band in ${rainSetBy.rx}, annual change in ${rainSetBy.pr}`);
+  for (const ref of ["P03", "P07", "P12"]) {
+    const c = await reader.point("clim", A[ref].location.latitude, A[ref].location.longitude), cl = climateOf(c, H("ssp585_2050"));
+    const d = bandOf(cl.hd35 ?? 0, BAND_CUTS.extreme_heat), i = bandOf(cl.hi39 ?? 0, BAND_CUTS.extreme_heat);
+    info.push(`${ref} 2050 SSP5-8.5 centre: hd35 ${cl.hd35}, hi39 ${cl.hi39}, band ${Math.max(d, i)}, set by ${d === i ? "both" : i > d ? "hi39" : "hd35"}` + (ref === "P03" ? `; tc34 ${c.tc34}, tc64 ${c.tc64}, tc96 ${c.tc96}, cyclone centre band ${win.P03.tropical_cyclone.views.today.bands[MID]}` : ""));
+  }
+  const rows250 = Array.from({ length: 250 }, (_, i) => ({ ...rows[i % rows.length], ref: `R${i}` }));
+  const big = buildResult(await screenPortfolio(rows250, env, {}), "2026-12-09");
+  info.push(`JSON.stringify(full).length: ${JSON.stringify(res.full).length} for the 12 sample assets, ${JSON.stringify(big.full).length} for 250 rows`);
+  const climHave = tilesFor(testPoints()).filter((t) => t.startsWith("clim/")), climOld = new Set(testPoints().map(([lat, lon]) => `clim/${Math.floor(Math.round((90 - lat) / 0.25) / 40)}-${Math.floor(((Math.round((lon + 180) / 0.25) % 1440) + 1440) % 1440 / 40)}`));
+  const climNeed = new Set();
+  for (const [lat, lon] of testPoints()) {
+    const { r0, c0, n } = climWindowGeometry(lat, lon, 8);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (r0 + i >= 0 && r0 + i < 721) climNeed.add(`clim/${Math.floor((r0 + i) / 40)}-${Math.floor((((c0 + j) % 1440) + 1440) % 1440 / 40)}`);
+  }
+  eq([...climNeed].filter((t) => !climHave.includes(t)), [], "tile set: every climate tile a 17 x 17 window touches is in the test tile set");
+  info.push(`tile-set.mjs: ${climHave.length} climate tiles for ${testPoints().length} points (${climOld.size} before): added ${climHave.filter((t) => !climOld.has(t)).join(" ")}`);
+  console.log(`ok   every hazard on the map: ${win.P03.wildfire.n} x ${win.P03.wildfire.n} squares, route, figures, colours and popups (12 assets x 6 hazards in ${msWin} ms)`);
+  for (const line of info) console.log("     " + line);
+}
+
+console.log(failures ?`\n${failures} check(s) failed, ${passed} passed` : `\nAll ${passed} checks passed`);
 process.exit(failures ? 1 : 0);
