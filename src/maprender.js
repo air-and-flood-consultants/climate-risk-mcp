@@ -118,6 +118,8 @@ export const FONT_5X7 = [
   [0x00, 0x00, 0x08, 0x15, 0x02, 0x00, 0x00], // ~
 ];
 
+const COMBINING = new RegExp(`[${String.fromCharCode(0x300)}-${String.fromCharCode(0x36F)}]`, "g");     // the combining marks U+0300 to U+036F
+
 // The text the font can print (rule 5). For each character in order: SWAP's replacement if it has one; else the character
 // when it is printable ASCII (32 to 126); else its decomposition (NFD) with the combining marks U+0300 to U+036F dropped, when
 // what is left is printable ASCII; else "?". So the curly apostrophe becomes ' and "Zürich" becomes "Zurich".
@@ -127,7 +129,7 @@ export function printable(text) {
     if (SWAP[c]) { out += SWAP[c]; continue; }
     const k = c.codePointAt(0);
     if (k >= 32 && k <= 126) { out += c; continue; }
-    const d = c.normalize("NFD").replace(/[̀-ͯ]/g, "");
+    const d = c.normalize("NFD").replace(COMBINING, "");
     out += /^[\x20-\x7E]*$/.test(d) ? d : "?";
   }
   return out;

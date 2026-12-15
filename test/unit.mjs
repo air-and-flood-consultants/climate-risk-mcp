@@ -1268,7 +1268,7 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
   ok(FONT_5X7.length === 95 && FONT_5X7.every((g) => g.length === 7 && g.every((row) => Number.isInteger(row) && row >= 0 && row < 32)), "font: 95 glyphs of 7 rows of 5 bits");
   eq(FONT_5X7[0], [0, 0, 0, 0, 0, 0, 0], "font: the first glyph is the space");
   eq(new Set(FONT_5X7.map((g) => g.join())).size, 95, "font: no two glyphs are alike");
-  eq([printable("Zürich – 5 km"), printable("It’s “fine” ≥ 2"), printable("£5 …"), printable("áe"), printable(null)], ["Zurich - 5 km", "It's \"fine\" >= 2", "?5 ?", "ae", ""], "printable: swaps, folds accents, and prints ? for what it cannot");
+  eq([printable("Zürich – 5 km"), printable("It’s “fine” ≥ 2"), printable("£5 …"), printable("a" + String.fromCharCode(0x301) + "e"), printable(null)], ["Zurich - 5 km", "It's \"fine\" >= 2", "?5 ?", "ae", ""], "printable: swaps, folds accents, and prints ? for what it cannot");
 }
 
 
