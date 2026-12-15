@@ -49,10 +49,13 @@ const CLASSES = [
     months: [14, 18.5, 25, 18], recapture: 0.9, wind: [0.5, 0.1, 0.1, 0.2, 0.3], heat: { intensity: "light", conditioned: 0.9 } },
 ];
 const DEFAULT_CLASS = { ...CLASSES.find((c) => c.key === "office"), key: "assumed_office", label: "Office (assumed: no type given)" };
+// Same office constants and key as DEFAULT_CLASS: only the label differs, for a type that was given and matches no class.
+const UNRECOGNISED_CLASS = { ...DEFAULT_CLASS, label: "Office (assumed: type not recognised)" };
 
 export function assetClass(type) {
-  const t = String(type || "");
-  return (t && CLASSES.find((c) => c.re.test(t))) || DEFAULT_CLASS;
+  const t = String(type || "").trim();
+  if (!t) return DEFAULT_CLASS;
+  return CLASSES.find((c) => c.re.test(t)) || UNRECOGNISED_CLASS;
 }
 export const CLASS_LIST = CLASSES.map(({ key, label, hazus, occ, recapture }) => ({ key, label, hazus, occ, recapture }));
 

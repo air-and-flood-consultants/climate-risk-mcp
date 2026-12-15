@@ -104,7 +104,9 @@ export const WARMING = {
 // schedule: [last year of the band, forward rate for every year in it]. Source: HM Treasury, Green Book Discount Rate
 // Review: HM Treasury response, Box 1.A (updated 28 October 2026), Crown copyright, Open Government Licence v3.0,
 // https://www.gov.uk/government/publications/green-book-discount-rate-review-2026/green-book-discount-rate-review-hm-treasury-response
-// (3.00% for years 1 to 30, 2.50% for years 31 to 75, 2.25% for years 76 to 125; the 2100 horizon is year 74).
+// (3.00% for years 1 to 30, 2.50% for years 31 to 75, 2.25% for years 76 to 125; the 2100 horizon is year 74). The factors
+// match Annex A, Table A.1 of HM Treasury (2026), Green Book supplementary guidance: discounting, ISBN 978-1-918417-98-2,
+// Open Government Licence v3.0, to the 4 places it prints. The rate is a real rate (paragraph 3.12): values stay in today's money.
 // Heat lowers labour productivity, not every part of output: lost working time is valued at this share of revenue.
 export const VAR = {
   startYear: 2026,

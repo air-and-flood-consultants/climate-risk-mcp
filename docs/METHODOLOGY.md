@@ -26,7 +26,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    206 layers, tiles of 40 x 40 cells); flood tiles are on a 30 arc-second grid (about 1 km; 21,600 x 43,200 cells,
    river and coastal, 7 layers x 6 return periods, tiles of 240 x 240 cells, depths in decimetres). The result card can
    also show the flood squares around a selected asset (a 41 x 41 window of 1 km cells, from 7 December 2026), read from
-   the same tiles and coloured with the depth bands the flood score uses; it changes no score.
+   the same tiles and coloured with the depth bands the flood score uses; it changes no score. For the six climate
+   hazards it shows a 17 x 17 window of 0.25 degree squares (from 9 December 2026), each square scored by the same code
+   that scores an asset standing at its centre, with the figures that set the band; this changes no score either.
 3. **Score.** Each of nine hazards gets a band from 1 (Very low) to 5 (Very high) for each of 19 views: today, and
    2030, 2050 and 2100 under three SSP and three RCP scenarios. The overall score is the worst hazard.
 4. **Impacts.** Flood, cyclone wind and wildfire are turned into expected annual damage (share of value) and downtime;
@@ -114,13 +116,19 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   above 35 C (as MSCI and Jupiter do) or a heat index of 39 C; drought uses SPEI-12 (as the ECB and S&P do).
 - **Discount rate for present values (11 December 2026).** Present values use the HM Treasury Green Book declining
   schedule, written as forward rates: 3.00% a year for years 1 to 30, 2.50% for years 31 to 75 and 2.25% for years 76
-  to 125 (HM Treasury 2026, Box 1.A, updated 28 October 2026). The discount factor for year t is the factor for year
-  t - 1 divided by 1 plus the rate for year t, so year 31's factor is 1.03^-30 x 1.025^-1 (0.401938). It replaces the
-  flat 3.5% a year of version 2.0.0. The Green Book rate is a social rate for UK public appraisal, not a standard for
-  private screening: the method names it as the source of the rate and does not offer it as an endorsement, and the
+  to 125 (HM Treasury 2026, Box 1.A, updated 28 October 2026; the same rates are in paragraph 3.8 of the Green Book
+  supplementary guidance on discounting, HM Treasury 2026, ISBN 978-1-918417-98-2). The discount factor for year t is
+  the factor for year t - 1 divided by 1 plus the rate for year t, so year 31's factor is 1.03^-30 x 1.025^-1
+  (0.401938). That guidance prints the factors in its Annex A, Table A.1, and the engine's factors for every year from 0
+  to 125 equal the printed ones to the four decimal places the table gives. The schedule replaces the flat 3.5% a year
+  of version 2.0.0. The Green Book rate is a social rate for UK public appraisal, not a standard for private
+  screening: the method names it as the source of the rate and does not offer it as an endorsement, and the
   undiscounted sums let a user apply their own rate. The 2100 horizon is year 74, so the 2.25% band is never reached.
   For a loss that is the same every year the present value rises by about 5% to 2050 and 15% to 2100; for a loss that
-  starts late it rises by up to about 9% to 2050 and 44% to 2100.
+  starts late it rises by up to about 9% to 2050 and 44% to 2100. The present values are in today's money (real
+  terms): the engine holds each asset's value and annual revenue at the figures given, for every year, and adds no
+  inflation. This matches the guidance, which says the rate is a real rate and must be applied only to values
+  expressed in real terms (paragraph 3.12).
 - **The climate change part (11 December 2026).** The present value includes the loss an asset already faces at
   today's climate. The climate change part is the total minus what today's annual loss would add up to over the same
   years (damage capped at 100% of value in both, before subtracting). It can be negative, where a scenario lowers a
@@ -180,7 +188,7 @@ Against known history:
 | Jakarta (Tanjung Priok) | Coastal 1.3 m today, 2.0 m by 2050 (SSP5-8.5); damage 0.44% a year once protection applies (16-21% without) | Tidal flooding and subsidence of several cm a year are well documented | Consistent |
 | Santa Rosa (Fountaingrove) | 1% of the land burns a year: Medium | Tubbs fire 2017 and Glass fire 2020 burnt Fountaingrove | Consistent, arguably low |
 
-The test suite pins the scores of a 12-asset sample portfolio on six continents (`test/unit.mjs`, 453 checks), so any
+The test suite pins the scores of a 12-asset sample portfolio on six continents (`test/unit.mjs`, 902 checks), so any
 change to data or method that moves a result shows up in review.
 
 ## 7. Known weak spots
@@ -216,9 +224,12 @@ change to data or method that moves a result shows up in review.
   restoration, so a hospital's operations loss is an upper-side figure. Reading Table 14.12 another way (18 and 24
   months as all-in times) would give about 1.3 times the office figure at shallow depth (18 months against 14)
   instead of 1.7 times.
-- **The asset class is read from the free-text type (data centre rule changed 13 December 2026).** The class is the first
-  one, in a fixed order, whose pattern matches the type text; a text that matches none is screened as an office and
-  labelled "Office (assumed: no type given)". This is AFC's own rule, not a published one. Until 13 December 2026 the data
+- **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
+  an unrecognised type separated 14 December 2026).** The class is the first one, in a fixed order, whose pattern matches
+  the type text. An empty type is screened as an office and labelled "Office (assumed: no type given)". A text that
+  matches none is screened as the same office, with the same figures, and labelled "Office (assumed: type not
+  recognised)". Both have the class key `assumed_office`; only the label differs (c074). This is AFC's own rule, not a
+  published one. Until 13 December 2026 the data
   centre pattern, which comes before warehouse, industrial and office, also matched "DC" on its own (the usual short form of
   distribution centre) and "colo" or "server" inside longer words, so assets typed "Grocery DC", "Washington DC office",
   "Colorado office", "Cologne office", "Colombo port", "Colour works", "Ecology centre" or "Observer station" were screened
@@ -297,6 +308,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Foster, J. et al. (2021) Advances and gaps in the science and practice of work capacity loss due to heat. *International Journal of Biometeorology*. doi:10.1007/s00484-021-02105-0.
 - Garner, G. G. et al. (2021) IPCC AR6 Sea Level Projections. Zenodo. doi:10.5281/zenodo.5914709.
 - HM Treasury (2026) Green Book Discount Rate Review: HM Treasury response, Box 1.A (updated 28 October 2026). https://www.gov.uk/government/publications/green-book-discount-rate-review-2026/green-book-discount-rate-review-hm-treasury-response. Crown copyright, Open Government Licence v3.0.
+- HM Treasury (2026) Green Book supplementary guidance: discounting. HM Treasury, October 2026, ISBN 978-1-918417-98-2. https://www.gov.uk/government/publications/green-book-supplementary-guidance-discounting. Chapter 3 (paragraphs 3.8, 3.9 and 3.12) and Annex A, Table A.1, discount factors for years 0 to 125. Crown copyright, Open Government Licence v3.0.
 - Huizinga, J., de Moel, H. and Szewczyk, W. (2017) Global flood depth-damage functions. JRC Technical Report, European Commission. doi:10.2760/16510.
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629.
 - Knapp, K. R. et al. (2010) The International Best Track Archive for Climate Stewardship (IBTrACS). *Bulletin of the American Meteorological Society* 91, 363-376. Data: doi:10.25921/82ty-9e16.
