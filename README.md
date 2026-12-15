@@ -339,8 +339,9 @@ npm run test:stdio
 ```
 
 The unit suite (no network once the tiles are there) pins a few of the scores of a 12-asset sample portfolio on six
-continents and checks rules that every asset must meet, checks the impact curves against published reference values, and
-covers the exports, the HTTP API and MCP for both card and text clients. `npm run test:e2e` runs the official MCP client against a running Worker.
+continents exactly, holds a few more to lower bounds and checks rules that every asset must meet; it also checks the
+impact curves against published reference values, and covers the exports, the HTTP API and MCP for both card and text
+clients. `npm run test:e2e` runs the official MCP client against a running Worker.
 
 ## Contributing
 
