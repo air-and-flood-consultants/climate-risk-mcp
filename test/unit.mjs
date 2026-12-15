@@ -3,7 +3,7 @@
 //   node test/unit.mjs
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { inflateRawSync, gzipSync } from "node:zlib";
+import { inflateRawSync, inflateSync, gzipSync } from "node:zlib";
 import { mapHeaders, cleanAssets } from "../src/input.js";
 import { parseCoords, coordsOf, countryCode, locateAll, choosePlace, searchText, NOMINATIM } from "../src/geocode.js";
 import { screenPortfolio, buildResult, METHOD, riskOf } from "../src/screen.js";
@@ -18,6 +18,7 @@ import { buildPdf } from "../src/report.js";
 import { handleApi, serveExport } from "../src/api.js";
 import { floodWindowReply, hazardWindow } from "../src/window.js";
 import { SWAP } from "../src/ascii.js";
+import { png, rasterise, FONT_5X7, printable } from "../src/maprender.js";
 import { handleMcp, textServer, CARD_URI, appHtml } from "../src/tool.js";
 import { serveDemo, SAMPLE_ASSETS } from "../src/demo.js";
 import { REPORT, HORIZONS, ATTRIBUTION } from "../src/config.js";
@@ -1208,6 +1209,63 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
   eq([pageText.length, pageText.map((t) => t.length), pageText.map((t) => createHash("sha256").update(t.join("\n")).digest("hex").slice(0, 16))], [BASE_PDF.pages, BASE_PDF.strings, BASE_PDF.sha],
     "the v2 PDF of the 12 sample assets has the same 7 pages and the same text on each as the base commit's");
   eq(Object.entries(SWAP).map(([k, v]) => [k.codePointAt(0).toString(16), v]), BASE_SWAP, "SWAP (ascii.js) has report.js's 13 entries, unchanged and in order");
+}
+
+// 2. PNG bytes: a 3 x 2 image checked against the test's own CRC-32 (the table on 0xEDB88320) and Node's zlib
+{
+  const table = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (bytes) => { let c = 0xFFFFFFFF; for (const b of bytes) c = table[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const bytes = await png(3, 2, ["#FFFFFF", "#FF0000", "#0000FF"], Uint8Array.of(0, 1, 2, 2, 1, 0));
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  eq([...bytes.slice(0, 8)], [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], "png: the signature");
+  const chunks = [];
+  for (let at = 8; at < bytes.length;) {
+    const len = view.getUint32(at), type = String.fromCharCode(...bytes.slice(at + 4, at + 8));
+    chunks.push({ type, data: bytes.slice(at + 8, at + 8 + len), crcOk: view.getUint32(at + 8 + len) === crc(bytes.slice(at + 4, at + 8 + len)) });
+    at += 12 + len;
+  }
+  eq(chunks.map((c) => c.type), ["IHDR", "PLTE", "IDAT", "IEND"], "png: the chunks, in order");
+  eq([...chunks[0].data], [0, 0, 0, 3, 0, 0, 0, 2, 8, 3, 0, 0, 0], "png: IHDR is 3, 2, bit depth 8, colour type 3, compression, filter and interlace 0");
+  eq([...chunks[1].data], [255, 255, 255, 255, 0, 0, 0, 0, 255], "png: PLTE holds the 3 colours, 9 bytes");
+  ok(chunks.every((c) => c.crcOk), "png: every chunk's CRC-32 is the test's own");
+  eq([...bytes.slice(-12)], [0, 0, 0, 0, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82], "png: the last 12 bytes are IEND");
+  eq([...inflateSync(chunks[2].data)], [0, 0, 1, 2, 0, 2, 1, 0], "png: the IDAT inflates (zlib) to a filter byte 0 and the indices of each row");
+}
+
+// 7. Rasterising: strokes, dashes and an outline swatch (scale 2, so a pixel is 0.5 point)
+{
+  const W = 100, run = (items) => rasterise(items, { width: W, height: W, scale: 2 });
+  const rowOf = (cv, row, from, to) => Array.from({ length: to - from + 1 }, (_, k) => cv.pixels[row * W + from + k]);
+  const r = run([{ t: "rect", x: 10, y: 10, w: 20, h: 20, stroke: "#000000", sw: 1, dash: [3, 2] }]);
+  eq(rowOf(r, 20, 20, 36), [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0], "dash: a rect's top edge (pixel row 20) is on for columns 20 to 25, off for 26 to 29, on for 30 to 35 and off again at 36");
+  eq(rowOf(r, 19, 21, 35), rowOf(r, 20, 21, 35), "dash: the edge covers pixel rows 19 and 20 alike (centres 9.75 and 10.25, within 0.5 of y = 10)");
+  eq([r.pixels[18 * W + 24], r.pixels[21 * W + 24], r.pixels[40 * W + 40]], [0, 0, 0], "stroke: the rows just outside the edge, and the inside of the rect, are background");
+  const solid = run([{ t: "rect", x: 10, y: 10, w: 20, h: 20, stroke: "#000000", sw: 1 }]);
+  eq(rowOf(solid, 20, 20, 36), Array(17).fill(1), "stroke: without a dash the same edge is one run");
+  const p = run([{ t: "poly", pts: [[10, 10], [60, 10]], stroke: "#000000", sw: 1, dash: [3, 2] }]), pr = rowOf(p, 20, 20, W - 1);
+  ok(pr.includes(0) && pr.includes(1) && pr.join("").includes("111111") && pr.join("").includes("0000"), "dash: a poly with dash [3, 2] has gaps");
+  const f = run([{ t: "rect", x: 10, y: 10, w: 5, h: 5, fill: "#FF0000" }, { t: "circle", cx: 40, cy: 40, r: 5, fill: "#00FF00", stroke: "#0000FF", sw: 1 }]);
+  eq([f.pixels[20 * W + 20], f.pixels[29 * W + 29], f.pixels[30 * W + 30], f.pixels[19 * W + 19], f.colours], [1, 1, 0, 0, ["#FFFFFF", "#FF0000", "#00FF00", "#0000FF"]], "fill: a rect fills the pixels whose centres it holds (half-open), and the canvas collects colours as it meets them");
+  eq([f.pixels[80 * W + 80], f.pixels[70 * W + 80], f.pixels[90 * W + 80], f.pixels[80 * W + 70]], [2, 3, 3, 3], "circle: fill inside and a ring of stroke at the radius");
+  const tri = run([{ t: "poly", pts: [[10, 10], [30, 10], [10, 30]], fill: "#FF0000", close: true }]);
+  eq([tri.pixels[24 * W + 24], tri.pixels[50 * W + 50]], [1, 0], "fill: a closed poly is filled by the even-odd rule");
+  const t = run([{ t: "text", x: 0, y: 14, text: "A", fill: "#000000" }, { t: "text", x: 20, y: 14, text: "A", fill: "#000000", bold: true }]);
+  eq([0, 1, 2, 3, 4, 5, 6, 7].map((i) => t.pixels[14 * W + i]), [0, 0, 1, 1, 1, 1, 1, 1], "text: row 0 of 'A' is dots 1 to 3, each dot 2 x 2 pixels, from the top at baseline - 7 dots");
+  ok(t.pixels.subarray(28 * W, 29 * W).every((v) => v === 0) && t.pixels.subarray(13 * W, 14 * W).every((v) => v === 0), "text: the glyph sits between 7 dots above the baseline (row 14) and the baseline (row 28)");
+  eq([t.pixels[14 * W + 7], t.pixels[14 * W + 8], t.pixels[14 * W + 47], t.pixels[14 * W + 48], t.pixels[14 * W + 49]], [1, 0, 1, 1, 0], "text: bold draws the glyph again one pixel to the right");
+  const solidBg = run([]);
+  eq([solidBg.colours, solidBg.pixels.every((v) => v === 0)], [["#FFFFFF"], true], "rasterise: with no canvas it makes a white one");
+  let tooMany = "";
+  try { run(Array.from({ length: 257 }, (_, k) => ({ t: "rect", x: k % 20, y: 0, w: 1, h: 1, fill: "#" + (k + 1).toString(16).padStart(6, "0") }))); } catch (e) { tooMany = e.message; }
+  ok(/256 colours/.test(tooMany), "rasterise: a 257th colour is an error");
+}
+
+// 8. Font and words (the labels of the maps themselves are checked with the maps)
+{
+  ok(FONT_5X7.length === 95 && FONT_5X7.every((g) => g.length === 7 && g.every((row) => Number.isInteger(row) && row >= 0 && row < 32)), "font: 95 glyphs of 7 rows of 5 bits");
+  eq(FONT_5X7[0], [0, 0, 0, 0, 0, 0, 0], "font: the first glyph is the space");
+  eq(new Set(FONT_5X7.map((g) => g.join())).size, 95, "font: no two glyphs are alike");
+  eq([printable("Zürich – 5 km"), printable("It’s “fine” ≥ 2"), printable("£5 …"), printable("áe"), printable(null)], ["Zurich - 5 km", "It's \"fine\" >= 2", "?5 ?", "ae", ""], "printable: swaps, folds accents, and prints ? for what it cannot");
 }
 
 
