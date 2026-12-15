@@ -167,8 +167,9 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   counted only the middle of the range plus 1 month for the three partial-damage depth bands, so flood downtime for
   those bands is now longer: by 45% to 67% for homes, hotels, offices, shops, warehouses and data centres in shallow
   floods, 100% for industrial and 160% for agricultural assets. For the classes with depth bands (homes, hotels, offices,
-  shops, warehouses and data centres) a total loss is as before: 12 months to rebuild plus 6, so 18, and 20 for data
-  centres. Industrial and agricultural assets have one Hazus row for any depth, so they take it (6 and 6.5 months) at every
+  shops, warehouses and data centres) the rebuild figure is as before (12 months plus 6, so 18, and 20 for data centres);
+  with the rule below, a total loss takes the longer of that and the repair at the same depth.
+  Industrial and agricultural assets have one Hazus row for any depth, so they take it (6 and 6.5 months) at every
   depth, total loss included. Their total loss therefore rises from 3 to 6 months and from 2.5 to 6.5, the same x 2 and
   x 2.6 as their partial damage. Hazus also gives a general 18-month rebuild for a total loss, and whether these two
   classes should take it instead is not decided. A total loss never takes less time than a repair at the same depth. That
@@ -178,6 +179,13 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   interruption. Some occupancies also reopen in part sooner, so the full time is an upper central estimate of operations
   lost. It also applies to frequent shallow floods, scaled down only for depths under 0.6 m: an office flooded to 0.3 m
   every 2 years loses 7 months each time. That is where a sceptical reader should look first.
+- **Data centre recapture** (changed 14 December 2026). Hazus nets lost income and output by a recapture factor, the share
+  of the loss it assumes is made up later (Flood Technical Manual 2.1, equation 14-7 and Table 14.16, an earthquake table
+  the flood manual reuses). The engine applies it to flood, cyclone wind and wildfire downtime. Version 2.0 gave data
+  centres the IND5 figure of 98%, so only 2% of a downtime day counted. A data centre's lost hours of service are not made
+  up later, so data centres now take none. This is AFC's judgement, decided on 5 December 2026: no published recapture
+  figure for data centres was found. An operator that fails over to another site keeps some revenue through an outage, so
+  for such a portfolio the figure is an upper bound. Every other class keeps its Hazus figure.
 
 ## 6. Checks
 
@@ -311,7 +319,7 @@ Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 r
 
 ### Impacts
 
-Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture / 365 + heat days lost / 250 x 40% (a typical labour share of revenue).
+Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x 40% (a typical labour share of revenue).
 
 ### Value at risk
 

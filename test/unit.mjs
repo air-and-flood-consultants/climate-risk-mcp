@@ -6,7 +6,8 @@ import { createHash } from "node:crypto";
 import { inflateRawSync, gzipSync } from "node:zlib";
 import { mapHeaders, cleanAssets } from "../src/input.js";
 import { parseCoords, coordsOf, countryCode, locateAll, choosePlace, searchText, NOMINATIM } from "../src/geocode.js";
-import { screenPortfolio, buildResult, METHOD } from "../src/screen.js";
+import { screenPortfolio, buildResult, METHOD, riskOf } from "../src/screen.js";
+import { PAGES } from "../src/pages.js";
 import { HAZARDS, viewOf, scoreLocation, climateOf, climateScores, bandMeasures, toward0, printed, BAND_CUTS, BAND_MEASURES, CLIMATE_IDS,
   FLOOD_DEPTH_BANDS_M, FLOOD_RINGS, SEA_LEVEL_DEPTH_BAND_M } from "../src/hazards.js";
 import { Reader, GRIDS, floodWindowGeometry, climWindowGeometry } from "../src/grids.js";
@@ -166,6 +167,7 @@ eq(I.floodImpact([0, 0, 0, 0, 0, 0], { cls: I.assetClass("Office"), region: "EU"
   near(down("Hotel", 3, 0.3), 547.2, 1e-9, "Hotel 2.4-3.7 m: 18 months");
   near(down("Retail park", 1, 0.2), 486.4, 1e-9, "Retail 0-1.2 m: 16 months");
   near(down("Retail park", 2, 0.3), 668.8, 1e-9, "Retail 1.2-2.4 m: 22 months");
+  near(down("Retail park", 3, 0.3), 729.6, 1e-9, "Retail 2.4-3.7 m: 31 months, capped at 24");
   near(down("Retail park", 2, 0.6), 668.8, 1e-9, "Retail total loss at 2 m takes the 22-month repair, not 18");
   near(down("Data centre", 1, 0.2), 547.2, 1e-9, "Data centre 0-1.2 m: 18 months");
   near(down("Data centre", 2, 0.3), 729.6, 1e-9, "Data centre 1.2-2.4 m: 24 months");
@@ -208,6 +210,29 @@ eq(I.floodImpact([0, 0, 0, 0, 0, 0], { cls: I.assetClass("Office"), region: "EU"
     }
   }
   eq([dips, swept], [0, I.CLASS_LIST.length * 7 * 60], "flood downtime never falls as depth rises, every class and JRC region, 0.1 to 6 m");
+}
+// Output recapture (c049): Hazus nets lost output by a share made up later; data centres take none (AFC judgement, 5 Dec 2026),
+// every other class keeps its Hazus figure
+eq(I.CLASS_LIST.map((c) => [c.key, c.recapture]), [["hotel", 0.6], ["data_centre", 0], ["warehouse", 0.87], ["residential", 0], ["industrial", 0.98],
+  ["agricultural", 0.75], ["retail", 0.87], ["hospital", 0.6], ["healthcare", 0.6], ["office", 0.9]], "recapture per class: only the data centre changed (0.98 to 0)");
+{
+  const near = (a, b, tol, msg) => ok(Math.abs(a - b) < tol, `${msg}: got ${a}, want ${b}`);
+  // worked example: the six flood depths of c006's example, data centre, North America, no protection, revenue 12,000,000 (P03)
+  const depths = [0.3, 0.6, 0.9, 1.2, 1.8, 2.6];
+  const fdc = I.floodImpact(depths, { cls: I.assetClass("Data centre"), region: "NA" });
+  near(fdc.downtime_days, 245.328, 1e-6, "data centre worked example: flood downtime days a year");
+  const flooded = (type, downtime_days) => {
+    const scores = { river_flood: {} };
+    for (const h of HORIZONS) scores.river_flood[h.id] = { impact: { ead: 0.01, downtime_days } };
+    return riskOf({ value: 60000000, revenue: 12000000, ctx: { cls: I.assetClass(type) }, scores }).per;
+  };
+  const dc = flooded("Data centre", 245.328).today, off = flooded("Office", 245.328).today;
+  near(dc.ops_loss_pct, 67.2131506849315, 1e-9, "data centre: operations lost counts every downtime day (245.328 / 365)");
+  near(dc.disruption, 8065578.08219178, 1e-6, "data centre: disruption is revenue x operations lost");
+  eq([dc.downtime_days, dc.ead_pct, dc.eal], [245.328, 1, 600000], "data centre: downtime days, damage % and expected annual damage");
+  near(off.ops_loss_pct, 6.72131506849315, 1e-9, "office with the same downtime: 10% of it counts, as before");
+  eq([off.ead_pct, off.eal], [dc.ead_pct, dc.eal], "damage does not depend on recapture");
+  eq(flooded("Data centre", 400).today.ops_loss_pct, 100, "operations lost is capped at 100% of a year's revenue");
 }
 ok(Math.abs(I.presentValue({ 2026: 1, 2090: 1 }, 2050) - 17.06) < 0.05, "present value of 1 a year 2026-2050 at 3.5%");
 console.log(`ok   impact functions`);
@@ -282,6 +307,30 @@ ok(R("P03", "ssp585_2050").by.tropical_cyclone.ead_pct >= R("P03", "today").by.t
 ok(R("P05", "today").heat_lost_days > 10, `Phoenix warehouse: working days lost to heat today (${R("P05", "today").heat_lost_days.toFixed(1)})`);
 ok(R("P05", "ssp585_2100").heat_lost_days > R("P05", "today").heat_lost_days, "Phoenix: more heat days lost by 2100 under SSP5-8.5");
 ok(R("P01", "today").heat_lost_days < 0.5, "London office: almost no heat days lost");
+// P03 Miami is the one data centre in the sample portfolio: no recapture (c049). The identity reads the engine objects, whose
+// figures are not rounded (the slimmed result keeps 4 significant figures); 0.4 is VAR.heatLabourShare.
+{
+  const P03 = run.assets.find((a) => a.ref === "P03");
+  eq(P03.ctx.cls.key, "data_centre", "P03 Miami is screened as a data centre");
+  let gap = 0;
+  for (const h of HORIZONS) {
+    const k = P03.risk.per[h.id];
+    gap = Math.max(gap, Math.abs(k.ops_loss_pct - Math.min(100, (k.downtime_days / 365 + (k.heat_lost_days / 250) * 0.4) * 100)));
+  }
+  ok(gap < 1e-9, `P03: operations lost = (downtime days / 365 + heat days lost / 250 x 0.4) x 100 in every view, no recapture (largest gap ${gap})`);
+  ok(R("P03", "today").downtime_days > 0, "P03 has downtime today (its cyclone damage is above zero), so the checks on it mean something");
+  const rt = R("P03", "today");
+  ok(rt.ops_loss_pct - (rt.heat_lost_days / 250) * 40 > (rt.downtime_days / 365) * 100 * 0.5, "P03: the downtime part of operations lost is far above the 2% share it counted at 98% recapture (a sanity check on the slimmed result)");
+  // the same asset as version 2.0 screened it (recapture 0.98): the downtime part rises by 1 / (1 - 0.98) = 50, nothing else moves
+  const old = riskOf({ ...P03, ctx: { ...P03.ctx, cls: { ...P03.ctx.cls, recapture: 0.98 } } });
+  for (const v of ["today", "ssp585_2050"]) {
+    const a = P03.risk.per[v], b = old.per[v], heat = (a.heat_lost_days / 250) * 40;
+    ok(a.ops_loss_pct < 100 && b.ops_loss_pct < 100, `P03 ${v}: neither figure reaches the cap of 100`);
+    ok(Math.abs((a.ops_loss_pct - heat) / (b.ops_loss_pct - heat) - 50) < 1e-6, `P03 ${v}: the downtime part of operations lost is 50 times the 98% recapture figure`);
+    eq([a.ead_pct, a.downtime_days, a.heat_lost_days, a.eal], [b.ead_pct, b.downtime_days, b.heat_lost_days, b.eal], `P03 ${v}: damage, downtime days and heat days lost do not change`);
+    console.log(`     c049 P03 ${v}: ops_loss_pct ${b.ops_loss_pct.toPrecision(6)} -> ${a.ops_loss_pct.toPrecision(6)} (x ${(a.ops_loss_pct / b.ops_loss_pct).toFixed(3)}), disruption ${Math.round(b.disruption)} -> ${Math.round(a.disruption)}, pv.ssp585.value_2050 ${Math.round(old.pv.ssp585.value_2050)} -> ${Math.round(P03.risk.pv.ssp585.value_2050)} (x ${(P03.risk.pv.ssp585.value_2050 / old.pv.ssp585.value_2050).toFixed(3)})`);
+  }
+}
 ok(A.P01.region.river_protection >= 1000, "London: Thames protection 1 in 1000 years or more (FLOPROS)");
 ok(A.P01.scores.river_flood.today.impact.ead <= (A.P01.scores.river_flood.today.impact.ead_unprotected ?? A.P01.scores.river_flood.today.impact.ead), "London: protected river damage no higher than unprotected");
 ok(res.full.summary.pv.ssp585.value_2050 > res.full.summary.pv.ssp126.value_2050 * 0.9, "portfolio PV to 2050: SSP5-8.5 not far below SSP1-2.6");
@@ -377,6 +426,15 @@ ok((xf["xl/worksheets/sheet4.xml"].match(/<row /g) || []).length === 13, "xlsx V
 ok(!/<c [^>]*t="inlineStr"[^>]*><is><t[^>]*>[^<]*[<&][^<]*<\/t>/.test(xf["xl/worksheets/sheet3.xml"]), "xlsx text escaped");
 ok(["Hospital", "COM6", "Clinic and medical office", "COM7"].every((t) => new RegExp(`<t[^>]*>${t}</t>`).test(xf["xl/worksheets/sheet5.xml"])) && !/<t[^>]*>Healthcare<\/t>/.test(xf["xl/worksheets/sheet5.xml"]),
   "xlsx Method sheet lists Hospital (COM6) and Clinic and medical office (COM7)");
+{
+  // residential also prints 0%, so the four cells must sit in the one row (c049)
+  const rowOf = (label) => (xf["xl/worksheets/sheet5.xml"].match(/<row [^>]*>[\s\S]*?<\/row>/g) || []).find((r) => new RegExp(`<t[^>]*>${label}</t>`).test(r)) || "";
+  const dcRow = rowOf("Data centre");
+  ok(["Data centre", "IND5", "Industrial", "0%"].every((t) => new RegExp(`<t[^>]*>${t}</t>`).test(dcRow)) && !dcRow.includes("98%"),
+    "xlsx Method sheet: the data centre row reads IND5, Industrial, 0%");
+  ok(/<t[^>]*>Data centres take no recapture \(0%\)\. This is AFC's judgement, decided on 5 December 2026, not a Hazus figure[^<]*<\/t>/.test(xf["xl/worksheets/sheet5.xml"])
+    && !xf["xl/worksheets/sheet5.xml"].includes("<mergeCell"), "xlsx Method sheet: one unmerged cell says the data centre figure is AFC's judgement");
+}
 const pdf = await buildPdf({ result: res.full, image: null, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example" });
 ok(Buffer.from(pdf.slice(0, 5)).toString() === "%PDF-" && pdf.length > 5000, `PDF built (${pdf.length} bytes)`);
 console.log(`ok   exports: CSV ${csv.length} chars, xlsx ${xlsx.length} bytes, PDF ${pdf.length} bytes`);
@@ -472,6 +530,8 @@ ok(METHOD.impacts.includes("x 40% (a typical labour share") && !METHOD.impacts.i
 ok(METHOD.impacts.includes("within 0.75 degree"), "method impacts: coastal standard can come from within 0.75 degree");
 ok(METHOD.impacts.includes("full restoration times for floods") && METHOD.impacts.includes("recovery times for wind and fire") && !METHOD.impacts.includes("restoration and recovery times"),
   "method impacts: flood downtime is the full Hazus restoration time");
+ok(METHOD.impacts.includes("none for data centres") && METHOD.impacts.includes("judgement"), "method impacts: data centres take no Hazus recapture, an AFC judgement (c049)");
+ok(PAGES.method.includes("recapture factors (none for data centres: an AFC judgement)"), "public method page: the sources line says data centres take no recapture (c049)");
 ok(HAZARDS.find((h) => h.id === "coastal_flood").impact.includes("within 0.75 degree"), "coastal flooding impact text: standard can come from within 0.75 degree");
 ok(![...METHOD.limits, METHOD.impacts, md].some((s) => s.includes(EM_DASH)), "method texts and text client report: no em dash");
 ok(md.includes("not the flood scores") && md.includes("Wind is tropical cyclones only"), "text client: protection does not change scores; wind is tropical cyclones only");

@@ -2,6 +2,60 @@
 
 ## Unreleased
 
+### Changed: data centres take no output recapture (science, c049)
+
+For a data centre, the downtime part of operations lost rises by up to 50 times, capped at 100% of a year's revenue. Disruption,
+annual loss and value at risk rise with it. Expected annual damage, downtime days, days affected, heat days lost, every score
+and band, and every other asset class are unchanged.
+
+- Hazus nets lost income and output by a recapture factor, the share of the loss it assumes is made up later (Flood Technical
+  Manual 2.1, equation 14-7 and Table 14.16, an earthquake table the flood manual reuses). Version 2.0 gave data centres the
+  IND5 figure of 98%, so only 2% of each downtime day counted. The engine applies the class recapture to flood, cyclone wind
+  and wildfire downtime alike, so all three change. A data centre's lost hours of service are not made up later, so
+  `recapture` for the `data_centre` class in `src/impacts.js` goes from 0.98 to 0.
+- **The source is AFC's judgement**, decided on 5 December 2026. It is not a published figure: no published recapture figure
+  for data centres was found. The impacts method text, the Excel Method sheet, the public method page, the README and
+  `docs/METHODOLOGY.md` (section 5, and section 8 regenerated from the code) say so.
+- **What it assumes.** None of the lost hours are made up later, and none are served from another site. An operator that fails
+  over to another site keeps some revenue through an outage, so for such a portfolio the new figure is an upper bound.
+- **Size.** The downtime part of operations lost is multiplied by (1 - 0) / (1 - 0.98) = 50, except where the cap of 100%
+  binds (where downtime days / 365 plus the heat part pass 100%). Heat days lost add a part that does not change, so the
+  whole figure rises by less than 50 times where heat counts. Worked example, a data centre in North America with no flood
+  protection and river flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at the 2, 5, 10, 25, 100 and 1000-year return
+  periods, flood only, annual revenue 12,000,000: expected annual downtime is 245.328 days either way; operations lost
+  goes from 1.3443% to 67.2132% of a year's revenue, and disruption from 161,311.56 to 8,065,578.08. One cyclone event at
+  a wind loss ratio of 0.1 has 24 downtime days for a data centre: 0.48 of them counted before, all 24 now.
+- **The sample portfolio.** Only P03 (Miami data centre) is in the class. Its operations lost today goes from 0.0709541% to
+  0.150173% of a year's revenue (x 2.12) and its disruption from 8,514 to 18,021, because its heat days lost are a large
+  part of the figure. Under SSP5-8.5 in 2050 operations lost goes from 0.203061% to 0.305238% (x 1.50). Its value at risk to
+  2050 under SSP5-8.5 goes from 2,287,197 to 2,476,358 (x 1.08). Its downtime part rises by exactly 50 times in both views.
+- **Which type texts count as a data centre** (after c068, below): "data centre", "data center", "datacenter" and the
+  hyphenated "data-centre" and "data-center"; "colo", "colos", "co-lo", "colocation" and "co-location" and "server" and
+  "servers", each as a whole word; and "DC" only together with "data", "hosting" or "hyperscale" in the same text ("Hosting
+  DC", "DC hosting", "Data DC", "Hyperscale DC"). A bare "DC", "Edge DC" or "Tier III DC" is the assumed office, with its
+  recapture of 90%, until the type is written as "data centre". The figures in the c068 entry below compare with the 98%
+  recapture as it stood before this change.
+- Outputs that move, for every asset in the data centre class: `ops_loss_pct`, `disruption`, `annual_loss` (where revenue is
+  given), `pv.*.ops_years_2050`, `pv.*.ops_years_2100`, `pv.*.value_2050`, `pv.*.value_2100`, and the portfolio sums of
+  these. An asset with no flood, wind or wildfire downtime does not move. The treemap reads `class.recapture` from the result
+  (`src/charts.js`), so a data centre tile's main-hazard colour can change, as its disruption now outweighs damage more often.
+- **For API users.** Each data centre's `class.recapture` in the result JSON and its entry in `classes` are now 0 (they were
+  0.98). Every other class keeps its figure.
+- Text: the impacts method text (`src/screen.js`), the class comment and sources header in `src/impacts.js`, the Excel Method
+  sheet (one new row under the asset type rows), the sources list on the public method page, the README and
+  `docs/METHODOLOGY.md` (a "Data centre recapture" paragraph in section 5) say that data centres take no recapture and that
+  this is AFC's judgement.
+- Two wording and test points left over from c006's code review ride with this change. The total-loss sentence in
+  `docs/METHODOLOGY.md` section 5 and in the c006 entry below now says that the rebuild figure is as before and that a total
+  loss takes the longer of that and the repair at the same depth. A check in `test/unit.mjs` pins the retail repair at 2.4 to
+  3.7 m (31 months, capped at 24, so 729.6 days). The c068 entry below is fuller: its heat sentence now says that heat days
+  lost are unchanged for a text that moves to office or assumed office, and its cyclone sentence sizes the move (up to 5 times
+  for a text that moves to industrial; lower or the same for office and warehouse).
+- Tests: checks added in `test/unit.mjs` for the recapture of every class, the worked example through `riskOf` (data centre
+  67.2131506849315% and office 6.72131506849315% for the same downtime, with the same damage), the cap, P03 on the engine
+  objects (no recapture in every view, and exactly 50 times the 98% figure for the downtime part today and in 2050 under
+  SSP5-8.5), the method text, the Excel Method sheet row and the public method page. No existing check and no pinned value
+  changed. The benchmark scores expected annual damage only, so its scorecard says nothing for or against this change.
 ### Changed: river flooding reads the JRC/CEMS 90 m maps where the Worker has them
 
 River flood scores, damage and downtime read the JRC/CEMS global river flood hazard maps v2.1.2 (3 arc seconds, about
@@ -137,13 +191,16 @@ every constant of every class are as before.
 - Effect: only assets whose type text matched the old pattern by "dc", by "colo" or "server" inside a word, or are the
   hyphenated forms change; every other asset is unchanged. For an asset that leaves the data centre class: heat days lost
   rise by up to about 10 times, x 8.6 to x 10.0 (+755% to +900%) as a warehouse and x 5.7 to x 6.7 (+470% to +567%) as
-  industrial (work intensity light to moderate, and the share of time in conditioned space 90% to 25% or 50%). As an
+  industrial (work intensity light to moderate, and the share of time in conditioned space 90% to 25% or 50%), and are
+  unchanged as an office or assumed office (the same light work and 90% conditioned share as a data centre). As an
   office or assumed office, or as a warehouse, the flood part of `ops_loss_pct` and the disruption figure rise as
   recapture falls from 98% to 90% or to 87%: x 3.90 and x 5.82 (+482%) in the worked example below. Expected annual flood
   damage falls by about a quarter where the JRC curve moves from industrial to commercial (-26.3% in that example).
   "Colombo port" and "Colour works" take
   industrial's flat 6 months of flood downtime, 182.4 days an event from 0.6 m against 547.2 to 729.6 for a data centre.
-  Cyclone downtime multipliers change with the class too. Annual loss moves little in the worked example: -23.9% for
+  Cyclone downtime multipliers change with the class too: at a 10% loss ratio the multiplier goes from 0.2 (data centre) to
+  1 (industrial), so cyclone downtime rises by up to 5 times for a text that moves to industrial, and falls (office, 0.1) or
+  stays (warehouse, 0.2) for a text that moves to office or warehouse. Annual loss moves little in the worked example: -23.9% for
   "Grocery DC" or "Colorado office" and +3.6% for "Distribution DC". Worked example, an asset with value 18,000,000 and
   revenue 1,100,000 in North America, no flood protection, river flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at the 2,
   5, 10, 25, 100 and 1000-year return periods (the set the unit tests use), flood only: as a data centre, expected annual
@@ -262,8 +319,9 @@ recapture is low (residential, hotels, healthcare). Cyclone wind, wildfire and h
 - New `months` in `src/impacts.js` (bands 0 to 1.2 m, 1.2 to 2.4 m, 2.4 to 3.7 m, total loss; old value in brackets):
   hotel and residential 12.5, 16, 18, 18 (7.5, 11, 13, 18); office and healthcare 14, 18.5, 25, 18 (9, 13.5, 20, 18);
   retail and warehouse 16, 22, 31, 18 (11, 17, 26, 18); data centre 18, 24, 33, 20 (11, 17, 26, 20); industrial 6 for
-  every slot (3); agricultural 6.5 for every slot (2.5). The assumed-office default follows the office row. Total loss
-  stays at 18 months (20 for data centres) for the classes with depth bands. Industrial and agricultural assets have one
+  every slot (3); agricultural 6.5 for every slot (2.5). The assumed-office default follows the office row. For the
+  classes with depth bands the rebuild figure is as before (12 months plus 6, so 18, and 20 for data centres); with the rule
+  below, a total loss takes the longer of that and the repair at the same depth. Industrial and agricultural assets have one
   Hazus row for any depth, so their total loss moves with it: from 3 to 6 months and from 2.5 to 6.5. Whether they should
   take Hazus's general 18-month rebuild instead is not decided here.
 - `floodDowntimeDays` (`src/impacts.js`): a total loss (damage ratio of 0.5 or more, or a depth of 3.7 m or more) now takes
