@@ -7,10 +7,11 @@
 Tests and documents only. No file in `src/`, `public/` or `scripts/` changes, so no score, impact, card, route or tool
 definition moves.
 
-- The snapshot test of the v3 maps 2 refactor is retired, with its fixture file of hashes. It had done its job: the
-  hashes of the branch and of main matched when `climateScores` was split out of `scoreLocation`. Kept, it would send
-  every later change that moves a sample output back for a new pin of a one-line fixture that a reviewer cannot read. The
-  suite still pins four sample scores exactly (Phoenix and London heat today, Manila and London cyclone today), holds six
+- The snapshot test of the v3 maps 2 refactor is retired. Its fixture file of hashes, `test/fixtures/scores-main.json`,
+  stays in the tree for now, read by nothing, and is deleted in a later change. The test had done its job: the hashes of
+  the branch and of main matched when `climateScores` was split out of `scoreLocation`. Kept, it would send every later
+  change that moves a sample output back for a new pin of a one-line fixture that a reviewer cannot read. The suite
+  still pins four sample scores exactly (Phoenix and London heat today, Manila and London cyclone today), holds six
   more to bounds, and checks rules every asset must meet; the benchmark scorecard compares every change with main.
   Thirteen checks go: one for each of the 12 located assets and one for all 12 together.
 - The wildfire helper in the test that rebuilds each square's band from its printed figures now adds one band for any raised

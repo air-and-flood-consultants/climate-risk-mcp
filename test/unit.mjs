@@ -938,5 +938,5 @@ console.log("ok   demo page: sample portfolio in the card");
   for (const line of info) console.log("     " + line);
 }
 
-console.log(failures ? `\n${failures} check(s) failed, ${passed} passed` : `\nAll ${passed} checks passed`);
+console.log(failures ?`\n${failures} check(s) failed, ${passed} passed` : `\nAll ${passed} checks passed`);
 process.exit(failures ? 1 : 0);
