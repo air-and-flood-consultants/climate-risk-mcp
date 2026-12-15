@@ -188,6 +188,26 @@ export class Reader {
     return max;
   }
 
+  // The (2 half + 1) x (2 half + 1) window of 0.25 degree climate cells round (lat, lon): climWindowGeometry plus `cells`, an
+  // array of n x n objects laid out row, then column, each as `at` builds one ({ name: value | null }). A row past a pole is
+  // null, columns wrap at the antimeridian, and a missing tile (open sea) gives a cell whose values are all null, as `at` does.
+  async climWindow(lat, lon, half) {
+    const g = GRIDS.clim;
+    const geo = climWindowGeometry(lat, lon, half);
+    const { r0, c0, n } = geo;
+    const rowOk = (rr) => rr >= 0 && rr < g.rows;
+    const colOf = (j) => (((c0 + j) % g.cols) + g.cols) % g.cols;
+    const need = new Set();
+    for (let i = 0; i < n; i++) {
+      if (!rowOk(r0 + i)) continue;
+      for (let j = 0; j < n; j++) need.add(`${Math.floor((r0 + i) / g.tile)}-${Math.floor(colOf(j) / g.tile)}`);
+    }
+    await Promise.all([...need].map((k) => { const [ty, tx] = k.split("-").map(Number); return this.tile("clim", ty, tx); }));
+    const cells = [];
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) cells.push(rowOk(r0 + i) ? await this.at("clim", r0 + i, colOf(j)) : null);
+    return { ...geo, cells };
+  }
+
   // The 1-in-100-year depth bytes (decimetres: 0 dry, 1 to 254 depth, 255 sea or no data) of the (2 half + 1) x (2 half + 1)
   // flood cells round (lat, lon), for all 7 layers, river and coastal: floodWindowGeometry plus `layers`, `river` and
   // `coastal`, each a Uint8Array laid out layer, then row, then column. It reads the tiles as floodAround does: rows past
@@ -304,4 +324,14 @@ export function floodWindowGeometry(lat, lon, half) {
   const { r, c } = Reader.cell(g, lat, lon);
   const r0 = r - half, c0 = c - half;
   return { r, c, r0, c0, n: 2 * half + 1, res: g.res, north: g.lat0 - r0 * g.res, west: g.lon0 + c0 * g.res };
+}
+
+// The same for the climate grid, whose cells are centred on the grid points: the window's corners sit half a cell out from the
+// centres of its first row and column, so square (i, j) of the window is the cell (r0 + i, c0 + j) and holds its centre.
+// `r` and `c` are the asset's cell (Reader.cell), the cell the scores read. The corner is not wrapped at the antimeridian.
+export function climWindowGeometry(lat, lon, half) {
+  const g = GRIDS.clim;
+  const { r, c } = Reader.cell(g, lat, lon);
+  const r0 = r - half, c0 = c - half;
+  return { r, c, r0, c0, n: 2 * half + 1, res: g.res, rows: g.rows, cols: g.cols, north: g.lat0 - (r0 - 0.5) * g.res, west: g.lon0 + (c0 - 0.5) * g.res };
 }

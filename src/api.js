@@ -2,13 +2,14 @@
 //   POST /api/screen  { assets: [...] }                         -> full result (assets uploaded or pasted in the card)
 //   POST /api/export  { format: csv|xlsx|pdf, assets: [...located], image?, bounds? } -> private link, kept 24 h
 //   POST /api/flood-window { lat, lon }                          -> the 1-in-100-year flood depths round one point (the card's flood layer)
+//   POST /api/hazard-window { lat, lon, hazard }                 -> AFC's band, and the figures behind it, for the 17 x 17 climate squares round one point (the card's map layers for the six climate hazards)
 //   GET  /export/<id>.<csv|xlsx|pdf>                             -> the stored file
 // Exports are re-scored on the server from the assets' coordinates: the browser never supplies scores.
 import { screenPortfolio, buildResult } from "./screen.js";
 import { toCsv, toXlsx } from "./exports.js";
 import { buildPdf } from "./report.js";
 import { Reader, GRIDS } from "./grids.js";
-import { viewOf, FLOOD_DEPTH_BANDS_M } from "./hazards.js";
+import { viewOf, climateOf, climateScores, bandMeasures, wildfireRaised, HAZARDS, CLIMATE_IDS, BAND_MEASURES, FLOOD_DEPTH_BANDS_M, FLOOD_RINGS, SEA_LEVEL_DEPTH_BAND_M } from "./hazards.js";
 import { EXPORT_TTL_SECONDS, LIMITS, REPORT, LINKS, HORIZONS } from "./config.js";
 
 const API_CORS = {
@@ -46,8 +47,69 @@ function bytesToBase64(bytes) {
   return btoa(s);
 }
 // The flood layer draws 41 x 41 squares (20 either side of the asset's own), and the score's ring is the 3 x 3 around it.
-const FLOOD_WINDOW_HALF = 20, FLOOD_RING = 1;
+const FLOOD_WINDOW_HALF = 20, FLOOD_RING = FLOOD_RINGS.near;
+// The climate layers draw 17 x 17 squares of 0.25 degree (8 either side of the asset's own, about 470 km north to south).
+const HAZARD_WINDOW_HALF = 8;
+const BAD_POINT = "Send { lat, lon } in degrees: latitude from -90 to 90 and longitude from -180 to 180.";
+const isPoint = (lat, lon) => typeof lat === "number" && typeof lon === "number" && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 const today = () => new Date().toISOString().slice(0, 10);
+
+// What the caption of each climate layer says (DATA-LICENCES.md lines 8 to 12 and 20 to 25): the data's licences, each a
+// link, and how AFC changed the data. The caption: "Squares: AFC's <label> score ... Data: <source>. <licences>. Changed by AFC: <changed>."
+const CC_BY = "https://creativecommons.org/licenses/by/4.0/";
+const CCKP = { name: "World Bank Climate Change Knowledge Portal, CC BY 4.0", url: CC_BY };
+const ATLAS = { name: "IPCC AR6 Interactive Atlas dataset, CC BY 4.0", url: CC_BY };
+const GRID_CHANGE = "resampled to the 0.25 degree grid, ensemble medians of 20-year means, scored into AFC's five bands; RCP views use changes from a 2 degree grid, so neighbouring squares are not independent there";
+const CLIMATE_CAPTION = {
+  tropical_cyclone: {
+    licences: [{ name: "NOAA NCEI IBTrACS v04r01: public domain (NOAA); WMO Resolution 40 for commercial use of agency data", url: "https://doi.org/10.25921/82ty-9e16" }],
+    changed: "storms of 1980 to 2024 counted within 100 km of each square's centre, so one storm counts in many neighbouring squares; scored into AFC's five bands",
+  },
+  wildfire: {
+    licences: [{ name: "GFED5 burned area, CC BY 4.0", url: CC_BY }, { name: "CMIP6 fire weather index (Quilcaille et al.), CC BY 4.0", url: CC_BY }, CCKP, ATLAS],
+    changed: "the 2001 to 2020 burnt share averaged round about 25 km and resampled to the 0.25 degree grid; future bands raised one step by fire weather from a 2.5 degree grid, or by the warmer-and-drier rule; scored into AFC's five bands",
+  },
+  extreme_heat: { licences: [CCKP, ATLAS], changed: GRID_CHANGE },
+  temperature_rise: { licences: [CCKP, ATLAS], changed: GRID_CHANGE },
+  precipitation_change: { licences: [CCKP, ATLAS], changed: GRID_CHANGE },
+  drought: { licences: [CCKP, ATLAS], changed: GRID_CHANGE },
+};
+
+// AFC's band, and the figures that set it, for each square of the 17 x 17 window round (lat, lon), in every view that hazard
+// has: each square is scored by climateScores, as an asset standing at its centre would be. Layout: see Climate/specs c002 (Formula, rule 2).
+async function hazardWindow(lat, lon, hazard, env, origin) {
+  const win = await new Reader(env, origin).climWindow(lat, lon, HAZARD_WINDOW_HALF);
+  const hz = HAZARDS.find((z) => z.id === hazard), measures = BAND_MEASURES[hazard], centre = (win.n * win.n - 1) / 2;
+  const fixed = {}, views = {}, notes = {};
+  for (const h of HORIZONS) {
+    if (hz.type === "chronic" && !h.family) continue;                    // changes are measured from 1995-2014: no view for today
+    const bands = [], raised = [], cols = Object.fromEntries(measures.map((m) => [m.key, []]));
+    let mid = null;
+    win.cells.forEach((cell, k) => {
+      const cl = cell && cell.tas_hist != null ? climateOf(cell, h) : undefined;      // worked once per square and view
+      const s = climateScores(cell, h, [hazard], cl)[hazard], m = bandMeasures(cell, h, hazard, cl);
+      bands.push(s ? s.score : 0);
+      if (hazard === "wildfire") raised.push(s ? wildfireRaised(cell, h, cl) : 0);
+      for (const x of measures) cols[x.key].push(m ? m[x.key] : null);
+      if (k === centre) mid = s;
+    });
+    const view = { bands: bands.join("") };
+    if (hazard === "wildfire") view.raised = raised.join("");
+    for (const x of measures) {
+      if (x.where === "view") view[x.key] = cols[x.key];
+      else if (!(x.key in fixed)) fixed[x.key] = cols[x.key];             // the same in every view: kept once
+    }
+    views[h.id] = view;
+    notes[h.id] = hazard === "tropical_cyclone"
+      ? (h.family ? ["Score held at today's: the squares show 1980 to 2024 storms in every view"] : [])
+      : [...(mid?.notes || []), ...(mid?.note ? [`At the asset's square: ${mid.note}`] : [])];
+  }
+  return {
+    hazard, grid: "clim", rows: win.rows, cols: win.cols, res: win.res, n: win.n, r0: win.r0, c0: win.c0, north: win.north, west: win.west,
+    measures, fixed, views, notes,
+    legend: hz.bands, measure: hz.measure, source: hz.source, ...CLIMATE_CAPTION[hazard],
+  };
+}
 
 function jpeg(body) {
   if (typeof body.image !== "string" || body.image.length < 100 || body.image.length > 3_000_000) return null;
@@ -110,9 +172,7 @@ export async function handleApi(path, request, env, origin) {
     if (path === "/api/flood-window") {
       const body = await readJson(request, 1024);
       const lat = body?.lat, lon = body?.lon;
-      if (typeof lat !== "number" || typeof lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
-        return apiError("BAD_REQUEST", "Send { lat, lon } in degrees: latitude from -90 to 90 and longitude from -180 to 180.");
-      }
+      if (!isPoint(lat, lon)) return apiError("BAD_REQUEST", BAD_POINT);
       const win = await new Reader(env, origin).floodWindow(lat, lon, FLOOD_WINDOW_HALF);
       const flood = GRIDS.flood;
       const views = {};
@@ -121,9 +181,19 @@ export async function handleApi(path, request, env, origin) {
         r0: win.r0, c0: win.c0, n: win.n, res: win.res, north: win.north, west: win.west,
         rp: 100, scale: flood.scale, nodata: flood.nodata, layers: win.layers,
         bands_dm: [1, Math.round(FLOOD_DEPTH_BANDS_M[4] * flood.scale), Math.round(FLOOD_DEPTH_BANDS_M[5] * flood.scale)], ring: FLOOD_RING,
+        slr_bands_dm: [1, Math.round(SEA_LEVEL_DEPTH_BAND_M * flood.scale)], rings: { near: FLOOD_RINGS.near, far: FLOOD_RINGS.far },
         river: bytesToBase64(win.river), coastal: bytesToBase64(win.coastal), views,
         source: "WRI Aqueduct Floods v2 (Ward et al. 2020), CC BY 4.0",
       });
+    }
+
+    // Read-only and stateless, like /api/flood-window: nothing is stored and no coordinate is logged.
+    if (path === "/api/hazard-window") {
+      const body = await readJson(request, 1024);
+      const lat = body?.lat, lon = body?.lon, hazard = body?.hazard;
+      if (!isPoint(lat, lon)) return apiError("BAD_REQUEST", BAD_POINT);
+      if (!CLIMATE_IDS.includes(hazard)) return apiError("BAD_REQUEST", `Send a hazard: one of ${CLIMATE_IDS.join(", ")}.`);
+      return json(await hazardWindow(lat, lon, hazard, env, origin));
     }
 
     return apiError("NOT_FOUND", "Not found.", 404);

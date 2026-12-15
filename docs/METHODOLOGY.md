@@ -26,8 +26,11 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    206 layers, tiles of 40 x 40 cells); flood tiles are on a 30 arc-second grid (about 1 km; 21,600 x 43,200 cells,
    river and coastal, 7 layers x 6 return periods, tiles of 240 x 240 cells, depths in decimetres). The result card can
    also show the flood squares around a selected asset (a 41 x 41 window of 1 km cells, from 7 December 2026), read from
-   the same tiles and coloured with the depth bands the flood score uses; it changes no score. River flood depths today
-   are read at 90 m (method of 14 December 2026) where the Worker has the JRC/CEMS tiles: 240 x 240 cells on the grid the source GeoTIFFs' own tags
+   the same tiles and coloured with the depth bands the flood score uses; it changes no score. For the six climate
+   hazards it shows a 17 x 17 window of 0.25 degree squares (from 9 December 2026), each square scored by the same code
+   that scores an asset standing at its centre, with the figures that set the band; this changes no score either.
+   River flood depths today are read at 90 m (from the release that binds the tiles to the Worker) where the Worker has
+   the JRC/CEMS tiles: 240 x 240 cells on the grid the source GeoTIFFs' own tags
    give (3 arc seconds; 179,985 x 431,964 cells), 8 layers (the depth at the seven JRC return periods in decimetres, and a
    flag byte), kept in a private Cloudflare R2 bucket and read through the optional Worker binding `FLOOD_JRC`, not
    shipped as static assets. To use them yourself, build them with `scripts/grids/build_flood_jrc.py`, upload them under
@@ -95,7 +98,8 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   about 1 km; damage integrates the depth at the asset over return periods of 2 to 1000 years (trapezoid rule) above
   the FLOPROS protection standard. The figure without protection is kept alongside. Rivers use the 90 m map where the
   next item allows it; coasts use Aqueduct's 1 km maps.
-- **River flood at 90 m** (JRC/CEMS v2.1.2 today, Aqueduct for the change; method of 14 December 2026). The rules, in order:
+- **River flood at 90 m** (JRC/CEMS v2.1.2 today, Aqueduct for the change; applies from the release that binds the tiles
+  to the Worker). The rules, in order:
   0. *Reading the source.* The builder writes a depth that is missing or not a number as 0. In v2.1.2 dry land and the sea
      are both stored as no data, so no data means dry, and a dry cell cannot be told from the sea. Each cell also carries
      two flags from JRC's masks (set where a mask holds 1): permanent water (flag 2) and a spurious-depth area (flag 1,
@@ -117,7 +121,8 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   4. *The asset's cell.* A cell flagged as permanent water, or (in a build that marks them) not modelled, takes the deepest
      of its eight unflagged neighbours at each return period, or Aqueduct's map if there is none. A cell in a spurious-depth
      area keeps Aqueduct's map. So does an asset where Aqueduct is wet at 100 years but the 23 x 23 window below holds no
-     flagged cell and no cell wet even at 500 years: the two maps then disagree about whether there is a river at all.
+     cell flagged as permanent water or a spurious-depth area, and no cell wet at any return period: the two maps then
+     disagree about whether there is a river at all.
      JRC maps rivers over 500 km2 only. A window with any flagged cell counts as mapped, so a dry window reads dry.
   5. *Within about 1 km.* Band 2 of the score uses the 23 x 23 cells round the asset's cell (11 cells is 1.019 km), taking the
      deepest 100-year depth of the view among the cells with no flag. Permanent water is the river or lake itself, not its
@@ -196,7 +201,7 @@ Against known history:
 | Jakarta (Tanjung Priok) | Coastal 1.3 m today, 2.0 m by 2050 (SSP5-8.5); damage 0.44% a year once protection applies (16-21% without) | Tidal flooding and subsidence of several cm a year are well documented | Consistent |
 | Santa Rosa (Fountaingrove) | 1% of the land burns a year: Medium | Tubbs fire 2017 and Glass fire 2020 burnt Fountaingrove | Consistent, arguably low |
 
-The test suite pins the scores of a 12-asset sample portfolio on six continents (`test/unit.mjs`, 834 checks), so any
+The test suite pins the scores of a 12-asset sample portfolio on six continents (`test/unit.mjs`, 914 checks), so any
 change to data or method that moves a result shows up in review.
 
 The 90 m river tiles are checked before they are used, by running the builder on the source files of the 12 sample
@@ -222,16 +227,16 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
 - **Landscape fire near cities.** Wildfire measures fire over about 25 km, so an office near savanna can score High
   (Lagos, Victoria Island) even after density damping; GFED5's small-fire estimates also count some farmland burning
   (Zurich). A built-up mask (GHSL or ESA WorldCover) would help.
-- **River flood at 90 m: what the maps are** (14 December 2026). The JRC/CEMS maps are a model on a 90 m elevation model, not a survey, and
+- **River flood at 90 m: what the maps are** (from the release that binds the tiles). The JRC/CEMS maps are a model on a 90 m elevation model, not a survey, and
   JRC itself warns that very high depths can come from the hydraulic model at this resolution, from sinks in the elevation
   model or from the edges between tiles. At 90 m a geocoding error of 100 m matters where at 1 km it did not. The maps leave
   out defences (FLOPROS still applies), surface water and groundwater.
-- **River flood at 90 m: small rivers** (14 December 2026). JRC maps rivers with a basin over 500 km2 only, and leaves out small islands.
+- **River flood at 90 m: small rivers** (from the release that binds the tiles). JRC maps rivers with a basin over 500 km2 only, and leaves out small islands.
   Where JRC shows no water of any kind and no flood within about 1 km of an asset in a wet Aqueduct cell, the screener
   keeps Aqueduct. This guard is AFC's own. JRC's permanent water mask holds rivers, lakes and some coastal and harbour
   water (the open sea is no data), so near a lake or the coast a small river JRC did not model reads dry at 90 m. The mask
   does not separate channels from other water.
-- **River flood at 90 m: the future** (14 December 2026). The return-period shift is AFC's own rule. JRC does not state the years behind its
+- **River flood at 90 m: the future** (from the release that binds the tiles). The return-period shift is AFC's own rule. JRC does not state the years behind its
   maps (the GloFAS reanalysis starts in 1979) while Aqueduct's change runs from 1980, so part of the change to 2030 may be
   counted twice. The 1000-year depth is the 500-year one, so the rarest tail is understated where it still grows. The
   card's flood squares stay Aqueduct's 1 km maps, so a square can disagree with a 90 m score. Servers without the tiles use
@@ -256,9 +261,12 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
   restoration, so a hospital's operations loss is an upper-side figure. Reading Table 14.12 another way (18 and 24
   months as all-in times) would give about 1.3 times the office figure at shallow depth (18 months against 14)
   instead of 1.7 times.
-- **The asset class is read from the free-text type (data centre rule changed 13 December 2026).** The class is the first
-  one, in a fixed order, whose pattern matches the type text; a text that matches none is screened as an office and
-  labelled "Office (assumed: no type given)". This is AFC's own rule, not a published one. Until 13 December 2026 the data
+- **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
+  an unrecognised type separated 14 December 2026).** The class is the first one, in a fixed order, whose pattern matches
+  the type text. An empty type is screened as an office and labelled "Office (assumed: no type given)". A text that
+  matches none is screened as the same office, with the same figures, and labelled "Office (assumed: type not
+  recognised)". Both have the class key `assumed_office`; only the label differs (c074). This is AFC's own rule, not a
+  published one. Until 13 December 2026 the data
   centre pattern, which comes before warehouse, industrial and office, also matched "DC" on its own (the usual short form of
   distribution centre) and "colo" or "server" inside longer words, so assets typed "Grocery DC", "Washington DC office",
   "Colorado office", "Cologne office", "Colombo port", "Colour works", "Ecology centre" or "Observer station" were screened

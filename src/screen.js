@@ -1,7 +1,7 @@
 // Screens a portfolio: locate each asset, read the hazard grids, score every hazard for every horizon,
 // and summarise. All scoring is server-side; the card and the exports only display it.
 import { Reader, GRIDS } from "./grids.js";
-import { HAZARDS, MONEY_HAZARDS, scoreLocation, overall } from "./hazards.js";
+import { HAZARDS, MONEY_HAZARDS, FLOOD_RINGS, scoreLocation, overall } from "./hazards.js";
 import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRIBUTION, APP, LIMITS, VAR } from "./config.js";
 import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL, FLOOD_RPS, JRC_RPS, jrcDepthAt, jrcRiverDepths } from "./impacts.js";
 import { cleanAssets } from "./input.js";
@@ -124,7 +124,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
     const { latitude: lat, longitude: lon } = a.location;
     const covered = reader.jrcAvailable(lat, lon);
     const [c, f, f1, f10, win] = await Promise.all([
-      reader.point("clim", lat, lon), reader.floodPoint(lat, lon), reader.floodAround(lat, lon, 1), reader.floodAround(lat, lon, 12),
+      reader.point("clim", lat, lon), reader.floodPoint(lat, lon), reader.floodAround(lat, lon, FLOOD_RINGS.near), reader.floodAround(lat, lon, FLOOD_RINGS.far),
       covered ? reader.jrcCells(lat, lon, JRC_WINDOW).catch(() => null) : null,        // a failed read keeps Aqueduct's map for this asset
     ]);
     if (c.tas_hist == null) { a.problem = "This point is at sea, so it couldn't be scored. Check the coordinates."; delete a.location; return; }
