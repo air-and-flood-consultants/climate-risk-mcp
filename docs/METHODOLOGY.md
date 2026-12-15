@@ -155,8 +155,10 @@ Against known history:
 | Jakarta (Tanjung Priok) | Coastal 1.3 m today, 2.0 m by 2050 (SSP5-8.5); damage 0.44% a year once protection applies (16-21% without) | Tidal flooding and subsidence of several cm a year are well documented | Consistent |
 | Santa Rosa (Fountaingrove) | 1% of the land burns a year: Medium | Tubbs fire 2017 and Glass fire 2020 burnt Fountaingrove | Consistent, arguably low |
 
-The test suite pins the scores of a 12-asset sample portfolio on six continents (`test/unit.mjs`, 453 checks), so any
-change to data or method that moves a result shows up in review.
+The test suite (`test/unit.mjs`) pins a few scores of the 12-asset sample portfolio on six continents exactly, holds a few
+more to lower bounds, and checks rules that every asset must meet (for example, the overall score is the highest hazard
+score). It does not pin every score. The benchmark scorecard compares every change with main, so a change that moves a
+benchmark result shows up in review.
 
 ## 7. Known weak spots
 

@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### Changed: tests after v3 maps 2 (c072)
+
+Tests and documents only. No file in `src/`, `public/` or `scripts/` changes, so no score, impact, card, route or tool
+definition moves.
+
+- The snapshot test of the v3 maps 2 refactor is retired, with its fixture file of hashes. It had done its job: the hashes of the branch and of main matched when `climateScores` was split out of `scoreLocation`. Kept, it would send
+  every later change that moves a sample output back for a new pin of a one-line fixture that a reviewer cannot read. The
+  suite still pins four sample scores exactly (Phoenix and London heat today, Manila and London cyclone today), holds six more
+  to bounds, and checks rules every asset must meet; the benchmark scorecard compares every change with main. Thirteen
+  checks go: one for each of the 12 located assets and one for all 12 together.
+- The wildfire helper in the test that rebuilds each square's band from its printed figures now adds one band for any raised
+  square, not the digit of `raised` (1 for fire weather, 2 for warmer and drier), because both rules raise by one band. The
+  384,948 squares of the 12 windows give the same result as before, since none of them is raised by the second rule.
+- New checks for the warmer-and-drier raise, on one synthetic cell, because no square of the 12 windows takes that path:
+  burnt share 0.6% (band 3), 1.2 C warmer, SPEI-12 down 0.40 and no fire weather data give band 4, `raised` 2, the printed
+  figures give band 4, and the popup sentence reads in full as expected. The same cell with fire weather days x1.2 stays at
+  band 3, `raised` 0, because where there is fire weather data it decides. The checks repeat `hazardWindow`'s steps; they do
+  not call the route.
+- Reply size: README and this file said the reply of `POST /api/hazard-window` was under 40 kB and 11 to 37 kB, measured at
+  two assets. The figure to rely on is under 64 kB, the bound the tests check. The widest reply, rainfall, is about 60 kB
+  (`18 x 289 x (1 + 5 + 5)` = 57,222 characters of figures at their widest, plus about 3 kB of keys, legend and notes).
+- README and METHODOLOGY section 6 no longer give a count of checks, which goes stale with every change, and no longer say
+  the suite pins every sample score.
+
 ### Added: every hazard on the card's map (v3 maps 2)
 
 No score, impact, value at risk, export, text or tool definition changes, no library is added and the card loads from no
@@ -21,11 +45,11 @@ new domain. Cyclone tracks (c037) and the compare swipe (c045) are separate item
   Under 480 px of width both popups are smaller. With a layer on, the PDF's map image still shows the portfolio coloured by
   overall score.
 - New route `POST /api/hazard-window` with `{ lat, lon, hazard }`: AFC's band, and the figures behind it, for the 289 squares
-  in every view the hazard has (11 to 37 kB of JSON). It reads the tiles scoring reads, is public with CORS `*`, and stores
+  in every view the hazard has (under 64 kB of JSON). It reads the tiles scoring reads, is public with CORS `*`, and stores
   and logs nothing. `/api/flood-window` gains `slr_bands_dm` and `rings`; its other fields are unchanged.
 - `climateScores` (`src/hazards.js`) holds the six climate scores, moved out of `scoreLocation` unchanged, and the score and
-  the route both call it. `scoreLocation`'s output is identical to main's (SHA-256 checked, `test/fixtures/scores-main.json`;
-  every number is rounded to 12 significant figures first, because `**` ends in a different binary digit on Node 22 and 26).
+  the route both call it. `scoreLocation`'s output is identical to main's (SHA-256 checked against main's output at `ff5aaf1`, before
+  c002 was merged; every number is rounded to 12 significant figures first, because `**` ends in a different binary digit on Node 22 and 26).
   `BAND_CUTS`, `SEA_LEVEL_DEPTH_BAND_M` and `FLOOD_RINGS` hold the cut-offs and rings that were literals; the values did not
   change. `bandMeasures`, `climWindowGeometry`, `Reader.climWindow`, and `climSquares`, `bandFill`, `seaLevelFill`, `figureText`
   and `cellTip` (`src/charts.js`, inlined into the card) place, colour and word the squares.
@@ -37,6 +61,7 @@ new domain. Cyclone tracks (c037) and the compare swipe (c045) are separate item
   corner or edge square scores that square's digit (10,944); sea level bands and rings (228); geometry, the poles, the
   antimeridian, no tile, and the route (405, 400, size, headers, no writes); the fill expressions and popup text. Two card
   tests that named the flood bar's ids now name the map bar's.
+
 ### Fixed: the class label no longer says "no type given" when a type was given and not recognised (c074)
 
 An asset with no type is still shown as "Office (assumed: no type given)". An asset whose type is a text that matches none of

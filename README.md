@@ -324,7 +324,7 @@ centre. For each view (19, or the 18 future ones for the three chronic hazards) 
 into the band above (`measures` names them; the ones that do not change with the view are in `fixed`). The reply also
 has the window's position (`r0`, `c0`, `north`, `west`, `res`), the legend, the data source and licences and what AFC
 changed. Only a hazard from the list above is accepted, and a body over 1 kB is refused. It is read-only: nothing is
-stored or logged, and the reply is under 40 kB.
+stored or logged, and the reply is under 64 kB.
 
 ## Tests
 
@@ -338,9 +338,9 @@ npm run test:unit
 npm run test:stdio
 ```
 
-The unit suite (473 checks, no network once the tiles are there) pins the scores of a 12-asset sample portfolio on six
-continents, checks the impact curves against published reference values, and covers the exports, the HTTP API and MCP
-for both card and text clients. `npm run test:e2e` runs the official MCP client against a running Worker.
+The unit suite (no network once the tiles are there) pins a few of the scores of a 12-asset sample portfolio on six
+continents and checks rules that every asset must meet, checks the impact curves against published reference values, and
+covers the exports, the HTTP API and MCP for both card and text clients. `npm run test:e2e` runs the official MCP client against a running Worker.
 
 ## Contributing
 
