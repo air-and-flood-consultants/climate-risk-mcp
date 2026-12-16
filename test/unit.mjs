@@ -25,6 +25,20 @@ let failures = 0, passed = 0;
 const ok = (cond, msg) => { if (cond) { passed++; } else { failures++; console.log("FAIL", msg); } };
 const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
 
+// ---------------------------------------------------------------- tests in files of their own (test/unit/*.test.mjs)
+// New tests go in a file of their own under test/unit/, not in this file (c096; rules in test/unit/check.mjs).
+{
+  const { readdirSync } = await import("node:fs");
+  const { tally } = await import("./unit/check.mjs");
+  for (const f of readdirSync(new URL("./unit/", import.meta.url)).filter((x) => x.endsWith(".test.mjs")).sort()) {
+    const p0 = tally.passed, f0 = tally.failures;
+    try { await import(`./unit/${f}`); }
+    catch (e) { tally.failures++; console.log("FAIL", `test/unit/${f} stopped: ${e?.stack || e}`); }
+    console.log(`${tally.failures > f0 ? "    " : "ok  "} test/unit/${f} (${tally.passed - p0} passed, ${tally.failures - f0} failed)`);
+  }
+  passed += tally.passed; failures += tally.failures;
+}
+
 // ---------------------------------------------------------------- input
 const mh = mapHeaders(["Site Name", "Street Address", "City", "Country", "Lat", "Long"]);
 eq([mh.name, mh.address, mh.city, mh.country, mh.latitude, mh.longitude], [0, 1, 2, 3, 4, 5], "header aliases");

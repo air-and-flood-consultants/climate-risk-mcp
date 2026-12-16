@@ -25,7 +25,8 @@ The screener is only as credible as its sources, so a change to data or method n
    and `ATTRIBUTION` in `src/config.js`.
 3. **Before-and-after results** for the sample portfolio (`samples/sample-portfolio.csv`): which scores and impacts
    move, and why that is closer to reality.
-4. **Updated tests.** `test/unit.mjs` pins scores; change the pins only with the reasoning in the pull request.
+4. **Updated tests.** `test/unit.mjs` pins scores; change the pins only with the reasoning in the pull request. New
+   tests go in a file of their own under `test/unit/` (see `test/unit/check.mjs`), which `test/unit.mjs` runs.
 5. **Updated docs.** Run `npm run docs` so the generated tables in `docs/METHODOLOGY.md` match the code.
 
 ## Working on the code
