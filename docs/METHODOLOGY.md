@@ -29,6 +29,7 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    the same tiles and coloured with the depth bands the flood score uses; it changes no score. For the six climate
    hazards it shows a 17 x 17 window of 0.25 degree squares (from 9 December 2026), each square scored by the same code
    that scores an asset standing at its centre, with the figures that set the band; this changes no score either.
+   A Compare divider shows two views side by side; it changes no score.
    River flood depths today are read at 90 m (from the release that binds the tiles to the Worker) where the Worker has
    the JRC/CEMS tiles: 240 x 240 cells on the grid the source GeoTIFFs' own tags
    give (3 arc seconds; 179,985 x 431,964 cells), 8 layers (the depth at the seven JRC return periods in decimetres, and a

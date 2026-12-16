@@ -10,14 +10,14 @@ import { PAGES } from "../src/pages.js";
 import { HAZARDS, viewOf, scoreLocation, climateOf, climateScores, bandMeasures, toward0, printed, BAND_CUTS, BAND_MEASURES, CLIMATE_IDS,
   FLOOD_DEPTH_BANDS_M, FLOOD_RINGS, SEA_LEVEL_DEPTH_BAND_M } from "../src/hazards.js";
 import { Reader, GRIDS, floodWindowGeometry, climWindowGeometry } from "../src/grids.js";
-import { floodSquare, floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill, cellTip } from "../src/charts.js";
+import { floodSquare, floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill, cellTip, swipeColumn, swipeEdge, swipeFill, compareDefault } from "../src/charts.js";
 import { testPoints, tilesFor } from "../scripts/tile-set.mjs";
 import { toCsv, toXlsx } from "../src/exports.js";
 import { buildPdf } from "../src/report.js";
 import { handleApi, serveExport } from "../src/api.js";
 import { handleMcp, textServer, CARD_URI, appHtml } from "../src/tool.js";
 import { serveDemo, SAMPLE_ASSETS } from "../src/demo.js";
-import { REPORT, HORIZONS, ATTRIBUTION } from "../src/config.js";
+import { REPORT, HORIZONS, ATTRIBUTION, SCENARIOS } from "../src/config.js";
 import * as I from "../src/impacts.js";
 import { jrcPick } from "../src/screen.js";
 import { fakeEnv } from "./env.mjs";
@@ -1113,6 +1113,92 @@ console.log("ok   demo page: sample portfolio in the card");
   ok(cellTip({ measures: BAND_MEASURES.drought, legend: hz("drought").bands, fixed: {}, views: { v: { bands: "2", spei: [-0.29] } } }, 0, "v", labels).includes("SPEI-12 drought index -0.29 (negative means drier)")
     && cellTip({ measures: BAND_MEASURES.precipitation_change, legend: hz("precipitation_change").bands, fixed: {}, views: { v: { bands: "4", pr: [2], rx5: [23] } } }, 0, "v", labels).includes("Annual rainfall +2%, wettest 5 days +23%; the larger counts"),
     "cellTip: signed figures (drought -0.29, rainfall +2% and +23%)");
+
+  // 7b. The compare swipe (c045): where the cut falls, where the line is drawn, the fill, and the default view B
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  const miami = { west: -82.375, res: 0.25, n: 17 }, anti = { west: -182.125, res: 0.25, n: 17 };
+  const houston = { west: -180 + 10147 / 120, res: 1 / 120, n: 41 };
+  const gMia = climWindowGeometry(25.7617, -80.1918, 8), gAm = climWindowGeometry(-17.004, 179.99, 8), gHou = floodWindowGeometry(29.7355, -95.27, 20);
+  ok(near(gMia.west, miami.west) && near(gAm.west, anti.west) && near(gHou.west, houston.west) && [gMia.res, gHou.res, gMia.n, gHou.n].join() === "0.25,0.008333333333333333,17,41",
+    `swipe: the worked examples' windows are the engine's own (Miami ${gMia.west}, antimeridian ${gAm.west}, Houston ${gHou.west})`);
+  eq([-80.0, -80.1, -90.0, -70.0, -78.125].map((l) => swipeColumn(miami, l)), [10, 9, 0, 17, 17], "swipeColumn: Miami at -80.0, -80.1, -90.0, -70.0 and the east edge");
+  eq([179.9, -179.9, 180.1, -539.9].map((l) => swipeColumn(anti, l)), [8, 9, 9, 9], "swipeColumn: across the antimeridian, any world copy of the divider gives the same column");
+  eq([-95.27, -95.30, -95.2].map((l) => swipeColumn(houston, l)), [21, 17, 29], "swipeColumn: Houston flood window (the asset's square, column 20, is on the left of a divider at the asset)");
+  ok(near(swipeEdge(miami, 10, -80.0), -79.875) && near(swipeEdge(anti, 8, 179.9), 179.875), "swipeEdge: -79.875 at Miami for jx 10, 179.875 across the antimeridian for jx 8 (in the pointer's own world copy)");
+  ok(near(swipeEdge(miami, swipeColumn(miami, -82.3), -82.3), -82.375) && near(swipeEdge(miami, swipeColumn(miami, -78.2), -78.2), -78.125) && swipeEdge(miami, swipeColumn(miami, -82.5), -82.5) === null && swipeEdge(miami, swipeColumn(miami, -78.0), -78.0) === null,
+    "swipeEdge: within half a square of either end the line is drawn on the window's own edge, not inside a square; outside the window it is null (drawn at the divider)");
+  {
+    let inside = 0, tried = 0;                                                                   // the line is on a column edge, never inside a square, wherever the divider is over the window
+    for (let l = -82.375; l <= -78.125 + 1e-9; l += 0.0137) { tried++; const jx = swipeColumn(miami, l), e = swipeEdge(miami, jx, l); if (e !== null && near((e - miami.west) / miami.res, jx) && Math.abs(e - l) <= 0.125 + 1e-9) inside++; }
+    eq(inside, tried, `swipeEdge: over ${tried} divider positions across the Miami window the line sits on edge jx, within half a square of the divider`);
+  }
+  const fa = ["match", ["get", "a"], 1, "A", "clear"], fb = ["match", ["get", "b"], 1, "B", "clear"];
+  ok(swipeFill(fa, fb, 17, 17) === fa && swipeFill(fa, fb, 0, 17) === fb && swipeFill(fa, fb, 18, 17) === fa, "swipeFill: jx at or past n gives fillA itself, jx 0 gives fillB itself");
+  eq(swipeFill(fa, fb, 9, 17), ["case", ["<", ["get", "j"], 9], fa, fb], "swipeFill: between, one case on the square's column j");
+  {
+    const evalFill = (e, p) => e[0] === "case" ? evalFill(p[e[1][1][1]] < e[1][2] ? e[2] : e[3], p) : matchOf(e, p[e[1][1]]);        // MapLibre's case, < and match, for these expressions
+    const heat = win.P03.extreme_heat, hs = climSquares(heat), ea = bandFill("today", C5), eb = bandFill("ssp585_2100", C5), s9 = swipeFill(ea, eb, 9, heat.n);
+    let bad = 0, dl = 0, dr = 0, nl = 0, nr = 0;
+    for (const f of hs.features) {
+      const p = f.properties, a = matchOf(ea, p.today), b = matchOf(eb, p.ssp585_2100), left = p.j < 9;
+      if (evalFill(s9, p) !== (left ? a : b)) bad++;
+      if (left) nl++; else nr++;
+      if (a !== b) { if (left) dl++; else dr++; }
+    }
+    ok(bad === 0 && dl > 0 && dr > 0, `swipeFill: on the ${hs.features.length} P03 heat squares (Today against 2100 SSP5-8.5) every square left of column 9 takes A's colour and the rest B's; the views differ on both sides (${dl} of ${nl} left, ${dr} of ${nr} right), so a swap would fail`);
+  }
+  const cd = (fam, a, chronic) => compareDefault(fam, Object.keys(SCENARIOS[fam]), a, chronic);
+  eq([cd("ssp", "ssp245_2050", false), cd("ssp", "ssp585_2100", false), cd("ssp", "ssp585_2100", true), cd("rcp", "rcp85_2100", false), cd("ssp", "today", true), cd("rcp", "today", false)],
+    [{ year: "2100", scen: "585" }, { year: "today", scen: "585" }, { year: "2050", scen: "585" }, { year: "today", scen: "85" }, { year: "2100", scen: "585" }, { year: "2100", scen: "85" }],
+    "compareDefault: the card's opening view, 2100 SSP5-8.5 on the left (Today, or 2050 for a chronic hazard), RCP8.5, and Today on the left");
+  ok(Object.keys(SCENARIOS.ssp).join() === "126,245,585" && Object.keys(SCENARIOS.rcp).join() === "26,45,85" && SCENARIOS.ssp[585].pair === "85" && SCENARIOS.rcp[26].pair === "126",
+    "compareDefault: the scenario keys list in ascending order, the family's last is the highest, and each scenario has its pair");
+  {
+    // The card's own functions run against a stand-in map that is linear in longitude (as Web Mercator is): the Miami heat window fills a
+    // 600 px map, so 1 degree is 600 / 4.25 px. Nothing here needs a browser; the browser check does the rest.
+    const html = readFileSync(new URL("../src/app.html", import.meta.url), "utf8");
+    const fnSrc = (name) => (html.match(new RegExp(`^  function ${name}\\(.*\\}\\s*(//.*)?$`, "m")) || html.match(new RegExp(`^  function ${name}\\([^]*?^  \\}$`, "m")) || [""])[0];
+    const names = ["layKind", "layFam", "curReply", "climColours", "floodColours", "seaColours", "viewLayer", "viewB", "viewYear", "chronicLayer", "lastScen", "floodMapLabel", "floodDry", "emptyLine", "fillFor", "statusLine", "cmpFix", "paintLayer", "cmpSetP", "cmpKey"];
+    ok(names.every((n) => fnSrc(n)), `swipe: the card has ${names.filter((n) => !fnSrc(n)).join(", ") || "every function the test runs"}`);
+    const W = 600, ppd = W / (miami.n * miami.res), lng0 = miami.west;
+    const lay = { id: "extreme_heat", cur: "k", replies: { k: win.P03.extreme_heat }, painted: "" }, painted = [], placed = [];
+    const S = { horizon: "today", fam: "ssp", cmp: { on: true, year: "2100", scen: "585", p: 52 } };     // 52, not 50: 50 puts the divider on 8.5 columns, a tie that floating point can settle either way
+    const map = { getLayer: () => true, getCenter: () => ({ lat: 25.76 }), unproject: ([x]) => ({ lng: lng0 + x / ppd }), project: ([lng]) => ({ x: (lng - lng0) * ppd }), setPaintProperty: (id, prop, expr) => painted.push(expr) };
+    const make = new Function("S", "lay", "map", "mapEl", "CFG", "BANDS", "hz", "bandFill", "seaLevelFill", "floodFill", "swipeColumn", "swipeEdge", "swipeFill", "cmpPlace", "CLEARC", "mapFailed",
+      names.map(fnSrc).join("\n") + "\nreturn { paintLayer: paintLayer, cmpFix: cmpFix, cmpKey: cmpKey, cmpSetP: cmpSetP, statusLine: statusLine, fillFor: fillFor };");
+    const CFGs = { scenarios: SCENARIOS }, BANDSs = [null, ...C5.map((colour) => ({ colour }))];
+    const card = make(S, lay, map, { clientWidth: W, clientHeight: 300 }, CFGs, BANDSs, (id) => HAZARDS.find((h) => h.id === id), bandFill, seaLevelFill, floodFill, swipeColumn, swipeEdge, swipeFill, (x) => placed.push(x), "rgba(0,0,0,0)", false);
+    const heat = win.P03.extreme_heat;
+    card.paintLayer(heat);
+    const e9 = painted[painted.length - 1];
+    ok(e9[0] === "case" && e9[1][2] === 9 && Math.abs(placed[placed.length - 1] - (miami.west + 9 * miami.res - lng0) * ppd) < 1e-6,
+      `swipe: the divider at 52% of the Miami window (8.84 columns) cuts at column 9 and the line is drawn on that edge (${placed[placed.length - 1]} px), not at the divider (312 px)`);
+    const jxs = [], n0 = painted.length;
+    for (let p = 0; p <= 100; p += 0.5) { card.cmpSetP(p); jxs.push(lay.painted.split("|").pop()); }
+    ok(painted.length - n0 === miami.n + 1 && new Set(jxs).size === miami.n + 1 && jxs.every((v, i) => i === 0 || Number(v) >= Number(jxs[i - 1])),
+      `swipe: a sweep over the whole window moves the cut through all ${miami.n + 1} columns, in order, and repaints ${painted.length - n0} times (n + 1 for one sweep)`);
+    card.cmpSetP(0); ok(painted[painted.length - 1][0] === "match" && placed[placed.length - 1] === 0, "swipe: the divider at the window's west edge is all view B, and the line is on the edge");
+    card.cmpSetP(100); ok(painted[painted.length - 1][0] === "match" && (placed[placed.length - 1] === null || Math.abs(placed[placed.length - 1] - W) < 1e-6), "swipe: at the east edge it is all view A, and the line is on the edge (or at the divider, which is the edge)");
+    card.cmpSetP(52);
+    const prevent = { n: 0 }, key = (k) => card.cmpKey({ key: k, preventDefault: () => prevent.n++ }), jxNow = () => Number(lay.painted.split("|").pop());
+    const j0 = jxNow(); key("ArrowRight"); const j1 = jxNow(); key("ArrowLeft"); key("ArrowLeft"); const j2 = jxNow();
+    ok(j1 === j0 + 1 && j2 === j0 - 1 && prevent.n === 3, `swipe: each arrow key moves the colour edge by one column (${j0}, ${j1}, ${j2}) and stops the map panning`);
+    key("Home"); const jh = jxNow(); key("End"); const je = jxNow(); key("PageDown"); const jp = jxNow(); key("Tab");
+    ok(jh === 0 && je === miami.n && jp < je && prevent.n === 6, `swipe: Home and End go to the ends (${jh}, ${je}), Page Down moves five steps (${jp}), other keys are left alone`);
+    S.cmp.year = "today"; lay.id = "temperature_rise"; card.cmpFix();
+    ok(S.cmp.on && S.cmp.year === "2050" && S.cmp.scen === "585", "swipe: a chronic hazard has no Today view, so a right side at Today becomes 2050 under the family's last scenario");
+    lay.id = "tropical_cyclone"; card.cmpFix(); ok(!S.cmp.on, "swipe: Cyclone switches Compare off");
+    S.cmp.on = true; lay.id = "off"; card.cmpFix(); ok(!S.cmp.on, "swipe: Overall switches Compare off");
+    // two flood views that read the same map say so (SSP1-2.6 and SSP2-4.5 in 2050 both read RCP4.5 2050)
+    const fl = { n: 2, layers: ["hist", "45_2050", "85_2050"], river: new Uint8Array([0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0]), views: { ssp126_2050: { layer: "45_2050" }, ssp245_2050: { layer: "45_2050" }, ssp585_2050: { layer: "85_2050" } } };
+    lay.id = "river_flood"; S.cmp.on = true; S.cmp.year = "2050"; S.cmp.scen = "245"; S.horizon = "ssp126_2050";
+    ok(card.statusLine(fl) === "Both sides use the same flood map (RCP4.5 map).", `swipe: ${card.statusLine(fl)}`);
+    S.cmp.scen = "585";
+    ok(card.statusLine(fl) === "" && card.fillFor(fl, "ssp126_2050").key === "45_2050", "swipe: two views that read different flood maps say nothing");
+  }
+  const cardSwipe = appHtml("https://x");
+  ok(["data-cmp", "data-cmp-year", "data-cmp-scen", 'role="slider"', 'aria-label="Compare divider"', "swipeFill", "compareDefault", "fill-color-transition"].every((s) => cardSwipe.includes(s)) && /"fill-color-transition": \{ duration: 0 \}/.test(cardSwipe),
+    "the card carries the compare ids, the slider role and the cells layer's fill-color-transition of 0 ms");
 
   // 8. Unchanged
   eq([CARD_URI, tools.length, tools[0].name], ["ui://widget/climate-risk-v2b.html", 1, "screen_climate_risk"], "tool list and CARD_URI are unchanged");
