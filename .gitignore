@@ -11,5 +11,7 @@ public/grids/
 # Copied from node_modules by build-widget.mjs
 public/vendor/
 climate-risk-reports/
+# The maps and timings test/unit.mjs writes for a person to look at
+test/out/
 *.zip
 .DS_Store
