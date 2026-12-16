@@ -49,7 +49,11 @@ export function nodeEnv(env = process.env, log = (m) => process.stderr.write(m +
   const outDir = resolve(expand(env.CLIMATE_RISK_OUTPUT_DIR || "~/climate-risk-reports"));
   log(local ? `climate-risk-mcp: hazard tiles from ${local}` : `climate-risk-mcp: hazard tiles from ${remote} (cached in ${cache})`);
 
-  async function tile(path) {               // path like grids/clim/3-12.bin
+  async function tile(path) {               // path like grids/clim/3-12.bin, or basemap/ne10m/3-18.bin (the static maps' coast)
+    // A basemap tile is read from this clone's own public/ folder or is not found: it is never fetched from the hosted copy.
+    if (/^basemap\/ne10m\/\d+-\d+\.bin$/.test(path)) {
+      try { return new Response(await readFile(join(here, "..", "public", path))); } catch { return new Response("not found", { status: 404 }); }
+    }
     if (!/^grids\/(clim|flood\/[rc])\/\d+-\d+\.bin$/.test(path)) return new Response("not found", { status: 404 });
     if (local) {
       try { return new Response(await readFile(join(local, path))); } catch { return new Response("not found", { status: 404 }); }

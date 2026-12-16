@@ -29,7 +29,14 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    the same tiles and coloured with the depth bands the flood score uses; it changes no score. For the six climate
    hazards it shows a 17 x 17 window of 0.25 degree squares (from 9 December 2026), each square scored by the same code
    that scores an asset standing at its centre, with the figures that set the band; this changes no score either.
-   A Compare divider shows two views side by side; it changes no score.
+   A Compare divider shows two views side by side (code from 16 December 2026); it changes no score.
+   The server can also draw the same squares as still maps, for the PDF and ZIP downloads to use (code from 15 December
+   2026): one hazard in one view round one asset, in the card's band colours, on an equirectangular frame
+   that is true at the window's middle latitude, with the asset's square, a scale bar, a legend and the layer's caption.
+   Coast and borders from Natural Earth 1:10m (public domain) are drawn once their tiles are built; until then a map says
+   "Coast and borders not drawn". A map and the table agree, because both read the same squares and bands. The one
+   exception is river flood for an asset that uses the 90 m map: the squares stay Aqueduct's 1 km map, so its square can
+   show a different band, and the map says so. Drawing a map changes no score.
    River flood depths today are read at 90 m (from the release that binds the tiles to the Worker) where the Worker has
    the JRC/CEMS tiles: 240 x 240 cells on the grid the source GeoTIFFs' own tags
    give (3 arc seconds; 179,985 x 431,964 cells), 8 layers (the depth at the seven JRC return periods in decimetres, and a

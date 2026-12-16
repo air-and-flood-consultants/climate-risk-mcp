@@ -617,8 +617,8 @@ window.__AFC__ = __CONFIG__;
         return '<button type="button" data-year="' + y + '" style="left:calc(8px + ' + (i / (YEAR_STOPS.length - 1)).toFixed(4) + ' * (100% - 16px))">' + (y === "today" ? "Today" : esc(y)) + '</button>';
       }).join("") + '</div></div>' +
     '<div class="frow"><span>Scenario</span><span id="mb-fam"></span><span id="mb-scen"></span></div>' +
-    '<div class="frow"><button type="button" class="btn ghost small" data-cmp aria-pressed="false">Compare</button><span id="mb-cmpwhy"></span></div>' +
-    '<div class="frow" id="mb-right" hidden></div>' +
+    '<div class="frow"><button type="button" class="btn ghost small" data-cmp aria-pressed="false" aria-describedby="mb-cmpwhy">Compare</button><span id="mb-cmpwhy"></span></div>' +
+    '<div class="frow" id="mb-right" role="group" aria-label="Right side of the compare divider" hidden></div>' +
     '<div class="legend" id="mb-legend"></div>' +
     '<p class="own" id="mb-own"></p><p class="own" id="mb-own2"></p><p id="mb-notes"></p><p id="mb-status" role="status" aria-live="polite"></p><p id="mb-cap"></p>';
 
@@ -692,6 +692,16 @@ window.__AFC__ = __CONFIG__;
   }
   // The notes of `view` (c001, c002): "Flood maps: 2080 shown for 2100" and the like.
   function viewNotes(r, view) { return !r ? [] : layKind() === "clim" ? (r.notes[view] || []) : ((r.views[view] || {}).notes || []); }
+  // Whether both sides of the divider are painted alike (the same key from fillFor): then B's empty-window line says nothing more.
+  function sameFill(r) { var a = r && fillFor(r, S.horizon), b = a && fillFor(r, viewB()); return !!(a && b && a.key === b.key); }
+  // The notes under the bar: view A's and, with Compare on, view B's as "Right side: ...". When both sides are painted alike, a note
+  // that A already says is not said again.
+  function barNotes(r) {
+    var notes = viewNotes(r, S.horizon), same = S.cmp.on && sameFill(r), nb;
+    if (!S.cmp.on) return notes;
+    nb = viewNotes(r, viewB()).filter(function (n) { return !same || notes.indexOf(n) < 0; });
+    return nb.length ? notes.concat(["Right side: " + nb.join("; ")]) : notes;
+  }
   function link(u, t) { return '<a data-href="' + esc(u) + '" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + '</a>'; }
   function legendHtml() {
     var k = layKind(), z = resultHazard(lay.id), names = (z && z.bands) || [];
@@ -754,8 +764,7 @@ window.__AFC__ = __CONFIG__;
         segHtml("data-cmp-year", YEAR_STOPS.map(function (y) { return [y, y === "today" ? "Today" : y]; }), S.cmp.year, function (y) { return y === "today" && chronicLayer(); }) +
         segHtml("data-cmp-scen", Object.keys(sc).map(function (s) { return [s, sc[s].label, sc[s].plain]; }), S.cmp.scen, S.cmp.year === "today");
     }
-    var r = on ? curReply() : null, notes = viewNotes(r, S.horizon), nb = cmp ? viewNotes(r, viewB()) : [];
-    if (nb.length) notes = notes.concat(["Right side: " + nb.join("; ")]);
+    var r = on ? curReply() : null, notes = barNotes(r);
     be("mb-legend").innerHTML = on ? legendHtml() : "";
     be("mb-own").textContent = lay.busy ? "" : ownLine(r, S.horizon);
     be("mb-own2").textContent = cmp && !lay.busy ? ownLine(r, viewB(), "On the right, this asset's square") : "";
@@ -790,21 +799,29 @@ window.__AFC__ = __CONFIG__;
     if (phoneInline()) openFull(); else syncBar();
   }
   function cmpSetP(p) { S.cmp.p = Math.max(0, Math.min(100, p)); paintLayer(curReply()); }
-  // Handle keys: one step is 5 per cent of the map's width, or one square's width on screen if that is more, so a press moves the colour edge by a column.
+  function cmpLng() { var W = mapEl.clientWidth; return W ? map.unproject([W * S.cmp.p / 100, mapEl.clientHeight / 2]).lng : null; }   // the divider's longitude (any world copy)
+  function cmpFamily(fam) { if (fam !== S.fam) S.cmp.scen = CFG.scenarios[S.fam][S.cmp.scen].pair; }   // view B keeps its emissions level when the family changes
+  function sideView(j) { return S.cmp.on && cmpJx !== null && j >= cmpJx ? viewB() : S.horizon; }      // a square right of the divider reads view B
+  // Handle keys: one step is 5 per cent of the map's width, or one square's width on screen if that is more. With the divider over the window
+  // a press lands it on a column edge, whole columns away, so the colour edge moves by exactly that many and never rests on a tie.
   function cmpKey(e) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    var r = curReply(), W = mapEl.clientWidth, step = 5, p = S.cmp.p;
-    if (r && map && W) { var lat = map.getCenter().lat; step = Math.max(5, (map.project([r.west + r.res, lat]).x - map.project([r.west, lat]).x) / W * 100); }
+    var r = curReply(), W = mapEl.clientWidth, step = 5, sq = 0, p = S.cmp.p, cols = 0, lat;
+    if (r && map && W) { lat = map.getCenter().lat; sq = (map.project([r.west + r.res, lat]).x - map.project([r.west, lat]).x) / W * 100; step = Math.max(5, sq); }
     switch (e.key) {
-      case "ArrowRight": case "ArrowUp": p += step; break;
-      case "ArrowLeft": case "ArrowDown": p -= step; break;
-      case "PageUp": p += 5 * step; break;
-      case "PageDown": p -= 5 * step; break;
+      case "ArrowRight": case "ArrowUp": p += step; cols = 1; break;
+      case "ArrowLeft": case "ArrowDown": p -= step; cols = -1; break;
+      case "PageUp": p += 5 * step; cols = 5; break;
+      case "PageDown": p -= 5 * step; cols = -5; break;
       case "Home": p = 0; break;
       case "End": p = 100; break;
       default: return;
     }
     e.preventDefault();
+    if (cols && sq > 0 && cmpJx !== null) {
+      var L = cmpLng(), t = Math.max(0, Math.min(r.n, cmpJx + cols * Math.max(1, Math.round(5 / sq)))), E = L !== null && t !== cmpJx ? swipeEdge(r, t, L) : null;
+      if (E !== null) p = map.project([E, lat]).x / W * 100;
+    }
     cmpSetP(p);
   }
   function cmpBuild() {
@@ -816,13 +833,14 @@ window.__AFC__ = __CONFIG__;
     h.addEventListener("pointerdown", function (e) {
       if (e.button) return;
       drag = true; closeSq(); e.preventDefault(); h.focus({ preventScroll: true });
-      try { h.setPointerCapture(e.pointerId); } catch (x) {}
+      try { h.setPointerCapture(e.pointerId); } catch (x) { drag = false; }                  // no capture, no drag: a release elsewhere would never reach the handle
     });
     h.addEventListener("pointermove", function (e) {
       var b = mapEl.getBoundingClientRect();
       if (drag && b.width) cmpSetP((e.clientX - b.left) / b.width * 100);
     });
     h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
+    h.addEventListener("lostpointercapture", function () { drag = false; });                // capture lost for any reason ends the drag
     h.addEventListener("keydown", cmpKey);
     mapEl.appendChild(cmpEl);
   }
@@ -852,14 +870,15 @@ window.__AFC__ = __CONFIG__;
     }
     return k === "flood" ? { key: viewLayer(r, view), expr: floodFill(viewLayer(r, view), floodColours(), r.bands_dm) } : null;
   }
-  // The status line: view A's empty-window line; with Compare on, whether both sides draw alike and view B's empty-window line.
+  // The status line: view A's empty-window line; with Compare on, either that both sides draw alike (a climate layer: the same view; a flood
+  // or sea level layer: the same map, named) or view B's empty-window line.
   function statusLine(r) {
-    var out = [emptyLine(r, S.horizon)];
+    var out = [emptyLine(r, S.horizon)], eb = "";
     if (S.cmp.on) {
-      var a = fillFor(r, S.horizon), b = fillFor(r, viewB()), eb = emptyLine(r, viewB());
-      if (a && b && a.key === b.key) out.push(layKind() === "flood" ? "Both sides use the same flood map (" + floodMapLabel(a.key, S.horizon) + ")." : "Both sides show the same view.");
-      if (eb) out.push("Right side: " + eb);
+      if (!sameFill(r)) eb = emptyLine(r, viewB());
+      else out.push(layKind() === "clim" ? "Both sides show the same view." : "Both sides use the same " + (layKind() === "sea" ? "sea level" : "flood") + " map (" + floodMapLabel(viewLayer(r, S.horizon), S.horizon) + ").");
     }
+    if (eb) out.push("Right side: " + eb);
     return out.filter(Boolean).join(" ");
   }
   // Paints the squares. With Compare on, the divider at p gives longitude L and column cut jx (swipeColumn); the squares left of it take view
@@ -869,7 +888,7 @@ window.__AFC__ = __CONFIG__;
     var a = r && fillFor(r, S.horizon), x = null;
     cmpJx = null;
     if (S.cmp.on && r) {
-      var W = mapEl.clientWidth, L = W ? map.unproject([W * S.cmp.p / 100, mapEl.clientHeight / 2]).lng : null;
+      var L = cmpLng();
       if (L !== null) {
         cmpJx = swipeColumn(r, L);
         var E = swipeEdge(r, cmpJx, L);
@@ -995,7 +1014,7 @@ window.__AFC__ = __CONFIG__;
     if (layKind() === "off" || !r) return;
     if (map.queryRenderedFeatures(e.point, { layers: ["assets"] }).length) { closeSq(); return; }
     var f = e.features && e.features[0];
-    var tip = f ? squareTip(r, f.properties, S.cmp.on && cmpJx !== null && f.properties.j >= cmpJx ? viewB() : S.horizon) : null;     // right of the divider reads view B
+    var tip = f ? squareTip(r, f.properties, sideView(f.properties.j)) : null;
     if (!tip) { closeSq(); return; }
     if (!sqPopup) sqPopup = new maplibregl.Popup(popupOptions({ closeButton: false, closeOnClick: false, offset: 12, className: "sqpop" }));
     sqPopup.setLngLat(e.lngLat).setText(tip);
@@ -1441,7 +1460,7 @@ window.__AFC__ = __CONFIG__;
     var fm = t.closest && t.closest("[data-fam]");
     if (fm && !fm.disabled) {
       var fam = fm.getAttribute("data-fam");
-      if (fam !== S.fam) S.cmp.scen = CFG.scenarios[S.fam][S.cmp.scen].pair;                         // view B keeps its emissions level
+      cmpFamily(fam);
       S.fam = fam; setView(); renderResult(); updateMarkers(); return;
     }
     var sc = t.closest && t.closest("[data-scen]");

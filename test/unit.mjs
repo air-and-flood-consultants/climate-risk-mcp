@@ -1,8 +1,12 @@
 // Unit and integration tests that need no server and no network: the worker's modules run in Node against the
 // real hazard grids in public/grids (test/env.mjs stands in for the ASSETS and EXPORTS bindings).
 //   node test/unit.mjs
-import { readFileSync } from "node:fs";
-import { inflateRawSync, gzipSync } from "node:zlib";
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
+import { inflateRawSync, inflateSync, gzipSync } from "node:zlib";
 import { mapHeaders, cleanAssets } from "../src/input.js";
 import { parseCoords, coordsOf, countryCode, locateAll, choosePlace, searchText, NOMINATIM } from "../src/geocode.js";
 import { screenPortfolio, buildResult, METHOD, riskOf } from "../src/screen.js";
@@ -10,14 +14,17 @@ import { PAGES } from "../src/pages.js";
 import { HAZARDS, viewOf, scoreLocation, climateOf, climateScores, bandMeasures, toward0, printed, BAND_CUTS, BAND_MEASURES, CLIMATE_IDS,
   FLOOD_DEPTH_BANDS_M, FLOOD_RINGS, SEA_LEVEL_DEPTH_BAND_M } from "../src/hazards.js";
 import { Reader, GRIDS, floodWindowGeometry, climWindowGeometry } from "../src/grids.js";
-import { floodSquare, floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill, cellTip, swipeColumn, swipeEdge, swipeFill, compareDefault } from "../src/charts.js";
+import { floodSquare, floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill, cellTip } from "../src/charts.js";
 import { testPoints, tilesFor } from "../scripts/tile-set.mjs";
 import { toCsv, toXlsx } from "../src/exports.js";
 import { buildPdf } from "../src/report.js";
 import { handleApi, serveExport } from "../src/api.js";
+import { floodWindowReply, hazardWindow } from "../src/window.js";
+import { SWAP } from "../src/ascii.js";
+import { png, rasterise, FONT_5X7, printable, mapWindow, mapFrame, basemapFor, hazardMapDraw, hazardMap, pngLayout, mapPng, mapFileName, clipSegment, clipLine, legendSwatch, NoView } from "../src/maprender.js";
 import { handleMcp, textServer, CARD_URI, appHtml } from "../src/tool.js";
 import { serveDemo, SAMPLE_ASSETS } from "../src/demo.js";
-import { REPORT, HORIZONS, ATTRIBUTION, SCENARIOS } from "../src/config.js";
+import { REPORT, HORIZONS, ATTRIBUTION, BANDS } from "../src/config.js";
 import * as I from "../src/impacts.js";
 import { jrcPick } from "../src/screen.js";
 import { fakeEnv } from "./env.mjs";
@@ -1115,6 +1122,8 @@ console.log("ok   demo page: sample portfolio in the card");
     "cellTip: signed figures (drought -0.29, rainfall +2% and +23%)");
 
   // 7b. The compare swipe (c045): where the cut falls, where the line is drawn, the fill, and the default view B
+  const { swipeColumn, swipeEdge, swipeFill, compareDefault } = await import("../src/charts.js");
+  const { SCENARIOS } = await import("../src/config.js");
   const near = (a, b) => Math.abs(a - b) < 1e-9;
   const miami = { west: -82.375, res: 0.25, n: 17 }, anti = { west: -182.125, res: 0.25, n: 17 };
   const houston = { west: -180 + 10147 / 120, res: 1 / 120, n: 41 };
@@ -1158,14 +1167,14 @@ console.log("ok   demo page: sample portfolio in the card");
     // 600 px map, so 1 degree is 600 / 4.25 px. Nothing here needs a browser; the browser check does the rest.
     const html = readFileSync(new URL("../src/app.html", import.meta.url), "utf8");
     const fnSrc = (name) => (html.match(new RegExp(`^  function ${name}\\(.*\\}\\s*(//.*)?$`, "m")) || html.match(new RegExp(`^  function ${name}\\([^]*?^  \\}$`, "m")) || [""])[0];
-    const names = ["layKind", "layFam", "curReply", "climColours", "floodColours", "seaColours", "viewLayer", "viewB", "viewYear", "chronicLayer", "lastScen", "floodMapLabel", "floodDry", "emptyLine", "fillFor", "statusLine", "cmpFix", "paintLayer", "cmpSetP", "cmpKey"];
+    const names = ["layKind", "layFam", "curReply", "climColours", "floodColours", "seaColours", "viewLayer", "viewB", "viewYear", "chronicLayer", "lastScen", "floodMapLabel", "floodDry", "emptyLine", "viewNotes", "fillFor", "sameFill", "barNotes", "statusLine", "cmpFix", "cmpFamily", "sideView", "cmpLng", "paintLayer", "cmpSetP", "cmpKey"];
     ok(names.every((n) => fnSrc(n)), `swipe: the card has ${names.filter((n) => !fnSrc(n)).join(", ") || "every function the test runs"}`);
     const W = 600, ppd = W / (miami.n * miami.res), lng0 = miami.west;
     const lay = { id: "extreme_heat", cur: "k", replies: { k: win.P03.extreme_heat }, painted: "" }, painted = [], placed = [];
-    const S = { horizon: "today", fam: "ssp", cmp: { on: true, year: "2100", scen: "585", p: 52 } };     // 52, not 50: 50 puts the divider on 8.5 columns, a tie that floating point can settle either way
+    const S = { horizon: "today", fam: "ssp", cmp: { on: true, year: "2100", scen: "585", p: 52 } };     // 52 for most checks (8.84 columns, off the tie); 50 puts the divider on 8.5 columns, a tie that floating point can settle either way, and has its own check below
     const map = { getLayer: () => true, getCenter: () => ({ lat: 25.76 }), unproject: ([x]) => ({ lng: lng0 + x / ppd }), project: ([lng]) => ({ x: (lng - lng0) * ppd }), setPaintProperty: (id, prop, expr) => painted.push(expr) };
     const make = new Function("S", "lay", "map", "mapEl", "CFG", "BANDS", "hz", "bandFill", "seaLevelFill", "floodFill", "swipeColumn", "swipeEdge", "swipeFill", "cmpPlace", "CLEARC", "mapFailed",
-      names.map(fnSrc).join("\n") + "\nreturn { paintLayer: paintLayer, cmpFix: cmpFix, cmpKey: cmpKey, cmpSetP: cmpSetP, statusLine: statusLine, fillFor: fillFor };");
+      "var cmpJx = null;\n" + names.map(fnSrc).join("\n") + "\nreturn { paintLayer: paintLayer, cmpFix: cmpFix, cmpKey: cmpKey, cmpSetP: cmpSetP, statusLine: statusLine, fillFor: fillFor, sideView: sideView, cmpFamily: cmpFamily, barNotes: barNotes };");
     const CFGs = { scenarios: SCENARIOS }, BANDSs = [null, ...C5.map((colour) => ({ colour }))];
     const card = make(S, lay, map, { clientWidth: W, clientHeight: 300 }, CFGs, BANDSs, (id) => HAZARDS.find((h) => h.id === id), bandFill, seaLevelFill, floodFill, swipeColumn, swipeEdge, swipeFill, (x) => placed.push(x), "rgba(0,0,0,0)", false);
     const heat = win.P03.extreme_heat;
@@ -1185,6 +1194,25 @@ console.log("ok   demo page: sample portfolio in the card");
     ok(j1 === j0 + 1 && j2 === j0 - 1 && prevent.n === 3, `swipe: each arrow key moves the colour edge by one column (${j0}, ${j1}, ${j2}) and stops the map panning`);
     key("Home"); const jh = jxNow(); key("End"); const je = jxNow(); key("PageDown"); const jp = jxNow(); key("Tab");
     ok(jh === 0 && je === miami.n && jp < je && prevent.n === 6, `swipe: Home and End go to the ends (${jh}, ${je}), Page Down moves five steps (${jp}), other keys are left alone`);
+    // the default divider, p = 50, is the tie (8.5 columns): an arrow press must still move the colour edge by exactly one column, either way
+    card.cmpSetP(50);
+    const t0 = jxNow(); key("ArrowRight"); const t1 = jxNow(); key("ArrowRight"); const t2 = jxNow(); key("ArrowLeft"); key("ArrowLeft"); const t3 = jxNow();
+    ok(t1 === t0 + 1 && t2 === t0 + 2 && t3 === t0, `swipe: from the default divider (p = 50, a tie) each arrow press moves the colour edge by exactly one column (${t0}, ${t1}, ${t2}, ${t3})`);
+    card.cmpSetP(50); key("PageUp"); const tp = jxNow(); card.cmpSetP(50); key("PageDown"); const tq = jxNow();
+    ok(tp === t0 + 5 && tq === t0 - 5, `swipe: Page Up and Page Down from the tie move five columns (${t0}, ${tp}, ${tq})`);
+    key("End"); key("ArrowLeft");
+    ok(jxNow() === miami.n - 1, "swipe: from the east edge an arrow press moves the colour edge by one column");
+    // a popup reads the side its square is on: columns left of the cut read view A, the rest view B; with Compare off, always view A
+    card.cmpSetP(52);
+    const jc = jxNow();
+    ok(card.sideView(jc - 1) === "today" && card.sideView(0) === "today" && card.sideView(jc) === "ssp585_2100" && card.sideView(miami.n - 1) === "ssp585_2100",
+      `swipe: a square left of column ${jc} reads view A (today) and the others view B (2100 SSP5-8.5)`);
+    S.cmp.on = false; ok(card.sideView(miami.n - 1) === "today", "swipe: with Compare off every square reads view A"); S.cmp.on = true;
+    // the family switch keeps view B's emissions level: SSP5-8.5 to RCP8.5 and back, SSP2-4.5 to RCP4.5, and the same family changes nothing
+    S.cmp.scen = "585"; card.cmpFamily("rcp"); const toRcp = S.cmp.scen; S.fam = "rcp"; card.cmpFamily("ssp"); const toSsp = S.cmp.scen; S.fam = "ssp";
+    S.cmp.scen = "245"; card.cmpFamily("rcp"); const to45 = S.cmp.scen; S.cmp.scen = "245"; card.cmpFamily("ssp");
+    eq([toRcp, toSsp, to45, S.cmp.scen], ["85", "585", "45", "245"], "swipe: the family switch moves view B's scenario to its pair (585 to 85 and back, 245 to 45), and the same family leaves it");
+    S.cmp.scen = "585";
     S.cmp.year = "today"; lay.id = "temperature_rise"; card.cmpFix();
     ok(S.cmp.on && S.cmp.year === "2050" && S.cmp.scen === "585", "swipe: a chronic hazard has no Today view, so a right side at Today becomes 2050 under the family's last scenario");
     lay.id = "tropical_cyclone"; card.cmpFix(); ok(!S.cmp.on, "swipe: Cyclone switches Compare off");
@@ -1195,10 +1223,32 @@ console.log("ok   demo page: sample portfolio in the card");
     ok(card.statusLine(fl) === "Both sides use the same flood map (RCP4.5 map).", `swipe: ${card.statusLine(fl)}`);
     S.cmp.scen = "585";
     ok(card.statusLine(fl) === "" && card.fillFor(fl, "ssp126_2050").key === "45_2050", "swipe: two views that read different flood maps say nothing");
+    // sea level reads the same coastal map on both sides: it says "map", not "the same view" (two views on one map)
+    const se = { ...fl, coastal: fl.river, slr_bands_dm: [1, 10] };
+    lay.id = "sea_level_rise"; S.cmp.scen = "245";
+    ok(card.statusLine(se) === "Both sides use the same sea level map (RCP4.5 map).", `swipe: sea level, ${card.statusLine(se)}`);
+    S.cmp.scen = "585";
+    ok(card.statusLine(se) === "", "swipe: sea level on two different maps says nothing");
+    // a dry window: when both sides read the same map the empty-window line is said once, not again as "Right side: ..."
+    const dry = { n: 2, layers: ["hist", "45_2050"], river: new Uint8Array(8), views: { ssp126_2050: { layer: "45_2050" }, ssp245_2050: { layer: "45_2050" } } };
+    lay.id = "river_flood"; S.cmp.scen = "245";
+    eq(card.statusLine(dry), "No 1-in-100-year river flooding is mapped in this window (about 38 km north to south). Both sides use the same flood map (RCP4.5 map).", "swipe: both sides on one dry map say so once");
+    // the notes under the bar: B's follow "Right side: "; on the same map a note that A already says is not said again, but B's own stay
+    const wn = (layer, notes) => ({ layer, notes });
+    const fln = { ...fl, views: { ssp126_2050: wn("45_2050", ["N1"]), ssp245_2050: wn("45_2050", ["N1", "N2"]), ssp585_2050: wn("85_2050", ["N1"]) } };
+    const notesFor = (scen) => { S.cmp.scen = scen; return card.barNotes(fln); };
+    eq([notesFor("245"), notesFor("126"), notesFor("585")], [["N1", "Right side: N2"], ["N1"], ["N1", "Right side: N1"]],
+      "swipe: same map, B's own note follows \"Right side:\" and A's note is not repeated; a different map says all of B's notes");
+    S.cmp.on = false; eq(card.barNotes(fln), ["N1"], "swipe: with Compare off the notes are view A's alone");
+    S.cmp.on = true; lay.id = "extreme_heat"; S.horizon = "today"; S.cmp.year = "2100"; S.cmp.scen = "585";
+    const heatN = { ...win.P03.extreme_heat, notes: { today: ["T"], ssp585_2100: ["T", "S"] } };
+    eq(card.barNotes(heatN), ["T", "Right side: T; S"], "swipe: climate notes, two different views: view A's, then all of view B's after \"Right side:\"");
   }
   const cardSwipe = appHtml("https://x");
   ok(["data-cmp", "data-cmp-year", "data-cmp-scen", 'role="slider"', 'aria-label="Compare divider"', "swipeFill", "compareDefault", "fill-color-transition"].every((s) => cardSwipe.includes(s)) && /"fill-color-transition": \{ duration: 0 \}/.test(cardSwipe),
     "the card carries the compare ids, the slider role and the cells layer's fill-color-transition of 0 ms");
+  ok(cardSwipe.includes('aria-describedby="mb-cmpwhy"') && cardSwipe.includes('role="group" aria-label="Right side of the compare divider"'),
+    "the Compare button points at its reason (aria-describedby) and the Right side row is a named group");
 
   // 8. Unchanged
   eq([CARD_URI, tools.length, tools[0].name], ["ui://widget/climate-risk-v2b.html", 1, "screen_climate_risk"], "tool list and CARD_URI are unchanged");
@@ -1234,6 +1284,356 @@ console.log("ok   demo page: sample portfolio in the card");
   info.push(`tile-set.mjs: ${climHave.length} climate tiles for ${testPoints().length} points (${climOld.size} before): added ${climHave.filter((t) => !climOld.has(t)).join(" ")}`);
   console.log(`ok   every hazard on the map: ${win.P03.wildfire.n} x ${win.P03.wildfire.n} squares, route, figures, colours and popups (12 assets x 6 hazards in ${msWin} ms)`);
   for (const line of info) console.log("     " + line);
+}
+
+// ---------------------------------------------------------------- c003: static maps (tests 1 and 9: the moved code and the card are unchanged)
+// Recorded on the base commit, main at 1e8e5f5 (15 Dec 2026), before window.js and ascii.js existed: by running that commit's own
+// routes on the sample portfolio's P02, P03 and P11. Every number is rounded to 12 significant figures before hashing, as the
+// scores-main fixture is (Node 22 and Node 26 differ in the last binary digit of `**`).
+const BASE_SHA = {
+  P02: { flood: "186df0cb0a0a8a602dd7831024a3cd328ac6ee7b9662f34ed40ee812a00cf217", tropical_cyclone: "ba83bcd603ad21e063f0f804a290ce24f766dc4d9c4b8443e6665540e4f7814d", wildfire: "204af5477b22cc35b5ee605d7c7cd5874aca6394e1071469bc0dd804cc6a9e7f", extreme_heat: "05522a731eb9cc0cab841e70e6bb8e4506d2cfb7a46485737597b1a10cbd95b8", temperature_rise: "156031834b4787dbefca44a43f306b2491e33f460584ed3c35f2c0c32defc820", precipitation_change: "8884257f4b3038ab259c72c2b258271ebfbd89b9408f35b8394fc2f949cb6c44", drought: "cbd811d0e367b0eeabe6ceeb8cf7b0d3cb76d5d54887af03be23d1c28de115c4" },
+  P03: { flood: "2c28d3df8a310a6e7ef984feb3ff0caec917b23d2688381537af4b131f7c4165", tropical_cyclone: "d36fb492a00f079bbaf844031227aff41f7f0c5bf5993628165bb5939922ef41", wildfire: "7dc35517e3844da35829bc8451ce50c1d70bbee660afc7ceac6abb3855396e0a", extreme_heat: "846922047d3764b39b59cb19ee1564e45f6aef40d1c79dcddf7616a8fee45727", temperature_rise: "d266c2a7c893be7a371768eeff70e1bf47cbfee112ce0e7ba32ba354562cfeea", precipitation_change: "42b7ad85b935a3538b0fcad3ad78a08ca016fac7bbf469ee543365a0dc082602", drought: "d37e8b080f8807bea227eec5073e64dc7996cd52b686e89e94a02e8bcc90081b" },
+  P11: { flood: "f7ea1bbc25724090e7e94e0038da9e20168f7202605cf60d21f6870a97b94e81", tropical_cyclone: "812f643e48c45e708012aa8c1db38a77d5e4c12abee5e54755d303391a7bde9d", wildfire: "a30debeec464ac43e7353cf7af65c3f430320cbbcab425bd56b30b2c3fb21ae7", extreme_heat: "133e231b3c53a468be65fa880b5a8efedc975361545cd24d0e3e91d4eca29450", temperature_rise: "a924f878e768ac6a4f49c50a20f4cf418e3878d8993f90cf63380b2d702f4db8", precipitation_change: "49b42d3b5ba83704b6c1909ed355960fc9a9b7101d2d46b8ae1b90ad4ba921f3", drought: "73fe8914452b961e0f7cefc4c2dbdef83f459b621e8c7216f421800bb92c69fa" },
+};
+// The card's HTML: c003 recorded main's (28c763fb45cb...), to show c003 left it alone. c045 changes the card on purpose (16 Dec 2026), so
+// the hash below is the card with the compare swipe; the next change to the card records its own, as this one did.
+const BASE_CARD_SHA = "814cc2f739776fdff781fc327940991740998d8392804432c5c777ef5ef6736f";
+// The v2 PDF of the 12 sample assets (above, fixed report id): its page count, the number of strings drawn on each page, and a
+// hash (first 16 hex digits) of those strings, taken from the decoded content streams, which hold no date and no random id.
+const BASE_PDF = { pages: 7, strings: [123, 86, 119, 247, 40, 41, 11], sha: ["79700d26c9b47c10", "2b479a797e541262", "836366dbe9441fbb", "44b3755a0babf540", "47f971b51c63d5f1", "8e0573121470a57a", "2a00341312604d12"] };
+// report.js's SWAP, as code points, in order (13 entries): it moved to ascii.js unchanged.
+const BASE_SWAP = [["2265", ">="], ["2264", "<="], ["2212", "-"], ["2192", "->"], ["2013", "-"], ["2014", "-"], ["2019", "'"], ["2018", "'"], ["201c", '"'], ["201d", '"'], ["a0", " "], ["2009", " "], ["202f", " "]];
+const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => (typeof v === "number" ? +v.toPrecision(12) : v))).digest("hex");
+{
+  // 1. The moved code: the 21 replies are the base commit's
+  let same = 0;
+  for (const ref of ["P02", "P03", "P11"]) {
+    const { latitude: lat, longitude: lon } = A[ref].location;
+    const got = { flood: shaRound(await (await post("/api/flood-window", { lat, lon })).json()) };
+    for (const id of CLIMATE_IDS) got[id] = shaRound(await (await post("/api/hazard-window", { lat, lon, hazard: id })).json());
+    for (const [k, v] of Object.entries(BASE_SHA[ref])) { if (got[k] === v) same++; else console.log(`     reply differs from the base commit: ${ref} ${k}`); }
+  }
+  eq(same, 21, "moved code: /api/flood-window and /api/hazard-window (6 hazards) for P02, P03 and P11 reply as the base commit did (21 hashes)");
+  const reader = new Reader(env), P03 = A.P03.location;
+  const full = await hazardWindow(reader, P03.latitude, P03.longitude, "extreme_heat"), one = await hazardWindow(reader, P03.latitude, P03.longitude, "extreme_heat", ["ssp585_2050"]);
+  eq([Object.keys(one.views), Object.keys(one.notes)], [["ssp585_2050"], ["ssp585_2050"]], "hazardWindow with one view id scores that view only");
+  eq([one.views.ssp585_2050, one.notes.ssp585_2050, one.fixed, one.measures, one.legend], [full.views.ssp585_2050, full.notes.ssp585_2050, full.fixed, full.measures, full.legend], "hazardWindow with one view id: that view, its notes and the figures equal the full reply's");
+  const wf = await hazardWindow(reader, P03.latitude, P03.longitude, "wildfire"), wf1 = await hazardWindow(reader, P03.latitude, P03.longitude, "wildfire", ["ssp585_2050"]);
+  eq([wf1.views.ssp585_2050, wf1.fixed, wf1.notes.ssp585_2050], [wf.views.ssp585_2050, wf.fixed, wf.notes.ssp585_2050], "hazardWindow with one view id: wildfire (its 'raised' digits and fixed figures) equals the full reply's");
+  const fr = await floodWindowReply(reader, A.P02.location.latitude, A.P02.location.longitude);
+  ok(fr.river instanceof Uint8Array && fr.coastal instanceof Uint8Array && fr.river.length === 7 * 41 * 41, "floodWindowReply gives the river and coastal bytes as Uint8Arrays (7 layers x 41 x 41)");
+
+  // 9. Unchanged: the card, the tool, the PDF and the swap table
+  eq(createHash("sha256").update(appHtml("https://x")).digest("hex"), BASE_CARD_SHA, "the card's HTML (appHtml) is the recorded one (c045's card), byte for byte");
+  const { PDFDocument, PDFArray, decodePDFRawStream } = await import("pdf-lib");
+  const doc = await PDFDocument.load(pdf);
+  const pageText = doc.getPages().map((p) => {
+    const c = p.node.Contents();
+    const streams = c instanceof PDFArray ? c.asArray().map((r) => doc.context.lookup(r)) : [c];
+    const body = streams.map((s) => Buffer.from(decodePDFRawStream(s).decode()).toString("latin1")).join("\n");
+    return [...body.matchAll(/<([0-9A-Fa-f]+)>\s*Tj/g)].map((m) => m[1]).concat([...body.matchAll(/\(((?:\\.|[^\\)])*)\)\s*Tj/g)].map((m) => m[1]));
+  });
+  eq([pageText.length, pageText.map((t) => t.length), pageText.map((t) => createHash("sha256").update(t.join("\n")).digest("hex").slice(0, 16))], [BASE_PDF.pages, BASE_PDF.strings, BASE_PDF.sha],
+    "the v2 PDF of the 12 sample assets has the same 7 pages and the same text on each as the base commit's");
+  eq(Object.entries(SWAP).map(([k, v]) => [k.codePointAt(0).toString(16), v]), BASE_SWAP, "SWAP (ascii.js) has report.js's 13 entries, unchanged and in order");
+}
+
+// 2. PNG bytes: a 3 x 2 image checked against the test's own CRC-32 (the table on 0xEDB88320) and Node's zlib
+{
+  const table = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (bytes) => { let c = 0xFFFFFFFF; for (const b of bytes) c = table[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const bytes = await png(3, 2, ["#FFFFFF", "#FF0000", "#0000FF"], Uint8Array.of(0, 1, 2, 2, 1, 0));
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  eq([...bytes.slice(0, 8)], [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], "png: the signature");
+  const chunks = [];
+  for (let at = 8; at < bytes.length;) {
+    const len = view.getUint32(at), type = String.fromCharCode(...bytes.slice(at + 4, at + 8));
+    chunks.push({ type, data: bytes.slice(at + 8, at + 8 + len), crcOk: view.getUint32(at + 8 + len) === crc(bytes.slice(at + 4, at + 8 + len)) });
+    at += 12 + len;
+  }
+  eq(chunks.map((c) => c.type), ["IHDR", "PLTE", "IDAT", "IEND"], "png: the chunks, in order");
+  eq([...chunks[0].data], [0, 0, 0, 3, 0, 0, 0, 2, 8, 3, 0, 0, 0], "png: IHDR is 3, 2, bit depth 8, colour type 3, compression, filter and interlace 0");
+  eq([...chunks[1].data], [255, 255, 255, 255, 0, 0, 0, 0, 255], "png: PLTE holds the 3 colours, 9 bytes");
+  ok(chunks.every((c) => c.crcOk), "png: every chunk's CRC-32 is the test's own");
+  eq([...bytes.slice(-12)], [0, 0, 0, 0, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82], "png: the last 12 bytes are IEND");
+  eq([...inflateSync(chunks[2].data)], [0, 0, 1, 2, 0, 2, 1, 0], "png: the IDAT inflates (zlib) to a filter byte 0 and the indices of each row");
+}
+
+// 7. Rasterising: strokes, dashes and an outline swatch (scale 2, so a pixel is 0.5 point)
+{
+  const W = 100, run = (items) => rasterise(items, { width: W, height: W, scale: 2 });
+  const rowOf = (cv, row, from, to) => Array.from({ length: to - from + 1 }, (_, k) => cv.pixels[row * W + from + k]);
+  const r = run([{ t: "rect", x: 10, y: 10, w: 20, h: 20, stroke: "#000000", sw: 1, dash: [3, 2] }]);
+  eq(rowOf(r, 20, 20, 36), [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0], "dash: a rect's top edge (pixel row 20) is on for columns 20 to 25, off for 26 to 29, on for 30 to 35 and off again at 36");
+  eq(rowOf(r, 19, 21, 35), rowOf(r, 20, 21, 35), "dash: the edge covers pixel rows 19 and 20 alike (centres 9.75 and 10.25, within 0.5 of y = 10)");
+  eq([r.pixels[18 * W + 24], r.pixels[21 * W + 24], r.pixels[40 * W + 40]], [0, 0, 0], "stroke: the rows just outside the edge, and the inside of the rect, are background");
+  const solid = run([{ t: "rect", x: 10, y: 10, w: 20, h: 20, stroke: "#000000", sw: 1 }]);
+  eq(rowOf(solid, 20, 20, 36), Array(17).fill(1), "stroke: without a dash the same edge is one run");
+  const p = run([{ t: "poly", pts: [[10, 10], [60, 10]], stroke: "#000000", sw: 1, dash: [3, 2] }]), pr = rowOf(p, 20, 20, W - 1);
+  ok(pr.includes(0) && pr.includes(1) && pr.join("").includes("111111") && pr.join("").includes("0000"), "dash: a poly with dash [3, 2] has gaps");
+  const f = run([{ t: "rect", x: 10, y: 10, w: 5, h: 5, fill: "#FF0000" }, { t: "circle", cx: 40, cy: 40, r: 5, fill: "#00FF00", stroke: "#0000FF", sw: 1 }]);
+  eq([f.pixels[20 * W + 20], f.pixels[29 * W + 29], f.pixels[30 * W + 30], f.pixels[19 * W + 19], f.colours], [1, 1, 0, 0, ["#FFFFFF", "#FF0000", "#00FF00", "#0000FF"]], "fill: a rect fills the pixels whose centres it holds (half-open), and the canvas collects colours as it meets them");
+  eq([f.pixels[80 * W + 80], f.pixels[70 * W + 80], f.pixels[90 * W + 80], f.pixels[80 * W + 70]], [2, 3, 3, 3], "circle: fill inside and a ring of stroke at the radius");
+  const tri = run([{ t: "poly", pts: [[10, 10], [30, 10], [10, 30]], fill: "#FF0000", close: true }]);
+  eq([tri.pixels[24 * W + 24], tri.pixels[50 * W + 50]], [1, 0], "fill: a closed poly is filled by the even-odd rule");
+  const t = run([{ t: "text", x: 0, y: 14, text: "A", fill: "#000000" }, { t: "text", x: 20, y: 14, text: "A", fill: "#000000", bold: true }]);
+  eq([0, 1, 2, 3, 4, 5, 6, 7].map((i) => t.pixels[14 * W + i]), [0, 0, 1, 1, 1, 1, 1, 1], "text: row 0 of 'A' is dots 1 to 3, each dot 2 x 2 pixels, from the top at baseline - 7 dots");
+  ok(t.pixels.subarray(28 * W, 29 * W).every((v) => v === 0) && t.pixels.subarray(13 * W, 14 * W).every((v) => v === 0), "text: the glyph sits between 7 dots above the baseline (row 14) and the baseline (row 28)");
+  eq([t.pixels[14 * W + 7], t.pixels[14 * W + 8], t.pixels[14 * W + 47], t.pixels[14 * W + 48], t.pixels[14 * W + 49]], [1, 0, 1, 1, 0], "text: bold draws the glyph again one pixel to the right");
+  const solidBg = run([]);
+  eq([solidBg.colours, solidBg.pixels.every((v) => v === 0)], [["#FFFFFF"], true], "rasterise: with no canvas it makes a white one");
+  let tooMany = "";
+  try { run(Array.from({ length: 257 }, (_, k) => ({ t: "rect", x: k % 20, y: 0, w: 1, h: 1, fill: "#" + (k + 1).toString(16).padStart(6, "0") }))); } catch (e) { tooMany = e.message; }
+  ok(/256 colours/.test(tooMany), "rasterise: a 257th colour is an error");
+}
+
+// 8. Font and words (the labels of the maps themselves are checked with the maps)
+{
+  ok(FONT_5X7.length === 95 && FONT_5X7.every((g) => g.length === 7 && g.every((row) => Number.isInteger(row) && row >= 0 && row < 32)), "font: 95 glyphs of 7 rows of 5 bits");
+  eq(FONT_5X7[0], [0, 0, 0, 0, 0, 0, 0], "font: the first glyph is the space");
+  eq(new Set(FONT_5X7.map((g) => g.join())).size, 95, "font: no two glyphs are alike");
+  eq([printable("Zürich – 5 km"), printable("It’s “fine” ≥ 2"), printable("£5 …"), printable("a" + String.fromCharCode(0x301) + "e"), printable(null)], ["Zurich - 5 km", "It's \"fine\" >= 2", "?5 ?", "ae", ""], "printable: swaps, folds accents, and prints ? for what it cannot");
+}
+
+
+// ---------------------------------------------------------------- c003: the maps (tests 3 to 6, the words of 8, and 10)
+{
+  const nearly = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol, `${msg}: got ${a}, want ${b}`);
+  const reader = new Reader(env), NO_LINES = { coast: [], border: [], drawn: false };
+  const REFS = Object.keys(A);                                             // the 12 sample assets, all located
+  const at = (ref) => ({ lat: A[ref].location.latitude, lon: A[ref].location.longitude, name: A[ref].name });
+  const AM = { lat: -17.004, lon: 179.99, name: "Antimeridian test" };
+  const parts = (draw) => ({
+    square: draw.items.find((i) => i.t === "rect" && i.stroke === "#111111" && i.sw === 2),
+    point: draw.items.find((i) => i.t === "circle"),
+    bar: draw.items.find((i) => i.t === "line" && i.y1 === 468),
+  });
+  const colourAt = (draw, x, y) => {                                       // the fill of the topmost rect that holds the point
+    for (let i = draw.items.length - 1; i >= 0; i--) {
+      const it = draw.items[i];
+      if (it.t === "rect" && it.fill && x >= it.x && x < it.x + it.w && y >= it.y && y < it.y + it.h) return it.fill.toUpperCase();
+    }
+    return null;
+  };
+  const WHITE = "#FFFFFF", GREY_BLUE = "#DCE6EE";
+  const readPng = (bytes) => {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length), out = { chunks: {} };
+    for (let p = 8; p < bytes.length;) { const len = view.getUint32(p); out.chunks[String.fromCharCode(...bytes.subarray(p + 4, p + 8))] = bytes.subarray(p + 8, p + 8 + len); p += 12 + len; }
+    const ih = new DataView(out.chunks.IHDR.buffer, out.chunks.IHDR.byteOffset, 13), pl = out.chunks.PLTE;
+    out.width = ih.getUint32(0); out.height = ih.getUint32(4);
+    out.palette = Array.from({ length: pl.length / 3 }, (_, i) => "#" + [...pl.subarray(3 * i, 3 * i + 3)].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase());
+    out.rows = inflateSync(out.chunks.IDAT);
+    out.colour = (col, row) => out.palette[out.rows[row * (out.width + 1) + 1 + col]];
+    return out;
+  };
+
+  // 3. Geometry: the three worked examples of the spec, within 0.01 point
+  const geoOf = (f, p) => ({ k: f.k, kx: f.kx, x0: f.x0, wbox: f.wbox, west: f.west, east: f.east, south: f.south, north: f.north,
+    sqX: p.square.x, sqX2: p.square.x + p.square.w, sqY: p.square.y, sqY2: p.square.y + p.square.h, ptX: p.point.cx, ptY: p.point.cy,
+    ...(f.bar ? { barKm: f.bar.km, barLen: f.bar.len, barDrawn: p.bar.x2 - p.bar.x1 } : {}) });
+  const geo = async (label, who, hazard, view, want, degTol) => {
+    const w = await mapWindow(reader, { ...who, hazard, views: [view] }), f = mapFrame(w), got = geoOf(f, parts(hazardMapDraw(w, NO_LINES, { ...who, hazard, view })));
+    for (const [k, v] of Object.entries(want)) nearly(got[k], v, ["west", "east", "south", "north"].includes(k) ? degTol : 0.01, `${label} ${k}`);
+    return f;
+  };
+  await geo("example 1 (P02 Rotterdam, coastal flood)", at("P02"), "coastal_flood", "ssp585_2050", { k: 1404.878, kx: 865.815, x0: 92.09, wbox: 295.82, west: 3.768638, east: 4.323029, south: 51.783333, north: 52.125,
+    sqX: 236.39, sqX2: 243.61, sqY: 234.15, sqY2: 245.85, ptX: 239.28, ptY: 243.04, barKm: 5, barLen: 63.17, barDrawn: 63.17 }, 1e-5);
+  await geo("example 2 (P03 Miami, extreme heat)", at("P03"), "extreme_heat", "ssp585_2050", { k: 112.941, kx: 101.726, x0: 23.83, wbox: 432.34, west: -82.609, east: -77.891,
+    sqX: 227.28, sqX2: 252.72, sqY: 225.88, sqY2: 254.12, ptX: 245.92, ptY: 238.68, barKm: 100, barLen: 101.57, barDrawn: 101.57 }, 1e-3);
+  const fAm = await geo("example 3 (across the antimeridian)", AM, "temperature_rise", "ssp585_2050", { kx: 108.006, x0: 10.49, wbox: 459.03, west: -182.222, east: -177.778,
+    sqX: 226.50, sqX2: 253.50, sqY: 225.88, sqY2: 254.12, ptX: 238.92, ptY: 240.45 }, 1e-3);
+  nearly(fAm.latC, -17, 1e-9, "example 3 latC"); nearly(fAm.lonC, -180, 1e-9, "example 3 lonC");
+  let inside = 0, total = 0;
+  const outside = [];
+  for (const who of [...REFS.map(at), AM]) for (const [hazard, view] of [["coastal_flood", "ssp585_2050"], ["extreme_heat", "ssp585_2050"]]) {
+    const w = await mapWindow(reader, { ...who, hazard, views: [view] }), p = parts(hazardMapDraw(w, NO_LINES, { ...who, hazard, view }));
+    total++;
+    if (p.point.cx >= p.square.x && p.point.cx <= p.square.x + p.square.w && p.point.cy >= p.square.y && p.point.cy <= p.square.y + p.square.h) inside++;
+    else outside.push(`${who.name} ${hazard}`);
+  }
+  eq([inside, total, outside], [26, 26, []], "geometry: for the 12 assets and (-17.004, 179.99), on the flood grid and the climate grid, the asset point lies inside the asset's square");
+
+  // 4. Map equals table (draw list), and the words of test 8 for P02, P03 and P11
+  const checks = { clim: [0, 0], flood: [0, 0], sea: [0, 0] }, words = { strings: 0, bad: [], lines: 0, tooWide: 0 }, diffs4 = [];
+  let noView = 0;
+  for (const ref of REFS) {
+    const who = at(ref);
+    for (const hazard of [...CLIMATE_IDS, "river_flood", "coastal_flood", "sea_level_rise"]) {
+      const w = await mapWindow(reader, { ...who, hazard }), kind = CLIMATE_IDS.includes(hazard) ? "clim" : hazard === "sea_level_rise" ? "sea" : "flood";
+      for (const h of HORIZONS) {
+        if (HAZARDS.find((z) => z.id === hazard).type === "chronic" && !h.family) {
+          let e = null;
+          try { hazardMapDraw(w, NO_LINES, { ...who, hazard, view: h.id }); } catch (x) { e = x; }
+          if (e instanceof NoView && e.message === "No Today map: changes are measured from 1995-2014") noView++;
+          continue;
+        }
+        const draw = hazardMapDraw(w, NO_LINES, { ...who, hazard, view: h.id }), p = parts(draw), got = colourAt(draw, p.point.cx, p.point.cy);
+        const s = A[ref].scores?.[hazard]?.[h.id], sc = s ? s.score : null;
+        const want = kind === "clim" ? (sc ? BANDS[sc].colour : WHITE) : sc >= (kind === "sea" ? 4 : 3) ? BANDS[sc].colour : null;
+        const good = want ? got === want : got === WHITE || got === GREY_BLUE;
+        checks[kind][1]++;
+        if (good) checks[kind][0]++; else diffs4.push(`${ref} ${hazard} ${h.id}: score ${sc}, rect ${got}`);
+        if (["P02", "P03", "P11"].includes(ref)) {
+          const strings = [draw.title, draw.subtitle, ...draw.legend.map((l) => l.label), ...draw.note], L = pngLayout(draw);
+          for (const t of strings) { words.strings++; if (printable(t).includes("?")) words.bad.push(`${ref} ${hazard} ${h.id}: ${t.slice(0, 50)}`); }
+          for (const [block, list] of [["title", L.lines.title], ["subtitle", L.lines.subtitle], ["note", L.lines.note]]) for (const t of list) { words.lines++; if (8 + 6 * t.length > 472) words.tooWide++; }
+          for (const l of L.lines.legend) { words.lines++; if (18 + 6 * l.text.length > 472) words.tooWide++; }
+        }
+      }
+    }
+  }
+  eq([checks, diffs4.slice(0, 6)], [{ clim: [1332, 1332], flood: [456, 456], sea: [216, 216] }, []], "map equals table: the rect under the asset point has the band colour of the asset's score in every view (1,332 climate, 456 flood, 216 sea level checks), white or grey-blue where the flood or sea level score comes from the ring");
+  eq(noView, 12 * 4, "NoView: the three chronic climate hazards and sea level have no Today map (12 assets x 4)");
+  eq([words.bad, words.tooWide], [[], 0], `words: every title, subtitle, legend label and note of P02, P03 and P11 (${words.strings} strings in the 9 hazards and their views) prints with no "?", and no printed line runs past 472 s (${words.lines} lines)`);
+  let bad = [null, null];
+  try { await hazardMap(reader, { ...at("P02"), hazard: "wind", view: "today" }); } catch (e) { bad[0] = e; }
+  try { await hazardMap(reader, { ...at("P02"), hazard: "wildfire", view: "ssp999_2050" }); } catch (e) { bad[1] = e; }
+  ok(bad[0] instanceof TypeError && bad[1] instanceof TypeError && !(bad[0] instanceof NoView), "an unknown hazard or view is a TypeError");
+  const long = hazardMapDraw(await mapWindow(reader, { ...at("P02"), hazard: "river_flood" }), NO_LINES, { ...at("P02"), name: "N".repeat(80), hazard: "river_flood", view: "today" });
+  ok(long.subtitle.startsWith("N".repeat(60) + " (") && long.title === "River flooding, Today", "the asset's name is cut to 60 characters, and the title is the hazard and the view");
+  eq([mapFileName("extreme_heat", "ssp585_2050"), mapFileName("river_flood", "today")], ["extreme_heat__ssp585_2050.png", "river_flood__today.png"], "mapFileName: <hazard>__<view>.png");
+  // the river flood map can disagree with a score from the 90 m map (c011): the note says so only when the asset used it
+  {
+    const w = await mapWindow(reader, { ...at("P02"), hazard: "river_flood" }), o = { ...at("P02"), hazard: "river_flood", view: "ssp585_2050" };
+    const aq = hazardMapDraw(w, NO_LINES, o), jrc = hazardMapDraw(w, NO_LINES, { ...o, riverMap: "JRC 90 m" }), says = (d) => d.note.some((t) => /reads the 90 m JRC map; these squares are Aqueduct's 1 km map/.test(t));
+    eq([says(aq), says(jrc), JSON.stringify(aq.items) === JSON.stringify(jrc.items), aq.meta.river_map, jrc.meta.river_map], [false, true, true, "Aqueduct 1 km", "JRC 90 m"], "river flood note: the 90 m JRC sentence appears with riverMap 'JRC 90 m' and not without it; the squares are the same both ways; meta.river_map carries it");
+    const co = hazardMapDraw(await mapWindow(reader, { ...at("P02"), hazard: "coastal_flood" }), NO_LINES, { ...at("P02"), hazard: "coastal_flood", view: "ssp585_2050", riverMap: "JRC 90 m" });
+    eq([says(co), co.meta.river_map], [false, null], "the 90 m JRC sentence is for river flood only");
+  }
+  // an asset near the pole, and one in open sea: both draw
+  {
+    const pole = { lat: 89.9, lon: 0, name: "Pole" }, d = await hazardMap(reader, { ...pole, hazard: "extreme_heat", view: "ssp585_2050" });
+    const win = d.items[1], squares = d.items.slice(2).filter((i) => i.t === "rect" && i.fill);
+    ok(d.note.at(-1).startsWith("Drawn wider than true east to west near the pole") && !parts(d).bar && win.fill === WHITE && Math.abs(win.y - (8 * 480) / 17) < 1e-9 && squares.every((i) => i.y >= win.y - 1e-9 && i.y + i.h <= 480 + 1e-9) && Math.abs(win.w - 96) < 1e-9,
+      "pole: the cosine is held at 0.2 (the window is 96 points wide), the note says so, there is no scale bar, and the 8 rows past the pole are left out (the window starts at row 8)");
+    const sea = await hazardMap(reader, { lat: 30, lon: -40, hazard: "drought", view: "ssp585_2050" });
+    ok(sea.meta.own === 0 && parts(sea).square && /Coast and borders not drawn/.test(sea.note.join(" ")), "open sea: every square is white and the map still draws");
+  }
+
+  // 5. Map equals table (PNG): one pixel inside each asset's square, read back from the PNG itself
+  {
+    let c5 = 0, t5 = 0, rows5 = {};
+    const diffs5 = [], moved5 = [];
+    for (const ref of REFS) for (const hazard of ["coastal_flood", "extreme_heat"]) {
+      const who = at(ref), view = "ssp585_2050", draw = await hazardMap(reader, { ...who, hazard, view }), L = pngLayout(draw, 2), img = readPng(await mapPng(draw));
+      const half = (draw.meta.n - 1) / 2, yTop = (half * 480) / draw.meta.n, { square: sq, point: pt } = parts(draw);
+      // The pixel of the spec's rule 7: column 480, 2 points under the square's top edge. A flood square is only 7.2 points wide and the
+      // marker is as wide, so for an asset whose point sits near that pixel the marker or an outline covers it (P01 coastal flood: the marker's ring);
+      // then the test takes the pixel of the square, clear of the outlines and the marker, that is furthest from the asset point.
+      const clearPx = (c, r) => { const x = (c + 0.5) / 2, y = (r - L.boxTop + 0.5) / 2; return x >= sq.x + 1.25 && x <= sq.x + sq.w - 1.25 && y >= sq.y + 1.25 && y <= sq.y + sq.h - 1.25 && Math.hypot(x - pt.cx, y - pt.cy) > 3.85; };
+      let col = 480, row = L.boxTop + Math.floor(2 * (yTop + 2));
+      if (!clearPx(col, row)) {
+        let far = -1;
+        for (let r = L.boxTop + Math.floor(2 * sq.y); r <= L.boxTop + Math.ceil(2 * (sq.y + sq.h)); r++) for (let c = Math.floor(2 * sq.x); c <= Math.ceil(2 * (sq.x + sq.w)); c++) {
+          const d = Math.hypot((c + 0.5) / 2 - pt.cx, (r - L.boxTop + 0.5) / 2 - pt.cy);
+          if (clearPx(c, r) && d > far) { far = d; col = c; row = r; }
+        }
+        moved5.push(`${ref} ${hazard}`);
+      }
+      const got = img.colour(col, row);
+      const sc = A[ref].scores[hazard][view]?.score ?? null, want = hazard === "extreme_heat" ? (sc ? BANDS[sc].colour : WHITE) : sc >= 3 ? BANDS[sc].colour : null;
+      t5++;
+      if (img.height === L.height && img.width === L.width && (want ? got === want : got === WHITE || got === GREY_BLUE)) c5++; else diffs5.push(`${ref} ${hazard}: score ${sc}, pixel (${col}, ${row}) ${got}, want ${want}, height ${img.height} of ${L.height}`);
+      if (ref === "P02" || ref === "P03") rows5[`${ref} ${hazard}`] = row;
+    }
+    eq([c5, t5, diffs5], [24, 24, []], "map equals table (PNG): the pixel inside the asset's square, in the PNG itself, has the table's colour (12 assets x coastal flood and extreme heat, 2050 SSP5-8.5), and the PNG is as high as pngLayout says");
+    eq([rows5["P02 coastal_flood"], rows5["P03 extreme_heat"]], [550, 533], "worked example 4: P02 coastal flood gives pixel row 550 and P03 extreme heat 533");
+    ok(!moved5.includes("P02 coastal_flood") && !moved5.includes("P03 extreme_heat"), `the spec's pixel is used wherever the marker leaves it clear (a different pixel of the square for: ${moved5.join(", ") || "none"})`);
+    checks.test5_other_pixel = moved5.length;                                                // shown in the summary line at the end
+  }
+
+  // 6. Basemap reading: a tile written to a temporary folder, read through fakeEnv
+  {
+    const dir = mkdtempSync(join(tmpdir(), "afc-basemap-"));
+    try {
+      const q = (v, o) => Math.floor((v - o) * 2000 + 0.5), tileBytes = (recs) => gzipSync(Buffer.from(Int16Array.from(recs.flat()).buffer));
+      mkdirSync(join(dir, "basemap", "ne10m"), { recursive: true });
+      // tile 3-18 (west 0, south 50): a coast of 3 vertices, a border across the whole box, one more coast line far from it
+      const coast = [[4.0, 51.5], [4.05, 51.75], [4.00012, 51.80033]], cross = [[3.0, 51.9], [5.0, 51.9]], far = [[8.0, 58.0], [8.5, 58.5]];
+      writeFileSync(join(dir, "basemap", "ne10m", "3-18.bin"), tileBytes([[1, 3, ...coast.flatMap(([lo, la]) => [q(lo, 0), q(la, 50)])], [2, 2, ...cross.flatMap(([lo, la]) => [q(lo, 0), q(la, 50)])], [1, 2, ...far.flatMap(([lo, la]) => [q(lo, 0), q(la, 50)])]]));
+      // tile 10-35 (west 170, south -20): one coast vertex pair near the antimeridian
+      writeFileSync(join(dir, "basemap", "ne10m", "10-35.bin"), tileBytes([[1, 2, q(179.5, 170), q(-19, -20), q(179.75, 170), q(-18.5, -20)]]));
+      let requests = 0;
+      const env6 = fakeEnv(pathToFileURL(dir + "/")), fetch0 = env6.ASSETS.fetch;
+      env6.ASSETS.fetch = async (req) => { requests++; return fetch0(req); };
+      const reader6 = new Reader(env6), manifest = { tiles: ["3-18", "10-35"] };
+      const w02 = await mapWindow(reader, { ...at("P02"), hazard: "coastal_flood" }), box02 = mapFrame(w02);
+      const lines = await basemapFor(reader6, box02, manifest);
+      eq([lines.drawn, lines.coast.length, lines.border.length], [true, 2, 1], "basemap: tile 3-18 reads back as 2 coast lines and 1 border, drawn");
+      ok(lines.coast[0].every((v, i) => Math.abs(v[0] - coast[i][0]) <= 1 / 4000 && Math.abs(v[1] - coast[i][1]) <= 1 / 4000), "basemap: a run from (4.0, 51.5) to (4.1, 52.0) reads back to within 1/4000 degree");
+      eq([lines.border[0].map((v) => v[0]), lines.border[0].map((v) => v[1])], [[3, 5], [51.9, 51.9]], "basemap: the border's vertices read back");
+      const d = hazardMapDraw(w02, lines, { ...at("P02"), hazard: "coastal_flood", view: "ssp585_2050" }), polys = d.items.filter((i) => i.t === "poly");
+      const coastPolys = polys.filter((i) => i.stroke === "#3C4650"), borderPolys = polys.filter((i) => i.stroke === "#6b7785");
+      ok(coastPolys.length === 1 && coastPolys[0].sw === 0.8 && borderPolys.length === 1 && borderPolys[0].sw === 0.6 && JSON.stringify(borderPolys[0].dash) === "[3,2]", "basemap: the coast is drawn in #3C4650 at 0.8, the border in #6b7785 at 0.6 dashed [3, 2], and a line outside the box is dropped");
+      ok(polys.every((i) => i.pts.every(([x, y]) => x >= 0 && x <= 480 && y >= 0 && y <= 480)) && borderPolys[0].pts[0][0] === 0 && borderPolys[0].pts.at(-1)[0] === 480, "basemap: lines are clipped to the box, and one that crosses it is cut at the edges");
+      eq([d.meta.basemap, d.note.at(-2).startsWith("Coast and borders: Natural Earth 1:10m (public domain), generalised")], ["ne10m", true], "basemap: with the coast drawn, the map says where it is from");
+      // a box across 180 degrees reads tile 35 with -360 added, and only the listed tiles are read
+      requests = 0;
+      const wAm = await mapWindow(reader, { ...AM, hazard: "temperature_rise", views: ["ssp585_2050"] }), boxAm = mapFrame(wAm), across = await basemapFor(reader6, boxAm, manifest);
+      eq([requests, across.drawn, across.coast.length], [1, true, 1], "basemap: a box across 180 degrees makes one request (tile 10-35 is listed, 10-0 is not) and reads one line");
+      nearly(across.coast[0][0][0], 179.5 - 360, 1 / 4000, "basemap: tile 35 is read with -360 added (179.5 becomes -180.5)"); nearly(across.coast[0][1][1], -18.5, 1 / 4000, "basemap: its latitude");
+      requests = 0;
+      eq([(await basemapFor(reader6, boxAm, { tiles: ["3-18"] }))], [{ coast: [], border: [], drawn: true }], "basemap: a box touching no listed tile gives drawn true and no lines");
+      eq(requests, 0, "basemap: and makes no request");
+      eq(await basemapFor(reader6, boxAm), { coast: [], border: [], drawn: false }, "basemap: the real manifest (tiles: []) gives drawn false");
+      // the real manifest, a missing tile and a tile that fails
+      const real = await hazardMap(reader, { ...at("P02"), hazard: "coastal_flood", view: "ssp585_2050" });
+      eq([real.meta.basemap, real.note.at(-2)], [null, "Coast and borders not drawn."], "basemap: with the real manifest the map says 'Coast and borders not drawn.' and meta.basemap is null");
+      const emptyDir = mkdtempSync(join(tmpdir(), "afc-basemap-empty-"));
+      try {
+        const missing = await basemapFor(new Reader(fakeEnv(pathToFileURL(emptyDir + "/"))), box02, manifest), dm = hazardMapDraw(w02, missing, { ...at("P02"), hazard: "coastal_flood", view: "ssp585_2050" });
+        eq([missing, dm.meta.basemap, dm.note.at(-2)], [{ coast: [], border: [], drawn: false }, null, "Coast and borders not drawn."], "basemap: a listed tile that is missing (404) gives drawn false, meta.basemap null and the same note");
+      } finally { rmSync(emptyDir, { recursive: true, force: true }); }
+      const broken = { ASSETS: { fetch: async () => new Response("boom", { status: 500 }) } };
+      eq(await basemapFor(new Reader(broken), box02, manifest), { coast: [], border: [], drawn: false }, "basemap: a listed tile whose read throws gives drawn false");
+      // the clipper
+      eq([clipSegment(10, 10, 20, 20).slice(0, 4), clipSegment(-10, -10, -5, -5), clipSegment(-10, 240, 10, 240).slice(0, 4), clipSegment(240, -50, 240, 600).slice(0, 4)], [[10, 10, 20, 20], null, [0, 240, 10, 240], [240, 0, 240, 480]],
+        "clipper: a segment inside is kept, one outside is dropped, and one crossing an edge is cut at the edge");
+      eq(clipLine([[10, 10], [20, 20], [30, 10]]).length, 1, "clipper: consecutive kept segments stay one run");
+      eq(clipLine([[10, 10], [500, 10], [500, 20], [20, 20]]).map((r) => r.map((p) => p.join(",")).join(" ")), ["10,10 480,10", "480,20 20,20"], "clipper: a line that leaves the box and comes back is two runs, each ending at the edge");
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+
+  // 7 (legend). A legend entry { shape: "outline", dash: [3, 2] } is an unfilled square with gaps
+  {
+    const cv = rasterise(legendSwatch({ label: "x", colour: "#111111", shape: "outline", dash: [3, 2] }, 10, 10), { width: 60, height: 60, scale: 2 });
+    const top = Array.from({ length: 14 }, (_, k) => cv.pixels[20 * 60 + 20 + k]);
+    ok(cv.pixels[27 * 60 + 27] === 0 && top.includes(0) && top.includes(1), "legend: an outline entry with a dash is an unfilled 7 x 7 square with gaps; its centre is the background");
+    const sw = rasterise(legendSwatch({ label: "x", colour: "#FFFFFF", shape: "rect" }, 10, 10, 2), { width: 60, height: 60, scale: 2 });
+    ok(sw.pixels[20 * 60 + 25] === 1 && sw.pixels[27 * 60 + 27] === 0 && sw.colours.length === 2, "legend: a white rect swatch shows its one-pixel muted border");
+  }
+
+  // 10. The PNGs for Nick, and their times
+  {
+    // The folder is gitignored. The fleet's sandbox lets a test write to a temporary folder only, so there the PNGs go to one of
+    // those and are removed again: the timings and sizes are what such a run keeps.
+    let out = new URL("./out/maps/", import.meta.url), where = "test/out/maps", temp = null;
+    try { mkdirSync(out, { recursive: true }); } catch { temp = mkdtempSync(join(tmpdir(), "afc-maps-")); out = pathToFileURL(temp + "/"); where = "a temporary folder (test/out is not writable here)"; }
+    const list = [["P02", "coastal_flood", "ssp585_2050"], ["P02", "sea_level_rise", "ssp585_2100"], ["P03", "tropical_cyclone", "today"], ["P05", "extreme_heat", "ssp585_2050"],
+      ["P06", "precipitation_change", "ssp585_2100"], ["P07", "river_flood", "today"], ["P11", "wildfire", "ssp585_2050"], ["AM", "temperature_rise", "ssp585_2050"]];
+    const lines = [];
+    await mapPng(hazardMapDraw(await mapWindow(reader, { ...at("P05"), hazard: "extreme_heat", views: ["ssp585_2050"] }), NO_LINES, { ...at("P05"), hazard: "extreme_heat", view: "ssp585_2050" }));   // warm up
+    let all = 0, written = 0;
+    for (const [ref, hazard, view] of list) {
+      const who = ref === "AM" ? AM : at(ref), t0 = performance.now();
+      const draw = await hazardMap(reader, { ...who, hazard, view }), t1 = performance.now(), bytes = await mapPng(draw), t2 = performance.now();
+      writeFileSync(new URL(`${ref}__${mapFileName(hazard, view)}`, out), bytes);
+      const img = readPng(bytes);
+      lines.push(`${ref} ${hazard} ${view}: hazardMap + mapPng ${(t2 - t0).toFixed(1)} ms, mapPng ${(t2 - t1).toFixed(1)} ms, ${bytes.length} bytes, ${img.palette.length} colours, ${img.width} x ${img.height}`);
+      all += bytes.length; written++;
+    }
+    for (const [ref, hazard] of [["P02", "coastal_flood"], ["P05", "extreme_heat"]]) {            // c005 draws many views from one window
+      const who = at(ref), t0 = performance.now(), w = await mapWindow(reader, { ...who, hazard }), t1 = performance.now();
+      let views = 0, bytes = 0;
+      for (const h of HORIZONS) { bytes += (await mapPng(hazardMapDraw(w, NO_LINES, { ...who, hazard, view: h.id }))).length; views++; }
+      lines.push(`all ${views} views of ${ref} ${hazard} from one window: window ${(t1 - t0).toFixed(1)} ms, then draw and png of all views ${(performance.now() - t1).toFixed(1)} ms, ${bytes} bytes`);
+    }
+    writeFileSync(new URL("timings.txt", out), lines.join("\n") + "\n");
+    if (temp) rmSync(temp, { recursive: true, force: true });
+    ok(written === 8 && all > 8 * 1000, `the PNGs for Nick: ${written} maps written to ${where} (${all} bytes)`);
+    console.log(`ok   maps: ${written} PNGs written to ${where} (${all} bytes), with timings.txt; table checks ${JSON.stringify(checks)}`);
+    for (const l of lines) console.log("     " + l);
+  }
 }
 
 console.log(failures ?`\n${failures} check(s) failed, ${passed} passed` : `\nAll ${passed} checks passed`);
