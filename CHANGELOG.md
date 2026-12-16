@@ -11,6 +11,8 @@ and no check is added or removed.
   entry: one block in it runs each of those files and adds their checks to its total, so `npm run test:unit` and GitHub's
   `test` check are unchanged. `test/unit/check.mjs` gives them `ok`, `eq` and the screened sample portfolio. Branches that
   add tests no longer edit the same lines of `test/unit.mjs`.
+- `test/unit/zz-scratch.test.mjs` is an empty leftover of the build and will be deleted in a later change (c098).
+
 ### Added: static hazard maps for the PDF and ZIP (v3 maps 3, c003)
 
 No score, impact, value at risk, export, text, route or tool definition changes. The card is byte for byte the same (the tests
