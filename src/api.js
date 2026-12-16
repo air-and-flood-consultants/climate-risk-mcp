@@ -2,14 +2,16 @@
 //   POST /api/screen  { assets: [...] }                         -> full result (assets uploaded or pasted in the card)
 //   POST /api/export  { format: csv|xlsx|pdf, assets: [...located], image?, bounds? } -> private link, kept 24 h
 //   POST /api/flood-window { lat, lon }                          -> the 1-in-100-year flood depths round one point (the card's flood layer)
+//   POST /api/hazard-window { lat, lon, hazard }                 -> AFC's band, and the figures behind it, for the 17 x 17 climate squares round one point (the card's map layers for the six climate hazards)
 //   GET  /export/<id>.<csv|xlsx|pdf>                             -> the stored file
 // Exports are re-scored on the server from the assets' coordinates: the browser never supplies scores.
 import { screenPortfolio, buildResult } from "./screen.js";
 import { toCsv, toXlsx } from "./exports.js";
 import { buildPdf } from "./report.js";
-import { Reader, GRIDS } from "./grids.js";
-import { viewOf, FLOOD_DEPTH_BANDS_M } from "./hazards.js";
-import { EXPORT_TTL_SECONDS, LIMITS, REPORT, LINKS, HORIZONS } from "./config.js";
+import { Reader } from "./grids.js";
+import { CLIMATE_IDS } from "./hazards.js";
+import { floodWindowReply, hazardWindow } from "./window.js";
+import { EXPORT_TTL_SECONDS, LIMITS, REPORT, LINKS } from "./config.js";
 
 const API_CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -45,8 +47,8 @@ function bytesToBase64(bytes) {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
-// The flood layer draws 41 x 41 squares (20 either side of the asset's own), and the score's ring is the 3 x 3 around it.
-const FLOOD_WINDOW_HALF = 20, FLOOD_RING = 1;
+const BAD_POINT = "Send { lat, lon } in degrees: latitude from -90 to 90 and longitude from -180 to 180.";
+const isPoint = (lat, lon) => typeof lat === "number" && typeof lon === "number" && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 const today = () => new Date().toISOString().slice(0, 10);
 
 function jpeg(body) {
@@ -110,20 +112,18 @@ export async function handleApi(path, request, env, origin) {
     if (path === "/api/flood-window") {
       const body = await readJson(request, 1024);
       const lat = body?.lat, lon = body?.lon;
-      if (typeof lat !== "number" || typeof lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
-        return apiError("BAD_REQUEST", "Send { lat, lon } in degrees: latitude from -90 to 90 and longitude from -180 to 180.");
-      }
-      const win = await new Reader(env, origin).floodWindow(lat, lon, FLOOD_WINDOW_HALF);
-      const flood = GRIDS.flood;
-      const views = {};
-      for (const h of HORIZONS) { const v = viewOf(h); views[h.id] = { layer: v.flood, notes: v.notes }; }
-      return json({
-        r0: win.r0, c0: win.c0, n: win.n, res: win.res, north: win.north, west: win.west,
-        rp: 100, scale: flood.scale, nodata: flood.nodata, layers: win.layers,
-        bands_dm: [1, Math.round(FLOOD_DEPTH_BANDS_M[4] * flood.scale), Math.round(FLOOD_DEPTH_BANDS_M[5] * flood.scale)], ring: FLOOD_RING,
-        river: bytesToBase64(win.river), coastal: bytesToBase64(win.coastal), views,
-        source: "WRI Aqueduct Floods v2 (Ward et al. 2020), CC BY 4.0",
-      });
+      if (!isPoint(lat, lon)) return apiError("BAD_REQUEST", BAD_POINT);
+      const reply = await floodWindowReply(new Reader(env, origin), lat, lon);
+      return json({ ...reply, river: bytesToBase64(reply.river), coastal: bytesToBase64(reply.coastal) });
+    }
+
+    // Read-only and stateless, like /api/flood-window: nothing is stored and no coordinate is logged.
+    if (path === "/api/hazard-window") {
+      const body = await readJson(request, 1024);
+      const lat = body?.lat, lon = body?.lon, hazard = body?.hazard;
+      if (!isPoint(lat, lon)) return apiError("BAD_REQUEST", BAD_POINT);
+      if (!CLIMATE_IDS.includes(hazard)) return apiError("BAD_REQUEST", `Send a hazard: one of ${CLIMATE_IDS.join(", ")}.`);
+      return json(await hazardWindow(new Reader(env, origin), lat, lon, hazard));
     }
 
     return apiError("NOT_FOUND", "Not found.", 404);

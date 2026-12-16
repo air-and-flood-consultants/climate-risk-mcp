@@ -313,5 +313,68 @@ function floodTip(v, what, viewLabel, mapLabel) {
   return `${depth} in a 1-in-100-year ${what} flood (${viewLabel}; ${mapLabel})`;
 }
 
+// ---------------------------------------------------------------- the card's layers for the six climate hazards (not used by the PDF)
+// The 17 x 17 window of 0.25 degree squares round an asset, from POST /api/hazard-window. Each square's band is AFC's own score
+// for that square, worked out by the Worker with the code that scores the asset. `win` is the reply: `views[view].bands` is 289
+// digits (0 none, 1 to 5), laid out row, then column, so square (i, j) is digit k = i x n + j.
+const CLEAR = "rgba(0,0,0,0)";
+
+// A FeatureCollection with one square for each cell that has a band of 1 to 5 in at least one view. Properties: i, j, k, and
+// for each view id its band as a number (a `match` on a string would leave every square clear). The popup's figures stay in
+// the reply, read by k. Rows past a pole are skipped and latitudes are kept within 90 degrees.
+function climSquares(win) {
+  const n = win.n, ids = Object.keys(win.views), features = [];
+  for (let i = 0; i < n; i++) {
+    if (win.r0 + i < 0 || win.r0 + i >= win.rows) continue;
+    for (let j = 0; j < n; j++) {
+      const k = i * n + j, props = { i, j, k };
+      let any = false;
+      for (const id of ids) { const b = Number(win.views[id].bands[k]); props[id] = b; if (b >= 1) any = true; }
+      if (!any) continue;
+      const [w, s, e, nth] = floodSquare(win, i, j), south = Math.max(-90, s), north = Math.min(90, nth);
+      features.push({ type: "Feature", properties: props, geometry: { type: "Polygon", coordinates: [[[w, south], [e, south], [e, north], [w, north], [w, south]]] } });
+    }
+  }
+  return { type: "FeatureCollection", features };
+}
+
+// The fill-color expression for the view `viewId`: colours = [band 1, ..., band 5]; band 0 (and a missing property) is clear.
+function bandFill(viewId, colours) {
+  return ["match", ["get", viewId], 1, colours[0], 2, colours[1], 3, colours[2], 4, colours[3], 5, colours[4], CLEAR];
+}
+
+// Sea level rise on the 1 km coastal squares: colours = [band 4, band 5], bandsDm = slr_bands_dm from /api/flood-window ([1, 10]:
+// wet, and 1 m). A byte is a whole number and the stops sit half a decimetre below each band, so none equals a stop:
+// 0 is clear, 1 to 9 band 4, 10 to 254 band 5, 255 (sea or no data) clear. Bands 3 and 2 are the dashed and dotted rings.
+function seaLevelFill(key, colours, bandsDm) {
+  const b = bandsDm || [1, 10];
+  return ["step", ["get", key], CLEAR, b[0] - 0.5, colours[0], b[1] - 0.5, colours[1], 254.5, CLEAR];
+}
+
+// One figure as the popup prints it: rounded toward zero to the measure's decimals, "no data" where there is none, "under 0.01"
+// for a rate above zero but below it, a + on a rise, and the unit (or its singular, for 1).
+function figureText(m, x) {
+  if (x == null) return "no data";
+  if (m.under && x > 0 && x < m.under) return `under ${m.under}`;
+  const p = 10 ** m.d;
+  let s = (Math.sign(x) * Math.floor(Math.abs(x) * p + 1e-9) / p).toFixed(m.d);
+  if (m.trim) s = String(Number(s));
+  return (m.signed && x >= 0 ? "+" : "") + s + (x === 1 && m.one != null ? m.one : m.unit);
+}
+
+// The popup text for climate square k in view `viewId`, or null for band 0. labels = { bands: [null, "Very low", ..., "Very high"],
+// view: "2050, SSP5-8.5" }. It prints the figures that set the band (the reply's `measures`, in order) and, for wildfire, how a
+// raised band was reached.
+function cellTip(reply, k, viewId, labels) {
+  const v = reply.views[viewId], b = v ? Number(v.bands[k]) : 0;
+  if (!(b >= 1 && b <= 5)) return null;
+  const figs = reply.measures.map((m) => m.label.replace("_", figureText(m, (m.where === "fixed" ? reply.fixed : v)[m.key]?.[k]))).join("");
+  let tip = `${labels.bands[b]}: ${reply.legend[b - 1]}. ${figs.charAt(0).toUpperCase() + figs.slice(1)}.`;
+  const r = v.raised ? Number(v.raised[k]) : 0;
+  if (r === 1) tip += ` Raised one band from ${labels.bands[b - 1]} (${reply.legend[b - 2]}) because fire weather days rise by half or more.`;
+  if (r === 2) tip += ` Raised one band from ${labels.bands[b - 1]} (${reply.legend[b - 2]}) because it gets at least 1.0 C warmer and drier (SPEI-12 down 0.3 or more).`;
+  return `${tip} ${labels.view}.`;
+}
+
 export { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows, chartNum, chartPct, HAZ_COLOURS, SCEN_COLOURS,
-  floodSquare, floodSquares, floodFill, floodTip };
+  floodSquare, floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill, figureText, cellTip };
