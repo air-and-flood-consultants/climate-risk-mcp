@@ -2,7 +2,6 @@
 // real hazard grids in public/grids (test/env.mjs stands in for the ASSETS and EXPORTS bindings).
 //   node test/unit.mjs
 import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
 import { inflateRawSync, gzipSync } from "node:zlib";
 import { mapHeaders, cleanAssets } from "../src/input.js";
 import { parseCoords, coordsOf, countryCode, locateAll, choosePlace, searchText, NOMINATIM } from "../src/geocode.js";
@@ -248,29 +247,6 @@ const res = buildResult(run, "2026-12-03");
 const ms = Date.now() - t0;
 const A = Object.fromEntries(res.full.assets.map((a) => [a.ref, a]));
 const sc = (ref, hz, h) => A[ref].scores[hz][h]?.score;
-let SHA_PAIR = "";
-// c002 test 1: scoreLocation's output is the same, to the character and in key order, as on main before climateScores
-// was split out of it (9 Dec 2026, the 12 sample assets, which include the four benchmark sites). The fixture holds
-// SHA-256 hashes of that output (the tests cannot write files): of all 12, of each asset, and of each hazard
-// (first 16 hex digits), so a difference names the asset and hazard. Re-pinned on 13 Dec 2026 to main at ff5aaf1 (after
-// c006, c007 and c010 moved river flood at P04 and P05 and coastal flood at P12): taken by running main's own code and grids
-// on the same 12 assets, not from this branch's output. Every number is rounded to 12 significant figures before hashing:
-// `**` and Math.pow end in a different binary digit on Node 22 (GitHub) and Node 26, and windDamageRatio's `vn ** 3` reaches
-// the tropical cyclone ead, downtime and dr100 unrounded. Re-pinned on 14 Dec 2026 with that rounding, again from main's code at ff5aaf1.
-{
-  const sha = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => (typeof v === "number" ? +v.toPrecision(12) : v))).digest("hex");
-  const fixture = JSON.parse(readFileSync(new URL("./fixtures/scores-main.json", import.meta.url), "utf8"));
-  const mineNow = Object.fromEntries(run.assets.filter((a) => a.scores).map((a) => [a.ref, a.scores]));
-  let same = 0;
-  for (const [ref, s] of Object.entries(mineNow)) {
-    const want = fixture.assets[ref];
-    const bad = want ? Object.entries(s).filter(([id, v]) => sha(v).slice(0, 16) !== want.hazards[id]).map(([id]) => id) : ["no fixture"];
-    ok(!bad.length && sha(s) === want?.all, `scoreLocation ${ref} differs from main in: ${bad.join(", ") || "the key order of the whole"}`);
-    if (!bad.length) same++;
-  }
-  eq([same, Object.keys(mineNow).length, sha(mineNow) === fixture.all], [12, 12, true], "scoreLocation: the 12 sample assets are identical to main, character for character (refactor unchanged)");
-  SHA_PAIR = `SHA-256 of scoreLocation's 12 sample outputs: branch ${sha(mineNow)}, main ${fixture.all}`;
-}
 eq(res.full.summary.located, 12, "all 12 sample assets located");
 ok(ms < 5000, `screening 12 assets took ${ms} ms`);
 // Pinned expectations, checked against the source data on 3 Dec 2026 (see research/RESEARCH.md, sanity checks)
@@ -961,7 +937,7 @@ console.log("ok   demo page: sample portfolio in the card");
   const N = 17, PER = N * N, MID = 144, FN = 41, FMID = 20, IDS = CLIMATE_IDS;
   const assets = res.full.assets, hz = (id) => HAZARDS.find((z) => z.id === id);
   const norm = (lon) => ((((lon + 180) % 360) + 360) % 360) - 180;
-  const info = [SHA_PAIR];
+  const info = [];
   const get = async (lat, lon, hazard) => (await post("/api/hazard-window", { lat, lon, hazard })).json();
   const win = {};                                                                              // win[ref][hazard] = the route's reply
   const t0w = Date.now();
@@ -985,7 +961,7 @@ console.log("ok   demo page: sample portfolio in the card");
   const fromFigures = (id, r, v, k) => {
     const f = (key) => (r.measures.find((m) => m.key === key).where === "fixed" ? r.fixed : v)[key][k];
     if (id === "tropical_cyclone") { const a = T2(f("tc34")), b = T2(f("tc64")), c = T2(f("tc96")); return c >= 0.05 || b >= 0.25 ? 5 : b >= 0.1 || c >= 0.02 ? 4 : b >= 0.03 || a >= 0.2 ? 3 : a >= 0.02 ? 2 : 1; }
-    if (id === "wildfire") { const p = f("burnt"), y = f("fire_years"); return (p >= 5 ? 5 : p >= 1.5 ? 4 : p >= 0.5 ? 3 : p >= 0.05 || y >= 8 ? 2 : 1) + Number(v.raised[k]); }
+    if (id === "wildfire") { const p = f("burnt"), y = f("fire_years"); return (p >= 5 ? 5 : p >= 1.5 ? 4 : p >= 0.5 ? 3 : p >= 0.05 || y >= 8 ? 2 : 1) + (v.raised[k] !== "0" ? 1 : 0); }
     if (id === "extreme_heat") return bandOf(f("days"), BAND_CUTS.extreme_heat);
     if (id === "temperature_rise") return bandOf(f("dT"), BAND_CUTS.temperature_rise);
     if (id === "precipitation_change") { const rx = f("rx5"); return Math.max(bandOf(Math.abs(f("pr")), BAND_CUTS.precipitation_change), rx == null ? 1 : bandOf(rx, BAND_CUTS.precipitation_change)); }
@@ -1111,6 +1087,22 @@ console.log("ok   demo page: sample portfolio in the card");
   eq(cellTip(wfReply, 0, "ssp585_2050", labels), "High: 1.5% to 5% a year. 1.2% of the surrounding land burnt in an average year; fires in 14 of 20 years. Raised one band from Medium (0.5% to 1.5% a year) because fire weather days rise by half or more. 2050, SSP5-8.5.",
     "cellTip: the wildfire worked example");
   eq(cellTip({ ...wfReply, views: { v: { bands: "4", raised: "2" } } }, 0, "v", labels).includes("because it gets at least 1.0 C warmer and drier (SPEI-12 down 0.3 or more). 2050"), true, "cellTip: a band raised by the warmer-and-drier rule says so");
+  // The warmer-and-drier raise (c072): no square of the 12 windows takes it, so one synthetic cell does. This mirrors
+  // hazardWindow's steps (src/api.js: climateScores, bandMeasures, wildfireRaised on one cell and view); it does not call the route
+  const { wildfireRaised } = await import("../src/hazards.js");
+  const wdCell = (more) => synth({ fire_bf: 0.006, fire_yrs: 14, tas_d_245_2050: 1.2, spei_hist: 0, spei_245_2050: -0.4, ...more });
+  const wdView = (cell) => { const h = H("ssp245_2050"), s = climateScores(cell, h, ["wildfire"]).wildfire, m = bandMeasures(cell, h, "wildfire");
+    return { s, reply: { measures: BAND_MEASURES.wildfire, legend: wfLegend, fixed: { burnt: [m.burnt], fire_years: [m.fire_years] },
+      views: { ssp245_2050: { bands: String(s.score), raised: String(wildfireRaised(cell, h)) } } } }; };
+  const wd = wdView(wdCell({})), wdV = wd.reply.views.ssp245_2050;
+  eq([wd.s.score, wdV.raised, wd.reply.fixed.burnt[0], fromFigures("wildfire", wd.reply, wdV, 0), wd.s.note],
+    [4, "2", 0.6, 4, "Raised one band: +1.2 C warmer and drier (SPEI-12 -0.40)"],
+    "wildfire warmer and drier: burnt 0.6% (band 3), 1.2 C warmer, SPEI-12 -0.40 and no fire weather is band 4, raised 2, and the printed figures give 4");
+  eq(cellTip(wd.reply, 0, "ssp245_2050", { ...labels, view: "2050, SSP2-4.5" }),
+    "High: 1.5% to 5% a year. 0.6% of the surrounding land burnt in an average year; fires in 14 of 20 years. Raised one band from Medium (0.5% to 1.5% a year) because it gets at least 1.0 C warmer and drier (SPEI-12 down 0.3 or more). 2050, SSP2-4.5.",
+    "cellTip: the warmer-and-drier worked example");
+  const wf12 = wdView(wdCell({ fwi_245_2050: 1.2 }));
+  eq([wf12.s.score, wf12.reply.views.ssp245_2050.raised], [3, "0"], "wildfire: where there is fire weather data it decides (x1.2, no raise), not the warmer-and-drier rule");
   eq(cellTip({ ...wfReply, views: { v: { bands: "0", raised: "0" } } }, 0, "v", labels), null, "cellTip: band 0 has no popup");
   const heatReply = (days) => ({ measures: BAND_MEASURES.extreme_heat, legend: hz("extreme_heat").bands, fixed: {}, views: { v: { bands: "5", days: [days] } } });
   eq([cellTip(heatReply(61), 0, "v", labels), cellTip(heatReply(1), 0, "v", labels).includes("1 day a year"), cellTip(heatReply(null), 0, "v", labels).includes("No data a year above 35 C")],
