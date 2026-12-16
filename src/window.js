@@ -1,6 +1,7 @@
 // The windows of squares round one asset, as the card's map layers and the static maps (maprender.js) read them: the 41 x 41
 // flood squares of about 1 km, and the 17 x 17 climate squares of 0.25 degree. Moved out of api.js, not rewritten (c003): the two
-// routes' replies are the same, character for character. A Reader (grids.js) reads the tiles; nothing is fetched here.
+// routes' replies are the same, to 12 significant figures (the moved code is verbatim; test 1 rounds every number so that Node 22
+// and 26 agree). A Reader (grids.js) reads the tiles; nothing is fetched here.
 import { GRIDS } from "./grids.js";
 import { viewOf, climateOf, climateScores, bandMeasures, wildfireRaised, HAZARDS, BAND_MEASURES, FLOOD_DEPTH_BANDS_M, FLOOD_RINGS, SEA_LEVEL_DEPTH_BAND_M } from "./hazards.js";
 import { HORIZONS } from "./config.js";
