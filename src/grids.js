@@ -15,9 +15,9 @@ async function gunzip(buf) {
 
 // Tiles kept per request (least recently used dropped first): a flood tile is about 2.4 MB unpacked, a climate tile
 // about 0.6 MB, a 90 m river tile 0.46 MB (8 layers of 240 x 240 bytes), and a Worker has 128 MB, so a worldwide
-// portfolio must not hold every tile it touches.
-const MAX_TILES = { flood: 16, clim: 40, "flood-jrc": 24 };
-const kindOf = (key) => key.slice(0, key.indexOf("/"));            // "clim", "flood" or "flood-jrc"
+// portfolio must not hold every tile it touches. A static map's box touches at most 2 rows and 4 columns of basemap tiles (8).
+const MAX_TILES = { flood: 16, clim: 40, "flood-jrc": 24, basemap: 8 };
+const kindOf = (key) => key.slice(0, key.indexOf("/"));            // "clim", "flood", "flood-jrc" or "basemap"
 
 export class Reader {
   constructor(env, origin) {
@@ -57,6 +57,25 @@ export class Reader {
       const arr = g.dtype === "int16" ? new Int16Array(raw) : new Uint8Array(raw);
       if (arr.length !== n) throw new Error(`grid tile ${key}: ${arr.length} values, expected ${n}`);
       return arr;
+    })();
+    this.remember(key, p);
+    return p;
+  }
+
+  // A tile of the static maps' coast and borders (public/basemap/ne10m/<row>-<column>.bin, ten degrees square): the gunzipped
+  // int16 records [kind, m, x1, y1, ..., xm, ym] as an Int16Array (maprender.js reads them). null where there is no tile (a 404, or
+  // a not-found page served instead); any other failure throws.
+  async basemapTile(ty, tx) {
+    const key = `basemap/ne10m/${ty}-${tx}`;
+    const hit = this.recall(key);
+    if (hit) return hit;
+    const p = (async () => {
+      if (!this.env?.ASSETS) throw new Error("ASSETS binding missing");
+      const r = await this.env.ASSETS.fetch(new Request(`${this.origin}/${key}.bin`));
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`basemap tile ${key}: HTTP ${r.status}`);
+      if (/text\/html/.test(r.headers.get("content-type") || "")) return null;
+      return new Int16Array(await gunzip(await r.arrayBuffer()));
     })();
     this.remember(key, p);
     return p;

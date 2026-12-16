@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+### Added: static hazard maps for the PDF and ZIP (v3 maps 3, c003)
+
+No score, impact, value at risk, export, text, route or tool definition changes. The card is byte for byte the same (the tests
+hash its HTML), no library is added and nothing is fetched from another host. These are functions for the PDF (c004) and the
+ZIP (c005) to call: no route draws a map, and no download uses one yet.
+
+- `src/maprender.js` draws one hazard in one view round one asset from the squares the card draws: the 41 x 41 flood squares
+  of about 1 km (river flood, coastal flood, sea level) and the 17 x 17 climate squares of 0.25 degree (the other six hazards),
+  each in the band colour the card gives it, so the map and the table agree, except for river flood where an asset's score reads
+  the 90 m map (third bullet). The frame is equirectangular and true at
+  the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
+  are drawn with it. One draw list (`hazardMap`, or `mapWindow`, `basemapFor` and `hazardMapDraw` apart) comes out as
+  `charts.js` primitives for the PDF to draw as vectors, and as a paletted PNG from the module's own encoder (`mapPng`):
+  a 5 x 7 pixel font, no anti-aliasing, `CompressionStream` for the zlib stream. A chronic hazard or sea level at Today has
+  no map and throws `NoView`.
+- Coast and borders will come from Natural Earth 1:10m (public domain), cut into ten-degree tiles under `public/basemap/ne10m/`.
+  This change ships the reader (`Reader.basemapTile`, `basemapFor`), the tile format and a manifest, `src/basemap.generated.js`,
+  that lists no tile, so every map says "Coast and borders not drawn" until the data item that builds the tiles lands.
+- River flood: where an asset's score reads the 90 m JRC map (c011) the squares stay Aqueduct's 1 km map. `riverMap` ("JRC 90 m")
+  makes the map's note say so, and `meta.river_map` carries it.
+- Moved, not rewritten: the two window replies and their constants are now in `src/window.js` (`floodWindowReply`, and
+  `hazardWindow`, which takes a `Reader` and an optional list of views, so one map scores 289 squares once, not 19 times), and
+  `SWAP` is in `src/ascii.js`. `/api/flood-window` and `/api/hazard-window` reply as before: 21 SHA-256 hashes from main at
+  1e8e5f5 are checked.
+- `/basemap/*` joins the static assets; the stdio build reads a basemap tile from its own `public/` folder or answers 404, and
+  never fetches one from the hosted copy; `npm run dev:slim` copies `public/basemap/ne10m/` when it exists.
+- Tests: the 21 replies and the card's HTML hash unchanged; the v2 PDF of the 12 sample assets has the same 7 pages and text;
+  the PNG bytes against the test's own CRC-32 and zlib; the geometry of three worked examples; the colour under the asset
+  point equals the table for 12 assets in every view (1,332 climate, 456 flood and 216 sea level checks); a pixel of each
+  asset's square read back from the PNG; the basemap reader on a tile written to a temporary folder (across 180 degrees too);
+  dashes, outlines, the font and the words.
+
 ### Changed: tests after v3 maps 2 (c072)
 
 Tests and documents only. No file in `src/`, `public/` or `scripts/` changes, so no score, impact, card, route or tool
