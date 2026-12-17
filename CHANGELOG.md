@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+### Fixed: cyclone damage stops at STORM's own change, and the cyclone note follows the damage (c038)
+
+2100 cyclone damage, downtime and value at risk change at every site with cyclone damage: down where STORM's winds rise and up
+where they fall (Dhaka's damage at 2100 under SSP5-8.5 rises from 0.00085% to 0.046% of value a year), and SSP2-4.5 and SSP5-8.5
+(and RCP4.5 and RCP8.5) now give the same cyclone figures at 2100, those of SSP5-8.5 at 2050. Scores, bands, the overall score,
+every other hazard and the benchmark do not move.
+
+- **Cause.** STORM's one future run (SSP5-8.5, 2015-2050) was scaled by k = global warming / 1.5 C with no upper limit, so 2100
+  winds were 2.33 times (SSP5-8.5) or 1.2 times (SSP2-4.5) STORM's own change from today's, in whichever direction a site moves.
+  Where STORM's winds fall, as in the Bay of Bengal (Bloemendaal et al. 2022), the stretched fall took them under the damage
+  curve's threshold, and the note still said "stronger storms projected".
+- **Change.** `windsOf()` in `src/hazards.js`: k = min(1, max(0, warming / 1.5)). Only four views change: ssp245_2100,
+  ssp585_2100, rcp45_2100 and rcp85_2100. Their cyclone damage, downtime, 1-in-100 wind and damage ratio equal SSP5-8.5 2050's
+  exactly. Every view with k at or below 1 (all 2030 and 2050 views, SSP1-2.6 and RCP2.6) is unchanged. The cap is the number 1,
+  "STORM's own change"; no new data and no new constant.
+- **Note and arrow.** The cyclone note of a future view with an IBTrACS score of 2 or more is now set in `scoreLocation()` from
+  the damage, compared at 3 decimals of the percentage a year: STORM's winds give higher, lower or about the same cyclone damage
+  here than today. The up arrow shows only where damage is higher. Where STORM gives no winds at the site, or present winds and no
+  future winds, the note says so. The card, its map squares and the tool definitions are unchanged. The HAZARDS `source` text of
+  the cyclone hazard (every reply, the card's map caption, the PDF's method page) now says the change is held at STORM's own.
+- **Size on the 12 sample assets** (cyclone damage a year at 2100 under SSP5-8.5, 17 December 2026): Dhaka 0.00085% to 0.046%
+  (about 54 times); Miami 0.251% to 0.194% (-23%); Mumbai -14%; Manila -33%; Houston -0.3%; Phoenix, Sydney and Santa Rosa, where
+  STORM gives almost no damage (under 0.006% of value a year at 2050), -77%, -80% and -99.99%; Jakarta, none at 2050, 0.040% to 0.
+  Value at risk to 2100 under SSP5-8.5 moves with it (Dhaka's present value of damage 1.674% to 1.885% of value; Miami's 5.715%
+  to 5.450%).
+- **The held value is an assumption, not a projection.** No open dataset gives local cyclone winds for 2100. Where STORM's winds
+  rise, 2100 cyclone damage is now a floor, not a forecast: all four STORM models agree that mean maximum winds rise by 2050.
+  `docs/METHODOLOGY.md` (data table, "Cyclone winds", the limits and the references) says so.
+- **Tests.** New `test/unit/c038-cyclone-cap.test.mjs` (248 checks: a falling and a rising synthetic site, no STORM winds, no
+  STORM future winds, no change, score 1, the sample portfolio's identity and Dhaka, `climateScores` and the map notes). Pinned
+  values: the three `tropical_cyclone` entries of `BASE_SHA` (P02, P03, P11) are recorded again, because the `source` text of the
+  reply is the only thing that differs (the other 18 hashes pass, and main's text put back returns the old hashes). The stored
+  hashes of the card's HTML and of the v2 PDF's text, c003's test 9, are retired: c115. The unit total goes from 1,092 to 1,338
+  (less two, plus the 248 new).
+
 ### Changed: new unit tests go in files of their own (c096)
 
 Testing layout only. No file in `src/`, `public/` or the card changes, so no score, impact, route or tool definition moves,
