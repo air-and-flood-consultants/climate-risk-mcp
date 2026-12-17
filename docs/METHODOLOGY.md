@@ -29,6 +29,7 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    the same tiles and coloured with the depth bands the flood score uses; it changes no score. For the six climate
    hazards it shows a 17 x 17 window of 0.25 degree squares (from 9 December 2026), each square scored by the same code
    that scores an asset standing at its centre, with the figures that set the band; this changes no score either.
+   A Compare divider shows two views side by side (code from 16 December 2026); it changes no score.
    The server can also draw the same squares as still maps, for the PDF and ZIP downloads to use (code from 15 December
    2026): one hazard in one view round one asset, in the card's band colours, on an equirectangular frame
    that is true at the window's middle latitude, with the asset's square, a scale bar, a legend and the layer's caption.
