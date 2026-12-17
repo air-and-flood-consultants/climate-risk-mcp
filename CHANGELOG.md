@@ -31,10 +31,96 @@ score, damage, downtime or value at risk changes, and no benchmark case moves.
   the table in a future view says what the overall score leaves out.
 - **Tests.** The overall check over the sample now counts every hazard except the indicator. New checks: `overall()` on
   hand-built scores, exactly one indicator, the old `overall()` as a reference (the acute maximum, "worse than today" and
-  Today are as before, and the score moves only where temperature rise is the only top score), the texts above, and a printed
-  table of every overall score before and after. Two pinned values of the static maps change (c003): the hash of the card's
-  HTML and the PDF's page text hashes (pages 1, 5, 6 and 7; the string counts of pages 5 and 7 go from 40 and 11 to 38 and
-  14), because this change edits the card and the PDF's wording on purpose. The test's comment records the old values.
+  Today are as before, and the score moves only where temperature rise is the only top score), the texts above, that
+  temperature rise scores 5 at all 12 sample sites at 2100 under SSP5-8.5 (the methodology page says so), and a printed table
+  of every overall score before and after. The stored hashes of the card's HTML and of the v2 PDF's text, c003's test 9, are
+  retired: c115.
+
+### Changed: new unit tests go in files of their own (c096)
+
+Testing layout only. No file in `src/`, `public/` or the card changes, so no score, impact, route or tool definition moves,
+and no check is added or removed.
+
+- New tests go in a file of their own under `test/unit/` (`<item-id>-<short-name>.test.mjs`). `test/unit.mjs` stays the
+  entry: one block in it runs each of those files and adds their checks to its total, so `npm run test:unit` and GitHub's
+  `test` check are unchanged. `test/unit/check.mjs` gives them `ok`, `eq` and the screened sample portfolio. Branches that
+  add tests no longer edit the same lines of `test/unit.mjs`.
+- `test/unit/zz-scratch.test.mjs` is an empty leftover of the build and will be deleted in a later change (c098).
+### Changed: industrial and agricultural total loss takes 18 months (science, c050)
+
+Flood downtime for an industrial or agricultural asset rises in the floods that reach total loss (a damage ratio of 0.5 or
+more, or a depth of 3.7 m or more), and only there. Partial-damage floods, flood damage (expected annual damage), scores,
+bands, every other asset type, and wind, wildfire and heat downtime are unchanged. The flood part of operations lost, the
+disruption figure, the annual loss and the value at risk rise with the downtime, in proportion to (1 - recapture): little
+for industrial (recapture 0.98), more for agricultural (0.75). No field, key or list in the result changes, only numbers.
+
+- Since c006, an industrial or agricultural asset at total loss took 6 or 6.5 months, the same as a shallow flood, because
+  Hazus Table 14.12 gives these two classes one row for any depth and no total-loss line. A total loss therefore carried no
+  extra downtime at all, unlike every other class. Nick decided on 11 December 2026 that it should take 18 months.
+- New `months` in `src/impacts.js` (bands 0 to 1.2 m, 1.2 to 2.4 m, 2.4 to 3.7 m, total loss; old value in brackets):
+  industrial 6, 6, 6, 18 (6, 6, 6, 6); agricultural 6.5, 6.5, 6.5, 18 (6.5, 6.5, 6.5, 6.5). `floodDowntimeDays` is
+  unchanged: its total-loss rule already takes the longer of the total-loss and repair months. The ramp below 0.6 m, the
+  24-month cap and 30.4 days a month are as before.
+- **Label.** 18 months is AFC's reading of Hazus Flood Technical Manual 2.1, section 14.2.9, not a printed Hazus value. That
+  section says a building at 50% damage is demolished and rebuilt, which outside the 100-year floodplain takes 12 months
+  of physical restoration plus 6 for damage determination, permits and approvals. Hazus prints this rule for buildings in
+  general and no total-loss line for IND1 or AGR1, so applying it to these two classes is a reading. 18 is the figure every
+  banded class already takes (the 24 months inside the 100-year floodplain is not used: the engine has no floodplain flag),
+  and no hazmat delay is added on top. `src/impacts.js`, `docs/METHODOLOGY.md` section 5 say the same.
+- Size of the change. Per flood event that reaches total loss: industrial 182.4 to 547.2 days (x 3), agricultural 197.6 to
+  547.2 days (x 2.77). The expected annual figure moves by at most the same ratio. Where total loss starts depends on the
+  region's JRC industrial curve: from 0.875 m in Central and South America, 2.778 m in North America, 2.831 m in Asia,
+  3.129 m on the global curve (also used for Oceania), 3.634 m in Africa, and 3.7 m in Europe (the depth rule comes first).
+  Worked example 1: flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at return periods of 2, 5, 10, 25, 100 and 1000
+  years, Central and South America, no flood protection. An industrial asset goes from 77.52 to 132.24 flood downtime days
+  a year (+70.6%), and its flood share of operations lost from 0.4248% to 0.7246% of a year; an agricultural asset goes
+  from 83.98 to 136.42 days a year (+62.4%) and from 5.7521% to 9.3438%. Worked example 2: the same depths on the North
+  America curve never reach total loss (the largest damage ratio is 0.4872), so an industrial asset stays at 77.52 days
+  a year.
+- In the sample portfolio no asset moves: Houston (P04, industrial) has 0.365 flood downtime days a year today and the same
+  after the change, and Dhaka (P07) and Santa Rosa (P11) have no flood downtime at the sample's depths (the sample runs
+  without the 90 m river tiles). The live Worker reads river depths at 90 m where it has the tiles, and a depth there can
+  be deeper or shallower than the 1 km cell, so a live industrial or agricultural asset can reach total loss where the
+  sample does not. Read "no asset moves" as a fact about the sample, not the size of the change.
+- Tests (`test/unit.mjs`): the pinned "Industrial total loss: 6 months" (182.4 days) is now 547.2, as 18 months. New checks
+  pin both `months` arrays; `floodDowntimeDays` for industrial and agricultural in each repair band, at 3.7 m and at 50%
+  damage (the exact triggers) and at total loss; and the two worked examples above. The sweep of every class and JRC
+  region (downtime never falls as depth rises) passes unchanged. The benchmark has no downtime metric and all its public
+  cases score expected damage, so its unchanged scorecard says nothing for or against this change.
+### Added: the compare swipe on the card's hazard squares (v3 maps 2c, c045)
+
+The card only. No score, impact, value at risk, export, text, route or tool definition changes, no library is added and the
+card loads from no new domain. The CSP lists are unchanged.
+
+- A Compare button in the map bar puts a vertical divider over the map. Squares left of it keep the card's view (the year and
+  scenario the table shows); squares right of it show a second view, picked in a new "Right side" row (Today, 2030, 2050 or
+  2100, and the three scenarios of the family on show). Drag the handle or use the arrow keys, Home, End, Page Up and Page
+  Down to sweep across the window. It works for every hazard layer except Cyclone, whose score is held at today's, so both
+  sides would always match; Overall and Cyclone switch it off, and the reason is printed beside the disabled button. The
+  table, the detail panel, the asset circles and the PDF's map image follow the left side.
+- It is one map, one source and one paint expression: a `case` on each square's column `j` picks the left or the right
+  view's existing colour, so nothing is loaded when the divider or the right side moves. The cut is a whole column: a
+  square is on the left when its centre is left of the divider, and the line is drawn on the edge where the colours change.
+  Chronic hazards and sea level have no Today view, so the right side cannot be Today for them; the left side is clear there
+  at Today, as before. When Compare is switched on the right side starts at 2100 under the family's highest scenario (Today,
+  or 2050, if the left side already is that).
+- A popup names the side it reads, and the asset's own square gets a second line for the right side. The legend says which
+  view is on which side. The status line says when both sides use the same flood or sea level map (naming it), or, for a
+  climate layer, the same view; when they do, a note or empty-window line that the left side already gives is not given again.
+- On a phone (under 480 px wide) the inline map keeps its gesture guard, so the button reads "Compare in full screen";
+  "Back to the card" switches Compare off. The handle is 44 x 44 px with `touch-action: none`, `role="slider"` and a
+  spoken value that names both views.
+- The `cells` layer's `fill-color` now changes at once (`fill-color-transition` of 0 ms), so a column crossing does not
+  fade. Year and scenario changes on the squares are instant too.
+- `src/charts.js` gains `swipeColumn`, `swipeEdge`, `swipeFill` and `compareDefault` (inlined into the card). The card's
+  `squareTip`, `ownLine`, `emptyLine`, `floodDry`, `floodSquareTip`, `floodMapLabel` and `viewLayer` take the view id
+  instead of reading the card's own.
+- Tests: the cut for Miami, across the antimeridian and for the Houston flood window (including any world copy of the
+  divider), the edge, the fill replayed on the Miami heat squares (Today against 2100 SSP5-8.5, so a swapped side fails), the
+  default right side, and the card's new ids. The card's own functions are run on a stand-in map (the cut, the keys, the
+  popup's side, the family switch, the status line and the notes).
+- One pinned value changes, on purpose: the card's HTML hash in `test/unit.mjs` (`BASE_CARD_SHA`, recorded by c003 to show it
+  left the card alone) is now this card's, as this item changes the card. No other test or expected value changes.
 
 ### Added: static hazard maps for the PDF and ZIP (v3 maps 3, c003)
 

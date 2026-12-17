@@ -29,6 +29,7 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    the same tiles and coloured with the depth bands the flood score uses; it changes no score. For the six climate
    hazards it shows a 17 x 17 window of 0.25 degree squares (from 9 December 2026), each square scored by the same code
    that scores an asset standing at its centre, with the figures that set the band; this changes no score either.
+   A Compare divider shows two views side by side (code from 16 December 2026); it changes no score.
    The server can also draw the same squares as still maps, for the PDF and ZIP downloads to use (code from 15 December
    2026): one hazard in one view round one asset, in the card's band colours, on an equirectangular frame
    that is true at the window's middle latitude, with the asset's square, a scale bar, a legend and the layer's caption.
@@ -160,13 +161,13 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   publish three or four classes; five keep a class at each end.
 - **Overall = the worst hazard**, never an average, so one severe hazard is not averaged away (as the ECB keeps hazards
   separate and S&P rescales). Acute and chronic maxima and the driving hazards are kept too. Temperature rise is scored
-  and shown but not counted (AFC's choice, decided on 8 December 2026). Mean warming is a regional signal on a
-  25 km grid. At 2100 under SSP5-8.5 it was 3.1 to 5.1 C at the 12 sample sites, so every sample site scored Very high
-  for warming, and three (Rotterdam, Sydney and Santa Rosa) were Very high only because of it. That count is the sample
-  portfolio read on the maps that ship with the server, without the 90 m river maps, whose river flood scores can
-  differ at a site. The acute and chronic maxima leave it out too. Warming still acts on the overall through the heat,
-  wildfire and drought scores. No published method was found either for or against counting mean warming in a
-  composite score.
+  and shown but not counted (AFC's choice, decided on 8 December 2026). Mean warming is a regional signal on a 25 km
+  grid (the RCP change on a 2 degree grid). At 2100 under SSP5-8.5 it was 3.1 to 5.1 C at the 12 sample sites, so every
+  sample site scored Very high for warming, and three (Rotterdam, Sydney and Santa Rosa) were Very high only because of
+  it. That count is the sample portfolio read on the maps that ship with the server, without the 90 m river maps, whose
+  river flood scores can differ at a site. The acute and chronic maxima leave it out too. Warming still acts on the
+  overall through the heat, wildfire and drought scores. No published method was found either for or against counting
+  mean warming in a composite score.
 - **Scenarios and horizons.** A low, a middle and a high pathway (SSP1-2.6, SSP2-4.5, SSP5-8.5, or the RCP
   equivalents) at 2030, 2050 and 2100. Scenarios barely separate by 2030, as Moody's notes; all are shown anyway.
 - **Portfolio metric.** Count and share of value at High or above, the IFRS S2 paragraph 29(c) style metric ("the
@@ -174,7 +175,7 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
 - **Thresholds.** Flooding uses the 1% annual chance (1-in-100-year) map, the line used by British Land, Moody's and
   SASB; cyclones use Saffir-Simpson hurricane force (64 kt) and major hurricane (96 kt) one-minute winds; heat uses days
   above 35 C (as MSCI and Jupiter do) or a heat index of 39 C; drought uses SPEI-12 (as the ECB and S&P do).
-- **Flood downtime** (changed 9 December 2026) uses Hazus's full restoration time (Flood Technical Manual 2.1, Table 14.12:
+- **Flood downtime** (changed 9 and 14 December 2026) uses Hazus's full restoration time (Flood Technical Manual 2.1, Table 14.12:
   the middle of the physical restoration range plus every add-on the table prints for the class), the definition Hazus
   uses for loss of income (section 14.2.9 and equation 14-7), not the time to a first partial reopening. The add-ons are
   1 month to dry out and clean up, 2 for inspections, permits and approvals and 3 for contractor availability, plus the
@@ -184,12 +185,13 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   floods, 100% for industrial and 160% for agricultural assets. For the classes with depth bands (homes, hotels, offices,
   shops, warehouses and data centres) the rebuild figure is as before (12 months plus 6, so 18, and 20 for data centres);
   with the rule below, a total loss takes the longer of that and the repair at the same depth.
-  Industrial and agricultural assets have one Hazus row for any depth, so they take it (6 and 6.5 months) at every
-  depth, total loss included. Their total loss therefore rises from 3 to 6 months and from 2.5 to 6.5, the same x 2 and
-  x 2.6 as their partial damage. Hazus also gives a general 18-month rebuild for a total loss, and whether these two
-  classes should take it instead is not decided. A total loss never takes less time than a repair at the same depth. That
-  last rule is an AFC assumption, not Hazus's: Hazus prints an 18-month rebuild where some deep repairs take longer
-  (offices 25 months, shops and warehouses 31), and the engine follows the longer repair, up to the existing 24-month cap.
+  Industrial and agricultural assets have one Hazus row for any depth and no total-loss line, so they take that row (6
+  and 6.5 months) at every depth short of a total loss. At a total loss they take 18 months (changed 14 December 2026,
+  from 6 and 6.5), the same as homes, hotels, offices, shops and warehouses. That is AFC's reading of Hazus section
+  14.2.9 (once a building reaches 50% damage it is demolished and rebuilt, 12 months plus 6), not a value Hazus prints
+  for these classes. A total loss never takes less time than a repair at the same depth. That last rule is an AFC
+  assumption, not Hazus's: Hazus prints an 18-month rebuild where some deep repairs take longer (offices 25 months,
+  shops and warehouses 31), and the engine follows the longer repair, up to the existing 24-month cap.
   Hazus calls its restoration times draft estimates, and AFC has found no calibration of them against observed business
   interruption. Some occupancies also reopen in part sooner, so the full time is an upper central estimate of operations
   lost. It also applies to frequent shallow floods, scaled down only for depths under 0.6 m: an office flooded to 0.3 m
@@ -226,8 +228,8 @@ Against known history:
 
 The test suite (`test/unit.mjs`) pins a few scores of the 12-asset sample portfolio on six continents exactly, holds a few
 more to lower bounds, and checks rules that every asset must meet (for example, the overall score is the highest score of
-the hazards that count). It does not pin every score. The benchmark scorecard compares every change with main, so a change that moves a
-benchmark result shows up in review.
+the hazards that count). It does not pin every score. The benchmark scorecard compares every change with main, so a change
+that moves a benchmark result shows up in review.
 
 The 90 m river tiles are checked before they are used, by running the builder on the source files of the 12 sample
 assets and comparing, at each asset, what the Worker reads from the built tiles with what the source GeoTIFFs' own tags
