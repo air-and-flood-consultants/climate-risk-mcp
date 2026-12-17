@@ -193,14 +193,33 @@ eq(I.floodImpact([0, 0, 0, 0, 0, 0], { cls: I.assetClass("Office"), region: "EU"
   near(down("Data centre", 2, 0.3), 729.6, 1e-9, "Data centre 1.2-2.4 m: 24 months");
   near(down("Data centre", 4, 0.3), 729.6, 1e-9, "Data centre at 3.7 m or deeper: 33 months, capped at 24");
   near(down("Chemical plant", 1, 0.2), 182.4, 1e-9, "Industrial: 6 months");
-  near(down("Chemical plant", 4, 0.6), 182.4, 1e-9, "Industrial total loss: 6 months");
+  near(down("Chemical plant", 4, 0.6), 547.2, 1e-9, "Industrial total loss: 18 months (AFC reading of Hazus 14.2.9)");
+  // c050: industrial and agricultural total loss takes 18 months; every repair band keeps its one Hazus row (6 and 6.5 months)
+  eq([I.assetClass("Chemical plant").months, I.assetClass("Winery").months], [[6, 6, 6, 18], [6.5, 6.5, 6.5, 18]], "industrial and agricultural months: 18 in the total-loss slot only (c050)");
+  near(down("Chemical plant", 2, 0.3), 182.4, 1e-9, "Industrial 1.2-2.4 m, repair: 6 months");
+  near(down("Chemical plant", 3, 0.3), 182.4, 1e-9, "Industrial 2.4-3.7 m, repair: 6 months");
+  near(down("Chemical plant", 4, 0.3), 547.2, 1e-9, "Industrial at 3.7 m or deeper: total loss, 18 months");
+  near(down("Chemical plant", 3.7, 0.3), 547.2, 1e-9, "Industrial at exactly 3.7 m: total loss (the rule is 3.7 m or deeper)");
+  near(down("Chemical plant", 2, 0.55), 547.2, 1e-9, "Industrial at 55% damage: total loss, 18 months");
   near(down("Winery", 1, 0.2), 197.6, 1e-9, "Agricultural: 6.5 months");
+  near(down("Winery", 2, 0.3), 197.6, 1e-9, "Agricultural 1.2-2.4 m, repair: 6.5 months");
+  near(down("Winery", 3, 0.3), 197.6, 1e-9, "Agricultural 2.4-3.7 m, repair: 6.5 months");
+  near(down("Winery", 4, 0.6), 547.2, 1e-9, "Agricultural total loss: 18 months (AFC reading of Hazus 14.2.9)");
+  near(down("Winery", 2, 0.55), 547.2, 1e-9, "Agricultural at 55% damage: total loss, 18 months");
+  near(down("Winery", 2, 0.5), 547.2, 1e-9, "Agricultural at exactly 50% damage: total loss (the rule is 50% or more)");
   near(down("Office", 0, 0), 0, 1e-9, "no depth, no downtime");
   // worked example: 0.3 to 2.6 m at 2 to 1000 years, office, Asia commercial curve
   const dtA = [0.3, 0.6, 0.9, 1.2, 1.8, 2.6];
   const fw = I.floodImpact(dtA, { cls: I.assetClass("Office"), region: "AS" });
   near(fw.downtime_days, 191.3756, 1e-6, "office worked example: flood downtime days a year");
   near(fw.ead, 0.12076908, 1e-9, "office worked example: expected annual damage is unchanged by the downtime");
+  // c050 worked example 1: total loss from the 10-year flood on the Central and South America industrial curve (r = 0.50676 at 0.9 m)
+  const fic = I.floodImpact(dtA, { cls: I.assetClass("Chemical plant"), region: "CS" });
+  near(fic.downtime_days, 132.24, 1e-6, "industrial worked example (CS): flood downtime days a year, 77.52 before c050");
+  near(I.floodImpact(dtA, { cls: I.assetClass("Winery"), region: "CS" }).downtime_days, 136.42, 1e-6, "agricultural worked example (CS): flood downtime days a year, 83.98 before c050");
+  near(fic.downtime_days * (1 - I.assetClass("Chemical plant").recapture) / 365 * 100, 0.7246, 1e-4, "industrial worked example (CS): flood share of operations lost (class recapture), 0.4248% before c050");
+  // c050 worked example 2: on the North America curve no depth reaches total loss (r = 0.4872 at 2.6 m), so nothing moves
+  near(I.floodImpact(dtA, { cls: I.assetClass("Chemical plant"), region: "NA" }).downtime_days, 77.52, 1e-6, "industrial worked example (NA): no total loss, 77.52 days a year as before c050");
   // hospitals (COM6, c007) on the full restoration months [24, 30, 30, 24]: 24 months from 0.6 m, at the 24-month cap
   near(down("Hospital", 0.3, 0.1), 364.8, 1e-9, "Hospital at 0.3 m: 24 months x ramp of 0.5");
   near(down("Hospital", 1, 0.2), 729.6, 1e-9, "Hospital 0-1.2 m: 24 months");
