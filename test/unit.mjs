@@ -1792,5 +1792,6 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
     for (const l of lines) console.log("     " + l);
   }
 }
+
 console.log(failures ?`\n${failures} check(s) failed, ${passed} passed` : `\nAll ${passed} checks passed`);
 process.exit(failures ? 1 : 0);
