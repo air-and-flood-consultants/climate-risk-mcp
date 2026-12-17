@@ -15,7 +15,7 @@ const C = { blue: hex("#357CA2"), blueDark: hex("#2B6585"), blueLight: hex("#ABC
 const BANDC = [null, ["#1A9850", true], ["#91CF60", false], ["#FEE08B", false], ["#FC8D59", false], ["#D73027", true]];
 const PW = 841.89, PH = 595.28, M = 36, W = PW - 2 * M;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const ukDate = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : String(iso); };
+export const ukDate = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : String(iso); };
 
 // The document and its helpers, shared by the portfolio PDF (buildPdf) and the hazard PDF (buildHazardPdf). One object `d`: the
 // helpers, `d.pdf`, `d.font` and `d.bold`, and the state they share: `d.page` (the page being drawn), `d.y` (where the next line
