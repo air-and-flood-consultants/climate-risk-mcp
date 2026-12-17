@@ -376,5 +376,42 @@ function cellTip(reply, k, viewId, labels) {
   return `${tip} ${labels.view}.`;
 }
 
+// ---------------------------------------------------------------- the compare swipe on the squares (not used by the PDF)
+// A divider over the map shows view A left of it and view B right of it. The map cannot rotate or pitch, so a vertical screen line is one
+// meridian and the cut falls between whole columns of the window. These four functions are the whole rule; no score is involved.
+// `win` is a window reply (west in degrees, not wrapped; res in degrees; n squares across); `lng` is what the map gives for the divider's
+// screen x, in any world copy.
+function swipeShift(win, lng) { return 360 * Math.round((win.west + (win.n * win.res) / 2 - lng) / 360); }
+
+// The number of columns left of the divider, 0 to n: a square is on the left when its centre is left of the divider (a centre exactly
+// on it goes left). Squares with j below this show view A.
+function swipeColumn(win, lng) {
+  return Math.min(win.n, Math.max(0, Math.round((lng + swipeShift(win, lng) - win.west) / win.res)));
+}
+
+// The longitude, in `lng`'s own world copy, of the edge between columns jx - 1 and jx, so the card can draw the line where the colours
+// change. Null when the divider is outside the window (more than 0 to n columns from its west edge): the card then draws it where it is.
+function swipeEdge(win, jx, lng) {
+  const shift = swipeShift(win, lng), x = (lng + shift - win.west) / win.res;
+  return x < 0 || x > win.n ? null : win.west + jx * win.res - shift;
+}
+
+// The fill-color for the two views: all A when the divider is at or past the window's east edge, all B at or before its west edge,
+// else one `case` on the square's column j (a number on every feature).
+function swipeFill(fillA, fillB, jx, n) {
+  if (jx >= n) return fillA;
+  if (jx <= 0) return fillB;
+  return ["case", ["<", ["get", "j"], jx], fillA, fillB];
+}
+
+// View B when Compare is switched on: { year, scen }. `top` is the family's last scenario (scenKeys, in order). B is 2100 under
+// `top`, unless A is already that, when B is Today, or 2050 under `top` for a chronic hazard (which has no Today view).
+function compareDefault(fam, scenKeys, horizonA, chronic) {
+  const top = scenKeys[scenKeys.length - 1];
+  if (horizonA !== `${fam}${top}_2100`) return { year: "2100", scen: top };
+  return { year: chronic ? "2050" : "today", scen: top };
+}
+
 export { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows, chartNum, chartPct, HAZ_COLOURS, SCEN_COLOURS,
-  floodSquare, floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill, figureText, cellTip };
+  floodSquare, floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill, figureText, cellTip,
+  swipeColumn, swipeEdge, swipeFill, compareDefault };

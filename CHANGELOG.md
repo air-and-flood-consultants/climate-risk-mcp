@@ -43,6 +43,40 @@ for industrial (recapture 0.98), more for agricultural (0.75). No field, key or 
   damage (the exact triggers) and at total loss; and the two worked examples above. The sweep of every class and JRC
   region (downtime never falls as depth rises) passes unchanged. The benchmark has no downtime metric and all its public
   cases score expected damage, so its unchanged scorecard says nothing for or against this change.
+### Added: the compare swipe on the card's hazard squares (v3 maps 2c, c045)
+
+The card only. No score, impact, value at risk, export, text, route or tool definition changes, no library is added and the
+card loads from no new domain. The CSP lists are unchanged.
+
+- A Compare button in the map bar puts a vertical divider over the map. Squares left of it keep the card's view (the year and
+  scenario the table shows); squares right of it show a second view, picked in a new "Right side" row (Today, 2030, 2050 or
+  2100, and the three scenarios of the family on show). Drag the handle or use the arrow keys, Home, End, Page Up and Page
+  Down to sweep across the window. It works for every hazard layer except Cyclone, whose score is held at today's, so both
+  sides would always match; Overall and Cyclone switch it off, and the reason is printed beside the disabled button. The
+  table, the detail panel, the asset circles and the PDF's map image follow the left side.
+- It is one map, one source and one paint expression: a `case` on each square's column `j` picks the left or the right
+  view's existing colour, so nothing is loaded when the divider or the right side moves. The cut is a whole column: a
+  square is on the left when its centre is left of the divider, and the line is drawn on the edge where the colours change.
+  Chronic hazards and sea level have no Today view, so the right side cannot be Today for them; the left side is clear there
+  at Today, as before. When Compare is switched on the right side starts at 2100 under the family's highest scenario (Today,
+  or 2050, if the left side already is that).
+- A popup names the side it reads, and the asset's own square gets a second line for the right side. The legend says which
+  view is on which side. The status line says when both sides use the same flood or sea level map (naming it), or, for a
+  climate layer, the same view; when they do, a note or empty-window line that the left side already gives is not given again.
+- On a phone (under 480 px wide) the inline map keeps its gesture guard, so the button reads "Compare in full screen";
+  "Back to the card" switches Compare off. The handle is 44 x 44 px with `touch-action: none`, `role="slider"` and a
+  spoken value that names both views.
+- The `cells` layer's `fill-color` now changes at once (`fill-color-transition` of 0 ms), so a column crossing does not
+  fade. Year and scenario changes on the squares are instant too.
+- `src/charts.js` gains `swipeColumn`, `swipeEdge`, `swipeFill` and `compareDefault` (inlined into the card). The card's
+  `squareTip`, `ownLine`, `emptyLine`, `floodDry`, `floodSquareTip`, `floodMapLabel` and `viewLayer` take the view id
+  instead of reading the card's own.
+- Tests: the cut for Miami, across the antimeridian and for the Houston flood window (including any world copy of the
+  divider), the edge, the fill replayed on the Miami heat squares (Today against 2100 SSP5-8.5, so a swapped side fails), the
+  default right side, and the card's new ids. The card's own functions are run on a stand-in map (the cut, the keys, the
+  popup's side, the family switch, the status line and the notes).
+- One pinned value changes, on purpose: the card's HTML hash in `test/unit.mjs` (`BASE_CARD_SHA`, recorded by c003 to show it
+  left the card alone) is now this card's, as this item changes the card. No other test or expected value changes.
 
 ### Added: static hazard maps for the PDF and ZIP (v3 maps 3, c003)
 
