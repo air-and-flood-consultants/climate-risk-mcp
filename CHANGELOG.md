@@ -33,6 +33,16 @@ asset's detail.
   link, and that the tool and the CSP lists are unchanged.
 - The stored hashes of the card's HTML and of the v2 PDF's text, c003's test 9, are retired: c115.
 
+### Changed: new unit tests go in files of their own (c096)
+
+Testing layout only. No file in `src/`, `public/` or the card changes, so no score, impact, route or tool definition moves,
+and no check is added or removed.
+
+- New tests go in a file of their own under `test/unit/` (`<item-id>-<short-name>.test.mjs`). `test/unit.mjs` stays the
+  entry: one block in it runs each of those files and adds their checks to its total, so `npm run test:unit` and GitHub's
+  `test` check are unchanged. `test/unit/check.mjs` gives them `ok`, `eq` and the screened sample portfolio. Branches that
+  add tests no longer edit the same lines of `test/unit.mjs`.
+- `test/unit/zz-scratch.test.mjs` is an empty leftover of the build and will be deleted in a later change (c098).
 ### Changed: industrial and agricultural total loss takes 18 months (science, c050)
 
 Flood downtime for an industrial or agricultural asset rises in the floods that reach total loss (a damage ratio of 0.5 or
