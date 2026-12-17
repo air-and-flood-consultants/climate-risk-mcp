@@ -39,9 +39,14 @@ discount rate changes, and new figures sit beside them.
 - **Where it shows.** The card leads with the total and shows the climate change part beside it ("climate change"), under
   the same label, value at risk, with "Green Book declining discount" in place of the rate. The card does not show the
   undiscounted sum or the 1-in-100 event damage. The compact result for the model gains `climate_change_to_2050` and
-  `climate_change_to_2100` for each scenario. The model's text, the text client's report and the PDF name the discount and
-  give "(of which climate change ...)" for each scenario; the text report also names the largest 1-in-100 event damage
-  today and gains a "1-in-100 event damage today (after flood protection)" column in its asset table.
+  `climate_change_to_2100` for each scenario. The model's text and the text client's report name the discount and give
+  "(of which climate change ...)" for each scenario; the text report also names the largest 1-in-100 event damage today and
+  gains a "1-in-100 event damage today (after flood protection)" column in its asset table. Page 1 of the PDF has the same
+  two things in a short line, "Present value of losses 2026 to 2050, Green Book declining discount; total (of which climate
+  change): SSP1-2.6 X (Y) ...", with the climate change part in brackets after each total. It is short on purpose: the
+  "Most exposed assets" list under it stops when it runs out of page, and a longer line cost it rows (7 of 8 without a map
+  image, 4 of 8 with one). Without a map the line takes the page's width, as the opening paragraph does. The method page
+  of the PDF has the full discount wording.
 - **Files.** CSV: five new columns. "Damage % in a 1-in-100 event after flood protection (worst of flood and cyclone)"
   comes after the four hazard damage columns, so every column from "Downtime days a year" on moves one place right; "Of
   which climate change, PV to 2050", "... to 2100", "Undiscounted losses to 2050" and "... to 2100" come after "PV of
@@ -57,7 +62,9 @@ discount rate changes, and new figures sit beside them.
 - Tests: `presentValue` on the schedule, a flat rate and rate 0 (the factors for years 30, 31 and 75 included, the first
   and last against Annex A to 5e-5), the worked examples, the
   1-in-100 event damage (flood, flood with protection, cyclone, and the sample portfolio), the climate change part and
-  undiscounted identities on the sample portfolio, and the new columns and lines in the files and text. The existing
+  undiscounted identities on the sample portfolio, the new columns and lines in the files and text, and a rule for page 1 of
+  the PDF (the eight most exposed assets are listed, six when a map image is drawn, as on main; each scenario's total and
+  climate change part are in the PDF; no stored hash). The existing
   `presentValue` check (17.06 at 3.5%) now passes `rate: 0.035`, because the default is no longer 3.5%; its value and
   tolerance are unchanged. The stored hashes of the card's HTML and of the v2 PDF's text, c003's test 9, are retired: c115.
   No other existing check changed.
