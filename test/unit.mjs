@@ -438,6 +438,270 @@ eq((await serveExport("AAAAAAAAAAAAAAAAAAAAAA", "csv", env)).status, 404, "unkno
 eq((await post("/api/export", { format: "exe", assets: [] })).status, 400, "unknown format refused");
 console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
 
+// ---------------------------------------------------------------- c004: one PDF per hazard and asset
+{
+  const { PDFDocument, PDFArray, PDFPage, decodePDFRawStream } = await import("pdf-lib");
+  const R = await import("../src/report.js");
+  const { LIMIT_HAZARDS } = await import("../src/screen.js");
+  const Hz = await import("../src/hazards.js");
+  const Cf = await import("../src/config.js");
+  const IDS = Hz.HAZARD_IDS, HORIZON = Cf.HORIZON, full = res.full, assets = full.assets.filter((a) => a.overall);
+  const lines4 = [];
+  // The strings a PDF draws on each page, in drawing order (pdf-lib writes standard-font text as hex strings).
+  const stringsOf = async (bytes) => {
+    const doc = await PDFDocument.load(bytes);
+    return doc.getPages().map((p) => {
+      const c = p.node.Contents();
+      const streams = c instanceof PDFArray ? c.asArray().map((r) => doc.context.lookup(r)) : [c];
+      const body = streams.map((s) => Buffer.from(decodePDFRawStream(s).decode()).toString("latin1")).join("\n");
+      return [...body.matchAll(/<([0-9A-Fa-f]+)>\s*Tj/g)].map((m) => Buffer.from(m[1], "hex").toString("latin1"));
+    });
+  };
+
+  // 1. The v2 PDF is the same document built by shared helpers: its page count and page titles (the title is the second string of a page).
+  {
+    const titles = (await stringsOf(pdf)).map((s) => s[1]);
+    eq(titles.length, 7, "v2 PDF of the 12 sample assets: 7 pages");
+    eq(titles.slice(0, 5), [REPORT.title, "Charts: scenarios, losses and change", "Charts: hazards and RCP scenarios", "Assets and scores", "Method, sources and limits"], "v2 PDF: the titles of pages 1 to 5");
+    ok(titles.slice(5).every((t) => /^(Method, sources and limits|Physical climate risk screening) \(continued\)$/.test(t)), "v2 PDF: pages 6 and 7 are continuations");
+    const longer = { ...full, method: { ...full.method, scale: "word ".repeat(3000) } };
+    const cont = (await stringsOf(await buildPdf({ result: longer, image: null, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example" }))).map((s) => s[1]);
+    ok(cont.includes(`${REPORT.title} (continued)`), `v2 PDF: a paragraph that runs on continues under "<info.title> (continued)" (${JSON.stringify(cont.slice(4, 7))})`);
+  }
+
+  // 2. Views and limits
+  {
+    const views = Object.fromEntries(IDS.map((h) => [h, R.hazardPdfViews(h)]));
+    eq(IDS.filter((h) => HAZARDS.find((z) => z.id === h).type === "acute").map((h) => views[h]), Array(5).fill(["today", "ssp585_2050"]), "hazardPdfViews: the five acute hazards show today and 2050 SSP5-8.5");
+    eq(IDS.filter((h) => HAZARDS.find((z) => z.id === h).type === "chronic").map((h) => views[h]), Array(4).fill(["ssp585_2050", "ssp585_2100"]), "hazardPdfViews: the four chronic hazards (sea level included) show 2050 and 2100 SSP5-8.5");
+    eq(LIMIT_HAZARDS.length, METHOD.limits.length, "LIMIT_HAZARDS has one entry for each of METHOD.limits");
+    ok(LIMIT_HAZARDS.every((x) => x === "all" || (Array.isArray(x) && x.length > 0 && x.every((h) => IDS.includes(h)))), "LIMIT_HAZARDS: each entry is \"all\" or a list of hazard ids");
+    const limitRows = (h) => METHOD.limits.map((t, i) => (LIMIT_HAZARDS[i] === "all" || LIMIT_HAZARDS[i].includes(h) ? i : -1)).filter((i) => i >= 0);
+    eq([limitRows("coastal_flood"), limitRows("sea_level_rise"), limitRows("temperature_rise")], [[0, 1, 2, 3, 5, 6], [0, 1, 2, 3, 5, 7], [0, 1, 5, 7]], "limits that apply: coastal flood, sea level rise and temperature rise");
+    eq(IDS.map((h) => R.hazardPdfModel(full, assets[0], h).limits), IDS.map((h) => limitRows(h).map((i) => METHOD.limits[i])), "the model's limits are the tagged rows of METHOD.limits");
+    eq(METHOD.limits.length, 8, "METHOD.limits is unchanged (8 limits)");
+  }
+
+  // 3. The model equals the table
+  {
+    const before = JSON.stringify(full.assets);
+    const views19 = new Set();
+    let cells = 0, wrongScore = 0, wrongStar = 0, wrongToday = 0, badJoin = 0;
+    const models = {};
+    for (const a of assets) for (const h of IDS) {
+      const m = R.hazardPdfModel(full, a, h);
+      models[`${a.ref}/${h}`] = m;
+      const chronic = HAZARDS.find((z) => z.id === h).type === "chronic";
+      for (const row of m.grid) for (const c of row.cells) {
+        const s = a.scores[h][c.view];
+        if (c.view === "today" && chronic) { if (c.score !== null || c.why !== "No Today score: changes are measured from 1995-2014") wrongToday++; continue; }
+        views19.add(c.view); cells++;
+        if (c.score !== (s?.score ?? null)) wrongScore++;
+        const want = (s?.notes?.length ?? 0) > 0 || (h === "sea_level_rise" && viewOf(HORIZON[c.view]).notes.length > 0);
+        if (c.star !== want) wrongStar++;
+      }
+      for (const line of m.flags) if (line.startsWith("*") && /, /.test(line.slice(line.lastIndexOf(": ") + 2))) badJoin++;
+    }
+    eq([views19.size, wrongScore, wrongStar, wrongToday, badJoin], [19, 0, 0, 0, 0], "model: every grid cell has its score and its star by the rule, the chronic Today cells say why, flag labels are joined with semicolons");
+    lines4.push(`model: ${Object.keys(models).length} models, ${cells} cells checked`);
+    const coast = models["P02/coastal_flood"], sea = models["P02/sea_level_rise"];
+    const starred = (m) => m.grid.flatMap((r) => r.cells).filter((c) => c.star);
+    eq([starred(coast).length, coast.flags.length], [10, 2], "P02 coastal flood: 10 starred cells and two flag lines");
+    eq(coast.flags[1], "* Flood maps: 2080 shown for 2100: 2100 SSP1-2.6; 2100 SSP2-4.5; 2100 SSP5-8.5; 2100 RCP2.6; 2100 RCP4.5; 2100 RCP8.5", "P02 coastal flood: the second flag line");
+    eq([starred(sea).length, sea.flags.length], [14, 3], "P02 sea level rise: 14 starred cells and three flag lines");
+    ok(HORIZONS.filter((h) => h.year === "2100" || h.scenario === "126" || h.scenario === "26").filter((h) => h.family).every((h) => sea.grid.flatMap((r) => r.cells).find((c) => c.view === h.id).star), "P02 sea level rise: every 2100 cell and every SSP1-2.6 and RCP2.6 cell is starred");
+    eq(sea.flags.map((l) => l.split(": ")[0] + ": " + l.split(": ")[1]), ["* Flood maps: no low-emissions run, RCP4.5 shown", "* Flood maps: 2080 shown for 2100", "* RCP: local sea level from the matching SSP"], "P02 sea level rise: the three flag lines in the order of first sight");
+    eq(models["P05/temperature_rise"].flags, ["No view of this hazard uses data borrowed from another scenario or year."], "P05 temperature rise: no flags");
+    // the figures, recomputed from the scores
+    const fig = (m, v) => m.figures.rows.find((r) => r.view === v).cells;
+    const imp = (a, h, v) => a.scores[h][v].impact;
+    const V = ["today", "ssp126_2050", "ssp245_2050", "ssp585_2050", "ssp585_2100", "rcp45_2050", "rcp85_2050"];
+    let figOk = 0, figBad = [];
+    const same = (got, want, what) => { if (JSON.stringify(got) === JSON.stringify(want)) figOk++; else figBad.push(`${what}: ${JSON.stringify(got)} vs ${JSON.stringify(want)}`); };
+    for (const v of V) {
+      let x = imp(A.P02, "coastal_flood", v), s = A.P02.scores.coastal_flood[v];
+      same(fig(models["P02/coastal_flood"], v), [(x.d100 ?? 0).toFixed(1), (x.ead * 100).toFixed(3), ((x.ead_unprotected ?? x.ead) * 100).toFixed(3), Math.round(x.ead * A.P02.value).toLocaleString("en-GB"), (x.downtime_days ?? 0).toFixed(1), (x.days_affected ?? 0).toFixed(1)], `P02 coastal flood ${v}`);
+      s = A.P03.scores.tropical_cyclone[v]; x = s.impact;
+      same(fig(models["P03/tropical_cyclone"], v), [s.value.toFixed(2), x.w100 != null ? String(Math.round(x.w100 / 0.88)) : "-", (x.ead * 100).toFixed(3), Math.round(x.ead * A.P03.value).toLocaleString("en-GB"), (x.downtime_days ?? 0).toFixed(1)], `P03 cyclone ${v}`);
+      s = A.P05.scores.extreme_heat[v]; x = s.impact;
+      same(fig(models["P05/extreme_heat"], v), [String(Math.round(x.hd35 ?? 0)), String(Math.round(x.hi39 ?? 0)), `${Math.round(x.hd30 ?? 0)} / ${Math.round(x.hd40 ?? 0)}`, String(Math.round(x.tr ?? 0)), (x.lost_days ?? 0).toFixed(1), (x.hours_lost_pct ?? 0).toFixed(1)], `P05 heat ${v}`);
+      s = A.P11.scores.wildfire[v]; x = s.impact;
+      same(fig(models["P11/wildfire"], v), [s.value.toFixed(2), x.fwi_ratio != null ? x.fwi_ratio.toFixed(1) : "-", x.urban_factor != null ? x.urban_factor.toFixed(2) : "-", (x.ead * 100).toFixed(3), Math.round(x.ead * A.P11.value).toLocaleString("en-GB"), (x.downtime_days ?? 0).toFixed(1)], `P11 wildfire ${v}`);
+      s = A.P06.scores.drought[v];
+      same(fig(models["P06/drought"], v), s ? [`${s.value >= 0 ? "+" : ""}${s.value.toFixed(2)}`, s.impact.days_affected != null ? String(Math.round(s.impact.days_affected)) : "-"] : ["-", "-"], `P06 drought ${v}`);
+    }
+    eq(figBad, [], "figures: every cell is the field and format of FIGURES (P02 coastal flood, P03 cyclone, P05 heat, P11 wildfire, P06 drought; 7 views each)");
+    ok(figOk === 35, `figures: ${figOk} rows recomputed`);
+    const gridStar = (m, v) => m.grid.flatMap((r) => r.cells).find((c) => c.view === v).star;
+    ok(V.every((v) => models["P02/coastal_flood"].figures.rows.find((r) => r.label.startsWith(HORIZON[v].short)).label.endsWith(" *") === gridStar(models["P02/coastal_flood"], v)), "figures: the View cell is starred as the grid's cell is");
+    const synth = JSON.parse(JSON.stringify(A.P06)); synth.scores.drought.ssp585_2050.impact = { days_affected: null };
+    eq(R.hazardPdfModel(full, synth, "drought").figures.rows.find((r) => r.view === "ssp585_2050").cells[1], "-", "figures: a drought view with no dry spell data prints a dash");
+    // the model of a one-asset screening (what the route does) equals the model of the 12-asset result
+    const one = buildResult(await screenPortfolio([rows[1]], env, {}), "2026-12-03").full;
+    eq(R.hazardPdfModel(one, one.assets[0], "coastal_flood"), models["P02/coastal_flood"], "model: a one-asset screening of P02 gives the same model as the 12-asset result");
+    eq(JSON.stringify(full.assets) === before, true, "model: the score objects are unchanged after 108 models");
+    const mm = models["P02/coastal_flood"].method;
+    ok(mm.scenarios.includes("this PDF stars them; see Flags") && !mm.scenarios.includes("the card flags these") && METHOD.scenarios.includes("the card flags these"), "model: the scenarios paragraph says the PDF stars borrowed data; METHOD is unchanged");
+    ok(models["P02/coastal_flood"].protection.startsWith("Damage is after the local flood protection standard") || models["P02/coastal_flood"].protection.startsWith("No defences recorded"), "model: flood hazards say what protection the damage is after");
+    eq(models["P05/extreme_heat"].protection, null, "model: only flood hazards have a protection line");
+    eq(models["P02/coastal_flood"].why.map((w) => w.label), ["Today", "2050 SSP2-4.5", "2050 SSP5-8.5", "2100 SSP5-8.5"], "model: each Why line names its view");
+    eq(models["P05/temperature_rise"].why.map((w) => w.label), ["2050 SSP2-4.5", "2050 SSP5-8.5", "2100 SSP5-8.5"], "model: a chronic hazard has no Today reason");
+  }
+
+  // The card: the "PDF" link of each hazard row, its state and status line. The card's own functions run against stand-ins.
+  {
+    const src = readFileSync(new URL("../src/app.html", import.meta.url), "utf8");
+    const fnSrc = (name) => (src.match(new RegExp(`^  function ${name}\\([^]*?^  \\}$`, "m")) || [""])[0];
+    const detail = fnSrc("detailHtml"), setRes = fnSrc("setResult");
+    ok(detail.includes(`<button class="link hpdf" data-action="hazard-pdf" data-hazard="' + z.id + '"`) && detail.includes(`aria-label="Download the ' + esc(z.label) + ' PDF for ' + esc(a.name) + '">`) && detail.includes('"Making..." : "PDF"'),
+      "card: each hazard row of the detail has a PDF link, named for the hazard and the asset through esc()");
+    ok(src.includes(".hpdf { margin-left: 6px; padding: 6px 4px; }") && /act === "hazard-pdf"/.test(src) && /act === "hp-reopen"/.test(src) && /S\.hp = \{ busy: null, status: "", error: false, url: \{\}/.test(setRes), "card: the style, both click actions, and a new screening clears the hazard PDF state");
+    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const S = { sel: 2, hp: { busy: null, status: "", error: false, url: {}, last: null }, result: { assets: [{ i: 2, ref: "P02", name: "Rotterdam", address: "x", city: "R", country: "NL", type: "Warehouse", value: 22e6, revenue: null, location: { latitude: 51.952, longitude: 4.045, precision: "coordinates" }, problem: null }] } };
+    const HZ = [{ id: "coastal_flood", label: "Coastal flooding" }, { id: "temperature_rise", label: "Temperature rise" }];
+    const calls = [], renders = [], downloads = [];
+    let reply = { url: "https://x/export/abc.pdf", filename: "f.pdf" };
+    const api = (path, body) => { calls.push([path, body]); return Promise.resolve(reply); };
+    const host = { download: (...a) => downloads.push(a) };
+    const make = new Function("S", "HZ", "renderResult", "api", "host", "MIME", "esc", `${fnSrc("hazardPdf")}\n${fnSrc("hazardPdfLine")}\nreturn { hazardPdf: hazardPdf, hazardPdfLine: hazardPdfLine };`);
+    const card = make(S, HZ, () => renders.push(JSON.stringify({ busy: S.hp.busy, status: S.hp.status, error: S.hp.error })), api, host, { pdf: "application/pdf" }, esc);
+    const flush = () => new Promise((r) => setTimeout(r, 5));
+    card.hazardPdf("coastal_flood"); card.hazardPdf("temperature_rise");               // the second click is ignored while the first is being made
+    eq(renders, [JSON.stringify({ busy: "2-coastal_flood", status: "Making the Coastal flooding PDF...", error: false })], "card: a click marks that link busy and says what is being made");
+    await flush();
+    eq(calls.length, 1, "card: one request while one PDF is being made");
+    eq(calls[0], ["/api/export", { format: "hazard-pdf", hazard: "coastal_flood", assets: [{ ref: "P02", name: "Rotterdam", address: "x", city: "R", country: "NL", type: "Warehouse", value: 22e6, revenue: null, location: S.result.assets[0].location, problem: null }] }], "card: the request is the one asset as the exports send it, with the hazard id");
+    eq([S.hp.busy, S.hp.status, S.hp.last, Object.keys(S.hp.url), downloads], [null, "", "2-coastal_flood", ["2-coastal_flood"], [["https://x/export/abc.pdf", "f.pdf", "application/pdf"]]], "card: the file is offered for download and kept for reopening");
+    eq(card.hazardPdfLine(S.result.assets[0]), '<p class="status">Ready: <button class="link" data-action="hp-reopen" data-key="2-coastal_flood">Coastal flooding</button> PDF (the link works for 24 hours).</p>', "card: the status line links the file again");
+    eq(card.hazardPdfLine({ i: 12 }), "", "card: the ready line is not shown on another asset");
+    reply = { error: { message: "No <b>map</b> today" } };
+    card.hazardPdf("temperature_rise"); await flush();
+    eq([S.hp.busy, S.hp.error, card.hazardPdfLine(S.result.assets[0])], [null, true, '<p class="status error">No &lt;b&gt;map&lt;/b&gt; today</p>'], "card: an error message is shown, through esc()");
+  }
+
+  // 6. File name (before the PDFs, which use it)
+  eq([R.assetSlug("Rotterdam port warehouse"), R.assetSlug("Café Zürich / HQ"), R.assetSlug("???"), R.assetSlug("x".repeat(39) + "-" + "y".repeat(20)), R.assetSlug("a".repeat(60)).length],
+    ["rotterdam-port-warehouse", "cafe-zurich-hq", "asset", "x".repeat(39), 40], "file name: the slug");
+  eq(R.hazardPdfName({ checked_on: "2026-12-14" }, { name: "Rotterdam port warehouse" }, "coastal_flood"), "AFC-climate-risk-screening-2026-12-14-rotterdam-port-warehouse-coastal_flood.pdf", "file name: the worked example");
+
+  // 4 and 5. The PDFs
+  {
+    const reader = new Reader(env), stats0 = [];
+    const ms = [], bytesAll = [], mapRects = [];
+    const tally = { four: 0, five: 0, moved: 0, mapsNull: 0, dropped: 0, bad: [] };
+    const low = [Infinity, Infinity, Infinity];
+    const keep = new Map();
+    const NICK = new Set(["P02/coastal_flood", "P03/tropical_cyclone", "P05/extreme_heat", "P05/temperature_rise", "P06/precipitation_change", "P07/river_flood", "P11/wildfire", "P02/sea_level_rise"]);
+    for (const a of assets) for (const h of IDS) {
+      const t0 = performance.now();
+      const maps = await R.hazardPdfMaps(reader, a, h);
+      const t1 = performance.now(), stats = {};
+      const bytes = await R.buildHazardPdf({ result: full, asset: a, hazard: h, maps, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example", stats });
+      ms.push([performance.now() - t0, t1 - t0, a.ref + "/" + h]); bytesAll.push(bytes.length);
+      const key = `${a.ref}/${h}`, doc = await PDFDocument.load(bytes), m = R.hazardPdfModel(full, a, h);
+      if (NICK.has(key)) keep.set(key, bytes);
+      for (const mp of maps) { if (!mp) tally.mapsNull++; else mapRects.push(mp.items.filter((i) => i.t === "rect").length); }
+      if (Buffer.from(bytes.slice(0, 5)).toString() !== "%PDF-") tally.bad.push(`${key}: not a PDF`);
+      if (![4, 5].includes(stats.pages) || stats.pages !== doc.getPageCount()) tally.bad.push(`${key}: pages ${stats.pages} (loaded ${doc.getPageCount()})`);
+      if (!stats.titles[1].startsWith("Map: ") || !stats.titles[2].startsWith("Map: ") || stats.titles[3] !== `Method, sources and limits: ${HAZARDS.find((z) => z.id === h).label}` || (stats.titles[4] && stats.titles[4] !== `${stats.titles[3]} (continued)`)) tally.bad.push(`${key}: titles ${JSON.stringify(stats.titles)}`);
+      if (stats.lowest[0] < 66 || stats.lowest[1] < 42 || stats.lowest[2] < 42) tally.bad.push(`${key}: lowest ${JSON.stringify(stats.lowest)}`);
+      if (doc.getTitle() !== m.title || doc.getSubject() !== R.HAZARD_PDF_SUBJECT || doc.getCreator() !== REPORT.creator) tally.bad.push(`${key}: metadata ${doc.getTitle()} | ${doc.getSubject()} | ${doc.getCreator()}`);
+      tally[stats.pages === 5 ? "five" : "four"]++; if (stats.flagsMoved) tally.moved++;
+      tally.dropped += stats.dropped[0] + stats.dropped[1];
+      stats.lowest.forEach((v, i) => { low[i] = Math.min(low[i], v); });
+      stats0.push(stats);
+    }
+    eq(tally.bad, [], "hazard PDFs: all 108 start %PDF-, load, have 4 or 5 pages with the right titles, keep inside the page, and carry the title, subject and creator");
+    eq([stats0.length, tally.mapsNull, tally.dropped], [108, 0, 0], "hazard PDFs: 108 made, no map missing, no line dropped on a map page");
+    const sorted = (v) => [...v].sort((p, q) => p - q), med = (v) => sorted(v)[Math.floor(v.length / 2)];
+    const slow = [...ms].sort((p, q) => q[0] - p[0])[0], big = Math.max(...bytesAll);
+    lines4.push(`108 hazard PDFs: ${tally.four} of 4 pages, ${tally.five} of 5; Flags moved to page 4 in ${tally.moved}; lowest line on pages 1 to 3: ${low.map((v) => v.toFixed(1)).join(", ")}; dropped lines ${tally.dropped}; maps missing ${tally.mapsNull}`);
+    lines4.push(`bytes: median ${med(bytesAll)}, largest ${big}, smallest ${Math.min(...bytesAll)}; time in Node (maps + PDF): median ${med(ms.map((x) => x[0])).toFixed(1)} ms, slowest ${slow[0].toFixed(1)} ms (${slow[2]}; maps ${slow[1].toFixed(1)} ms); over 1 MB: ${bytesAll.filter((n) => n > 1e6).length}; over 1 second: ${ms.filter((x) => x[0] > 1000).length}; largest map ${Math.max(...mapRects)} rects`);
+
+    // drawItems: P02's coastal flood map puts the asset circle where worked example 1 says
+    const map = (await R.hazardPdfMaps(reader, A.P02, "coastal_flood"))[1], circles = [], rects = [], dashes = [];
+    const fakePage = { drawCircle: (o) => circles.push(o), drawRectangle: (o) => rects.push(o), drawSvgPath: (p, o) => dashes.push(o), drawLine() {}, drawText() {} };
+    R.drawItems({ page: fakePage, font: { widthOfTextAtSize: () => 0 }, bold: { widthOfTextAtSize: () => 0 }, clean: (t) => t }, map.items, 36, 511.28, 0.977667);
+    const asset = circles[0];
+    ok(circles.length === 1 && Math.abs(asset.x - 269.94) < 0.01 && Math.abs(asset.y - 273.67) < 0.01, `drawItems: the asset circle is at (${asset?.x.toFixed(2)}, ${asset?.y.toFixed(2)}), want (269.94, 273.67)`);
+    ok(rects.some((o) => o.borderDashArray && Math.abs(o.borderDashArray[0] - 3 * 0.977667) < 1e-9) && rects.every((o) => o.color || o.borderColor), "drawItems: a dashed ring (rect with dash) is dashed by dash x scale");
+    const polyDash = [];
+    R.drawItems({ page: { ...fakePage, drawSvgPath: (p, o) => polyDash.push(o) }, font: null, bold: null, clean: (t) => t }, [{ t: "poly", pts: [[0, 0], [10, 10]], stroke: "#000000", sw: 1, dash: [3, 2] }], 0, 0, 2);
+    eq(polyDash[0].borderDashArray, [3, 2], "drawItems: a poly with dash passes the dash as it is (pdf-lib sets it after the path's own scale)");
+
+    // a legend entry with shape "outline" is an unfilled stroked square with its dash
+    const seen = [], orig = PDFPage.prototype.drawRectangle;
+    PDFPage.prototype.drawRectangle = function (o) { seen.push(o); return orig.call(this, o); };
+    try {
+      const stub = { w: 480, h: 480, title: "Stub", subtitle: "stub", legend: [{ label: "Dashed", colour: "#111111", shape: "outline", dash: [3, 2] }, { label: "Solid", colour: "#111111", shape: "outline" }], items: [], note: ["note"] };
+      await R.buildHazardPdf({ result: full, asset: A.P02, hazard: "coastal_flood", maps: [stub, null], reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example" });
+    } finally { PDFPage.prototype.drawRectangle = orig; }
+    const outline = seen.filter((o) => o.width === 7 && o.height === 7 && o.borderColor && !o.color);
+    ok(outline.length === 2 && JSON.stringify(outline[0].borderDashArray) === "[3,2]" && outline[1].borderDashArray === undefined, `legend: an outline entry is an unfilled 7 x 7 square with its dash (${outline.length} found)`);
+
+    // 5. No map
+    const down = new Reader({ ASSETS: { fetch: async () => { throw new Error("tiles down"); } } }, "https://x");
+    const none = await R.hazardPdfMaps(down, A.P02, "coastal_flood");
+    eq(none, [null, null], "no map: a Reader whose fetch fails gives two nulls, without throwing");
+    const st5 = {}, bytes5 = await R.buildHazardPdf({ result: full, asset: A.P02, hazard: "coastal_flood", maps: none, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example", stats: st5 });
+    const pages5 = await stringsOf(bytes5);
+    ok([4, 5].includes(st5.pages) && st5.titles[1].startsWith("Map: ") && st5.titles[2].startsWith("Map: "), "no map: the PDF still has 4 or 5 pages, pages 2 and 3 titled \"Map: ...\"");
+    ok(pages5[1].some((t) => t.includes("The map could not be drawn this time")) && pages5[2].some((t) => t.includes("The map could not be drawn this time")), "no map: pages 2 and 3 say the map could not be drawn");
+    const noBase = fakeEnv(); const f0 = noBase.ASSETS.fetch; noBase.ASSETS.fetch = (req) => (new URL(req.url).pathname.includes("basemap") ? Promise.reject(new Error("basemap down")) : f0(req));
+    const part = await R.hazardPdfMaps(new Reader(noBase), A.P02, "coastal_flood");
+    ok(part.every((x) => x && x.meta.basemap === null), "no map: a failed basemap read still draws both maps, without coast and borders");
+
+    // the PDFs for Nick
+    let out = new URL("./out/pdf/", import.meta.url), where = "test/out/pdf", temp = null;
+    try { mkdirSync(out, { recursive: true }); } catch { temp = mkdtempSync(join(tmpdir(), "afc-pdf-")); out = pathToFileURL(temp + "/"); where = "a temporary folder (test/out is not writable here)"; }
+    const written = [];
+    for (const [key, bytes] of keep) { const a = key.split("/"), name = R.hazardPdfName(full, assets.find((x) => x.ref === a[0]), a[1]); writeFileSync(new URL(name, out), bytes); written.push(`${name} ${bytes.length}`); }
+    if (temp) rmSync(temp, { recursive: true, force: true });
+    ok(written.length === 8, `the PDFs for Nick: ${written.length} written to ${where}`);
+    lines4.push(`PDFs for Nick: ${written.length} written to ${where}: ${written.join(", ")}`);
+  }
+
+  // 7. Route
+  {
+    const asBody = (a) => ({ ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem });
+    const msg = async (r) => (await r.json()).error?.message;
+    const BAD = "Send one located asset and a hazard.";
+    const p02 = asBody(A.P02);
+    eq([await msg(await post("/api/export", { format: "hazard-pdf", assets: [p02] })), await msg(await post("/api/export", { format: "hazard-pdf", hazard: "flooding", assets: [p02] })),
+      await msg(await post("/api/export", { format: "hazard-pdf", hazard: "coastal_flood", assets: [p02, asBody(A.P03)] })), await msg(await post("/api/export", { format: "hazard-pdf", hazard: "coastal_flood", assets: [{ name: "Nowhere" }] }))], [BAD, BAD, BAD, BAD],
+      "route: no hazard, an unknown hazard, two assets and an asset with no coordinates answer \"Send one located asset and a hazard.\"");
+    eq((await post("/api/export", { format: "hazard-pdf", hazard: "coastal_flood", assets: [] })).status, 400, "route: no asset answers 400");
+    const sea = await post("/api/export", { format: "hazard-pdf", hazard: "coastal_flood", assets: [{ name: "Mid-Atlantic", latitude: 30, longitude: -40 }] });
+    const seaProblem = (await screenPortfolio([{ name: "Mid-Atlantic", latitude: 30, longitude: -40 }], env, {})).assets[0].problem;
+    eq([sea.status, await msg(sea)], [422, seaProblem], "route: an asset at sea answers 422 with the problem the screening gives it");
+    const good = await post("/api/export", { format: "hazard-pdf", hazard: "coastal_flood", assets: [p02] }), g = await good.json();
+    const day = new Date().toISOString().slice(0, 10);
+    eq([good.status, g.filename, g.expires_in_hours, /\/export\/[A-Za-z0-9_-]+\.pdf$/.test(g.url || "")], [200, R.hazardPdfName({ checked_on: day }, A.P02, "coastal_flood"), 24, true], "route: P02 coastal flood answers a .pdf link, the file name of hazardPdfName, 24 hours");
+    const id = g.url.match(/\/export\/([^.]+)\./)[1], kept = await env.EXPORTS.getWithMetadata(`x/${id}`);
+    eq([kept.metadata, Buffer.from(kept.value.slice(0, 5)).toString()], [{ filename: g.filename, fmt: "pdf" }, "%PDF-"], "route: the stored bytes are a PDF, with fmt pdf and the file name");
+    const served = await serveExport(id, "pdf", env);
+    eq([served.status, served.headers.get("content-type"), /^inline;/.test(served.headers.get("content-disposition"))], [200, "application/pdf", true], "route: the link serves application/pdf inline");
+    const doc = await PDFDocument.load(new Uint8Array(await served.arrayBuffer()));
+    ok(doc.getTitle().startsWith("Coastal flooding: ") && [4, 5].includes(doc.getPageCount()), `route: the served PDF is the coastal flood PDF (${doc.getTitle()}, ${doc.getPageCount()} pages)`);
+    const noStore = { ...env, EXPORTS: undefined };
+    eq((await handleApi("/api/export", new Request("https://x/api/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ format: "hazard-pdf", hazard: "coastal_flood", assets: [p02] }) }), noStore, "https://x")).status, 503, "route: no EXPORTS answers 503");
+    // a failed store write answers a plain sentence, no stack
+    const broken = fakeEnv(); broken.EXPORTS.put = async () => { throw new Error("KV put failed: daily limit"); };
+    const call = (body) => handleApi("/api/export", new Request("https://x/api/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), broken, "https://x");
+    const logged = console.error; console.error = () => {};            // the routes log the stack of a failure; the test does not need to see it
+    let failed, failedText, csvFailed;
+    try {
+      failed = await call({ format: "hazard-pdf", hazard: "coastal_flood", assets: [p02] }); failedText = await failed.text();
+      csvFailed = await call({ format: "csv", assets: [p02] });
+    } finally { console.error = logged; }
+    ok(failed.status === 503 && JSON.parse(failedText).error.message === "The PDF was made but couldn't be saved. Please try again in a moment." && !/KV put|daily limit|\.js:|\bat /.test(failedText), `route: a failed store write answers a plain sentence (${failed.status} ${failedText})`);
+    lines4.push(`a failed EXPORTS write: hazard-pdf answers ${failed.status} ${JSON.parse(failedText).error.code}; the portfolio csv answers ${csvFailed.status} ${(await csvFailed.text()).slice(0, 90)}`);
+  }
+
+  console.log(`ok   c004 hazard PDF: model, ${assets.length * IDS.length} PDFs, maps, file name, route`);
+  for (const l of lines4) console.log("     " + l);
+}
+
 // ---------------------------------------------------------------- MCP
 const mcp = async (method, params) => (await (await handleMcp(new Request("https://x/mcp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }), env)).json()).result;
 const tools = (await mcp("tools/list")).tools;
@@ -457,6 +721,11 @@ ok(/^Screened 1 asset /.test(full.content[0].text) && !full.content[0].text.incl
 const many = await mcp("tools/call", { name: "screen_climate_risk", arguments: { assets: Array.from({ length: 61 }, (_, i) => ({ name: `a${i}`, latitude: 10, longitude: 10 })) }, _meta: GPT });
 ok(many.isError && /upload/.test(many.content[0].text), "over 60 in the chat -> points to the upload box");
 console.log("ok   MCP: tools/list, card resource and CSP, upload mode, full result in _meta, limits");
+{ // c004, test 8: the hazard PDF changes neither the tool nor the card's CSP lists
+  const tl = (await mcp("tools/list")).tools;
+  eq([tl.map((t) => t.name), JSON.stringify(tl).includes("hazard-pdf"), tl[0]._meta["openai/outputTemplate"]], [["screen_climate_risk"], false, CARD_URI], "c004: one tool, pointing at the card, and its definition does not mention the hazard PDF");
+  eq([card._meta.ui.csp.connectDomains, card._meta.ui.csp.resourceDomains], [["https://x", "https://tiles.openfreemap.org"], ["https://x", "https://tiles.openfreemap.org"]], "c004: the card's CSP lists are the same");
+}
 
 // ---------------------------------------------------------------- MCP clients without the card (Claude Code, Codex, Cursor...)
 const up2 = await mcp("tools/call", { name: "screen_climate_risk", arguments: {} });

@@ -327,6 +327,17 @@ has the window's position (`r0`, `c0`, `north`, `west`, `res`), the legend, the 
 changed. Only a hazard from the list above is accepted, and a body over 1 kB is refused. It is read-only: nothing is
 stored or logged, and the reply is under 64 kB.
 
+`POST /api/export` makes the card's downloads: `{"format": "csv" | "xlsx" | "pdf", "assets": [...]}` re-scores the located
+assets on the server (the browser never supplies a score) and answers `{ url, filename, expires_in_hours }`, a private link
+kept for 24 hours. With `"format": "hazard-pdf"` it makes the PDF of one asset and one hazard:
+`{"format": "hazard-pdf", "hazard": "coastal_flood", "assets": [{"name": "Rotterdam DC", "latitude": 51.952, "longitude": 4.045, "type": "warehouse", "value": 22000000}]}`.
+Send exactly one located asset and a hazard id from the list above, or the answer is 400. An asset at sea answers 422 with the
+reason. The reply has the same three fields, and the file is named
+`AFC-climate-risk-screening-<date>-<asset name>-<hazard>.pdf`. The PDF has four or five A4 landscape pages: the band for all 19
+views with the reasons, figures and flags for data borrowed from another scenario or year, two maps (today and 2050 under
+SSP5-8.5 for the five acute hazards; 2050 and 2100 under SSP5-8.5 for the four chronic ones), and the method, sources and
+limits that apply to that hazard. The server draws it when asked and keeps it for 24 hours.
+
 ## Tests
 
 ```bash

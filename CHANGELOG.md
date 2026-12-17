@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Added: one PDF for each asset and hazard (v3 maps 4, c004)
+
+No score, impact, value at risk, export of the portfolio (Excel, CSV, PDF summary), text or tool definition changes, and no
+library, origin or Content Security Policy entry is added. The card gains one control: a "PDF" link on each hazard row of an
+asset's detail.
+
+- `POST /api/export` with `"format": "hazard-pdf"`, a hazard id and one located asset makes a PDF of that asset and hazard,
+  stored and served like the other downloads (private link, 24 hours). The asset is re-scored on the server from its
+  coordinates; an asset at sea answers 422 with the reason, and a failed store write answers a plain sentence.
+- The PDF has four or five A4 landscape pages: the band of all 19 views with a star on each view that uses data borrowed from
+  another scenario or year, the reasons, the figures (impact columns for the money hazards, heat, and the chronic indicators),
+  the flags; two of c003's maps drawn as vectors, with their legend and notes (today and 2050 under SSP5-8.5 for the five acute
+  hazards, 2050 and 2100 under SSP5-8.5 for the four chronic ones); and the method, sources and the limits that apply to that
+  hazard. If a map cannot be drawn the page says so and the scores and figures are unaffected.
+- Sea level rise is scored from the coastal flood map, so its PDF also prints that map's flags (no low-emissions run, 2080 shown
+  for 2100). The table does not show them for that hazard yet; the engine-wide fix is c018.
+- `src/report.js`: the document helpers of the PDF summary moved into `makeDoc`, `finish` and `drawItems` (a rect or poly with a
+  `dash` is now dashed), so that both PDFs share them. The PDF summary is unchanged: the SHA-256 of each of its seven inflated
+  page content streams, for the 12 sample assets, is the same before and after. New exports for c005's ZIP to call:
+  `hazardPdfViews`, `hazardPdfModel`, `hazardPdfMaps`, `buildHazardPdf`, `hazardPdfName`, `assetSlug`, `FIGURES` and
+  `HAZARD_PDF_SUBJECT`.
+- `src/screen.js`: `LIMIT_HAZARDS` says which hazards each of `METHOD.limits` applies to. `METHOD.limits` is unchanged, so the
+  card, the PDF summary, the Excel and METHODOLOGY section 8 are as they were. A test fails if an item adds a limit and does not
+  tag it.
+- Tests: the page count and titles of the PDF summary, the views and limits, the model against the table for the 12 sample assets
+  and 9 hazards, the 108 PDFs (pages, titles, nothing cut off, size and time), no map, the file name, the route, the card's
+  link, and that the tool and the CSP lists are unchanged.
+
 ### Added: static hazard maps for the PDF and ZIP (v3 maps 3, c003)
 
 No score, impact, value at risk, export, text, route or tool definition changes. The card is byte for byte the same (the tests
