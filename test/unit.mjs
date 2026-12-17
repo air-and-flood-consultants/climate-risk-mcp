@@ -31,6 +31,7 @@ import { fakeEnv } from "./env.mjs";
 let failures = 0, passed = 0;
 const ok = (cond, msg) => { if (cond) { passed++; } else { failures++; console.log("FAIL", msg); } };
 const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
+
 // ---------------------------------------------------------------- tests in files of their own (test/unit/*.test.mjs)
 // New tests go in a file of their own under test/unit/, not in this file (c096; rules in test/unit/check.mjs).
 {
@@ -437,18 +438,22 @@ const overallBefore = (scores) => {
   console.log(`     c042 temperature rise at 2100 SSP5-8.5: lowest +${byDT[0].dT} C (${byDT[0].ref}), highest +${byDT.at(-1).dT} C (${byDT.at(-1).ref}); score 5 at ${warm2100.filter((x) => x.score === 5).length} of ${warm2100.length} sites`);
   // Where warming scores 4 or 5: the highest score of the hazards other than river flood and temperature rise, at its lowest. River
   // flood is left out because the 90 m river maps (not in the test tiles) can change a site's river flood score.
-  const floor = { n: 0, lowest: null, under3: [] };
+  const floor = { n: 0, lowest: null, under3: [] }, worst = { fall: 0, at: "none" };
   for (const a of located) {
     for (const h of HORIZONS) {
       const tr = a.scores.temperature_rise[h.id]?.score ?? null;
-      if (tr == null || tr < 4) continue;
+      if (tr == null) continue;
       const other = Math.max(...flat.filter((z) => z.id !== "river_flood").map((z) => a.scores[z.id][h.id]?.score || 0));
+      // the largest fall a site-view could make if its river flood score were 1: only where temperature rise tops the other hazards
+      if (tr > other && (tr - other) / tr > worst.fall) { worst.fall = (tr - other) / tr; worst.at = `${a.ref} ${h.id}, ${tr} to ${other}`; }
+      if (tr < 4) continue;
       floor.n++;
       if (floor.lowest == null || other < floor.lowest.score) floor.lowest = { score: other, ref: a.ref, h: h.id };
       if (other < 3) floor.under3.push(`${a.ref} ${h.id} ${other}`);
     }
   }
   console.log(`     c042 over the ${floor.n} site-views where temperature rise scores 4 or 5, the lowest "highest score other than river flood and temperature rise" is ${floor.lowest.score} (first at ${floor.lowest.ref} ${floor.lowest.h}); under 3: ${floor.under3.join(", ") || "none"}`);
+  console.log(`     c042 if river flood scored 1 everywhere, the largest fall of any site-view where temperature rise tops the other hazards would be ${Math.round(100 * worst.fall)}% (${worst.at})`);
 
   // 5. the table for Nick: every overall score before and after, and the portfolio
   const group = (s) => `${s[0]} ${s.slice(1, 4)} ${s.slice(4, 7)} ${s.slice(7, 10)} ${s.slice(10, 13)} ${s.slice(13, 16)} ${s.slice(16, 19)}`;
