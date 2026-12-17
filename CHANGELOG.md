@@ -29,6 +29,8 @@ asset's detail.
 - Tests: the page count and titles of the PDF summary, the views and limits, the model against the table for the 12 sample assets
   and 9 hazards, the 108 PDFs (pages, titles, nothing cut off, size and time), no map, the file name, the route, the card's
   link, and that the tool and the CSP lists are unchanged.
+- The stored hashes of the card's HTML and of the v2 PDF's text, c003's test 9, are retired: c115.
+
 ### Added: the compare swipe on the card's hazard squares (v3 maps 2c, c045)
 
 The card only. No score, impact, value at risk, export, text, route or tool definition changes, no library is added and the

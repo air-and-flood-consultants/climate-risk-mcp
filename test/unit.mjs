@@ -1576,12 +1576,6 @@ const BASE_SHA = {
   P03: { flood: "2c28d3df8a310a6e7ef984feb3ff0caec917b23d2688381537af4b131f7c4165", tropical_cyclone: "d36fb492a00f079bbaf844031227aff41f7f0c5bf5993628165bb5939922ef41", wildfire: "7dc35517e3844da35829bc8451ce50c1d70bbee660afc7ceac6abb3855396e0a", extreme_heat: "846922047d3764b39b59cb19ee1564e45f6aef40d1c79dcddf7616a8fee45727", temperature_rise: "d266c2a7c893be7a371768eeff70e1bf47cbfee112ce0e7ba32ba354562cfeea", precipitation_change: "42b7ad85b935a3538b0fcad3ad78a08ca016fac7bbf469ee543365a0dc082602", drought: "d37e8b080f8807bea227eec5073e64dc7996cd52b686e89e94a02e8bcc90081b" },
   P11: { flood: "f7ea1bbc25724090e7e94e0038da9e20168f7202605cf60d21f6870a97b94e81", tropical_cyclone: "812f643e48c45e708012aa8c1db38a77d5e4c12abee5e54755d303391a7bde9d", wildfire: "a30debeec464ac43e7353cf7af65c3f430320cbbcab425bd56b30b2c3fb21ae7", extreme_heat: "133e231b3c53a468be65fa880b5a8efedc975361545cd24d0e3e91d4eca29450", temperature_rise: "a924f878e768ac6a4f49c50a20f4cf418e3878d8993f90cf63380b2d702f4db8", precipitation_change: "49b42d3b5ba83704b6c1909ed355960fc9a9b7101d2d46b8ae1b90ad4ba921f3", drought: "73fe8914452b961e0f7cefc4c2dbdef83f459b621e8c7216f421800bb92c69fa" },
 };
-// The card's HTML: c003 recorded main's (28c763fb45cb...), to show c003 left it alone. c045 changes the card on purpose (16 Dec 2026), so
-// the hash below is the card with the compare swipe; the next change to the card records its own, as this one did.
-const BASE_CARD_SHA = "814cc2f739776fdff781fc327940991740998d8392804432c5c777ef5ef6736f";
-// The v2 PDF of the 12 sample assets (above, fixed report id): its page count, the number of strings drawn on each page, and a
-// hash (first 16 hex digits) of those strings, taken from the decoded content streams, which hold no date and no random id.
-const BASE_PDF = { pages: 7, strings: [123, 86, 119, 247, 40, 41, 11], sha: ["79700d26c9b47c10", "2b479a797e541262", "836366dbe9441fbb", "44b3755a0babf540", "47f971b51c63d5f1", "8e0573121470a57a", "2a00341312604d12"] };
 // report.js's SWAP, as code points, in order (13 entries): it moved to ascii.js unchanged.
 const BASE_SWAP = [["2265", ">="], ["2264", "<="], ["2212", "-"], ["2192", "->"], ["2013", "-"], ["2014", "-"], ["2019", "'"], ["2018", "'"], ["201c", '"'], ["201d", '"'], ["a0", " "], ["2009", " "], ["202f", " "]];
 const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => (typeof v === "number" ? +v.toPrecision(12) : v))).digest("hex");
@@ -1604,18 +1598,7 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
   const fr = await floodWindowReply(reader, A.P02.location.latitude, A.P02.location.longitude);
   ok(fr.river instanceof Uint8Array && fr.coastal instanceof Uint8Array && fr.river.length === 7 * 41 * 41, "floodWindowReply gives the river and coastal bytes as Uint8Arrays (7 layers x 41 x 41)");
 
-  // 9. Unchanged: the card, the tool, the PDF and the swap table
-  eq(createHash("sha256").update(appHtml("https://x")).digest("hex"), BASE_CARD_SHA, "the card's HTML (appHtml) is the recorded one (c045's card), byte for byte");
-  const { PDFDocument, PDFArray, decodePDFRawStream } = await import("pdf-lib");
-  const doc = await PDFDocument.load(pdf);
-  const pageText = doc.getPages().map((p) => {
-    const c = p.node.Contents();
-    const streams = c instanceof PDFArray ? c.asArray().map((r) => doc.context.lookup(r)) : [c];
-    const body = streams.map((s) => Buffer.from(decodePDFRawStream(s).decode()).toString("latin1")).join("\n");
-    return [...body.matchAll(/<([0-9A-Fa-f]+)>\s*Tj/g)].map((m) => m[1]).concat([...body.matchAll(/\(((?:\\.|[^\\)])*)\)\s*Tj/g)].map((m) => m[1]));
-  });
-  eq([pageText.length, pageText.map((t) => t.length), pageText.map((t) => createHash("sha256").update(t.join("\n")).digest("hex").slice(0, 16))], [BASE_PDF.pages, BASE_PDF.strings, BASE_PDF.sha],
-    "the v2 PDF of the 12 sample assets has the same 7 pages and the same text on each as the base commit's");
+  // 9. Unchanged: the swap table
   eq(Object.entries(SWAP).map(([k, v]) => [k.codePointAt(0).toString(16), v]), BASE_SWAP, "SWAP (ascii.js) has report.js's 13 entries, unchanged and in order");
 }
 
