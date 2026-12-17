@@ -10,7 +10,9 @@ asset's detail.
 
 - `POST /api/export` with `"format": "hazard-pdf"`, a hazard id and one located asset makes a PDF of that asset and hazard,
   stored and served like the other downloads (private link, 24 hours). The asset is re-scored on the server from its
-  coordinates; an asset at sea answers 422 with the reason, and a failed store write answers a plain sentence.
+  coordinates; an asset at sea answers 422 with the reason, and a failed store write or a failure while the asset is screened
+  or the PDF drawn answers a plain sentence (with the CORS header, no stack), as the portfolio downloads do.
+- The card shows the "Making..." line and an error of a hazard PDF only under the asset it was for.
 - The PDF has four or five A4 landscape pages: the band of all 19 views with a star on each view that uses data borrowed from
   another scenario or year, the reasons, the figures (impact columns for the money hazards, heat, and the chronic indicators),
   the flags; two of c003's maps drawn as vectors, with their legend and notes (today and 2050 under SSP5-8.5 for the five acute

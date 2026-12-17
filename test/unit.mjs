@@ -576,7 +576,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
       "card: each hazard row of the detail has a PDF link, named for the hazard and the asset through esc()");
     ok(src.includes(".hpdf { margin-left: 6px; padding: 6px 4px; }") && /act === "hazard-pdf"/.test(src) && /act === "hp-reopen"/.test(src) && /S\.hp = \{ busy: null, status: "", error: false, url: \{\}/.test(setRes), "card: the style, both click actions, and a new screening clears the hazard PDF state");
     const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    const S = { sel: 2, hp: { busy: null, status: "", error: false, url: {}, last: null }, result: { assets: [{ i: 2, ref: "P02", name: "Rotterdam", address: "x", city: "R", country: "NL", type: "Warehouse", value: 22e6, revenue: null, location: { latitude: 51.952, longitude: 4.045, precision: "coordinates" }, problem: null }] } };
+    const S = { sel: 2, hp: { busy: null, status: "", error: false, url: {}, last: null, key: null }, result: { assets: [{ i: 2, ref: "P02", name: "Rotterdam", address: "x", city: "R", country: "NL", type: "Warehouse", value: 22e6, revenue: null, location: { latitude: 51.952, longitude: 4.045, precision: "coordinates" }, problem: null }] } };
     const HZ = [{ id: "coastal_flood", label: "Coastal flooding" }, { id: "temperature_rise", label: "Temperature rise" }];
     const calls = [], renders = [], downloads = [];
     let reply = { url: "https://x/export/abc.pdf", filename: "f.pdf" };
@@ -596,6 +596,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
     reply = { error: { message: "No <b>map</b> today" } };
     card.hazardPdf("temperature_rise"); await flush();
     eq([S.hp.busy, S.hp.error, card.hazardPdfLine(S.result.assets[0])], [null, true, '<p class="status error">No &lt;b&gt;map&lt;/b&gt; today</p>'], "card: an error message is shown, through esc()");
+    eq([card.hazardPdfLine({ i: 12 }), card.hazardPdfLine({ i: 20 })], ["", ""], "card: an error (or the Making line) is shown only under the asset it was for, not under another asset (12 and 20 do not match 2)");
   }
 
   // 6. File name (before the PDFs, which use it)
@@ -727,6 +728,18 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
     } finally { console.error = logged; }
     ok(failed.status === 503 && JSON.parse(failedText).error.message === "The PDF was made but couldn't be saved. Please try again in a moment." && !/KV put|daily limit|\.js:|\bat /.test(failedText), `route: a failed store write answers a plain sentence (${failed.status} ${failedText})`);
     lines4.push(`a failed EXPORTS write: hazard-pdf answers ${failed.status} ${JSON.parse(failedText).error.code}; the portfolio csv answers ${csvFailed.status} ${(await csvFailed.text()).slice(0, 90)}`);
+
+    // a throw while the asset is screened (tiles unreadable) reaches the route's own catch: a plain JSON sentence with the CORS header, no stack
+    const tilesDown = fakeEnv(); tilesDown.ASSETS.fetch = async () => { throw new Error("tiles down: hidden detail"); };
+    const callDown = (body) => handleApi("/api/export", new Request("https://x/api/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), tilesDown, "https://x");
+    console.error = () => {};
+    let thrown = null, downRes = null, downText = "";
+    try {
+      try { downRes = await callDown({ format: "hazard-pdf", hazard: "coastal_flood", assets: [p02] }); downText = await downRes.text(); } catch (e) { thrown = e; }
+    } finally { console.error = logged; }
+    ok(thrown === null, `route: a throw while the asset is screened does not escape the route (${thrown?.message})`);
+    ok(downRes && downRes.status === 500 && downRes.headers.get("access-control-allow-origin") === "*" && JSON.parse(downText).error.code === "FAILED" && JSON.parse(downText).error.message === "Something went wrong. Please try again." && !/tiles down|hidden detail|\.js:|\bat /.test(downText),
+      `route: and answers a plain sentence with the CORS header and no stack (${downRes?.status} ${downText})`);
   }
 
   console.log(`ok   c004 hazard PDF: model, ${assets.length * IDS.length} PDFs, maps, file name, route`);

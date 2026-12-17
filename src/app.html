@@ -504,7 +504,7 @@ window.__AFC__ = __CONFIG__;
   // The one status line of the hazard PDFs: being made, the error, or the last file of this asset with a link to open it again.
   function hazardPdfLine(a) {
     var hp = S.hp;
-    if (hp.status) return '<p class="status' + (hp.error ? ' error' : '') + '">' + esc(hp.status) + '</p>';
+    if (hp.status) return hp.key && hp.key.indexOf(a.i + "-") === 0 ? '<p class="status' + (hp.error ? ' error' : '') + '">' + esc(hp.status) + '</p>' : "";
     var f = hp.last && hp.last.indexOf(a.i + "-") === 0 ? hp.url[hp.last] : null;
     return f ? '<p class="status">Ready: <button class="link" data-action="hp-reopen" data-key="' + esc(hp.last) + '">' + esc(f.label) + '</button> PDF (the link works for 24 hours).</p>' : "";
   }
@@ -1387,7 +1387,7 @@ window.__AFC__ = __CONFIG__;
     }).catch(function (e) { u.busy = false; u.error = "The screening didn't work (" + (e && e.message || "error") + "). Please try again."; render(); });
   }
   function setResult(full) {
-    S.result = full; S.mode = "result"; S.exp = { busy: null, url: {}, status: "", error: false }; S.hp = { busy: null, status: "", error: false, url: {}, last: null };
+    S.result = full; S.mode = "result"; S.exp = { busy: null, url: {}, status: "", error: false }; S.hp = { busy: null, status: "", error: false, url: {}, last: null, key: null };
     var first = full.assets.filter(function (a) { return a.overall; }).sort(function (a, b) { return b.overall[S.horizon].score - a.overall[S.horizon].score; })[0];
     S.sel = first ? first.i : null;
     fitted = false;
@@ -1456,7 +1456,7 @@ window.__AFC__ = __CONFIG__;
     var z = HZ.filter(function (x) { return x.id === id; })[0];
     if (hp.busy || !a || !z) return;
     var key = a.i + "-" + id;
-    hp.busy = key; hp.error = false; hp.status = "Making the " + z.label + " PDF..."; renderResult();
+    hp.busy = key; hp.key = key; hp.error = false; hp.status = "Making the " + z.label + " PDF..."; renderResult();
     var asset = { ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem };
     api("/api/export", { format: "hazard-pdf", hazard: id, assets: [asset] }).then(function (res) {
       hp.busy = null;

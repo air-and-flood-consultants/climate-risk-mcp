@@ -105,7 +105,7 @@ export async function handleApi(path, request, env, origin) {
       const body = await readJson(request, 4_000_000);
       if (!body || !Array.isArray(body.assets)) return apiError("BAD_REQUEST", "Send { format, assets }.");
       const fmt = body.format;
-      if (fmt === "hazard-pdf") return hazardPdfExport(body, env, origin);
+      if (fmt === "hazard-pdf") return await hazardPdfExport(body, env, origin);   // awaited, so a throw reaches the catch below
       if (!TYPES[fmt]) return apiError("BAD_REQUEST", "Format must be csv, xlsx or pdf.");
       if (!env.EXPORTS) return apiError("NO_STORAGE", "Downloads aren't set up on this server yet.", 503);
       if (body.assets.length > LIMITS.maxAssets) return apiError("TOO_MANY", `Up to ${LIMITS.maxAssets} assets.`);

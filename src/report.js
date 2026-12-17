@@ -9,7 +9,7 @@ import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT } from "./con
 import { LIMIT_HAZARDS } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
 
-const hex =(h) => { const n = parseInt(h.replace("#", ""), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
+const hex = (h) => { const n = parseInt(h.replace("#", ""), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 const C = { blue: hex("#357CA2"), blueDark: hex("#2B6585"), blueLight: hex("#ABC9DE"), stripe: hex("#E6EDF4"), line: hex("#D9E3EB"),
   text: hex("#111111"), muted: hex("#5F5F5F"), orange: hex("#CC885A"), white: rgb(1, 1, 1) };
 const BANDC = [null, ["#1A9850", true], ["#91CF60", false], ["#FEE08B", false], ["#FC8D59", false], ["#D73027", true]];
@@ -405,6 +405,7 @@ export async function hazardPdfMaps(reader, asset, hazard) {
   const { latitude: lat, longitude: lon } = asset.location;
   let win, lines;
   try { win = await mapWindow(reader, { lat, lon, hazard, views }); } catch { return [null, null]; }
+  // basemapFor catches its own read failures today (c003); this is belt and braces for a later change to it.
   try { lines = await basemapFor(reader, mapFrame(win)); } catch { lines = { coast: [], border: [], drawn: false }; }
   return views.map((view) => {
     try { return hazardMapDraw(win, lines, { lat, lon, hazard, view, name: asset.name, riverMap: asset.region?.river_map }); } catch { return null; }
