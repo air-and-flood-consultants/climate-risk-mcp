@@ -2,10 +2,15 @@
 // its own imports. No stored pin of a whole output (c115): the comparisons here are of two outputs made in the same run, of rules, and
 // of decoded pixels, never of file bytes (deflate differs between zlib builds).
 import { inflateRawSync, inflateSync } from "node:zlib";
+import { PDFDocument } from "pdf-lib";
 import * as check from "./check.mjs";
+import { buildResult } from "../../src/screen.js";
 import { zip } from "../../src/exports.js";
 import { ELLIPSIS, FONT_5X7, printable, rasterise } from "../../src/maprender.js";
-import { chartFit } from "../../src/charts.js";
+import { chartFit, chartTextW } from "../../src/charts.js";
+import { chartPng } from "../../src/chartpng.js";
+import { PDF_CHARTS, buildPdf, hazardViewNotes } from "../../src/report.js";
+import { REPORT } from "../../src/config.js";
 
 // DIAGNOSTIC (temporary): the runner shows only the end of a test's output, so the failures of this file are printed again at exit.
 const fails = [];
@@ -160,4 +165,72 @@ function decodePng(b) {
   eq([solid.colours[solid.pixels[10 * 21 + 10]], solid.colours.length], ["#FC8D59", 2], "rasterise: a circle with no op, or op 1, keeps its own colour");
   const over = rasterise([{ t: "circle", cx: 8, cy: 10, r: 6, fill: "#FC8D59", op: 0.78 }, { t: "circle", cx: 13, cy: 10, r: 6, fill: "#D73027", op: 0.78 }], { width: 21, height: 21, scale: 1 });
   eq([over.colours.length, over.colours[over.pixels[10 * 21 + 10]]], [3, "#E05E57"], "rasterise: overlapping circles hide one another (the later one shows, #D73027 at 0.78 is #E05E57), so the palette holds one blended colour for each band");
+}
+
+// ---------------------------------------------------------------- the 12 sample assets, with the fixed date of the spec's tests
+const sampled = await check.sample();
+const full = buildResult(sampled.run, "2026-12-14").full;
+const A = Object.fromEntries(full.assets.map((a) => [a.ref, a]));
+const REPORT_ID = "TESTTESTTESTTEST";
+
+// ---------------------------------------------------------------- stage 2, test 3: the chart PNGs
+{
+  // PDF_CHARTS: the seven files of the spec's table, in order, and buildPdf draws exactly those seven, each once, from the result it is given
+  eq(PDF_CHARTS.map((p) => p.file), ["01-scenarios-ssp.png", "02-losses-2050-ssp585.png", "03-damage-and-disruption-2050-ssp585.png", "04-damage-change-2050-ssp585.png", "05-hazard-scores-today.png", "06-hazard-scores-2050-ssp585.png", "07-scenarios-rcp.png"], "PDF_CHARTS: the seven files of the spec's table, in order");
+  const made = PDF_CHARTS.map((p) => p.make(full));
+  eq(made.map((c) => [c.w, c.h]), [[520, 210], [520, 210], [520, 230], [520, made[3].h], [520, made[4].h], [520, made[5].h], [520, 200]], "PDF_CHARTS: the options of report.js (the widths 520, the heights 210, 210, 230, 200 and the three that follow their rows)");
+  eq(made.map((c) => c.title), ["Expected annual loss by scenario", "Where the expected losses are", "Damage against disruption", "How expected damage changes", "Assets by hazard score", "Assets by hazard score", "Expected annual loss by scenario"], "PDF_CHARTS: the seven are the five kinds of chart the card shows");
+  const calls = [], originals = PDF_CHARTS.map((p) => p.make);
+  let pages = 0;
+  try {
+    PDF_CHARTS.forEach((p, i) => { p.make = (r) => { calls.push([i, r === full]); return originals[i](r); }; });
+    pages = (await PDFDocument.load(await buildPdf({ result: full, image: null, reportId: REPORT_ID, info: REPORT, footerUrl: "https://example.test/footer" }))).getPageCount();
+  } finally { PDF_CHARTS.forEach((p, i) => { p.make = originals[i]; }); }
+  eq([calls, pages], [[0, 1, 2, 3, 4, 5, 6].map((i) => [i, true]), 7], "PDF_CHARTS: buildPdf makes each of the seven once, in order, from its result, and the PDF still has 7 pages");
+
+  // the seven PNGs of the 12-asset result
+  const png7 = await Promise.all(made.map((c) => chartPng(c)));
+  const dec = png7.map(decodePng);
+  ok(dec.every((d) => d.sig), "chart PNGs: every one starts with the PNG signature");
+  eq(dec.map((d) => d.width), Array(7).fill((520 + 16) * 3), "chart PNGs: each IHDR width is (w + 16) x 3 = 1608");
+  ok(dec.every((d) => d.palette.length >= 2 && d.palette.length <= 256), `chart PNGs: each palette holds 2 to 256 colours (${dec.map((d) => d.palette.length).join(", ")})`);
+  const heights = made.map((c) => (16 + 38 + c.h) * 3);
+  eq(dec.map((d) => d.height), heights, "chart PNGs: each height is (16 + header + h) x 3, the header being 38 points for a one-row legend");
+  eq([dec[0].width, dec[0].height, dec[0].pixels.length + dec[0].height], [1608, 792, 1274328], "chart PNGs: chart 01 is 1,608 x 792 and its filtered rows are 1,274,328 bytes before deflate (the worked example)");
+  ok(dec.every((d) => d.pixels.filter((v) => v !== 0).length > 2000), "chart PNGs: each has ink on it (the background is palette index 0)");
+  ok(dec.every((d) => d.palette[0] === "#FFFFFF"), "chart PNGs: the page is white");
+
+  // the header: the legend wraps by the PDF's rule (each entry chartTextW + 16 wide, a new row when the next would pass the chart's width)
+  const entry = (label, colour, shape) => ({ label, colour, shape });
+  const synth = (legend, over = {}) => ({ title: "Title", subtitle: "Sub", w: 100, h: 60, items: [], legend, ...over });
+  const five = Array.from({ length: 5 }, (_, i) => entry("Very high", ["#111111", "#222222", "#333333", "#444444", "#555555"][i], "square"));
+  const widthOf = chartTextW("Very high", 7.5) + 16;                                   // 51.8 points: one to a row at w = 100
+  eq([(await chartPng(synth([]))).length > 0, decodePng(await chartPng(synth([]))).height, decodePng(await chartPng(synth(five))).height], [true, (16 + 38 + 60) * 3, (16 + 38 + 40 + 60) * 3], `chart PNGs: an empty legend still has one row; five entries of ${widthOf.toFixed(1)} points in a chart 100 wide take five rows (10 more points a row)`);
+  const wide = synth(five, { w: 520 });
+  eq(decodePng(await chartPng(wide)).height, (16 + 38 + 60) * 3, "chart PNGs: the same five entries in a chart 520 wide fit one row");
+
+  // a legend entry: a circle, a line or a square (any other shape is a square), each in its own colour, its label 10 points to the right
+  const shapes = [entry("Alpha", "#AA0000", "circle"), entry("Beta", "#00AA00", "line"), entry("Gamma", "#0000AA", "triangle")];
+  const sd = decodePng(await chartPng(synth(shapes, { w: 520 })));
+  let lx = 0;
+  const probe = (x, y) => sd.palette[sd.pixels[Math.floor(y * 3) * sd.width + Math.floor(x * 3)]];
+  const got = [];
+  for (const e of shapes) { got.push(e.shape === "square" || e.shape === "triangle" ? probe(8 + lx + 3.5, 8 + 28.5) : probe(8 + lx + 3.5, 8 + 29)); lx += chartTextW(e.label, 7.5) + 16; }
+  eq(got, ["#AA0000", "#00AA00", "#0000AA"], "chart PNGs: the legend's circle, line and square (a triangle is drawn as a square) are in their colours, in a row");
+
+  // an item is drawn at its own coordinates, shifted down by the header, with the 8-point margin: a High (band 4) bubble at op 0.78 is #FDA67E at its centre
+  const bubble = decodePng(await chartPng(synth([], { items: [{ t: "circle", cx: 50, cy: 30, r: 10, fill: "#FC8D59", op: 0.78, stroke: "#ffffff", sw: 1, tip: "ignored", asset: 3 }] })));
+  eq(bubble.palette[bubble.pixels[(8 + 38 + 30) * 3 * bubble.width + (8 + 50) * 3]], "#FDA67E", "chart PNGs: a band 4 circle at op 0.78 has the pixel #FDA67E at its centre (the worked example)");
+  eq(bubble.palette, ["#FFFFFF", "#22313F", "#6B7785", "#FDA67E"], "chart PNGs: the palette holds white, the ink of the title, the muted ink of the subtitle and that one blended colour (the white edge adds nothing)");
+}
+
+// ---------------------------------------------------------------- stage 2: hazardViewNotes
+{
+  const p02 = A.P02;
+  eq([hazardViewNotes(p02, "sea_level_rise", "ssp585_2100"), hazardViewNotes(p02, "coastal_flood", "ssp585_2050"), hazardViewNotes(p02, "coastal_flood", "today")], [["Flood maps: 2080 shown for 2100"], [], []],
+    "hazardViewNotes: P02 sea level rise 2100 carries the flood map's note that its score does not, and P02 coastal flood 2050 and Today have none");
+  const rcp = hazardViewNotes(p02, "sea_level_rise", "rcp85_2100"), own = p02.scores.sea_level_rise.rcp85_2100.notes ?? [];
+  ok(own.length > 0 && own.every((n) => rcp.includes(n)) && new Set(rcp).size === rcp.length && rcp.length > own.length, `hazardViewNotes: sea level rise holds the score's own notes and the flood map's, no note twice (${JSON.stringify(rcp)})`);
+  eq(hazardViewNotes(p02, "coastal_flood", "rcp85_2100"), [...new Set(p02.scores.coastal_flood.rcp85_2100.notes ?? [])], "hazardViewNotes: the other hazards give the score's own notes, as they are");
+  eq(hazardViewNotes({ scores: null }, "coastal_flood", "today"), [], "hazardViewNotes: an asset with no scores has no notes");
 }
