@@ -1402,6 +1402,135 @@ console.log("ok   demo page: sample portfolio in the card");
     && cellTip({ measures: BAND_MEASURES.precipitation_change, legend: hz("precipitation_change").bands, fixed: {}, views: { v: { bands: "4", pr: [2], rx5: [23] } } }, 0, "v", labels).includes("Annual rainfall +2%, wettest 5 days +23%; the larger counts"),
     "cellTip: signed figures (drought -0.29, rainfall +2% and +23%)");
 
+  // 7b. The compare swipe (c045): where the cut falls, where the line is drawn, the fill, and the default view B
+  const { swipeColumn, swipeEdge, swipeFill, compareDefault } = await import("../src/charts.js");
+  const { SCENARIOS } = await import("../src/config.js");
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  const miami = { west: -82.375, res: 0.25, n: 17 }, anti = { west: -182.125, res: 0.25, n: 17 };
+  const houston = { west: -180 + 10147 / 120, res: 1 / 120, n: 41 };
+  const gMia = climWindowGeometry(25.7617, -80.1918, 8), gAm = climWindowGeometry(-17.004, 179.99, 8), gHou = floodWindowGeometry(29.7355, -95.27, 20);
+  ok(near(gMia.west, miami.west) && near(gAm.west, anti.west) && near(gHou.west, houston.west) && [gMia.res, gHou.res, gMia.n, gHou.n].join() === "0.25,0.008333333333333333,17,41",
+    `swipe: the worked examples' windows are the engine's own (Miami ${gMia.west}, antimeridian ${gAm.west}, Houston ${gHou.west})`);
+  eq([-80.0, -80.1, -90.0, -70.0, -78.125].map((l) => swipeColumn(miami, l)), [10, 9, 0, 17, 17], "swipeColumn: Miami at -80.0, -80.1, -90.0, -70.0 and the east edge");
+  eq([179.9, -179.9, 180.1, -539.9].map((l) => swipeColumn(anti, l)), [8, 9, 9, 9], "swipeColumn: across the antimeridian, any world copy of the divider gives the same column");
+  eq([-95.27, -95.30, -95.2].map((l) => swipeColumn(houston, l)), [21, 17, 29], "swipeColumn: Houston flood window (the asset's square, column 20, is on the left of a divider at the asset)");
+  ok(near(swipeEdge(miami, 10, -80.0), -79.875) && near(swipeEdge(anti, 8, 179.9), 179.875), "swipeEdge: -79.875 at Miami for jx 10, 179.875 across the antimeridian for jx 8 (in the pointer's own world copy)");
+  ok(near(swipeEdge(miami, swipeColumn(miami, -82.3), -82.3), -82.375) && near(swipeEdge(miami, swipeColumn(miami, -78.2), -78.2), -78.125) && swipeEdge(miami, swipeColumn(miami, -82.5), -82.5) === null && swipeEdge(miami, swipeColumn(miami, -78.0), -78.0) === null,
+    "swipeEdge: within half a square of either end the line is drawn on the window's own edge, not inside a square; outside the window it is null (drawn at the divider)");
+  {
+    let inside = 0, tried = 0;                                                                   // the line is on a column edge, never inside a square, wherever the divider is over the window
+    for (let l = -82.375; l <= -78.125 + 1e-9; l += 0.0137) { tried++; const jx = swipeColumn(miami, l), e = swipeEdge(miami, jx, l); if (e !== null && near((e - miami.west) / miami.res, jx) && Math.abs(e - l) <= 0.125 + 1e-9) inside++; }
+    eq(inside, tried, `swipeEdge: over ${tried} divider positions across the Miami window the line sits on edge jx, within half a square of the divider`);
+  }
+  const fa = ["match", ["get", "a"], 1, "A", "clear"], fb = ["match", ["get", "b"], 1, "B", "clear"];
+  ok(swipeFill(fa, fb, 17, 17) === fa && swipeFill(fa, fb, 0, 17) === fb && swipeFill(fa, fb, 18, 17) === fa, "swipeFill: jx at or past n gives fillA itself, jx 0 gives fillB itself");
+  eq(swipeFill(fa, fb, 9, 17), ["case", ["<", ["get", "j"], 9], fa, fb], "swipeFill: between, one case on the square's column j");
+  {
+    const evalFill = (e, p) => e[0] === "case" ? evalFill(p[e[1][1][1]] < e[1][2] ? e[2] : e[3], p) : matchOf(e, p[e[1][1]]);        // MapLibre's case, < and match, for these expressions
+    const heat = win.P03.extreme_heat, hs = climSquares(heat), ea = bandFill("today", C5), eb = bandFill("ssp585_2100", C5), s9 = swipeFill(ea, eb, 9, heat.n);
+    let bad = 0, dl = 0, dr = 0, nl = 0, nr = 0;
+    for (const f of hs.features) {
+      const p = f.properties, a = matchOf(ea, p.today), b = matchOf(eb, p.ssp585_2100), left = p.j < 9;
+      if (evalFill(s9, p) !== (left ? a : b)) bad++;
+      if (left) nl++; else nr++;
+      if (a !== b) { if (left) dl++; else dr++; }
+    }
+    ok(bad === 0 && dl > 0 && dr > 0, `swipeFill: on the ${hs.features.length} P03 heat squares (Today against 2100 SSP5-8.5) every square left of column 9 takes A's colour and the rest B's; the views differ on both sides (${dl} of ${nl} left, ${dr} of ${nr} right), so a swap would fail`);
+  }
+  const cd = (fam, a, chronic) => compareDefault(fam, Object.keys(SCENARIOS[fam]), a, chronic);
+  eq([cd("ssp", "ssp245_2050", false), cd("ssp", "ssp585_2100", false), cd("ssp", "ssp585_2100", true), cd("rcp", "rcp85_2100", false), cd("ssp", "today", true), cd("rcp", "today", false)],
+    [{ year: "2100", scen: "585" }, { year: "today", scen: "585" }, { year: "2050", scen: "585" }, { year: "today", scen: "85" }, { year: "2100", scen: "585" }, { year: "2100", scen: "85" }],
+    "compareDefault: the card's opening view, 2100 SSP5-8.5 on the left (Today, or 2050 for a chronic hazard), RCP8.5, and Today on the left");
+  ok(Object.keys(SCENARIOS.ssp).join() === "126,245,585" && Object.keys(SCENARIOS.rcp).join() === "26,45,85" && SCENARIOS.ssp[585].pair === "85" && SCENARIOS.rcp[26].pair === "126",
+    "compareDefault: the scenario keys list in ascending order, the family's last is the highest, and each scenario has its pair");
+  {
+    // The card's own functions run against a stand-in map that is linear in longitude (as Web Mercator is): the Miami heat window fills a
+    // 600 px map, so 1 degree is 600 / 4.25 px. Nothing here needs a browser; the browser check does the rest.
+    const html = readFileSync(new URL("../src/app.html", import.meta.url), "utf8");
+    const fnSrc = (name) => (html.match(new RegExp(`^  function ${name}\\(.*\\}\\s*(//.*)?$`, "m")) || html.match(new RegExp(`^  function ${name}\\([^]*?^  \\}$`, "m")) || [""])[0];
+    const names = ["layKind", "layFam", "curReply", "climColours", "floodColours", "seaColours", "viewLayer", "viewB", "viewYear", "chronicLayer", "lastScen", "floodMapLabel", "floodDry", "emptyLine", "viewNotes", "fillFor", "sameFill", "barNotes", "statusLine", "cmpFix", "cmpFamily", "sideView", "cmpLng", "paintLayer", "cmpSetP", "cmpKey"];
+    ok(names.every((n) => fnSrc(n)), `swipe: the card has ${names.filter((n) => !fnSrc(n)).join(", ") || "every function the test runs"}`);
+    const W = 600, ppd = W / (miami.n * miami.res), lng0 = miami.west;
+    const lay = { id: "extreme_heat", cur: "k", replies: { k: win.P03.extreme_heat }, painted: "" }, painted = [], placed = [];
+    const S = { horizon: "today", fam: "ssp", cmp: { on: true, year: "2100", scen: "585", p: 52 } };     // 52 for most checks (8.84 columns, off the tie); 50 puts the divider on 8.5 columns, a tie that floating point can settle either way, and has its own check below
+    const map = { getLayer: () => true, getCenter: () => ({ lat: 25.76 }), unproject: ([x]) => ({ lng: lng0 + x / ppd }), project: ([lng]) => ({ x: (lng - lng0) * ppd }), setPaintProperty: (id, prop, expr) => painted.push(expr) };
+    const make = new Function("S", "lay", "map", "mapEl", "CFG", "BANDS", "hz", "bandFill", "seaLevelFill", "floodFill", "swipeColumn", "swipeEdge", "swipeFill", "cmpPlace", "CLEARC", "mapFailed",
+      "var cmpJx = null;\n" + names.map(fnSrc).join("\n") + "\nreturn { paintLayer: paintLayer, cmpFix: cmpFix, cmpKey: cmpKey, cmpSetP: cmpSetP, statusLine: statusLine, fillFor: fillFor, sideView: sideView, cmpFamily: cmpFamily, barNotes: barNotes };");
+    const CFGs = { scenarios: SCENARIOS }, BANDSs = [null, ...C5.map((colour) => ({ colour }))];
+    const card = make(S, lay, map, { clientWidth: W, clientHeight: 300 }, CFGs, BANDSs, (id) => HAZARDS.find((h) => h.id === id), bandFill, seaLevelFill, floodFill, swipeColumn, swipeEdge, swipeFill, (x) => placed.push(x), "rgba(0,0,0,0)", false);
+    const heat = win.P03.extreme_heat;
+    card.paintLayer(heat);
+    const e9 = painted[painted.length - 1];
+    ok(e9[0] === "case" && e9[1][2] === 9 && Math.abs(placed[placed.length - 1] - (miami.west + 9 * miami.res - lng0) * ppd) < 1e-6,
+      `swipe: the divider at 52% of the Miami window (8.84 columns) cuts at column 9 and the line is drawn on that edge (${placed[placed.length - 1]} px), not at the divider (312 px)`);
+    const jxs = [], n0 = painted.length;
+    for (let p = 0; p <= 100; p += 0.5) { card.cmpSetP(p); jxs.push(lay.painted.split("|").pop()); }
+    ok(painted.length - n0 === miami.n + 1 && new Set(jxs).size === miami.n + 1 && jxs.every((v, i) => i === 0 || Number(v) >= Number(jxs[i - 1])),
+      `swipe: a sweep over the whole window moves the cut through all ${miami.n + 1} columns, in order, and repaints ${painted.length - n0} times (n + 1 for one sweep)`);
+    card.cmpSetP(0); ok(painted[painted.length - 1][0] === "match" && placed[placed.length - 1] === 0, "swipe: the divider at the window's west edge is all view B, and the line is on the edge");
+    card.cmpSetP(100); ok(painted[painted.length - 1][0] === "match" && (placed[placed.length - 1] === null || Math.abs(placed[placed.length - 1] - W) < 1e-6), "swipe: at the east edge it is all view A, and the line is on the edge (or at the divider, which is the edge)");
+    card.cmpSetP(52);
+    const prevent = { n: 0 }, key = (k) => card.cmpKey({ key: k, preventDefault: () => prevent.n++ }), jxNow = () => Number(lay.painted.split("|").pop());
+    const j0 = jxNow(); key("ArrowRight"); const j1 = jxNow(); key("ArrowLeft"); key("ArrowLeft"); const j2 = jxNow();
+    ok(j1 === j0 + 1 && j2 === j0 - 1 && prevent.n === 3, `swipe: each arrow key moves the colour edge by one column (${j0}, ${j1}, ${j2}) and stops the map panning`);
+    key("Home"); const jh = jxNow(); key("End"); const je = jxNow(); key("PageDown"); const jp = jxNow(); key("Tab");
+    ok(jh === 0 && je === miami.n && jp < je && prevent.n === 6, `swipe: Home and End go to the ends (${jh}, ${je}), Page Down moves five steps (${jp}), other keys are left alone`);
+    // the default divider, p = 50, is the tie (8.5 columns): an arrow press must still move the colour edge by exactly one column, either way
+    card.cmpSetP(50);
+    const t0 = jxNow(); key("ArrowRight"); const t1 = jxNow(); key("ArrowRight"); const t2 = jxNow(); key("ArrowLeft"); key("ArrowLeft"); const t3 = jxNow();
+    ok(t1 === t0 + 1 && t2 === t0 + 2 && t3 === t0, `swipe: from the default divider (p = 50, a tie) each arrow press moves the colour edge by exactly one column (${t0}, ${t1}, ${t2}, ${t3})`);
+    card.cmpSetP(50); key("PageUp"); const tp = jxNow(); card.cmpSetP(50); key("PageDown"); const tq = jxNow();
+    ok(tp === t0 + 5 && tq === t0 - 5, `swipe: Page Up and Page Down from the tie move five columns (${t0}, ${tp}, ${tq})`);
+    key("End"); key("ArrowLeft");
+    ok(jxNow() === miami.n - 1, "swipe: from the east edge an arrow press moves the colour edge by one column");
+    // a popup reads the side its square is on: columns left of the cut read view A, the rest view B; with Compare off, always view A
+    card.cmpSetP(52);
+    const jc = jxNow();
+    ok(card.sideView(jc - 1) === "today" && card.sideView(0) === "today" && card.sideView(jc) === "ssp585_2100" && card.sideView(miami.n - 1) === "ssp585_2100",
+      `swipe: a square left of column ${jc} reads view A (today) and the others view B (2100 SSP5-8.5)`);
+    S.cmp.on = false; ok(card.sideView(miami.n - 1) === "today", "swipe: with Compare off every square reads view A"); S.cmp.on = true;
+    // the family switch keeps view B's emissions level: SSP5-8.5 to RCP8.5 and back, SSP2-4.5 to RCP4.5, and the same family changes nothing
+    S.cmp.scen = "585"; card.cmpFamily("rcp"); const toRcp = S.cmp.scen; S.fam = "rcp"; card.cmpFamily("ssp"); const toSsp = S.cmp.scen; S.fam = "ssp";
+    S.cmp.scen = "245"; card.cmpFamily("rcp"); const to45 = S.cmp.scen; S.cmp.scen = "245"; card.cmpFamily("ssp");
+    eq([toRcp, toSsp, to45, S.cmp.scen], ["85", "585", "45", "245"], "swipe: the family switch moves view B's scenario to its pair (585 to 85 and back, 245 to 45), and the same family leaves it");
+    S.cmp.scen = "585";
+    S.cmp.year = "today"; lay.id = "temperature_rise"; card.cmpFix();
+    ok(S.cmp.on && S.cmp.year === "2050" && S.cmp.scen === "585", "swipe: a chronic hazard has no Today view, so a right side at Today becomes 2050 under the family's last scenario");
+    lay.id = "tropical_cyclone"; card.cmpFix(); ok(!S.cmp.on, "swipe: Cyclone switches Compare off");
+    S.cmp.on = true; lay.id = "off"; card.cmpFix(); ok(!S.cmp.on, "swipe: Overall switches Compare off");
+    // two flood views that read the same map say so (SSP1-2.6 and SSP2-4.5 in 2050 both read RCP4.5 2050)
+    const fl = { n: 2, layers: ["hist", "45_2050", "85_2050"], river: new Uint8Array([0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0]), views: { ssp126_2050: { layer: "45_2050" }, ssp245_2050: { layer: "45_2050" }, ssp585_2050: { layer: "85_2050" } } };
+    lay.id = "river_flood"; S.cmp.on = true; S.cmp.year = "2050"; S.cmp.scen = "245"; S.horizon = "ssp126_2050";
+    ok(card.statusLine(fl) === "Both sides use the same flood map (RCP4.5 map).", `swipe: ${card.statusLine(fl)}`);
+    S.cmp.scen = "585";
+    ok(card.statusLine(fl) === "" && card.fillFor(fl, "ssp126_2050").key === "45_2050", "swipe: two views that read different flood maps say nothing");
+    // sea level reads the same coastal map on both sides: it says "map", not "the same view" (two views on one map)
+    const se = { ...fl, coastal: fl.river, slr_bands_dm: [1, 10] };
+    lay.id = "sea_level_rise"; S.cmp.scen = "245";
+    ok(card.statusLine(se) === "Both sides use the same sea level map (RCP4.5 map).", `swipe: sea level, ${card.statusLine(se)}`);
+    S.cmp.scen = "585";
+    ok(card.statusLine(se) === "", "swipe: sea level on two different maps says nothing");
+    // a dry window: when both sides read the same map the empty-window line is said once, not again as "Right side: ..."
+    const dry = { n: 2, layers: ["hist", "45_2050"], river: new Uint8Array(8), views: { ssp126_2050: { layer: "45_2050" }, ssp245_2050: { layer: "45_2050" } } };
+    lay.id = "river_flood"; S.cmp.scen = "245";
+    eq(card.statusLine(dry), "No 1-in-100-year river flooding is mapped in this window (about 38 km north to south). Both sides use the same flood map (RCP4.5 map).", "swipe: both sides on one dry map say so once");
+    // the notes under the bar: B's follow "Right side: "; on the same map a note that A already says is not said again, but B's own stay
+    const wn = (layer, notes) => ({ layer, notes });
+    const fln = { ...fl, views: { ssp126_2050: wn("45_2050", ["N1"]), ssp245_2050: wn("45_2050", ["N1", "N2"]), ssp585_2050: wn("85_2050", ["N1"]) } };
+    const notesFor = (scen) => { S.cmp.scen = scen; return card.barNotes(fln); };
+    eq([notesFor("245"), notesFor("126"), notesFor("585")], [["N1", "Right side: N2"], ["N1"], ["N1", "Right side: N1"]],
+      "swipe: same map, B's own note follows \"Right side:\" and A's note is not repeated; a different map says all of B's notes");
+    S.cmp.on = false; eq(card.barNotes(fln), ["N1"], "swipe: with Compare off the notes are view A's alone");
+    S.cmp.on = true; lay.id = "extreme_heat"; S.horizon = "today"; S.cmp.year = "2100"; S.cmp.scen = "585";
+    const heatN = { ...win.P03.extreme_heat, notes: { today: ["T"], ssp585_2100: ["T", "S"] } };
+    eq(card.barNotes(heatN), ["T", "Right side: T; S"], "swipe: climate notes, two different views: view A's, then all of view B's after \"Right side:\"");
+  }
+  const cardSwipe = appHtml("https://x");
+  ok(["data-cmp", "data-cmp-year", "data-cmp-scen", 'role="slider"', 'aria-label="Compare divider"', "swipeFill", "compareDefault", "fill-color-transition"].every((s) => cardSwipe.includes(s)) && /"fill-color-transition": \{ duration: 0 \}/.test(cardSwipe),
+    "the card carries the compare ids, the slider role and the cells layer's fill-color-transition of 0 ms");
+  ok(cardSwipe.includes('aria-describedby="mb-cmpwhy"') && cardSwipe.includes('role="group" aria-label="Right side of the compare divider"'),
+    "the Compare button points at its reason (aria-describedby) and the Right side row is a named group");
+
   // 8. Unchanged
   eq([CARD_URI, tools.length, tools[0].name], ["ui://widget/climate-risk-v2b.html", 1, "screen_climate_risk"], "tool list and CARD_URI are unchanged");
 
@@ -1447,7 +1576,9 @@ const BASE_SHA = {
   P03: { flood: "2c28d3df8a310a6e7ef984feb3ff0caec917b23d2688381537af4b131f7c4165", tropical_cyclone: "d36fb492a00f079bbaf844031227aff41f7f0c5bf5993628165bb5939922ef41", wildfire: "7dc35517e3844da35829bc8451ce50c1d70bbee660afc7ceac6abb3855396e0a", extreme_heat: "846922047d3764b39b59cb19ee1564e45f6aef40d1c79dcddf7616a8fee45727", temperature_rise: "d266c2a7c893be7a371768eeff70e1bf47cbfee112ce0e7ba32ba354562cfeea", precipitation_change: "42b7ad85b935a3538b0fcad3ad78a08ca016fac7bbf469ee543365a0dc082602", drought: "d37e8b080f8807bea227eec5073e64dc7996cd52b686e89e94a02e8bcc90081b" },
   P11: { flood: "f7ea1bbc25724090e7e94e0038da9e20168f7202605cf60d21f6870a97b94e81", tropical_cyclone: "812f643e48c45e708012aa8c1db38a77d5e4c12abee5e54755d303391a7bde9d", wildfire: "a30debeec464ac43e7353cf7af65c3f430320cbbcab425bd56b30b2c3fb21ae7", extreme_heat: "133e231b3c53a468be65fa880b5a8efedc975361545cd24d0e3e91d4eca29450", temperature_rise: "a924f878e768ac6a4f49c50a20f4cf418e3878d8993f90cf63380b2d702f4db8", precipitation_change: "49b42d3b5ba83704b6c1909ed355960fc9a9b7101d2d46b8ae1b90ad4ba921f3", drought: "73fe8914452b961e0f7cefc4c2dbdef83f459b621e8c7216f421800bb92c69fa" },
 };
-const BASE_CARD_SHA = "28c763fb45cb4ab2ba2c651f19d7e51bdef6f18ebd73d13dde8397720298c547";
+// The card's HTML: c003 recorded main's (28c763fb45cb...), to show c003 left it alone. c045 changes the card on purpose (16 Dec 2026), so
+// the hash below is the card with the compare swipe; the next change to the card records its own, as this one did.
+const BASE_CARD_SHA = "814cc2f739776fdff781fc327940991740998d8392804432c5c777ef5ef6736f";
 // The v2 PDF of the 12 sample assets (above, fixed report id): its page count, the number of strings drawn on each page, and a
 // hash (first 16 hex digits) of those strings, taken from the decoded content streams, which hold no date and no random id.
 const BASE_PDF = { pages: 7, strings: [123, 86, 119, 247, 40, 41, 11], sha: ["79700d26c9b47c10", "2b479a797e541262", "836366dbe9441fbb", "44b3755a0babf540", "47f971b51c63d5f1", "8e0573121470a57a", "2a00341312604d12"] };
@@ -1474,7 +1605,7 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
   ok(fr.river instanceof Uint8Array && fr.coastal instanceof Uint8Array && fr.river.length === 7 * 41 * 41, "floodWindowReply gives the river and coastal bytes as Uint8Arrays (7 layers x 41 x 41)");
 
   // 9. Unchanged: the card, the tool, the PDF and the swap table
-  eq(createHash("sha256").update(appHtml("https://x")).digest("hex"), BASE_CARD_SHA, "the card's HTML (appHtml) is the base commit's, byte for byte");
+  eq(createHash("sha256").update(appHtml("https://x")).digest("hex"), BASE_CARD_SHA, "the card's HTML (appHtml) is the recorded one (c045's card), byte for byte");
   const { PDFDocument, PDFArray, decodePDFRawStream } = await import("pdf-lib");
   const doc = await PDFDocument.load(pdf);
   const pageText = doc.getPages().map((p) => {
