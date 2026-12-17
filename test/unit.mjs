@@ -618,6 +618,18 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
     lines4.push(`108 hazard PDFs: ${tally.four} of 4 pages, ${tally.five} of 5; Flags moved to page 4 in ${tally.moved}; lowest line on pages 1 to 3: ${low.map((v) => v.toFixed(1)).join(", ")}; dropped lines ${tally.dropped}; maps missing ${tally.mapsNull}`);
     lines4.push(`bytes: median ${med(bytesAll)}, largest ${big}, smallest ${Math.min(...bytesAll)}; time in Node (maps + PDF): median ${med(ms.map((x) => x[0])).toFixed(1)} ms, slowest ${slow[0].toFixed(1)} ms (${slow[2]}; maps ${slow[1].toFixed(1)} ms); over 1 MB: ${bytesAll.filter((n) => n > 1e6).length}; over 1 second: ${ms.filter((x) => x[0] > 1000).length}; largest map ${Math.max(...mapRects)} rects`);
 
+    // The time of each stage of one PDF in Node (the Worker's plan is not known, c111): screening the one asset, the window, the basemap, the two maps, the PDF
+    for (const [ref, hz] of [["P02", "coastal_flood"], ["P03", "tropical_cyclone"], ["P05", "extreme_heat"]]) {
+      const a = assets.find((x) => x.ref === ref), vs = R.hazardPdfViews(hz), { latitude: lat, longitude: lon } = a.location, lap = [performance.now()];
+      await screenPortfolio([rows[Number(ref.slice(1)) - 1]], env, {}); lap.push(performance.now());
+      const win = await mapWindow(reader, { lat, lon, hazard: hz, views: vs }); lap.push(performance.now());
+      const ln = await basemapFor(reader, mapFrame(win)); lap.push(performance.now());
+      const two = vs.map((view) => hazardMapDraw(win, ln, { lat, lon, hazard: hz, view, name: a.name, riverMap: a.region?.river_map })); lap.push(performance.now());
+      await R.buildHazardPdf({ result: full, asset: a, hazard: hz, maps: two, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example" }); lap.push(performance.now());
+      const ms1 = lap.slice(1).map((t, i) => (t - lap[i]).toFixed(1));
+      lines4.push(`stages of ${ref} ${hz} in Node: screening the asset ${ms1[0]} ms, window ${ms1[1]}, basemap ${ms1[2]}, two maps ${ms1[3]}, PDF ${ms1[4]}`);
+    }
+
     // drawItems: P02's coastal flood map puts the asset circle where worked example 1 says
     const map = (await R.hazardPdfMaps(reader, A.P02, "coastal_flood"))[1], circles = [], rects = [], dashes = [];
     const fakePage = { drawCircle: (o) => circles.push(o), drawRectangle: (o) => rects.push(o), drawSvgPath: (p, o) => dashes.push(o), drawLine() {}, drawText() {} };
