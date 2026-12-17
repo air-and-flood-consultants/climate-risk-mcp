@@ -19,7 +19,8 @@ import { HAZARD_IDS } from "../../src/hazards.js";
 import BASEMAP from "../../src/basemap.generated.js";
 import { REPORT, LINKS, LIMITS, HORIZON } from "../../src/config.js";
 
-// DIAGNOSTIC (temporary): the runner shows only the end of a test's output, so the failures of this file are printed again at exit.
+// The fleet's test runner shows only the end of a test's output, so the failures of this file, and the times it measures, are printed
+// again at exit, after everything else.
 const fails = [], timing = [];
 const ok = (c, m) => { if (!c) fails.push(m); check.ok(c, m); };
 const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) fails.push(`${m}: got ${JSON.stringify(a).slice(0, 300)}, want ${JSON.stringify(b).slice(0, 300)}`); check.eq(a, b, m); };
