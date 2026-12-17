@@ -171,7 +171,7 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
 - **Thresholds.** Flooding uses the 1% annual chance (1-in-100-year) map, the line used by British Land, Moody's and
   SASB; cyclones use Saffir-Simpson hurricane force (64 kt) and major hurricane (96 kt) one-minute winds; heat uses days
   above 35 C (as MSCI and Jupiter do) or a heat index of 39 C; drought uses SPEI-12 (as the ECB and S&P do).
-- **Flood downtime** (changed 9 December 2026) uses Hazus's full restoration time (Flood Technical Manual 2.1, Table 14.12:
+- **Flood downtime** (changed 9 and 14 December 2026) uses Hazus's full restoration time (Flood Technical Manual 2.1, Table 14.12:
   the middle of the physical restoration range plus every add-on the table prints for the class), the definition Hazus
   uses for loss of income (section 14.2.9 and equation 14-7), not the time to a first partial reopening. The add-ons are
   1 month to dry out and clean up, 2 for inspections, permits and approvals and 3 for contractor availability, plus the
@@ -181,12 +181,13 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   floods, 100% for industrial and 160% for agricultural assets. For the classes with depth bands (homes, hotels, offices,
   shops, warehouses and data centres) the rebuild figure is as before (12 months plus 6, so 18, and 20 for data centres);
   with the rule below, a total loss takes the longer of that and the repair at the same depth.
-  Industrial and agricultural assets have one Hazus row for any depth, so they take it (6 and 6.5 months) at every
-  depth, total loss included. Their total loss therefore rises from 3 to 6 months and from 2.5 to 6.5, the same x 2 and
-  x 2.6 as their partial damage. Hazus also gives a general 18-month rebuild for a total loss, and whether these two
-  classes should take it instead is not decided. A total loss never takes less time than a repair at the same depth. That
-  last rule is an AFC assumption, not Hazus's: Hazus prints an 18-month rebuild where some deep repairs take longer
-  (offices 25 months, shops and warehouses 31), and the engine follows the longer repair, up to the existing 24-month cap.
+  Industrial and agricultural assets have one Hazus row for any depth and no total-loss line, so they take that row (6
+  and 6.5 months) at every depth short of a total loss. At a total loss they take 18 months (changed 14 December 2026,
+  from 6 and 6.5), the same as homes, hotels, offices, shops and warehouses. That is AFC's reading of Hazus section
+  14.2.9 (once a building reaches 50% damage it is demolished and rebuilt, 12 months plus 6), not a value Hazus prints
+  for these classes. A total loss never takes less time than a repair at the same depth. That last rule is an AFC
+  assumption, not Hazus's: Hazus prints an 18-month rebuild where some deep repairs take longer (offices 25 months,
+  shops and warehouses 31), and the engine follows the longer repair, up to the existing 24-month cap.
   Hazus calls its restoration times draft estimates, and AFC has found no calibration of them against observed business
   interruption. Some occupancies also reopen in part sooner, so the full time is an upper central estimate of operations
   lost. It also applies to frequent shallow floods, scaled down only for depths under 0.6 m: an office flooded to 0.3 m
