@@ -42,6 +42,8 @@
   .btn.small { padding: 7px 12px; font-size: 12.5px; }
   .btn[disabled] { opacity: .45; cursor: default; }
   .link { color: var(--blue); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; background: none; border: 0; padding: 0; }
+  .hpdf { margin-left: 6px; padding: 6px 4px; }
+  .hpdf[disabled] { opacity: .45; cursor: default; }
   .row { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; }
   .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -278,6 +280,7 @@ window.__AFC__ = __CONFIG__;
     sel: null,                 // selected asset number (a.i)
     upload: { rows: null, headers: null, map: null, file: null, error: null, busy: false, note: "" },
     exp: { busy: null, url: {}, status: "", error: false },
+    hp: { busy: null, status: "", error: false, url: {}, last: null },   // the hazard PDFs of the asset's detail (busy and last are "<asset number>-<hazard id>")
     error: null
   };
   var rendered = false;
@@ -476,7 +479,9 @@ window.__AFC__ = __CONFIG__;
     var kind = null;
     HZ.forEach(function (z) {
       if (z.type !== kind) { kind = z.type; h.push('<tr class="kind"><td colspan="' + (cols.length + 1) + '">' + (kind === "acute" ? "Acute hazards" : "Chronic hazards") + '</td></tr>'); }
-      h.push('<tr><td><strong>' + esc(z.label) + '</strong></td>' + cols.map(function (x) { var s = a.scores[z.id][x.id]; return '<td>' + chip(s && s.score) + '</td>'; }).join("") + '</tr>');
+      h.push('<tr><td><strong>' + esc(z.label) + '</strong><button class="link hpdf" data-action="hazard-pdf" data-hazard="' + z.id + '"' + (S.hp.busy ? ' disabled' : '') +
+        ' aria-label="Download the ' + esc(z.label) + ' PDF for ' + esc(a.name) + '">' + (S.hp.busy === a.i + "-" + z.id ? "Making..." : "PDF") + '</button></td>' +
+        cols.map(function (x) { var s = a.scores[z.id][x.id]; return '<td>' + chip(s && s.score) + '</td>'; }).join("") + '</tr>');
       var s = a.scores[z.id][cur];
       var txt = s ? esc(s.text) + (s.note ? '. ' + esc(s.note) + '.' : '') : (z.type === "chronic" && cur === "today" ? "A change from 1995-2014: pick 2030, 2050 or 2100." : "No data at this location.");
       var m = s && s.impact, il = [];
@@ -491,8 +496,17 @@ window.__AFC__ = __CONFIG__;
       var notes = s && s.notes ? '<br><span class="hint">' + s.notes.map(esc).join("; ") + '</span>' : '';
       h.push('<tr><td colspan="' + (cols.length + 1) + '" class="what">' + txt + (il.length ? '<br><span class="imp">' + il.join(" · ") + '</span>' : '') + notes + '</td></tr>');
     });
-    h.push('</table></div></div>');
+    h.push('</table></div>');
+    h.push(hazardPdfLine(a));
+    h.push('</div>');
     return h.join("");
+  }
+  // The one status line of the hazard PDFs: being made, the error, or the last file of this asset with a link to open it again.
+  function hazardPdfLine(a) {
+    var hp = S.hp;
+    if (hp.status) return hp.key && hp.key.indexOf(a.i + "-") === 0 ? '<p class="status' + (hp.error ? ' error' : '') + '">' + esc(hp.status) + '</p>' : "";
+    var f = hp.last && hp.last.indexOf(a.i + "-") === 0 ? hp.url[hp.last] : null;
+    return f ? '<p class="status">Ready: <button class="link" data-action="hp-reopen" data-key="' + esc(hp.last) + '">' + esc(f.label) + '</button> PDF (the link works for 24 hours).</p>' : "";
   }
 
   function svgOf(c) {
@@ -1373,7 +1387,7 @@ window.__AFC__ = __CONFIG__;
     }).catch(function (e) { u.busy = false; u.error = "The screening didn't work (" + (e && e.message || "error") + "). Please try again."; render(); });
   }
   function setResult(full) {
-    S.result = full; S.mode = "result"; S.exp = { busy: null, url: {}, status: "", error: false };
+    S.result = full; S.mode = "result"; S.exp = { busy: null, url: {}, status: "", error: false }; S.hp = { busy: null, status: "", error: false, url: {}, last: null, key: null };
     var first = full.assets.filter(function (a) { return a.overall; }).sort(function (a, b) { return b.overall[S.horizon].score - a.overall[S.horizon].score; })[0];
     S.sel = first ? first.i : null;
     fitted = false;
@@ -1435,6 +1449,23 @@ window.__AFC__ = __CONFIG__;
       host.download(res.url, res.filename, MIME[fmt]);
     }).catch(function (err) { e.busy = null; e.error = true; e.status = (err && err.message) || "The file couldn't be made. Please try again."; renderResult(); });
   }
+  // One PDF for the selected asset and one hazard (the "PDF" link of a hazard row): the server re-scores the asset and draws the file.
+  function hazardPdf(id) {
+    var hp = S.hp;
+    var a = S.result.assets.filter(function (x) { return x.i === S.sel; })[0];
+    var z = HZ.filter(function (x) { return x.id === id; })[0];
+    if (hp.busy || !a || !z) return;
+    var key = a.i + "-" + id;
+    hp.busy = key; hp.key = key; hp.error = false; hp.status = "Making the " + z.label + " PDF..."; renderResult();
+    var asset = { ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem };
+    api("/api/export", { format: "hazard-pdf", hazard: id, assets: [asset] }).then(function (res) {
+      hp.busy = null;
+      if (!res || !res.url) throw new Error((res && res.error && res.error.message) || "The PDF couldn't be made");
+      hp.url[key] = { url: res.url, name: res.filename, label: z.label }; hp.last = key; hp.status = "";
+      renderResult();
+      host.download(res.url, res.filename, MIME.pdf);
+    }).catch(function (err) { hp.busy = null; hp.error = true; hp.status = (err && err.message) || "The PDF couldn't be made. Please try again."; renderResult(); });
+  }
 
   // =====================================================================
   // Events
@@ -1487,6 +1518,8 @@ window.__AFC__ = __CONFIG__;
     else if (act === "new") { closeFull(); S.mode = "upload"; S.upload = { rows: null }; render(); }
     else if (act === "export") exportAs(b.getAttribute("data-fmt"));
     else if (act === "reopen") { var f = b.getAttribute("data-fmt"), x = S.exp.url[f]; if (x) host.download(x.url, x.name, MIME[f]); }
+    else if (act === "hazard-pdf") hazardPdf(b.getAttribute("data-hazard"));
+    else if (act === "hp-reopen") { var hx = S.hp.url[b.getAttribute("data-key")]; if (hx) host.download(hx.url, hx.name, MIME.pdf); }
   });
   var tipEl = null;
   function hideTip() { if (tipEl) tipEl.style.display = "none"; }

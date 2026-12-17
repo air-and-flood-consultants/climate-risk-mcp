@@ -36,6 +36,20 @@ export const METHOD = {
   ],
 };
 
+// Which hazards each of METHOD.limits applies to, in the same order: "all", or a list of hazard ids. The hazard PDF (report.js)
+// prints the limits that apply to its hazard. METHOD.limits itself is not changed, so the card, the PDF, the Excel and the
+// generated METHODOLOGY section 8 are as they were. A test fails if the lists differ in length: a new limit must be tagged here.
+export const LIMIT_HAZARDS = [
+  "all",                                                                                 // indicative screening
+  "all",                                                                                 // single point; 1 km and 25 km grids
+  ["river_flood", "coastal_flood", "sea_level_rise"],                                    // flood maps without local defences (sea level reads the undefended coastal map)
+  ["coastal_flood", "sea_level_rise"],                                                   // coastal maps: modelled sea levels, no waves, modelled subsidence
+  ["tropical_cyclone"],                                                                  // tropical cyclones only, no extratropical storms
+  ["river_flood", "coastal_flood", "wildfire", "extreme_heat", "temperature_rise", "precipitation_change", "drought", "sea_level_rise"],   // ensemble median (all but cyclones, whose future damage scales one STORM run)
+  ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire", "extreme_heat"],      // generic damage and disruption curves
+  ["temperature_rise", "precipitation_change", "drought", "sea_level_rise"],             // chronic hazards not converted to money
+];
+
 function country(a) {
   const typed = a.country && String(a.country).trim();
   const cc = countryCode(typed);
