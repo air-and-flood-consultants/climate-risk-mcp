@@ -3,6 +3,7 @@
 // server-side screening; the only thing taken from the browser is the picture of the map.
 import { PDFDocument, StandardFonts, rgb, PDFString } from "pdf-lib";
 import { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows } from "./charts.js";
+import { SWAP } from "./ascii.js";
 
 const hex = (h) => { const n = parseInt(h.replace("#", ""), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 const C = { blue: hex("#357CA2"), blueDark: hex("#2B6585"), blueLight: hex("#ABC9DE"), stripe: hex("#E6EDF4"), line: hex("#D9E3EB"),
@@ -11,7 +12,6 @@ const BANDC = [null, ["#1A9850", true], ["#91CF60", false], ["#FEE08B", false], 
 const PW = 841.89, PH = 595.28, M = 36, W = PW - 2 * M;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const ukDate = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : String(iso); };
-const SWAP = { "≥": ">=", "≤": "<=", "−": "-", "→": "->", "–": "-", "—": "-", "’": "'", "‘": "'", "“": '"', "”": '"', " ": " ", " ": " ", " ": " " };
 
 export async function buildPdf({ result: r, image, reportId, info, footerUrl }) {
   const pdf = await PDFDocument.create();

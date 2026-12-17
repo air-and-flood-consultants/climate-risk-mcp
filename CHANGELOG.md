@@ -11,8 +11,8 @@ discount rate changes, and new figures sit beside them.
   declining schedule, as forward rates: 3.00% for years 1 to 30, 2.50% for years 31 to 75, 2.25% for years 76 to 125
   (Green Book Discount Rate Review: HM Treasury response, Box 1.A, updated 28 October 2026; Crown copyright, Open
   Government Licence v3.0). The factor for year t is the factor for year t - 1 divided by 1 plus the rate for year t.
-  The engine's factors for every year from 0 to 125 equal the printed ones in Annex A, Table A.1 of HM Treasury (2026),
-  Green Book supplementary guidance: discounting (ISBN 978-1-918417-98-2), to the four decimal places the table gives.
+  The engine's factors for every year from 0 to 125 equal the printed ones in Annex A (Discount factors) of HM Treasury
+  (2026), Green Book supplementary guidance: discounting (ISBN 978-1-918417-98-2), to the four decimal places the table gives.
   The 2100 horizon is year 74, so the 2.25% band is not reached. Every present value to 2050 and 2100 rises: by about
   5% to 2050 and 15% to 2100 for a loss that is the same every year, and by up to about 9% to 2050 and 44% to 2100 for a
   loss that starts late. Damage over a horizon is still capped at 100% of value. The present values are in today's money
@@ -59,8 +59,247 @@ discount rate changes, and new figures sit beside them.
   1-in-100 event damage (flood, flood with protection, cyclone, and the sample portfolio), the climate change part and
   undiscounted identities on the sample portfolio, and the new columns and lines in the files and text. The existing
   `presentValue` check (17.06 at 3.5%) now passes `rate: 0.035`, because the default is no longer 3.5%; its value and
-  tolerance are unchanged. No other existing check changed.
+  tolerance are unchanged. The stored hashes of the card's HTML and of the v2 PDF's text, c003's test 9, are retired: c115.
+  No other existing check changed.
 
+### Changed: industrial and agricultural total loss takes 18 months (science, c050)
+
+Flood downtime for an industrial or agricultural asset rises in the floods that reach total loss (a damage ratio of 0.5 or
+more, or a depth of 3.7 m or more), and only there. Partial-damage floods, flood damage (expected annual damage), scores,
+bands, every other asset type, and wind, wildfire and heat downtime are unchanged. The flood part of operations lost, the
+disruption figure, the annual loss and the value at risk rise with the downtime, in proportion to (1 - recapture): little
+for industrial (recapture 0.98), more for agricultural (0.75). No field, key or list in the result changes, only numbers.
+
+- Since c006, an industrial or agricultural asset at total loss took 6 or 6.5 months, the same as a shallow flood, because
+  Hazus Table 14.12 gives these two classes one row for any depth and no total-loss line. A total loss therefore carried no
+  extra downtime at all, unlike every other class. Nick decided on 11 December 2026 that it should take 18 months.
+- New `months` in `src/impacts.js` (bands 0 to 1.2 m, 1.2 to 2.4 m, 2.4 to 3.7 m, total loss; old value in brackets):
+  industrial 6, 6, 6, 18 (6, 6, 6, 6); agricultural 6.5, 6.5, 6.5, 18 (6.5, 6.5, 6.5, 6.5). `floodDowntimeDays` is
+  unchanged: its total-loss rule already takes the longer of the total-loss and repair months. The ramp below 0.6 m, the
+  24-month cap and 30.4 days a month are as before.
+- **Label.** 18 months is AFC's reading of Hazus Flood Technical Manual 2.1, section 14.2.9, not a printed Hazus value. That
+  section says a building at 50% damage is demolished and rebuilt, which outside the 100-year floodplain takes 12 months
+  of physical restoration plus 6 for damage determination, permits and approvals. Hazus prints this rule for buildings in
+  general and no total-loss line for IND1 or AGR1, so applying it to these two classes is a reading. 18 is the figure every
+  banded class already takes (the 24 months inside the 100-year floodplain is not used: the engine has no floodplain flag),
+  and no hazmat delay is added on top. `src/impacts.js`, `docs/METHODOLOGY.md` section 5 say the same.
+- Size of the change. Per flood event that reaches total loss: industrial 182.4 to 547.2 days (x 3), agricultural 197.6 to
+  547.2 days (x 2.77). The expected annual figure moves by at most the same ratio. Where total loss starts depends on the
+  region's JRC industrial curve: from 0.875 m in Central and South America, 2.778 m in North America, 2.831 m in Asia,
+  3.129 m on the global curve (also used for Oceania), 3.634 m in Africa, and 3.7 m in Europe (the depth rule comes first).
+  Worked example 1: flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at return periods of 2, 5, 10, 25, 100 and 1000
+  years, Central and South America, no flood protection. An industrial asset goes from 77.52 to 132.24 flood downtime days
+  a year (+70.6%), and its flood share of operations lost from 0.4248% to 0.7246% of a year; an agricultural asset goes
+  from 83.98 to 136.42 days a year (+62.4%) and from 5.7521% to 9.3438%. Worked example 2: the same depths on the North
+  America curve never reach total loss (the largest damage ratio is 0.4872), so an industrial asset stays at 77.52 days
+  a year.
+- In the sample portfolio no asset moves: Houston (P04, industrial) has 0.365 flood downtime days a year today and the same
+  after the change, and Dhaka (P07) and Santa Rosa (P11) have no flood downtime at the sample's depths (the sample runs
+  without the 90 m river tiles). The live Worker reads river depths at 90 m where it has the tiles, and a depth there can
+  be deeper or shallower than the 1 km cell, so a live industrial or agricultural asset can reach total loss where the
+  sample does not. Read "no asset moves" as a fact about the sample, not the size of the change.
+- Tests (`test/unit.mjs`): the pinned "Industrial total loss: 6 months" (182.4 days) is now 547.2, as 18 months. New checks
+  pin both `months` arrays; `floodDowntimeDays` for industrial and agricultural in each repair band, at 3.7 m and at 50%
+  damage (the exact triggers) and at total loss; and the two worked examples above. The sweep of every class and JRC
+  region (downtime never falls as depth rises) passes unchanged. The benchmark has no downtime metric and all its public
+  cases score expected damage, so its unchanged scorecard says nothing for or against this change.
+### Added: the compare swipe on the card's hazard squares (v3 maps 2c, c045)
+
+The card only. No score, impact, value at risk, export, text, route or tool definition changes, no library is added and the
+card loads from no new domain. The CSP lists are unchanged.
+
+- A Compare button in the map bar puts a vertical divider over the map. Squares left of it keep the card's view (the year and
+  scenario the table shows); squares right of it show a second view, picked in a new "Right side" row (Today, 2030, 2050 or
+  2100, and the three scenarios of the family on show). Drag the handle or use the arrow keys, Home, End, Page Up and Page
+  Down to sweep across the window. It works for every hazard layer except Cyclone, whose score is held at today's, so both
+  sides would always match; Overall and Cyclone switch it off, and the reason is printed beside the disabled button. The
+  table, the detail panel, the asset circles and the PDF's map image follow the left side.
+- It is one map, one source and one paint expression: a `case` on each square's column `j` picks the left or the right
+  view's existing colour, so nothing is loaded when the divider or the right side moves. The cut is a whole column: a
+  square is on the left when its centre is left of the divider, and the line is drawn on the edge where the colours change.
+  Chronic hazards and sea level have no Today view, so the right side cannot be Today for them; the left side is clear there
+  at Today, as before. When Compare is switched on the right side starts at 2100 under the family's highest scenario (Today,
+  or 2050, if the left side already is that).
+- A popup names the side it reads, and the asset's own square gets a second line for the right side. The legend says which
+  view is on which side. The status line says when both sides use the same flood or sea level map (naming it), or, for a
+  climate layer, the same view; when they do, a note or empty-window line that the left side already gives is not given again.
+- On a phone (under 480 px wide) the inline map keeps its gesture guard, so the button reads "Compare in full screen";
+  "Back to the card" switches Compare off. The handle is 44 x 44 px with `touch-action: none`, `role="slider"` and a
+  spoken value that names both views.
+- The `cells` layer's `fill-color` now changes at once (`fill-color-transition` of 0 ms), so a column crossing does not
+  fade. Year and scenario changes on the squares are instant too.
+- `src/charts.js` gains `swipeColumn`, `swipeEdge`, `swipeFill` and `compareDefault` (inlined into the card). The card's
+  `squareTip`, `ownLine`, `emptyLine`, `floodDry`, `floodSquareTip`, `floodMapLabel` and `viewLayer` take the view id
+  instead of reading the card's own.
+- Tests: the cut for Miami, across the antimeridian and for the Houston flood window (including any world copy of the
+  divider), the edge, the fill replayed on the Miami heat squares (Today against 2100 SSP5-8.5, so a swapped side fails), the
+  default right side, and the card's new ids. The card's own functions are run on a stand-in map (the cut, the keys, the
+  popup's side, the family switch, the status line and the notes).
+- One pinned value changes, on purpose: the card's HTML hash in `test/unit.mjs` (`BASE_CARD_SHA`, recorded by c003 to show it
+  left the card alone) is now this card's, as this item changes the card. No other test or expected value changes.
+
+### Added: static hazard maps for the PDF and ZIP (v3 maps 3, c003)
+
+No score, impact, value at risk, export, text, route or tool definition changes. The card is byte for byte the same (the tests
+hash its HTML), no library is added and nothing is fetched from another host. These are functions for the PDF (c004) and the
+ZIP (c005) to call: no route draws a map, and no download uses one yet.
+
+- `src/maprender.js` draws one hazard in one view round one asset from the squares the card draws: the 41 x 41 flood squares
+  of about 1 km (river flood, coastal flood, sea level) and the 17 x 17 climate squares of 0.25 degree (the other six hazards),
+  each in the band colour the card gives it, so the map and the table agree, except for river flood where an asset's score reads
+  the 90 m map (third bullet). The frame is equirectangular and true at
+  the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
+  are drawn with it. One draw list (`hazardMap`, or `mapWindow`, `basemapFor` and `hazardMapDraw` apart) comes out as
+  `charts.js` primitives for the PDF to draw as vectors, and as a paletted PNG from the module's own encoder (`mapPng`):
+  a 5 x 7 pixel font, no anti-aliasing, `CompressionStream` for the zlib stream. A chronic hazard or sea level at Today has
+  no map and throws `NoView`.
+- Coast and borders will come from Natural Earth 1:10m (public domain), cut into ten-degree tiles under `public/basemap/ne10m/`.
+  This change ships the reader (`Reader.basemapTile`, `basemapFor`), the tile format and a manifest, `src/basemap.generated.js`,
+  that lists no tile, so every map says "Coast and borders not drawn" until the data item that builds the tiles lands.
+- River flood: where an asset's score reads the 90 m JRC map (c011) the squares stay Aqueduct's 1 km map. `riverMap` ("JRC 90 m")
+  makes the map's note say so, and `meta.river_map` carries it.
+- Moved, not rewritten: the two window replies and their constants are now in `src/window.js` (`floodWindowReply`, and
+  `hazardWindow`, which takes a `Reader` and an optional list of views, so one map scores 289 squares once, not 19 times), and
+  `SWAP` is in `src/ascii.js`. `/api/flood-window` and `/api/hazard-window` reply as before: 21 SHA-256 hashes from main at
+  1e8e5f5 are checked.
+- `/basemap/*` joins the static assets; the stdio build reads a basemap tile from its own `public/` folder or answers 404, and
+  never fetches one from the hosted copy; `npm run dev:slim` copies `public/basemap/ne10m/` when it exists.
+- Tests: the 21 replies and the card's HTML hash unchanged; the v2 PDF of the 12 sample assets has the same 7 pages and text;
+  the PNG bytes against the test's own CRC-32 and zlib; the geometry of three worked examples; the colour under the asset
+  point equals the table for 12 assets in every view (1,332 climate, 456 flood and 216 sea level checks); a pixel of each
+  asset's square read back from the PNG; the basemap reader on a tile written to a temporary folder (across 180 degrees too);
+  dashes, outlines, the font and the words.
+
+### Changed: tests after v3 maps 2 (c072)
+
+Tests and documents only. No file in `src/`, `public/` or `scripts/` changes, so no score, impact, card, route or tool
+definition moves.
+
+- The snapshot test of the v3 maps 2 refactor is retired. Its fixture file of hashes, `test/fixtures/scores-main.json`,
+  stays in the tree for now, read by nothing, and will be deleted in a later change (c098). The test had done its job:
+  the hashes of the branch and of main matched when `climateScores` was split out of `scoreLocation`. Kept, it would
+  send every later change that moves a sample output back for a new pin of a one-line fixture that a reviewer cannot
+  read. The suite still pins four sample scores exactly (Phoenix and London heat today, Manila and London cyclone
+  today), holds six more to bounds, and checks rules every asset must meet; the benchmark scorecard compares every
+  change with main. Thirteen checks go: one for each of the 12 located assets and one for all 12 together.
+- The wildfire helper in the test that rebuilds each square's band from its printed figures now adds one band for any
+  raised square, not the digit of `raised` (1 for fire weather, 2 for warmer and drier), because both rules raise by
+  one band. The 384,948 checks on the squares of the 12 windows give the same result as before, since none of them is
+  raised by the second rule.
+- New checks for the warmer-and-drier raise, on one synthetic cell, because no square of the 12 windows takes that path:
+  burnt share 0.6% (band 3), 1.2 C warmer, SPEI-12 down 0.40 and no fire weather data give band 4, `raised` 2, the printed
+  figures give band 4, and the popup sentence reads in full as expected. The same cell with fire weather days x1.2 stays at
+  band 3, `raised` 0, because where there is fire weather data it decides. The checks repeat `hazardWindow`'s steps; they do
+  not call the route.
+- Reply size: README and this file said the reply of `POST /api/hazard-window` was under 40 kB and 11 to 37 kB, measured at
+  two assets. The figure to rely on is under 64 kB, the bound the tests check. The widest reply, rainfall, can reach
+  about 60 kB at most. That is c002's upper bound, not a measurement: `18 x 289 x (1 + 5 + 5)` = 57,222 characters of
+  figures at their widest, plus about 3 kB of keys, legend and notes. The measured rainfall replies are 28,873 characters
+  (P03) and 29,237 (P11).
+- README and METHODOLOGY section 6 no longer give a count of checks, which goes stale with every change, and no longer say
+  the suite pins every sample score.
+
+### Changed: data centres take no output recapture (science, c049)
+
+For a data centre, the downtime part of operations lost rises by up to 50 times, capped at 100% of a year's revenue. Disruption,
+annual loss and value at risk rise with it. Expected annual damage, downtime days, days affected, heat days lost, every score
+and band, and every other asset class are unchanged.
+
+- Hazus nets lost income and output by a recapture factor, the share of the loss it assumes is made up later (Flood Technical
+  Manual 2.1, equation 14-7 and Table 14.16, an earthquake table the flood manual reuses). Version 2.0 gave data centres the
+  IND5 figure of 98%, so only 2% of each downtime day counted. The engine applies the class recapture to flood, cyclone wind
+  and wildfire downtime alike, so all three change. A data centre's lost hours of service are not made up later, so
+  `recapture` for the `data_centre` class in `src/impacts.js` goes from 0.98 to 0.
+- **The source is AFC's judgement**, decided on 5 December 2026. It is not a published figure: no published recapture figure
+  for data centres was found. The impacts method text, the Excel Method sheet, the public method page, the README and
+  `docs/METHODOLOGY.md` (section 5, and section 8 regenerated from the code) say so.
+- **What it assumes.** None of the lost hours are made up later, and none are served from another site. An operator that fails
+  over to another site keeps some revenue through an outage, so for such a portfolio the new figure is an upper bound.
+- **Size.** The downtime part of operations lost is multiplied by (1 - 0) / (1 - 0.98) = 50, except where the cap of 100%
+  binds (where downtime days / 365 plus the heat part pass 100%). Heat days lost add a part that does not change, so the
+  whole figure rises by less than 50 times where heat counts. Worked example, a data centre in North America with no flood
+  protection and river flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at the 2, 5, 10, 25, 100 and 1000-year return
+  periods, flood only, annual revenue 12,000,000: expected annual downtime is 245.328 days either way; operations lost
+  goes from 1.3443% to 67.2132% of a year's revenue, and disruption from 161,311.56 to 8,065,578.08. One cyclone event at
+  a wind loss ratio of 0.1 has 24 downtime days for a data centre: 0.48 of them counted before, all 24 now.
+- **The sample portfolio.** Only P03 (Miami data centre) is in the class. Its operations lost today goes from 0.0709541% to
+  0.150173% of a year's revenue (x 2.12) and its disruption from 8,514 to 18,021, because its heat days lost are a large
+  part of the figure. Under SSP5-8.5 in 2050 operations lost goes from 0.203061% to 0.305238% (x 1.50). Its value at risk to
+  2050 under SSP5-8.5 goes from 2,287,197 to 2,476,358 (x 1.08). Its downtime part rises by exactly 50 times in both views.
+- **Which type texts count as a data centre** (after c068, below): "data centre", "data center", "datacenter" and the
+  hyphenated "data-centre" and "data-center"; "colo", "colos", "co-lo", "colocation" and "co-location" and "server" and
+  "servers", each as a whole word; and "DC" only together with "data", "hosting" or "hyperscale" in the same text ("Hosting
+  DC", "DC hosting", "Data DC", "Hyperscale DC"). A bare "DC", "Edge DC" or "Tier III DC" is the assumed office, with its
+  recapture of 90%, until the type is written as "data centre". The figures in the c068 entry below compare with the 98%
+  recapture as it stood before this change.
+- Outputs that move, for every asset in the data centre class: `ops_loss_pct`, `disruption`, `annual_loss` (where revenue is
+  given), `pv.*.ops_years_2050`, `pv.*.ops_years_2100`, `pv.*.value_2050`, `pv.*.value_2100`, and the portfolio sums of
+  these. An asset with no flood, wind or wildfire downtime does not move. The treemap reads `class.recapture` from the result
+  (`src/charts.js`), so a data centre tile's main-hazard colour can change, as its disruption now outweighs damage more often.
+- **For API users.** Each data centre's `class.recapture` in the result JSON and its entry in `classes` are now 0 (they were
+  0.98). Every other class keeps its figure.
+- Text: the impacts method text (`src/screen.js`), the class comment and sources header in `src/impacts.js`, the Excel Method
+  sheet (one new row under the asset type rows), the sources list on the public method page, the README and
+  `docs/METHODOLOGY.md` (a "Data centre recapture" paragraph in section 5) say that data centres take no recapture and that
+  this is AFC's judgement.
+- Two wording and test points left over from c006's code review ride with this change. The total-loss sentence in
+  `docs/METHODOLOGY.md` section 5 and in the c006 entry below now says that the rebuild figure is as before and that a total
+  loss takes the longer of that and the repair at the same depth. A check in `test/unit.mjs` pins the retail repair at 2.4 to
+  3.7 m (31 months, capped at 24, so 729.6 days). The c068 entry below is fuller: its heat sentence now says that heat days
+  lost are unchanged for a text that moves to office or assumed office, and its cyclone sentence sizes the move (up to 5 times
+  for a text that moves to industrial; lower or the same for office and warehouse).
+- Tests: checks added in `test/unit.mjs` for the recapture of every class, the worked example through `riskOf` (data centre
+  67.2131506849315% and office 6.72131506849315% for the same downtime, with the same damage), the cap, P03 on the engine
+  objects (no recapture in every view, and exactly 50 times the 98% figure for the downtime part today and in 2050 under
+  SSP5-8.5), the method text, the Excel Method sheet row and the public method page. No existing check and no pinned value
+  changed. The benchmark scores expected annual damage only, so its scorecard says nothing for or against this change.
+### Changed: river flooding reads the JRC/CEMS 90 m maps where the Worker has them
+
+River flood scores, damage and downtime read the JRC/CEMS global river flood hazard maps v2.1.2 (3 arc seconds, about
+90 m) at the asset, in place of WRI Aqueduct's 1 km maps, for all seven JRC return periods (10 to 500 years). Coastal
+flooding, sea level rise, FLOPROS protection, the depth-damage curves, downtime and every other hazard are unchanged.
+The card's flood squares stay Aqueduct 1 km, so a 90 m score can disagree with the square it sits in.
+
+- **Many assets will move by more than 25%, up or down.** At one asset the river damage can fall to zero or rise from
+  zero. The pinned values of the sample portfolio and the benchmark do not move, because they run without the 90 m tiles.
+- **Data and licence.** The maps are CC BY 4.0 by the dataset's `copyright.txt` (last modified 5 March 2026); its README
+  still says ODbL v1.0. `ATTRIBUTION` gains "River flood depths today, where the 90 m map is used: Baugh et al. (2024),
+  JRC, Copernicus Emergency Management Service, CC BY 4.0, modified." `DATA-LICENCES.md` has a new row.
+- **Where the tiles live.** A private R2 bucket, read through the optional Worker binding `FLOOD_JRC` (tiles of 240 x 240
+  cells, 8 layers, under `flood-jrc/v2.1.2/`). They are not static assets, so the Worker's asset count does not change.
+  Without the binding, which includes every self-hosted and stdio server, the river maps are Aqueduct's and the result
+  says so. `CLIMATE_RISK_JRC_DIR` points the stdio server at a folder of tiles.
+- **Today** is the JRC depth at the asset's cell, with no depth at or below the 1.5-year (bankfull) flow, read in
+  ln(return period) between the maps and held at the 500-year depth beyond it. The 1000-year depth is the 500-year one.
+- **Futures** keep Aqueduct's own change by a return-period shift: the 90 m map is read at the return period at which
+  Aqueduct's 1980 curve reaches the view's depth. This is AFC's own rule, not a published method, and the JRC years are
+  not stated (the GloFAS reanalysis starts in 1979), so part of the change to 2030 may be counted twice.
+- **When Aqueduct is kept** for an asset, with a reason in `region.river_map_reason` and a note on its river flood
+  score: `no_tiles` (no binding, no note), `outside` (no source tile), `water` or `no_data` (the cell is permanent water
+  or not modelled and no neighbour is clear), `spurious` (JRC's spurious-depth area), `not_mapped` (JRC shows no water of
+  any kind and no flood within about 1 km where Aqueduct is wet at 100 years) and `unavailable` (the tile read failed).
+- **Within about 1 km** (score band 2) now looks at the 23 x 23 window of 90 m cells round the asset, skipping flagged cells.
+- New in the result: `region.river_map` ("JRC 90 m" or "Aqueduct 1 km") and, for Aqueduct, `region.river_map_reason`. No
+  new number. The hazard text, the scenarios text, the limits and the attribution change, and
+  `docs/METHODOLOGY.md` sections 2, 3, 4, 6, 7 and 8 and the README follow (section 8 is regenerated).
+- **The river flood source line is true with or without the tiles.** The card, the PDF and the Excel method sheet print it,
+  and none of them shows `region.river_map`, so it now reads "JRC/CEMS global river flood hazard maps v2.1.2 (90 m,
+  present climate) where the 90 m map is used, else WRI Aqueduct Floods v2 (1980 baseline); change to 2030, 2050 and 2080
+  ...". A server without the tiles no longer names the 90 m maps as the source of Aqueduct's numbers.
+- **`not_mapped` tests every return period.** A cell with no flag counts as dry for rule 4's `not_mapped` test only if its
+  seven depth bytes are all 0, as the running maximum of rule 1 gives (a cell wet at 100 years but no data at 500 is
+  wet). The session's check of 13 December found no such cell in the 16 sample tiles, so its results do not change.
+- New builder `scripts/grids/build_flood_jrc.py`, which reads the grid from the GeoTIFF tags. A session runs it: the
+  committed `src/grids-flood-jrc.generated.js` is the manifest from the session's read of all 271 RP100 tags.
+- `src/grids.js`: `Reader.jrcTile`, `Reader.jrcCell`, `Reader.jrcCells` and `Reader.jrcAvailable`; tiles are classed by
+  the text before the first "/" and at most 24 `flood-jrc` tiles are kept a request. `src/impacts.js`: `jrcDepthAt`,
+  `shiftedRp` and `jrcRiverDepths`. `src/screen.js`: `jrcPick` (the asset's cell, rule 4).
+- Tests: the unit suite now runs 914 checks, with main's. New here: the depth curve, the return-period shift (the worked
+  example, a drier and a wetter view, crossing, flat and dipping curves, 1,000 random curves), the expected annual damage
+  of the worked example, the reader on an in-memory binding (Dhaka's cell, no wrap east of the mosaic, a missing tile reads
+  dry, a window across two tiles, the tile cache), rule 4 for each reason (including a cell wet at 100 years but 0 at 500),
+  a window whose masks hold 1 (set) and 255 (not set), and screening with and without the binding (Rotterdam and Dhaka).
+  No existing check or pinned value changed.
 ### Added: every hazard on the card's map (v3 maps 2)
 
 No score, impact, value at risk, export, text or tool definition changes, no library is added and the card loads from no
@@ -80,11 +319,12 @@ new domain. Cyclone tracks (c037) and the compare swipe (c045) are separate item
   Under 480 px of width both popups are smaller. With a layer on, the PDF's map image still shows the portfolio coloured by
   overall score.
 - New route `POST /api/hazard-window` with `{ lat, lon, hazard }`: AFC's band, and the figures behind it, for the 289 squares
-  in every view the hazard has (11 to 37 kB of JSON). It reads the tiles scoring reads, is public with CORS `*`, and stores
+  in every view the hazard has (under 64 kB of JSON). It reads the tiles scoring reads, is public with CORS `*`, and stores
   and logs nothing. `/api/flood-window` gains `slr_bands_dm` and `rings`; its other fields are unchanged.
 - `climateScores` (`src/hazards.js`) holds the six climate scores, moved out of `scoreLocation` unchanged, and the score and
-  the route both call it. `scoreLocation`'s output is identical to main's (SHA-256 checked, `test/fixtures/scores-main.json`;
-  every number is rounded to 12 significant figures first, because `**` ends in a different binary digit on Node 22 and 26).
+  the route both call it. `scoreLocation`'s output is identical to main's (SHA-256 checked against main's output at
+  `ff5aaf1`, before c002 was merged; every number is rounded to 12 significant figures first, because `**` ends in a
+  different binary digit on Node 22 and 26).
   `BAND_CUTS`, `SEA_LEVEL_DEPTH_BAND_M` and `FLOOD_RINGS` hold the cut-offs and rings that were literals; the values did not
   change. `bandMeasures`, `climWindowGeometry`, `Reader.climWindow`, and `climSquares`, `bandFill`, `seaLevelFill`, `figureText`
   and `cellTip` (`src/charts.js`, inlined into the card) place, colour and word the squares.
@@ -96,6 +336,7 @@ new domain. Cyclone tracks (c037) and the compare swipe (c045) are separate item
   corner or edge square scores that square's digit (10,944); sea level bands and rings (228); geometry, the poles, the
   antimeridian, no tile, and the route (405, 400, size, headers, no writes); the fill expressions and popup text. Two card
   tests that named the flood bar's ids now name the map bar's.
+
 ### Fixed: the class label no longer says "no type given" when a type was given and not recognised (c074)
 
 An asset with no type is still shown as "Office (assumed: no type given)". An asset whose type is a text that matches none of
@@ -149,13 +390,16 @@ every constant of every class are as before.
 - Effect: only assets whose type text matched the old pattern by "dc", by "colo" or "server" inside a word, or are the
   hyphenated forms change; every other asset is unchanged. For an asset that leaves the data centre class: heat days lost
   rise by up to about 10 times, x 8.6 to x 10.0 (+755% to +900%) as a warehouse and x 5.7 to x 6.7 (+470% to +567%) as
-  industrial (work intensity light to moderate, and the share of time in conditioned space 90% to 25% or 50%). As an
+  industrial (work intensity light to moderate, and the share of time in conditioned space 90% to 25% or 50%), and are
+  unchanged as an office or assumed office (the same light work and 90% conditioned share as a data centre). As an
   office or assumed office, or as a warehouse, the flood part of `ops_loss_pct` and the disruption figure rise as
   recapture falls from 98% to 90% or to 87%: x 3.90 and x 5.82 (+482%) in the worked example below. Expected annual flood
   damage falls by about a quarter where the JRC curve moves from industrial to commercial (-26.3% in that example).
   "Colombo port" and "Colour works" take
   industrial's flat 6 months of flood downtime, 182.4 days an event from 0.6 m against 547.2 to 729.6 for a data centre.
-  Cyclone downtime multipliers change with the class too. Annual loss moves little in the worked example: -23.9% for
+  Cyclone downtime multipliers change with the class too: at a 10% loss ratio the multiplier goes from 0.2 (data centre) to
+  1 (industrial), so cyclone downtime rises by up to 5 times for a text that moves to industrial, and falls (office, 0.1) or
+  stays (warehouse, 0.2) for a text that moves to office or warehouse. Annual loss moves little in the worked example: -23.9% for
   "Grocery DC" or "Colorado office" and +3.6% for "Distribution DC". Worked example, an asset with value 18,000,000 and
   revenue 1,100,000 in North America, no flood protection, river flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at the 2,
   5, 10, 25, 100 and 1000-year return periods (the set the unit tests use), flood only: as a data centre, expected annual
@@ -274,8 +518,9 @@ recapture is low (residential, hotels, healthcare). Cyclone wind, wildfire and h
 - New `months` in `src/impacts.js` (bands 0 to 1.2 m, 1.2 to 2.4 m, 2.4 to 3.7 m, total loss; old value in brackets):
   hotel and residential 12.5, 16, 18, 18 (7.5, 11, 13, 18); office and healthcare 14, 18.5, 25, 18 (9, 13.5, 20, 18);
   retail and warehouse 16, 22, 31, 18 (11, 17, 26, 18); data centre 18, 24, 33, 20 (11, 17, 26, 20); industrial 6 for
-  every slot (3); agricultural 6.5 for every slot (2.5). The assumed-office default follows the office row. Total loss
-  stays at 18 months (20 for data centres) for the classes with depth bands. Industrial and agricultural assets have one
+  every slot (3); agricultural 6.5 for every slot (2.5). The assumed-office default follows the office row. For the
+  classes with depth bands the rebuild figure is as before (12 months plus 6, so 18, and 20 for data centres); with the rule
+  below, a total loss takes the longer of that and the repair at the same depth. Industrial and agricultural assets have one
   Hazus row for any depth, so their total loss moves with it: from 3 to 6 months and from 2.5 to 6.5. Whether they should
   take Hazus's general 18-month rebuild instead is not decided here.
 - `floodDowntimeDays` (`src/impacts.js`): a total loss (damage ratio of 0.5 or more, or a depth of 3.7 m or more) now takes

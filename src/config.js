@@ -105,7 +105,7 @@ export const WARMING = {
 // Review: HM Treasury response, Box 1.A (updated 28 October 2026), Crown copyright, Open Government Licence v3.0,
 // https://www.gov.uk/government/publications/green-book-discount-rate-review-2026/green-book-discount-rate-review-hm-treasury-response
 // (3.00% for years 1 to 30, 2.50% for years 31 to 75, 2.25% for years 76 to 125; the 2100 horizon is year 74). The factors
-// match Annex A, Table A.1 of HM Treasury (2026), Green Book supplementary guidance: discounting, ISBN 978-1-918417-98-2,
+// match Annex A (Discount factors) of HM Treasury (2026), Green Book supplementary guidance: discounting, ISBN 978-1-918417-98-2,
 // Open Government Licence v3.0, to the 4 places it prints. The rate is a real rate (paragraph 3.12): values stay in today's money.
 // Heat lowers labour productivity, not every part of output: lost working time is valued at this share of revenue.
 export const VAR = {
@@ -127,6 +127,7 @@ export const BANDS = [
 
 export const ATTRIBUTION =
   "Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. " +
+  "River flood depths today, where the 90 m map is used: Baugh et al. (2024), JRC, Copernicus Emergency Management Service, CC BY 4.0, modified. " +
   "Flood protection: FLOPROS (Scussolini et al. 2016), CC BY 3.0. " +
   "Climate indicators: World Bank Climate Change Knowledge Portal, CMIP6 0.25 degree ensemble (CC BY 4.0), and the IPCC AR6 Interactive Atlas CMIP5 dataset (Iturbide et al. 2022), CC BY 4.0. " +
   "Tropical cyclones: NOAA NCEI IBTrACS v04r01 (Knapp et al. 2010), public domain; STORM wind speed return periods (Bloemendaal et al. 2020, 2022), CC0. " +

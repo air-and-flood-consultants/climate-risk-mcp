@@ -3,8 +3,9 @@
 // in one region reads each tile once.
 import CLIM from "./grids-clim.generated.js";
 import FLOOD from "./grids-flood.generated.js";
+import FLOOD_JRC from "./grids-flood-jrc.generated.js";
 
-export const GRIDS = { clim: CLIM, flood: FLOOD };
+export const GRIDS = { clim: CLIM, flood: FLOOD, "flood-jrc": FLOOD_JRC };
 
 async function gunzip(buf) {
   const ds = new DecompressionStream("gzip");
@@ -13,8 +14,10 @@ async function gunzip(buf) {
 }
 
 // Tiles kept per request (least recently used dropped first): a flood tile is about 2.4 MB unpacked, a climate tile
-// about 0.6 MB, and a Worker has 128 MB, so a worldwide portfolio must not hold every tile it touches.
-const MAX_TILES = { flood: 16, clim: 40 };
+// about 0.6 MB, a 90 m river tile 0.46 MB (8 layers of 240 x 240 bytes), and a Worker has 128 MB, so a worldwide
+// portfolio must not hold every tile it touches. A static map's box touches at most 2 rows and 4 columns of basemap tiles (8).
+const MAX_TILES = { flood: 16, clim: 40, "flood-jrc": 24, basemap: 8 };
+const kindOf = (key) => key.slice(0, key.indexOf("/"));            // "clim", "flood", "flood-jrc" or "basemap"
 
 export class Reader {
   constructor(env, origin) {
@@ -25,8 +28,8 @@ export class Reader {
 
   remember(key, p) {
     this.tiles.set(key, p);
-    const kind = key.startsWith("flood/") ? "flood" : "clim";
-    const mine = [...this.tiles.keys()].filter((k) => (k.startsWith("flood/") ? "flood" : "clim") === kind);
+    const kind = kindOf(key);
+    const mine = [...this.tiles.keys()].filter((k) => kindOf(k) === kind);
     if (mine.length > MAX_TILES[kind]) this.tiles.delete(mine[0]);   // Map keeps insertion order: the oldest goes
   }
 
@@ -54,6 +57,25 @@ export class Reader {
       const arr = g.dtype === "int16" ? new Int16Array(raw) : new Uint8Array(raw);
       if (arr.length !== n) throw new Error(`grid tile ${key}: ${arr.length} values, expected ${n}`);
       return arr;
+    })();
+    this.remember(key, p);
+    return p;
+  }
+
+  // A tile of the static maps' coast and borders (public/basemap/ne10m/<row>-<column>.bin, ten degrees square): the gunzipped
+  // int16 records [kind, m, x1, y1, ..., xm, ym] as an Int16Array (maprender.js reads them). null where there is no tile (a 404, or
+  // a not-found page served instead); any other failure throws.
+  async basemapTile(ty, tx) {
+    const key = `basemap/ne10m/${ty}-${tx}`;
+    const hit = this.recall(key);
+    if (hit) return hit;
+    const p = (async () => {
+      if (!this.env?.ASSETS) throw new Error("ASSETS binding missing");
+      const r = await this.env.ASSETS.fetch(new Request(`${this.origin}/${key}.bin`));
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`basemap tile ${key}: HTTP ${r.status}`);
+      if (/text\/html/.test(r.headers.get("content-type") || "")) return null;
+      return new Int16Array(await gunzip(await r.arrayBuffer()));
     })();
     this.remember(key, p);
     return p;
@@ -242,6 +264,74 @@ export class Reader {
       }
     }
     return { ...geo, layers: g.layers.slice(), river, coastal };
+  }
+
+  // ---- JRC/CEMS river flood maps at 90 m: tiles of 240 x 240 cells in the R2 bucket bound as FLOOD_JRC (built by
+  // scripts/grids/build_flood_jrc.py). Each holds 8 layers, layer-major, uint8: the depth at the 7 JRC return periods in
+  // decimetres (0 dry), then the flag byte (1 spurious depth area, 2 permanent water, 4 not modelled). A missing tile is dry.
+  async jrcTile(ty, tx) {
+    const key = `flood-jrc/${ty}-${tx}`;
+    const hit = this.recall(key);
+    if (hit) return hit;
+    const g = GRIDS["flood-jrc"];
+    const p = (async () => {
+      const o = await this.env.FLOOD_JRC.get(`${g.prefix}${ty}-${tx}.bin`);
+      if (!o) return null;                                       // no tile: nothing flooded in this 240-cell square
+      const arr = new Uint8Array(await gunzip(await o.arrayBuffer()));
+      const n = g.tile * g.tile * g.layers;
+      if (arr.length !== n) throw new Error(`grid tile ${key}: ${arr.length} values, expected ${n}`);
+      return arr;
+    })();
+    this.remember(key, p);
+    return p;
+  }
+
+  // Row and column of the 90 m cell holding (lat, lon), or null outside the grid. There is no wrap at the antimeridian:
+  // the mosaic stops at its last column.
+  static jrcCell(lat, lon) {
+    const g = GRIDS["flood-jrc"];
+    const lonW = ((((lon + 180) % 360) + 360) % 360) - 180;
+    const r = Math.floor((g.lat0 - lat) / g.res), c = Math.floor((lonW - g.lon0) / g.res);
+    return r >= 0 && r < g.rows && c >= 0 && c < g.cols ? { r, c } : null;
+  }
+
+  // True when the FLOOD_JRC binding exists and (lat, lon) lies in one of the source tiles' boxes (the manifest's cover).
+  jrcAvailable(lat, lon) {
+    if (!this.env?.FLOOD_JRC) return false;
+    const lonW = ((((lon + 180) % 360) + 360) % 360) - 180;
+    return GRIDS["flood-jrc"].cover.some(([s, w, n, e]) => lat > s && lat <= n && lonW >= w && lonW < e);
+  }
+
+  // The 90 m cell holding (lat, lon) and every cell within `radius` rows and columns of it that exists, as
+  // { r, c, cells: [{ dr, dc, d, f }] }: d holds the 7 depth bytes, f the flag byte. The cell is null (and cells empty)
+  // outside the grid. It reads the tiles the cells touch.
+  async jrcCells(lat, lon, radius) {
+    const g = GRIDS["flood-jrc"];
+    const at = Reader.jrcCell(lat, lon);
+    if (!at) return { r: null, c: null, cells: [] };
+    const { r, c } = at;
+    const r0 = Math.max(0, r - radius), r1 = Math.min(g.rows - 1, r + radius);
+    const c0 = Math.max(0, c - radius), c1 = Math.min(g.cols - 1, c + radius);
+    const tiles = new Map(), jobs = [];
+    for (let ty = Math.floor(r0 / g.tile); ty <= Math.floor(r1 / g.tile); ty++) {
+      for (let tx = Math.floor(c0 / g.tile); tx <= Math.floor(c1 / g.tile); tx++) {
+        jobs.push(this.jrcTile(ty, tx).then((arr) => tiles.set(`${ty}-${tx}`, arr)));
+      }
+    }
+    await Promise.all(jobs);
+    const per = g.tile * g.tile, nd = g.rps.length, cells = [];
+    for (let rr = r0; rr <= r1; rr++) {
+      const ty = Math.floor(rr / g.tile);
+      for (let cc = c0; cc <= c1; cc++) {
+        const tx = Math.floor(cc / g.tile), arr = tiles.get(`${ty}-${tx}`);
+        const k = (rr - ty * g.tile) * g.tile + (cc - tx * g.tile);
+        const d = new Array(nd).fill(0);
+        let f = 0;
+        if (arr) { for (let i = 0; i < nd; i++) d[i] = arr[i * per + k]; f = arr[nd * per + k]; }
+        cells.push({ dr: rr - r, dc: cc - c, d, f });
+      }
+    }
+    return { r, c, cells };
   }
 }
 

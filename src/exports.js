@@ -196,6 +196,7 @@ export function xlsxSheets(r, footerUrl) {
     ...Z.map((z) => [z.label, z.type, [z.measure, 7], ...z.bands.map((b) => [b, 7]), [z.impact || "Shown as a change; not converted to money", 7], [z.source, 7]]),
     [], [["Asset types", 9]], [["Treated as", 1], ["Hazus class", 1], ["JRC damage curve", 1], ["Output recaptured after downtime", 1]],
     ...r.classes.map((c) => [c.label, c.hazus, c.occ === "res" ? "Residential" : c.occ === "com" ? "Commercial" : "Industrial", `${Math.round(c.recapture * 100)}%`]),
+    [["Data centres take no recapture (0%). This is AFC's judgement, decided on 5 December 2026, not a Hazus figure: Hazus gives its IND5 class 98%, but a data centre's lost hours of service are not made up later.", 7]],
     [], [["Data and licences", 9]], [[r.attribution, 7]], [], [["Limitations", 9]], ...r.method.limits.map((t) => [[t, 7]])];
   const sheets = [
     { name: "Summary", xml: sheet(sum, { widths: [30, 10, 10, 10, 10, 10, 12, 16, 18, 14, 18, 18, 18] }) },
