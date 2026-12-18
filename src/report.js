@@ -15,7 +15,7 @@ const C = { blue: hex("#357CA2"), blueDark: hex("#2B6585"), blueLight: hex("#ABC
 const BANDC = [null, ["#1A9850", true], ["#91CF60", false], ["#FEE08B", false], ["#FC8D59", false], ["#D73027", true]];
 const PW = 841.89, PH = 595.28, M = 36, W = PW - 2 * M;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const ukDate = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : String(iso); };
+export const ukDate = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : String(iso); };
 
 // The document and its helpers, shared by the portfolio PDF (buildPdf) and the hazard PDF (buildHazardPdf). One object `d`: the
 // helpers, `d.pdf`, `d.font` and `d.bold`, and the state they share: `d.page` (the page being drawn), `d.y` (where the next line
@@ -119,6 +119,19 @@ export function drawItems(d, items, x0, oy, sc) {
     }
   }
 }
+
+// The seven charts of the PDF summary, in the order of its pages (c005): the file each has in the ZIP's charts/ folder and the call that
+// makes it, F being 2050 under SSP5-8.5. buildPdf draws from this list and the ZIP's chart PNGs are made from it, so the two cannot drift.
+const FOCUS = "ssp585_2050";
+export const PDF_CHARTS = [
+  { file: "01-scenarios-ssp.png", make: (r) => chartScenarios(r, "ssp", { w: 520, h: 210 }) },
+  { file: "02-losses-2050-ssp585.png", make: (r) => chartTreemap(r, FOCUS, { w: 520, h: 210 }) },
+  { file: "03-damage-and-disruption-2050-ssp585.png", make: (r) => chartBubbles(r, FOCUS, { w: 520, h: 230 }) },
+  { file: "04-damage-change-2050-ssp585.png", make: (r) => chartArrows(r, FOCUS, { w: 520, n: 10 }) },
+  { file: "05-hazard-scores-today.png", make: (r) => chartHazardBars(r, "today", { w: 520 }) },
+  { file: "06-hazard-scores-2050-ssp585.png", make: (r) => chartHazardBars(r, FOCUS, { w: 520 }) },
+  { file: "07-scenarios-rcp.png", make: (r) => chartScenarios(r, "rcp", { w: 520, h: 200 }) },
+];
 
 export async function buildPdf({ result: r, image, reportId, info, footerUrl }) {
   const d = await makeDoc({ result: r, reportId, info });
@@ -227,19 +240,19 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     return top - (top - oy) - c.h * sc;                     // bottom of the chart
   };
   {
-    const F = "ssp585_2050", cw = (W - 18) / 2;
+    const cw = (W - 18) / 2, [c1, c2, c3, c4, c5, c6, c7] = PDF_CHARTS.map((p) => p.make(r));
     newPage("Charts: scenarios, losses and change");
     const top1 = d.y;
-    const b1 = drawChart(chartScenarios(r, "ssp", { w: 520, h: 210 }), M, top1, cw);
-    const b2 = drawChart(chartTreemap(r, F, { w: 520, h: 210 }), M + cw + 18, top1, cw);
+    const b1 = drawChart(c1, M, top1, cw);
+    const b2 = drawChart(c2, M + cw + 18, top1, cw);
     const top2 = Math.min(b1, b2) - 14;
-    drawChart(chartBubbles(r, F, { w: 520, h: 230 }), M, top2, cw);
-    drawChart(chartArrows(r, F, { w: 520, n: 10 }), M + cw + 18, top2, cw);
+    drawChart(c3, M, top2, cw);
+    drawChart(c4, M + cw + 18, top2, cw);
     newPage("Charts: hazards and RCP scenarios");
     const top3 = d.y;
-    const b3 = drawChart(chartHazardBars(r, "today", { w: 520 }), M, top3, cw);
-    const b4 = drawChart(chartHazardBars(r, F, { w: 520 }), M + cw + 18, top3, cw);
-    drawChart(chartScenarios(r, "rcp", { w: 520, h: 200 }), M, Math.min(b3, b4) - 14, cw);
+    const b3 = drawChart(c5, M, top3, cw);
+    const b4 = drawChart(c6, M + cw + 18, top3, cw);
+    drawChart(c7, M, Math.min(b3, b4) - 14, cw);
   }
 
   // ---------- asset table pages
@@ -356,18 +369,19 @@ const GRID_ROWS = [{ label: "Today", views: ["today"] }, ...Object.entries(SCENA
   Object.entries(group).map(([k, sc]) => ({ label: sc.label, views: YEARS.map((y) => `${f}${k}_${y.id}`) })))];
 const FIGURE_VIEWS = ["today", "ssp126_2050", "ssp245_2050", "ssp585_2050", "ssp585_2100", "rcp45_2050", "rcp85_2050"];
 
+// The notes of one view of one hazard: the score's own and, for sea level rise only, the flood map's (it is scored from the coastal
+// flood map, whose borrowing its score does not carry until c018). Display only. The PDF's flags and the ZIP's maps/index.csv (c005) both read it.
+export function hazardViewNotes(asset, hazard, view) {
+  const out = [...new Set(asset.scores?.[hazard]?.[view]?.notes ?? [])];
+  if (hazard === "sea_level_rise") for (const n of viewOf(HORIZON[view]).notes) if (!out.includes(n)) out.push(n);
+  return out;
+}
+
 // Rule 2: everything the PDF prints except the maps, as plain data. Pure; no score object is changed.
 export function hazardPdfModel(result, asset, hazard) {
   const z = hazardOf(hazard), chronic = z.type === "chronic";
   const s = (v) => asset.scores?.[hazard]?.[v] ?? null;
-  // The notes of a view: the score's own and, for sea level rise only, the flood map's (it is scored from the coastal flood map, whose
-  // borrowing its score does not carry until c018). Display only.
-  const notes = (v) => {
-    const out = [...new Set(s(v)?.notes ?? [])];
-    if (hazard === "sea_level_rise") for (const n of viewOf(HORIZON[v]).notes) if (!out.includes(n)) out.push(n);
-    return out;
-  };
-  const noteOf = Object.fromEntries(HORIZONS.map((h) => [h.id, notes(h.id)]));
+  const noteOf = Object.fromEntries(HORIZONS.map((h) => [h.id, hazardViewNotes(asset, hazard, h.id)]));
   const cell = (v, c) => ({ col: c, view: v, score: s(v)?.score ?? null, star: noteOf[v].length > 0 });
   const grid = GRID_ROWS.map((row, i) => ({ label: row.label,
     cells: i === 0 ? [chronic ? { col: 0, view: "today", score: null, star: false, why: NO_TODAY } : cell("today", 0)] : row.views.map((v, j) => cell(v, j + 1)) }));

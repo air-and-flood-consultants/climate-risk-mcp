@@ -412,6 +412,6 @@ function compareDefault(fam, scenKeys, horizonA, chronic) {
   return { year: chronic ? "2050" : "today", scen: top };
 }
 
-export { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows, chartNum, chartPct, HAZ_COLOURS, SCEN_COLOURS,
+export { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows, chartNum, chartPct, chartTextW, chartFit, HAZ_COLOURS, SCEN_COLOURS,
   floodSquare, floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill, figureText, cellTip,
   swipeColumn, swipeEdge, swipeFill, compareDefault };
