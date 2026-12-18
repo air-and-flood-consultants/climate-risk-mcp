@@ -399,6 +399,22 @@ const build = (over) => buildZip({ result: full, reader: new Reader(sampled.env)
   eq(zc.left_out, [], "failure (c, d): a failed part is not 'left out'");
 }
 {
+  // (f) a map PNG that cannot be encoded (the glyph of "J" gone, so the rasteriser throws on every text with a "J"): its index row says
+  // "not drawn", as for a map that was never drawn, and the README names it; every other map and all 108 PDFs are in
+  const at = "J".charCodeAt(0) - 32, glyph = FONT_5X7[at];
+  let zf;
+  try { FONT_5X7[at] = undefined; zf = await build(); } finally { FONT_5X7[at] = glyph; }
+  const idxF = indexOf(zf), namesF = readZip(zf.bytes).entries.map((e) => e.name), readmeF = readmeOf(zf);
+  const lostF = zf.missing.map((m) => m.path).filter((p) => /^maps\/\d/.test(p));
+  const notDrawn = idxF.filter((r) => r.status === "not drawn"), drawnF = idxF.filter((r) => r.status === "drawn");
+  ok(lostF.length > 0 && lostF.length < 216 && idxF.length === 216, `failure (f): some maps, not all, could not be encoded (${lostF.length} of 216)`);
+  eq([notDrawn.length, drawnF.length], [lostF.length, 216 - lostF.length], "failure (f): each map that could not be encoded is a row 'not drawn', and every other row is 'drawn'");
+  ok(notDrawn.every((r) => r.file === "" && r.grid === "" && r.squares === "" && r.square_deg === "" && r.north === "" && r.west === "" && r.own_square === "" && r.basemap === "" && r.score !== undefined), "failure (f): a 'not drawn' row has no file and no grid figures, only its score and notes");
+  ok(drawnF.every((r) => r.file !== "" && namesF.includes(`${ROOT}/${r.file}`)), "failure (f): every 'drawn' row has its PNG in the ZIP");
+  ok(lostF.every((p) => !namesF.includes(`${ROOT}/${p}`) && readmeF.includes(`${p}: could not be made`)), "failure (f): a map that could not be encoded is not in the ZIP and is named in the README's 'Not included'");
+  eq(namesF.filter((n) => /\/assets\//.test(n)).length, 108, "failure (f): all 108 PDFs are present");
+}
+{
   // (e) nothing but the README could be made: buildZip throws, and the route answers 500 (test 9)
   const broken = { ...full, summary: undefined, horizons: undefined, hazards: undefined, years: undefined, method: undefined, scenarios: undefined };
   const down = new Reader({ ASSETS: { fetch: async () => { throw new Error("tiles down"); } } }, "https://x");
@@ -464,17 +480,21 @@ const build = (over) => buildZip({ result: full, reader: new Reader(sampled.env)
 
 // ---- test 9: the route (stage 4)
 {
-  const env = fakeEnv(), day = new Date().toISOString().slice(0, 10);
+  // The route names its file from its own clock, so a run over midnight UTC may land on either day: the date is read from the reply and
+  // checked to lie between the day the test began and the day it is now.
+  const env = fakeEnv(), before = new Date().toISOString().slice(0, 10);
+  const dateOf = (f) => (f || "").match(/(\d{4}-\d{2}-\d{2})\.[a-z]+$/)?.[1], stamp = (f) => (f || "").replace(/\d{4}-\d{2}-\d{2}/, "<date>");
+  const inRange = (d) => d >= before && d <= new Date().toISOString().slice(0, 10);
   const asBody = (a) => ({ ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem });
   const call = (body, e = env) => handleApi("/api/export", new Request("https://x/api/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), e, "https://x");
   const all = full.assets.map(asBody), one = [asBody(A.P02)];
-  const root = `AFC-climate-risk-screening-${day}`;
 
   // the 12 sample assets: a link ending .zip, the file name, 24 hours, kept with fmt zip, served as an attachment of type application/zip
   const t0 = performance.now();
   const res = await call({ format: "zip", assets: all }), g = await res.json();
   timing.push(`the route, 12 assets (screening and ZIP): ${reasonable(performance.now() - t0)}`);
-  eq([res.status, g.filename, g.expires_in_hours, /\/export\/[A-Za-z0-9_-]+\.zip$/.test(g.url || "")], [200, `${root}.zip`, 24, true], "route: format zip answers 200 with a .zip link, the file name AFC-climate-risk-screening-<date>.zip and 24 hours");
+  const root = `AFC-climate-risk-screening-${dateOf(g.filename)}`;
+  eq([res.status, stamp(g.filename), g.expires_in_hours, /\/export\/[A-Za-z0-9_-]+\.zip$/.test(g.url || ""), inRange(dateOf(g.filename))], [200, "AFC-climate-risk-screening-<date>.zip", 24, true, true], "route: format zip answers 200 with a .zip link, the file name AFC-climate-risk-screening-<date>.zip (the day the route ran) and 24 hours");
   const id = g.url.match(/\/export\/([^.]+)\./)[1], kept = await env.EXPORTS.getWithMetadata(`x/${id}`);
   eq([kept.metadata, Buffer.from(kept.value.slice(0, 4)).toString("hex")], [{ filename: g.filename, fmt: "zip" }, "504b0304"], "route: the stored bytes are a ZIP, kept with fmt zip and the file name");
   const served = await serveExport(id, "zip", env);
@@ -494,13 +514,13 @@ const build = (over) => buildZip({ result: full, reader: new Reader(sampled.env)
   eq((await call({ format: "zip", assets: one }, { ...env, EXPORTS: undefined })).status, 503, "route: no EXPORTS answers 503 for a ZIP");
   for (const [fmt, type] of [["csv", "text/csv; charset=utf-8"], ["xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"], ["pdf", "application/pdf"]]) {
     const r = await call({ format: fmt, assets: one }), j = await r.json(), s = await serveExport(j.url.match(/\/export\/([^.]+)\./)[1], fmt, env);
-    eq([r.status, j.filename, j.expires_in_hours, s.status, s.headers.get("content-type")], [200, `${root}.${fmt}`, 24, 200, type], `route: format ${fmt} answers as before (${j.filename})`);
+    eq([r.status, stamp(j.filename), j.expires_in_hours, s.status, s.headers.get("content-type"), inRange(dateOf(j.filename))], [200, `AFC-climate-risk-screening-<date>.${fmt}`, 24, 200, type, true], `route: format ${fmt} answers as before (${j.filename})`);
   }
 
   // the card's picture reaches the PDF summary of the ZIP (one asset, so a quick ZIP)
   const withPic = await (await call({ format: "zip", assets: one, image: Buffer.from(TINY_JPEG).toString("base64") })).json();
   const picZip = readZip(new Uint8Array(await (await serveExport(withPic.url.match(/\/export\/([^.]+)\./)[1], "zip", env)).arrayBuffer()));
-  const picPdf = picZip.entries.find((e) => e.name === `${root}/report/${root}.pdf`);
+  const rootPic = withPic.filename.replace(/\.zip$/, ""), picPdf = picZip.entries.find((e) => e.name === `${rootPic}/report/${rootPic}.pdf`);
   ok(picZip.entries.length === 1 + 3 + 7 + 1 + 18 + 9 && hasImage(picPdf.data) && !picZip.entries.some((e) => /\.jpe?g$/i.test(e.name)), `route: the picture the card sends goes into the PDF summary only (${picZip.entries.length} entries for one asset: README, report 3, charts 7, index, 18 maps, 9 PDFs)`);
 
   // the ZIP's own 500: buildZip that throws, and a store write that fails; a plain sentence with the CORS header, no stack, nothing stored
@@ -609,7 +629,7 @@ const build = (over) => buildZip({ result: full, reader: new Reader(sampled.env)
 // ---- for Nick to judge: the 12-asset ZIP and some files from it, written to test/out/zip/ when that folder is writable
 {
   let out = new URL("../out/zip/", import.meta.url), where = "test/out/zip", temp = null;
-  try { mkdirSync(out, { recursive: true }); } catch { temp = mkdtempSync(join(tmpdir(), "afc-zip-")); out = new URL(`file://${temp}/`); where = "a temporary folder (test/out is not writable here)"; }
+  try { mkdirSync(out, { recursive: true }); writeFileSync(new URL(".probe", out), ""); rmSync(new URL(".probe", out), { force: true }); } catch { temp = mkdtempSync(join(tmpdir(), "afc-zip-")); out = new URL(`file://${temp}/`); where = "a temporary folder (test/out is not writable here)"; }
   const written = [];
   const put = (name, data) => { writeFileSync(new URL(name, out), data); written.push(`${name} ${data.length}`); };
   put(`${ROOT}.zip`, zip1.bytes);

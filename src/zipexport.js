@@ -138,7 +138,7 @@ export async function buildZip({ result, reader, image, reportId, info, links, b
           const data = await mapPng(draw, { scale: 2 });
           if (!fits(r.path, data)) { stopped = true; r.status = "left out"; r.meta = null; leftOut.push(r.path); continue; }
           add(r.path, data, true); r.file = r.path;
-        } catch { missing.push({ path: r.path, why: NOT_BUILT }); }
+        } catch { r.status = "not drawn"; r.meta = null; missing.push({ path: r.path, why: NOT_BUILT }); }   // no PNG, so the index row is the one of a map not drawn
       }
       if (stopped) { leftOut.push(hz.pdf); continue; }
       try {

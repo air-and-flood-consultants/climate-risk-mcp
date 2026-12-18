@@ -27,7 +27,7 @@ definition changes, and no library, origin or Content Security Policy entry is a
   `src/report.js`: the seven chart calls of the PDF summary are one exported list, `PDF_CHARTS`, which the PDF and the ZIP both
   draw from, so the ZIP's charts cannot drift from the PDF's. The PDF summary is unchanged (the SHA-256 of each page's inflated
   content stream, for the 12 sample assets, is the same before and after). `hazardViewNotes(asset, hazard, view)` is c004's
-  private `notes` moved out with its body unchanged, and `ukDate` is exported.
+  private `notes` moved out with the same logic, and `ukDate` is exported.
 - `src/maprender.js`: the rasteriser can draw a text with a dot sized to the chart's own text widths (`sized`, off for maps, so the
   maps are unchanged) and a circle with an `op` below 1 as its colour blended on white. The shared text step now keeps "…" and
   draws it with a glyph of its own (`ELLIPSIS`, outside `FONT_5X7`, which still has 95 glyphs).
