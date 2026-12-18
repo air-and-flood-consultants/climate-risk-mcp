@@ -189,8 +189,14 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     text(String(Math.round((b.downtime_days || 0) * 10) / 10), vcol[3] + 2, d.y + 3, { size: 8 });
   }
   d.y -= 14;
-  const pvLine = Object.entries(r.scenarios).flatMap(([f, sc]) => Object.entries(sc).map(([k, x]) => `${x.label} ${num(S.pv[`${f}${k}`].value_2050)}`)).join(" · ");
-  para(`Present value of expected losses ${r.var.startYear} to 2050 (${+(r.var.discountRate * 100).toFixed(2)}% discount): ${pvLine}.`, { width: tw, size: 7.8, color: C.muted });
+  // Short on purpose: the list below stops when it runs out of page, so a longer line costs "Most exposed assets" rows. The discount
+  // is named in a few words (the method page has METHOD.var in full) and the climate change part follows each total in brackets.
+  // Without a map the line takes the page's width, as the opening paragraph does.
+  const pvLine = Object.entries(r.scenarios).flatMap(([f, sc]) => Object.entries(sc).map(([k, x]) => {
+    const p = S.pv[`${f}${k}`];
+    return `${x.label} ${num(p.value_2050)} (${num(p.climate_value_2050)})`;
+  })).join(" · ");
+  para(`Present value of losses ${r.var.startYear} to 2050, Green Book declining discount; total (of which climate change): ${pvLine}.`, { width: image ? tw : W, size: 7.8, color: C.muted });
   d.y -= 8;
   text("Most exposed assets, 2050 under SSP5-8.5", M, d.y, { f: bold, size: 9.5, color: C.blueDark });
   d.y -= 4;

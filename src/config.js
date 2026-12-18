@@ -101,9 +101,20 @@ export const WARMING = {
   "585": { "2030": 0.8, "2050": 1.5, "2100": 3.5 },
 };
 
-// Value at risk: present value of expected annual losses from 2026, discounted at this rate.
+// Value at risk: present value of expected annual losses from 2026, discounted on the HM Treasury Green Book declining
+// schedule: [last year of the band, forward rate for every year in it]. Source: HM Treasury, Green Book Discount Rate
+// Review: HM Treasury response, Box 1.A (updated 28 October 2026), Crown copyright, Open Government Licence v3.0,
+// https://www.gov.uk/government/publications/green-book-discount-rate-review-2026/green-book-discount-rate-review-hm-treasury-response
+// (3.00% for years 1 to 30, 2.50% for years 31 to 75, 2.25% for years 76 to 125; the 2100 horizon is year 74). The factors
+// match Annex A (Discount factors) of HM Treasury (2026), Green Book supplementary guidance: discounting, ISBN 978-1-918417-98-2,
+// Open Government Licence v3.0, to the 4 places it prints. The rate is a real rate (paragraph 3.12): values stay in today's money.
 // Heat lowers labour productivity, not every part of output: lost working time is valued at this share of revenue.
-export const VAR = { startYear: 2026, discountRate: 0.035, horizons: [2050, 2100], heatLabourShare: 0.4 };
+export const VAR = {
+  startYear: 2026,
+  discount: [[30, 0.03], [75, 0.025], [125, 0.0225]],
+  discountText: "HM Treasury Green Book declining rate (3% a year for years 1 to 30, 2.5% for years 31 to 75)",
+  horizons: [2050, 2100], heatLabourShare: 0.4,
+};
 
 // The five-band scale used for every hazard and for the overall score.
 export const BANDS = [
