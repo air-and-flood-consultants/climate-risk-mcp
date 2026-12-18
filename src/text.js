@@ -49,9 +49,12 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
     const pv = [];
     for (const f of Object.keys(SCENARIOS)) for (const [k, sc] of Object.entries(SCENARIOS[f])) {
       const p = s.pv[`${f}${k}`];
-      if (p?.value_2050 != null) pv.push(`${sc.label}: ${num(p.value_2050)} to 2050, ${num(p.value_2100)} to 2100`);
+      if (p?.value_2050 != null) pv.push(`${sc.label}: ${num(p.value_2050)} to 2050 (of which climate change ${num(p.climate_value_2050)}), ${num(p.value_2100)} to 2100 (of which climate change ${num(p.climate_value_2100)})`);
     }
-    if (pv.length) out.push(`\nPresent value of expected losses (damage plus disruption, discounted at ${(VAR.discountRate * 100).toFixed(1)}% a year from ${VAR.startYear}): ${pv.join("; ")}.`);
+    if (pv.length) out.push(`\nPresent value of expected losses (damage plus disruption, from ${VAR.startYear}, discounted at the ${VAR.discountText}): ${pv.join("; ")}. ` +
+      "The climate change part is the total minus today's annual loss held flat over the same years; the files also give the sums undiscounted.");
+    const tl = s.by_horizon.today.tail_largest;
+    if (tl) out.push(`Largest 1-in-100 event damage today: ${tl.name}, ${num(tl.loss)} (${pct(tl.pct, 1)} of value, ${HAZARDS.find((z) => z.id === tl.hazard)?.label ?? tl.hazard}). Event damages are not added across assets.`);
   }
 
   // ---- assets: overall score and impacts
@@ -63,6 +66,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
     const head = ["#", "Asset", "Country", "Type", ...key.map((k) => `Overall ${H[k].short}`), "Main hazards " + H[late].short,
       "Expected damage % of value", "Downtime days", "Working days lost to heat"];
     if (hasMoney) head.push("Annual loss");
+    if (s.total_value) head.push("1-in-100 event damage today (after flood protection)");
     out.push(table(head, located.map((a) => {
       const today = a.risk.per.today, fut = a.risk.per[late];
       const drivers = a.overall[late].drivers.map((d) => HAZARDS.find((z) => z.id === d)?.short).filter(Boolean).join(", ") || "none above Low";
@@ -70,6 +74,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
         `${pct(today.ead_pct, 3)} → ${pct(fut.ead_pct, 3)}`, `${num(today.downtime_days, 1)} → ${num(fut.downtime_days, 1)}`,
         `${num(today.heat_lost_days, 1)} → ${num(fut.heat_lost_days, 1)}`];
       if (hasMoney) r.push(today.annual_loss == null ? "n/a" : `${num(today.annual_loss)} → ${num(fut.annual_loss)}`);
+      if (s.total_value) r.push(today.tail_100_loss == null ? "n/a" : `${num(today.tail_100_loss)} (${pct(today.tail_100_pct, 1)})`);
       return r;
     })));
 

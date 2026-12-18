@@ -40,7 +40,9 @@ on the Air & Flood Consultants website.
 - **Impacts.** Expected annual damage as a share of value (flood, cyclone wind, wildfire), downtime days, days
   affected and working days lost to heat, from published damage and disruption curves for the asset type.
 - **Value at risk.** With asset values (and optionally revenue): annual losses and the present value of losses to
-  2050 and 2100 for each scenario, discounted at 3.5% a year.
+  2050 and 2100 for each scenario, discounted at the HM Treasury Green Book declining rate. The card shows the
+  climate change part beside each total; the files and text report also give the sums undiscounted and a 1-in-100
+  event damage for each asset.
 - **Portfolio summary.** Assets and share of value at High or above for every view, the physical risk metric asked
   for by IFRS S2 paragraph 29(c).
 - **Interactive report and files.** The result card as a web page you can open from Claude Code, Codex or any client:
@@ -212,7 +214,14 @@ Every band, threshold, curve and source, with the checks made against historical
 Expected annual loss = expected annual damage x asset value + operations lost x annual revenue, where operations lost
 combines downtime (net of FEMA Hazus recapture, none for data centres: an AFC judgement) and heat working days lost
 (at a 40% labour share). The present value sums expected annual losses from 2026 to 2050 and to 2100, interpolated
-between the horizons and discounted at 3.5% a year; damage is capped at the asset's value. Portfolio figures are simple
+between the horizons and discounted at the HM Treasury Green Book declining rate (3% a year for years 1 to 30, 2.5% for
+years 31 to 75); damage is capped at the asset's value. That total includes the loss an asset already faces at today's
+climate, so three more figures sit beside it. The climate change part is the total minus today's annual loss held flat
+over the same years. It is measured from each dataset's baseline (1980 for the flood maps), so it includes change that
+has already happened, and for coastal flooding the land subsidence in the future maps. The undiscounted sum has no
+discount rate. The 1-in-100 event damage is the damage from the worst of the 1-in-100-year river flood, coastal flood and
+cyclone wind at the asset (after flood protection), a single severe event rather than an annual average, and is not
+added across hazards or assets. Portfolio figures are simple
 sums and do not model one event hitting several assets.
 
 ## Using it for TCFD, ISSB IFRS S2, CSRD ESRS E1 and ESG reporting

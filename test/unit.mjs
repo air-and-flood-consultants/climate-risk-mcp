@@ -165,6 +165,25 @@ const fi = I.floodImpact([0.3, 0.6, 0.9, 1.2, 1.8, 2.6], { cls: I.assetClass("Of
 const fp = I.floodImpact([0.3, 0.6, 0.9, 1.2, 1.8, 2.6], { cls: I.assetClass("Office"), region: "AS", protection: 100 });
 ok(fi.ead > fp.ead && fp.ead > 0 && fp.downtime_days < fi.downtime_days, "flood protection lowers damage and downtime");
 eq(I.floodImpact([0, 0, 0, 0, 0, 0], { cls: I.assetClass("Office"), region: "EU" }).ead, 0, "dry site has no flood damage");
+ok(Math.abs(I.presentValue({ 2026: 1, 2090: 1 }, 2050, { rate: 0.035 }) - 17.06) < 0.05, "present value of 1 a year 2026-2050 at 3.5%");
+// Value at risk, 11 Dec 2026: the HM Treasury Green Book declining schedule (3.00% years 1 to 30, 2.50% years 31 to 75), forward rates.
+// Reference values from the spec of item c015 (arithmetic checked with climate_calc.py).
+const near = (x, y, tol) => Math.abs(x - y) < tol;
+ok(near(I.presentValue({ 2026: 1, 2090: 1 }, 2050, { rate: 0.035 }), 17.0584, 1e-3), "present value of 1 a year to 2050 at a flat 3.5%: 17.0584");
+ok(near(I.presentValue({ 2026: 1, 2090: 1 }, 2050), 17.9355, 1e-3) && near(I.presentValue({ 2026: 1, 2090: 1 }, 2100), 31.5197, 1e-3), "present value of 1 a year, Green Book schedule: 17.9355 to 2050, 31.5197 to 2100");
+ok(near(I.presentValue({ 2026: 1, 2090: 1 }, 2050, { rate: 0 }), 25, 1e-3) && near(I.presentValue({ 2026: 1, 2090: 1 }, 2100, { rate: 0 }), 75, 1e-3), "present value of 1 a year at rate 0: 25 to 2050, 75 to 2100");
+ok(near(I.presentValue({ 2026: 0, 2056: 0, 2057: 1, 2058: 0 }, 2057), 0.401938, 1e-6), "Green Book discount factor at year 31 is 1.03^-30 / 1.025 = 0.401938");
+ok(near(I.presentValue({ 2026: 0, 2055: 0, 2056: 1, 2057: 0 }, 2056), 0.4120, 5e-5) && near(I.presentValue({ 2026: 0, 2100: 0, 2101: 1, 2102: 0 }, 2101), 0.1356, 5e-5),
+  "Green Book discount factors equal the printed ones in Annex A (Discount factors) (HM Treasury 2026) to its four places: year 30 is 0.4120, year 75 is 0.1356");
+ok(near(I.presentValue({ 2026: 1.0, 2030: 1.1, 2050: 1.5, 2090: 2.5 }, 2050), 22.0038, 1e-3) && near(I.presentValue({ 2026: 1.0, 2030: 1.1, 2050: 1.5, 2090: 2.5 }, 2100), 49.1151, 1e-3),
+  "worked example 1: a rising loss, Green Book present value 22.0038 to 2050 and 49.1151 to 2100");
+ok(near(I.presentValue({ 2026: 1.0, 2030: 1.1, 2050: 1.5, 2090: 2.5 }, 2050, { rate: 0 }), 31.45, 1e-3) && near(I.presentValue({ 2026: 1.0, 2030: 1.1, 2050: 1.5, 2090: 2.5 }, 2100, { rate: 0 }), 136.95, 1e-3),
+  "worked example 1: the same loss undiscounted, 31.45 to 2050 and 136.95 to 2100");
+ok(near(I.presentValue({ 2026: 0, 2030: 0, 2090: 1 }, 2100), 11.1160, 1e-3) && near(I.presentValue({ 2026: 0, 2030: 0, 2090: 1 }, 2100, { rate: 0.035 }), 8.4732, 1e-3),
+  "worked example 3: a loss that starts in 2030, 11.1160 on the schedule and 8.4732 at 3.5% to 2100");
+// 1-in-100 event damage (worked example 2): the flood and cyclone damage ratios at the 1-in-100-year depth and wind
+ok(near(fi.dr100, 0.43284, 1e-9) && fp.dr100 === 0, "1-in-100 flood damage ratio 0.43284 at 1.8 m (commercial, Asia), and 0 where protection is 1 in 100 years");
+ok(near(I.windDamageRatio(40 / 0.88, 70.8), 0.077522, 1e-6), "1-in-100 cyclone damage ratio 0.077522 at a 10-minute wind of 40 m/s in the North Indian region");
 // Flood downtime days: Hazus Table 14.12 full restoration months (physical mid-point + add-ons), months x 30.4 x ramp, capped at 24 months
 {
   const near = (a, b, tol, msg) => ok(Math.abs(a - b) < tol, `${msg}: got ${a}, want ${b}`);
@@ -273,7 +292,6 @@ eq(I.CLASS_LIST.map((c) => [c.key, c.recapture]), [["hotel", 0.6], ["data_centre
   eq([off.ead_pct, off.eal], [dc.ead_pct, dc.eal], "damage does not depend on recapture");
   eq(flooded("Data centre", 400).today.ops_loss_pct, 100, "operations lost is capped at 100% of a year's revenue");
 }
-ok(Math.abs(I.presentValue({ 2026: 1, 2090: 1 }, 2050) - 17.06) < 0.05, "present value of 1 a year 2026-2050 at 3.5%");
 console.log(`ok   impact functions`);
 
 // ---------------------------------------------------------------- screening the sample portfolio (coordinates only, no network)
@@ -355,6 +373,91 @@ ok(res.text.includes("Screened 12 assets") && res.text.includes("indicative"), "
 ok(JSON.stringify(res.compact).length < 20000, `compact result for the model is small (${JSON.stringify(res.compact).length} chars)`);
 console.log(`ok   screening: 12 assets in ${ms} ms; ${res.full.summary.by_horizon["ssp585_2050"].high_or_above} High or above in 2050 SSP5-8.5; expected damage ${Math.round(res.full.summary.by_horizon.ssp585_2050.eal).toLocaleString("en-GB")} a year`);
 
+// ---------------------------------------------------------------- value at risk: the climate change part, the undiscounted sums and the 1-in-100 event damage
+// On the unslimmed risk of each located asset (`run`, from riskOf); the full result (`res.full`) is slimmed to 4 significant figures,
+// so there it is presence and a relative tolerance of 1e-3.
+const rel = (x, y, tol) => Math.abs(x - y) <= tol * Math.max(1, Math.abs(y));
+{
+  const { riskOf, summarise } = await import("../src/screen.js");
+  const TAIL3 = ["river_flood", "coastal_flood", "tropical_cyclone"];
+  // present value of 1 a year to 2050 (25 terms) and to 2100 (75 terms) on the Green Book schedule, from climate_calc.py
+  const F = { 2050: 17.93554212201636, 2100: 31.519676400190036 };
+  const bad = { tail: [], hazard: [], damage: [], money: [], order: [] };
+  for (const a of run.located) {
+    for (const h of HORIZONS) {
+      const k = a.risk.per[h.id];
+      const worst = Math.max(0, ...TAIL3.map((z) => k.by[z]?.dr100_pct ?? 0));
+      if (!(k.tail_100_pct >= 0 && k.tail_100_pct <= 100 && rel(k.tail_100_pct, worst, 1e-9))) bad.tail.push(`${a.ref} ${h.id}: ${k.tail_100_pct} vs worst ${worst}`);
+      if (!(k.tail_100_hazard === null ? k.tail_100_pct === 0 : TAIL3.includes(k.tail_100_hazard) && rel(k.by[k.tail_100_hazard].dr100_pct, k.tail_100_pct, 1e-9))) bad.hazard.push(`${a.ref} ${h.id}: ${k.tail_100_hazard}`);
+      if (!(a.value ? rel(k.tail_100_loss, a.value * k.tail_100_pct / 100, 1e-9) : k.tail_100_loss === null)) bad.tail.push(`${a.ref} ${h.id}: loss ${k.tail_100_loss}`);
+    }
+    const today = a.risk.per.today;
+    for (const [key, p] of Object.entries(a.risk.pv)) for (const H of [2050, 2100]) {
+      const base = Math.min(100, today.ead_pct * F[H]), opsBase = today.ops_loss_pct * F[H];   // today's loss held flat, discounted
+      const d = p[`damage_pct_${H}`];
+      if (!rel(d, base + p[`climate_pct_${H}`], 1e-9)) bad.damage.push(`${a.ref} ${key} ${H}: total ${d}, flat ${base}, climate change ${p[`climate_pct_${H}`]}`);
+      if (!(p[`undiscounted_pct_${H}`] >= d)) bad.order.push(`${a.ref} ${key} ${H}: pct`);
+      const v = p[`value_${H}`];
+      if (v != null) {
+        if (!rel(v - p[`climate_value_${H}`], (a.value || 0) * base / 100 + (a.revenue || 0) * opsBase / 100, 1e-9)) bad.money.push(`${a.ref} ${key} ${H}`);
+        if (!(p[`undiscounted_value_${H}`] >= v)) bad.order.push(`${a.ref} ${key} ${H}: value`);
+      }
+    }
+  }
+  eq(bad, { tail: [], hazard: [], damage: [], money: [], order: [] },
+    "sample portfolio: 1-in-100 event damage is the worst of the three hazards, the total is the flat baseline plus the climate change part (damage and money), and undiscounted is at least discounted");
+  // portfolio sums are the sums over assets
+  const sums = summarise(run.assets).pv;
+  let sumOk = 0, sumBad = [];
+  for (const [key, p] of Object.entries(sums)) for (const f of ["climate_value_2050", "climate_value_2100", "undiscounted_value_2050", "undiscounted_value_2100"]) {
+    const want = run.located.reduce((t, a) => t + a.risk.pv[key][f], 0);
+    if (rel(p[f], want, 1e-9) && rel(res.full.summary.pv[key][f], want, 1e-3)) sumOk++; else sumBad.push(`${key} ${f}`);
+  }
+  eq([sumOk, sumBad], [24, []], "summary.pv: the climate change and undiscounted values are the sums over the located assets");
+
+  // the full result (slimmed): the new fields are present and match the unslimmed ones
+  const NEW_PV = ["climate_pct_2050", "climate_pct_2100", "climate_value_2050", "climate_value_2100", "undiscounted_pct_2050", "undiscounted_pct_2100", "undiscounted_value_2050", "undiscounted_value_2100"];
+  const missing = [];
+  for (const u of run.located) {
+    const fa = A[u.ref];
+    for (const [key, p] of Object.entries(u.risk.pv)) for (const f of NEW_PV) if (!(typeof fa.risk.pv[key][f] === "number" && rel(fa.risk.pv[key][f], p[f], 1e-3))) missing.push(`${u.ref} ${key} ${f}`);
+    for (const h of HORIZONS) for (const f of ["tail_100_pct", "tail_100_hazard", "tail_100_loss"]) {
+      const want = u.risk.per[h.id][f], got = fa.risk.per[h.id][f];
+      if (!(f in fa.risk.per[h.id]) || (typeof want === "number" ? !rel(got, want, 1e-3) : got !== want)) missing.push(`${u.ref} ${h.id} ${f}`);
+    }
+  }
+  eq(missing, [], "full result: every asset has the eight new present value fields and the three tail_100 fields in every view");
+  ok(A.P03.risk.per.today.tail_100_pct > 0 && A.P03.risk.per.today.by.tropical_cyclone.dr100_pct > 0 && !("dr100_pct" in (A.P12.risk.per.today.by.wildfire || {})),
+    "full result: Miami has a 1-in-100 event damage and cyclone dr100_pct today (kept by slimRisk); wildfire has no dr100_pct");
+  let big = null;
+  for (const a of run.located.filter((x) => x.value)) if (a.risk.per.today.tail_100_loss > (big ? big.risk.per.today.tail_100_loss : 0)) big = a;
+  const tl = res.full.summary.by_horizon.today.tail_largest;
+  ok(big && tl && tl.name === big.name && rel(tl.loss, big.risk.per.today.tail_100_loss, 1e-3) && tl.hazard === big.risk.per.today.tail_100_hazard && rel(tl.pct, big.risk.per.today.tail_100_pct, 1e-3),
+    `summary.by_horizon.today.tail_largest is the valued asset with the largest 1-in-100 event damage (${tl && tl.name})`);
+  ok(typeof res.compact.summary.present_value_of_losses.ssp585.climate_change_to_2050 === "number" && typeof res.compact.summary.present_value_of_losses.rcp85.climate_change_to_2100 === "number",
+    "compact result: the climate change part to 2050 and 2100 for each scenario");
+
+  // an asset built by hand: the worst hazard and not the sum, a negative climate change part, no value
+  const hand = (value) => ({ value, revenue: value ? 2e5 : null, ctx: { cls: I.assetClass("Office") }, scores: {
+    river_flood: { today: { impact: { ead: 0.01, downtime_days: 2, days_affected: 1, dr100: 0.4 } } },
+    coastal_flood: { today: { impact: { ead: 0.002, downtime_days: 0, days_affected: 0, dr100: 0.1 } } },
+    tropical_cyclone: { today: { impact: { ead: 0.004, downtime_days: 1, days_affected: 0, dr100: 0.3 } } },
+    wildfire: { today: { impact: { ead: 0.001, downtime_days: 0, days_affected: 0 } } } } });
+  const hr = riskOf(hand(1e6));
+  ok(near(hr.per.today.tail_100_pct, 40, 1e-9) && hr.per.today.tail_100_hazard === "river_flood" && near(hr.per.today.tail_100_loss, 4e5, 1e-6) && near(hr.per.today.by.river_flood.dr100_pct, 40, 1e-9) && !("dr100_pct" in hr.per.today.by.wildfire),
+    `1-in-100 event damage of 0.4, 0.1 and 0.3 is the worst, 40%, not the sum: ${hr.per.today.tail_100_pct} ${hr.per.today.tail_100_hazard} ${hr.per.today.tail_100_loss}`);
+  ok(hr.per.ssp585_2050.tail_100_pct === 0 && hr.per.ssp585_2050.tail_100_hazard === null, "no hazard with a 1-in-100 event damage: 0 and no hazard named");
+  eq(riskOf(hand(null)).per.today.tail_100_loss, null, "1-in-100 event loss is null with no value");
+  // today's loss 1.7% falls to 0 by 2030 and stays there, so the present value is below today's loss held flat: a negative climate change part
+  const loss = [1.7, 1.275, 0.85, 0.425], dmg = loss.reduce((t, v, i) => t + v / 1.03 ** i, 0), opsToday = hr.per.today.ops_loss_pct;
+  const ops = [1, 0.75, 0.5, 0.25].reduce((t, v, i) => t + opsToday * v / 1.03 ** i, 0);
+  ok(near(hr.pv.ssp585.damage_pct_2050, dmg, 1e-9) && near(hr.pv.ssp585.climate_pct_2050, dmg - 1.7 * F[2050], 1e-9) && hr.pv.ssp585.climate_pct_2050 < 0,
+    `climate change part can be negative: ${hr.pv.ssp585.climate_pct_2050} (${dmg} less ${1.7 * F[2050]})`);
+  ok(rel(hr.pv.ssp585.climate_value_2050, 1e6 * (dmg - 1.7 * F[2050]) / 100 + 2e5 * (ops - opsToday * F[2050]) / 100, 1e-9) && hr.pv.ssp585.climate_value_2050 < 0, "climate change part in money: damage and operations lost, signed");
+  ok(near(hr.pv.ssp585.undiscounted_pct_2050, 1.7 + 1.275 + 0.85 + 0.425, 1e-9) && near(hr.pv.ssp585.undiscounted_pct_2100, 1.7 + 1.275 + 0.85 + 0.425, 1e-9), "undiscounted damage adds the unrounded annual losses");
+  eq([riskOf(hand(null)).pv.ssp585.value_2050, riskOf(hand(null)).pv.ssp585.climate_value_2050, riskOf(hand(null)).pv.ssp585.undiscounted_value_2100], [null, null, null], "no value and no revenue: value, climate change and undiscounted values are null");
+}
+console.log(`ok   value at risk: climate change part, undiscounted sums and 1-in-100 event damage`);
 // an asset at sea, and one with nothing to locate (no network used: both fail before any address search)
 const odd = await screenPortfolio([{ name: "Mid-Atlantic", latitude: 30, longitude: -40 }, { name: "Nowhere" }], env, {});
 eq(odd.assets.map((a) => !!a.problem), [true, true], "assets at sea or without a location are reported, not scored");
@@ -453,6 +556,49 @@ ok(["Hospital", "COM6", "Clinic and medical office", "COM7"].every((t) => new Re
 }
 const pdf = await buildPdf({ result: res.full, image: null, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example" });
 ok(Buffer.from(pdf.slice(0, 5)).toString() === "%PDF-" && pdf.length > 5000, `PDF built (${pdf.length} bytes)`);
+// value at risk in the files and text: the climate change part, the undiscounted sums, the 1-in-100 event damage, the Green Book rate (item c015)
+{
+  const { summarise } = await import("../src/screen.js");
+  const { reportText } = await import("../src/text.js");
+  const rowsOf = (xml) => [...xml.matchAll(/<row r="(\d+)">([^]*?)<\/row>/g)].map((m) => ({ n: Number(m[1]), xml: m[2] }));
+  const cells = (r) => (r.xml.match(/<c /g) || []).length;
+  const escXml = (s) => s.replace(/&/g, "&amp;");
+  ok(csvLines[0].includes("Damage % in a 1-in-100 event after flood protection (worst of flood and cyclone)")
+    && csvLines[0].endsWith('PV of losses to 2100,"Of which climate change, PV to 2050","Of which climate change, PV to 2100",Undiscounted losses to 2050,Undiscounted losses to 2100,Notes'),
+    "CSV header: the damage in a 1-in-100 event column, and four columns for the climate change part and the undiscounted sums before Notes");
+  const sum1 = xf["xl/worksheets/sheet1.xml"], sumRows = rowsOf(sum1);
+  const pvHead = sumRows.find((r) => r.xml.includes("Of which climate change, to 2050 (value)"));
+  ok(pvHead && cells(pvHead) === 10 && sumRows.filter((r) => r.n > pvHead.n && r.n <= pvHead.n + 6).every((r) => cells(r) === 10),
+    "Excel Summary: the present value table has ten columns, in the header and the six scenario rows");
+  ok(sum1.includes("discounted at the HM Treasury Green Book declining rate") && sum1.includes("Largest 1-in-100 event damage today: ") && sum1.includes("Event damages are not added across assets."),
+    "Excel Summary: the Green Book rate in the title and a line for the largest 1-in-100 event damage today");
+  const impRows = rowsOf(xf["xl/worksheets/sheet3.xml"]);
+  const dmgCol = impRows[0].xml.match(/<c r="([A-Z]+)1"[^>]*t="inlineStr"><is><t[^>]*>Damage % in a 1-in-100 event after flood protection<\/t>/)?.[1];
+  const p03 = impRows.find((r) => r.xml.includes(`>${escXml(A.P03.name)}</t>`) && r.xml.includes(`>${HORIZONS[0].label}</t>`) && r.xml.includes(">Tropical cyclones</t>"));
+  const p03Cell = dmgCol && p03 && p03.xml.match(new RegExp(`<c r="${dmgCol}${p03.n}"[^>]*><v>([^<]+)</v></c>`));
+  ok(p03Cell && Number(p03Cell[1]) > 0, `Excel Impacts: Miami, today, tropical cyclones has a number in "Damage % in a 1-in-100 event after flood protection" (column ${dmgCol}: ${p03Cell && p03Cell[1]})`);
+  const nScen = Object.values(res.full.scenarios).reduce((t, s) => t + Object.keys(s).length, 0);
+  eq([nScen, cells(rowsOf(xf["xl/worksheets/sheet4.xml"])[0])], [6, 9 + 7 * 6], "Excel Value at risk: the header has 9 + 7 columns for each of the 6 scenarios");
+  // a 0 in a 1-in-100 column must not read as "no flood risk": every such header says the damage is after flood protection (code-r0 MINOR)
+  const varHeads = [...rowsOf(xf["xl/worksheets/sheet4.xml"])[0].xml.matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map((m) => m[1]).filter((t) => t.includes("1-in-100"));
+  eq([varHeads.length, varHeads.every((t) => t.includes("after flood protection"))], [2 + 6, true], "Excel Value at risk: the two 1-in-100 columns today and the one for each of the 6 scenarios say after flood protection");
+  const sampleMd = reportText(res.full);
+  const tlName = res.full.summary.by_horizon.today.tail_largest.name;
+  const flat35 = /3\.5% (a year|discount)/;   // the removed flat rate, as the old texts wrote it
+  ok(res.text.includes("climate change") && res.text.includes("Green Book") && !res.text.includes("3.5%") && !flat35.test(res.text), "model text: Green Book discount and the climate change part, no flat 3.5%");
+  ok(sampleMd.includes("of which climate change") && sampleMd.includes("Green Book") && !flat35.test(sampleMd), "text client report: Green Book discount and the climate change part, no flat 3.5%");
+  ok(sampleMd.includes(`Largest 1-in-100 event damage today: ${tlName}, `) && sampleMd.includes("1-in-100 event damage today (after flood protection) |") && sampleMd.includes("Event damages are not added across assets."),
+    "text client report: names the largest 1-in-100 event damage today and has the asset table column");
+  ok(METHOD.var.includes("Green Book") && !METHOD.var.includes("3.5%") && METHOD.var.includes("The climate change part is the total minus") && METHOD.var.includes("1980 for the flood maps") && METHOD.var.includes("subsidence")
+    && METHOD.var.includes("1-in-100 event damage") && !METHOD.var.includes(String.fromCharCode(0x2014)), "METHOD.var: Green Book rate, climate change part measured from each dataset's baseline, event damage, no flat 3.5%, no em dash");
+  // no valued asset with an event damage: null, and neither the Excel Summary nor the text report has the line
+  const nv = buildResult(await screenPortfolio([{ name: "Phoenix", latitude: 33.4373, longitude: -112.0078 }], env, {}), "2026-12-03").full;
+  const nvXlsx = unz(await toXlsx(nv, "https://example"));
+  ok(nv.summary.by_horizon.today.tail_largest === null && !nvXlsx["xl/worksheets/sheet1.xml"].includes("Largest 1-in-100 event") && !reportText(nv).includes("Largest 1-in-100 event"),
+    "one asset with no value: tail_largest is null, and the Excel Summary and text report have no Largest 1-in-100 event line");
+  const zeroed = run.assets.map((a) => (a.risk ? { ...a, risk: { ...a.risk, per: Object.fromEntries(Object.entries(a.risk.per).map(([h, k]) => [h, { ...k, tail_100_pct: 0, tail_100_hazard: null, tail_100_loss: 0 }])) } } : a));
+  ok(summarise(zeroed).by_horizon.today.tail_largest === null, "tail_largest is null when every valued asset's 1-in-100 event damage is 0");
+}
 console.log(`ok   exports: CSV ${csv.length} chars, xlsx ${xlsx.length} bytes, PDF ${pdf.length} bytes`);
 
 // ---------------------------------------------------------------- HTTP API (screen, export, download)
@@ -798,6 +944,8 @@ for (const h of ["## Portfolio by scenario and horizon", "## Assets: overall sco
 ok(/\| 2100, RCP8\.5 \|/.test(md) && /\| Phoenix hub \| United States \|/.test(md), "text client: every view in the portfolio table, assets in rows");
 ok(/Heat 5 Very high \(\d+ days a year above 35 C/.test(md), "text client: High scores explained with the measured value");
 ok(/Present value of expected losses .*SSP5-8\.5: [\d,]+ to 2050/.test(md), "text client: present value of losses by scenario");
+ok(/SSP5-8\.5: [\d,]+ to 2050 \(of which climate change -?[\d,]+\), [\d,]+ to 2100 \(of which climate change -?[\d,]+\)/.test(md) && md.includes("Green Book") && !/3\.5% (a year|discount)/.test(md),
+  "text client: each scenario's present value is followed by its climate change part, discounted at the Green Book rate (no flat 3.5%)");
 ok(/utm_campaign=climate-risk-mcp/.test(md) && !/utm_source=chatgpt/.test(md), "text client: links tagged for MCP, not ChatGPT");
 const links = [...md.matchAll(/https:\/\/x\/export\/([A-Za-z0-9_-]+)\.(xlsx|pdf|csv)/g)];
 eq(links.map((m) => m[2]), ["xlsx", "pdf", "csv"], "text client: Excel, PDF and CSV links");
@@ -1114,6 +1262,13 @@ console.log("ok   demo page: sample portfolio in the card");
   ok(c.popup() === null, "popup: closes when its asset has gone from the result");
   ok(/closePopup\(\)/.test(fnSrc("setResult")), "popup: a new screening closes the old asset's popup");
   console.log("ok   card: the asset popup follows the year and scenario, and closes with a new screening");
+
+  // The climate change part is signed (c015): a small negative part prints as 0.0%, not -0.0% (code-r0 MINOR); the asset box has no two brackets in a row
+  const fmtP = new Function(fnSrc("fmtP") + "\nreturn fmtP;")();
+  eq([fmtP(-0.004, 1), fmtP(-2.94, 1), fmtP(0.755, 1), fmtP(0, 1), fmtP(0.004, 1), fmtP(-0.0004, 3), fmtP(null, 1)], ["0.0%", "-2.9%", "0.8%", "0.0%", "<0.1%", "0.000%", "–"],
+    "card: fmtP prints a negative part that rounds to zero without the minus sign, and keeps the sign otherwise");
+  ok(!src.includes("' (' + fmtN(pv.value_2050)") && src.includes("'; ' + fmtN(pv.value_2050) + ' / ' + fmtN(pv.value_2100) + ' incl. disruption'"),
+    "card: the asset box puts a semicolon, not a second bracket, before the money figures");
 }
 
 // ---------------------------------------------------------------- river flood at 90 m (JRC/CEMS v2.1.2)
