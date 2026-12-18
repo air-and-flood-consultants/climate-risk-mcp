@@ -147,7 +147,8 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
 - **Cyclone winds.** STORM's present winds and the median of its four future models are interpolated to the asset;
   futures are scaled by the global warming of each scenario and horizon, up to STORM's own change and no further
   (changed 17 December 2026, c038). STORM's one future run is SSP5-8.5 for 2015-2050, which the engine takes as 1.5 C of
-  warming (IPCC AR6 WG1 Table 4.5), so the wind at each return period is the present wind plus STORM's change times
+  warming, the SSP5-8.5 central estimate for 2041-2060 in IPCC AR6 WG1 Table 4.5 (the paper states no warming level; c080
+  holds that question), so the wind at each return period is the present wind plus STORM's change times
   k = the view's warming / 1.5 C, with k kept between 0 and 1. The 2030 and 2050 views are unchanged; 2100 under SSP2-4.5
   and SSP5-8.5 (and RCP4.5 and RCP8.5, which take the paired SSP's warming) now use STORM's 2015-2050 change unscaled, so
   those four views give the same cyclone damage as 2050 under SSP5-8.5. Before this change k had no upper limit (2.33

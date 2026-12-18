@@ -5,9 +5,10 @@
 ### Fixed: cyclone damage stops at STORM's own change, and the cyclone note follows the damage (c038)
 
 2100 cyclone damage, downtime and value at risk change at every site with cyclone damage: down where STORM's winds rise and up
-where they fall (Dhaka's damage at 2100 under SSP5-8.5 rises from 0.00085% to 0.046% of value a year), and SSP2-4.5 and SSP5-8.5
-(and RCP4.5 and RCP8.5) now give the same cyclone figures at 2100, those of SSP5-8.5 at 2050. Scores, bands, the overall score,
-every other hazard and the benchmark do not move.
+where they fall (Dhaka's damage at 2100 under SSP5-8.5 rises from 0.00085% to 0.046% of value a year). Where STORM's change differs
+in sign between return periods, as at Houston, damage can move either way, by little (-0.3% at 2100 under SSP5-8.5, +0.04% under
+SSP2-4.5). SSP2-4.5 and SSP5-8.5 (and RCP4.5 and RCP8.5) now give the same cyclone figures at 2100, those of SSP5-8.5 at 2050.
+Scores, bands, the overall score, every other hazard and the benchmark do not move.
 
 - **Cause.** STORM's one future run (SSP5-8.5, 2015-2050) was scaled by k = global warming / 1.5 C with no upper limit, so 2100
   winds were 2.33 times (SSP5-8.5) or 1.2 times (SSP2-4.5) STORM's own change from today's, in whichever direction a site moves.
@@ -20,8 +21,10 @@ every other hazard and the benchmark do not move.
 - **Note and arrow.** The cyclone note of a future view with an IBTrACS score of 2 or more is now set in `scoreLocation()` from
   the damage, compared at 3 decimals of the percentage a year: STORM's winds give higher, lower or about the same cyclone damage
   here than today. The up arrow shows only where damage is higher. Where STORM gives no winds at the site, or present winds and no
-  future winds, the note says so. The card, its map squares and the tool definitions are unchanged. The HAZARDS `source` text of
-  the cyclone hazard (every reply, the card's map caption, the PDF's method page) now says the change is held at STORM's own.
+  future winds, the note says so. The note reaches the reply, the card's detail, the Excel export and the per-hazard PDF. The card,
+  its map squares and the tool definitions are unchanged. The HAZARDS `source` text of the cyclone hazard (every reply, the card's
+  map caption, the public methods page, the screening PDF's method page and the per-hazard PDF) now says the change is held at
+  STORM's own.
 - **Size on the 12 sample assets** (cyclone damage a year at 2100 under SSP5-8.5, 17 December 2026): Dhaka 0.00085% to 0.046%
   (about 54 times); Miami 0.251% to 0.194% (-23%); Mumbai -14%; Manila -33%; Houston -0.3%; Phoenix, Sydney and Santa Rosa, where
   STORM gives almost no damage (under 0.006% of value a year at 2050), -77%, -80% and -99.99%; Jakarta, none at 2050, 0.040% to 0.
@@ -36,6 +39,7 @@ every other hazard and the benchmark do not move.
   reply is the only thing that differs (the other 18 hashes pass, and main's text put back returns the old hashes). The stored
   hashes of the card's HTML and of the v2 PDF's text, c003's test 9, are retired: c115. The unit total goes from 1,092 to 1,338
   (less two, plus the 248 new).
+
 ### Changed: value at risk uses the Green Book discount rate, and shows the climate change part, the undiscounted sum and a 1-in-100 event damage
 
 Every expected annual damage, downtime, operations lost, score and band is unchanged. Present values change, because the
