@@ -194,7 +194,7 @@ const REPORT_ID = "TESTTESTTESTTEST";
   let pages = 0;
   try {
     PDF_CHARTS.forEach((p, i) => { p.make = (r) => { calls.push([i, r === full]); return originals[i](r); }; });
-    pages = (await PDFDocument.load(await buildPdf({ result: full, image: null, reportId: REPORT_ID, info: REPORT, footerUrl: "https://example.test/footer" }))).getPageCount();
+    pages = (await PDFDocument.load(await buildPdf({ result: full, image: null, reportId: REPORT_ID, info: REPORT, footerUrl: LINKS.pdfFooter }))).getPageCount();
   } finally { PDF_CHARTS.forEach((p, i) => { p.make = originals[i]; }); }
   eq([calls, pages], [[0, 1, 2, 3, 4, 5, 6].map((i) => [i, true]), 7], "PDF_CHARTS: buildPdf makes each of the seven once, in order, from its result, and the PDF still has 7 pages");
 
