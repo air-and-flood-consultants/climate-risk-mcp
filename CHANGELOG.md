@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+### Fixed: the figures that set a climate band are printed toward zero, so a printed figure agrees with its band (c046)
+
+The printed figures of temperature rise, changing rainfall and drought, in the table, the downloads and the map, are
+rounded toward zero to the precision shown, so a figure always agrees with its band. Every score, band, cut, damage,
+downtime and value at risk is unchanged.
+
+- **The fault.** A climate score bands the unrounded figure, but the table's `value` and `text` rounded to the nearest.
+  A warming of 1.46 C is band 2 ("1.0 to 1.4 C") and printed "+1.5 C". Since c002 the map's popups print these figures
+  toward zero, so one card could show two figures for one quantity.
+- **The change.** `climateScores` (`src/hazards.js`) prints `value` and the figure in `text` of `temperature_rise` (0.1 C),
+  `precipitation_change` (1%: the annual figure and the wettest 5 days) and `drought` (0.01) through `printed` and
+  `toward0`, the helpers the popups use. Where cutting would land a figure just under a band edge on the edge (a
+  difference or ratio of stored values, such as SPEI 0.4 less 0.7), it is one step nearer zero. Drought's word
+  ("Drier", "Wetter", "Little change") reads the printed figure. Wildfire's warmer-and-drier note prints the same two
+  figures as the temperature and drought rows; its rule still reads the unrounded figures. The table, the Excel
+  download, the hazard PDF, the text report, the full result and the popups now print one figure for each.
+- **What users see.** `value` and the figures in `text` move by one print step at most, toward zero: 0.1 C, one
+  point of rainfall, 0.01 of SPEI-12. A figure under one print step prints zero ("+0.0 C", "+0%"). Temperature and
+  rainfall carry a small bias toward the smaller change: on the stored grids it averages 0.045 C (temperature, 0.01 C
+  grid) and 0.45 points (annual rainfall, 0.1% grid). At the 12 sample assets in the 18 future views, 93 of 216
+  temperature figures and 188 of 432 rainfall figures print one step lower, no drought figure moves, and no score,
+  impact, asset risk or overall figure changes.
+- **Drought moves only at exact cuts.** SPEI-12 is stored to 0.01, the step drought prints at, so for drought cutting
+  toward zero equals rounding to the nearest, except where the score bands a float error. SPEI 0.70 and 0.40 are a
+  stored fall of exactly 0.30, which the band words put in band 3, but 0.4 less 0.7 is -0.29999999999999993 and scores
+  band 2. The table used to print the stored -0.30 under band 2's words. It now prints -0.29, one step from the stored
+  difference and the figure the popup has printed since c002. Of 301 stored SPEI-12 values from -1.50 to +1.50, an exact
+  fall of 0.10 lands under its cut in 160, 0.30 in 67, 0.50 in 44 and 0.80 in 96, and an exact rise of 0.10 in 160; for
+  Rx5day, an exact 10% rise in 17 of 181 (measured in the spec review of c046, 18 December 2026). The word now reads the
+  printed figure, so SPEI 0.30 less 0.20 (0.09999999999999998) prints "Wetter: SPEI-12 drought index +0.10", as the
+  value and the popup already did. A stored fall of exactly 0.10 (0.2 less 0.3) prints "Little change" and -0.09. The
+  cause is banding a difference of stored values without snapping it to its grid. It is on main already, in the score and
+  the map, and this change neither causes nor cures it: a cure would move those scores up one band, to what the band
+  words say.
+- **Left as they were.** Extreme heat's text and `value`, the fire weather ratio note and the cyclone wording ("about 1
+  in N years") keep their rounding. Wildfire's burnt share already falls inside its band's words.
+- **Tests.** `test/unit/c046-band-edges.test.mjs`: every band cut of the four figures, both signs, with the figure a
+  hair under, on and over the cut and half a print step either side; the binary cases above; printed zeros; the
+  warmer-and-drier note; the burnt share; and, at the 12 sample assets, that the table's `value` is the popup's figure.
+  No existing test, `BASE_SHA` or `BASE_SWAP` hash changes.
+
 ### Changed: value at risk uses the Green Book discount rate, and shows the climate change part, the undiscounted sum and a 1-in-100 event damage
 
 Every expected annual damage, downtime, operations lost, score and band is unchanged. Present values change, because the
