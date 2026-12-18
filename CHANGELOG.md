@@ -32,10 +32,76 @@ score, damage, downtime or value at risk changes, and no benchmark case moves.
 - **Tests.** The overall check over the sample now counts every hazard except the indicator. New checks: `overall()` on
   hand-built scores, exactly one indicator, the old `overall()` as a reference (the acute maximum, "worse than today" and
   Today are as before, and the score moves only where temperature rise is the only top score), the texts above, that
-  temperature rise scores 5 at all 12 sample sites at 2100 under SSP5-8.5 and runs from +3.1 C to +5.1 C there (the
-  methodology page and METHODOLOGY section 5 say so), and a printed table
-  of every overall score before and after.
+  temperature rise scores 5 at all 12 sample sites at 2100 under SSP5-8.5 and runs from +3.1 C to +5.1 C there
+  (METHODOLOGY section 5 gives the range; the methodology page says the top band), and a printed table of every overall
+  score before and after.
 
+### Changed: value at risk uses the Green Book discount rate, and shows the climate change part, the undiscounted sum and a 1-in-100 event damage
+
+Every expected annual damage, downtime, operations lost, score and band is unchanged. Present values change, because the
+discount rate changes, and new figures sit beside them.
+
+- **The discount rate.** Present values were discounted at a flat 3.5% a year. They now use the HM Treasury Green Book
+  declining schedule, as forward rates: 3.00% for years 1 to 30, 2.50% for years 31 to 75, 2.25% for years 76 to 125
+  (Green Book Discount Rate Review: HM Treasury response, Box 1.A, updated 28 October 2026; Crown copyright, Open
+  Government Licence v3.0). The factor for year t is the factor for year t - 1 divided by 1 plus the rate for year t.
+  The engine's factors for every year from 0 to 125 equal the printed ones in Annex A (Discount factors) of HM Treasury
+  (2026), Green Book supplementary guidance: discounting (ISBN 978-1-918417-98-2), to the four decimal places the table gives.
+  The 2100 horizon is year 74, so the 2.25% band is not reached. Every present value to 2050 and 2100 rises: by about
+  5% to 2050 and 15% to 2100 for a loss that is the same every year, and by up to about 9% to 2050 and 44% to 2100 for a
+  loss that starts late. Damage over a horizon is still capped at 100% of value. The present values are in today's money
+  (real terms): value and revenue are held at the figures given and no inflation is added, and the guidance's rate is a
+  real rate (paragraph 3.12).
+- **`presentValue(points, toYear, { startYear, rate })`** (`src/impacts.js`) takes a flat rate (a number; 0 gives the
+  undiscounted sum) or a schedule of `[last year of the band, rate]` pairs. The default is the Green Book schedule.
+- **`var.discountRate` has gone from the result's `var` object.** It is replaced by `var.discount` (the schedule) and
+  `var.discountText` (the wording the card, files and text use). Anything outside the engine that read `var.discountRate`
+  must change.
+- **The climate change part.** Per scenario, `risk.pv[scenario]` gains `climate_pct_2050`, `climate_pct_2100`,
+  `climate_value_2050` and `climate_value_2100`: the total minus what today's annual loss would add up to over the same
+  years. It can be negative and is shown signed. It is measured from each dataset's baseline (1980 for the flood maps), so
+  it includes change that has already happened, and for coastal flooding the land subsidence in the future maps; the method
+  text says so. `summary.pv[scenario]` gains the portfolio sums `climate_value_2050` and `climate_value_2100`.
+- **The undiscounted sum.** `risk.pv[scenario]` gains `undiscounted_pct_2050`, `undiscounted_pct_2100`,
+  `undiscounted_value_2050` and `undiscounted_value_2100` (damage still capped at 100% of value); `summary.pv[scenario]`
+  gains the two value sums.
+- **A 1-in-100 event damage.** Per asset and view, `risk.per[view]` gains `tail_100_pct`, `tail_100_hazard` (null when it
+  is 0) and `tail_100_loss` (null with no value): the damage at the 1-in-100-year river flood depth, coastal flood depth or
+  cyclone wind (after flood protection), for the worst of the three, never their sum. `risk.per[view].by[hazard]` gains
+  `dr100_pct` for those three hazards. `summary.by_horizon[view].tail_largest` names the valued asset with the largest
+  event damage (`{ name, loss, pct, hazard }`, null if there is none). Event damages are not added across assets.
+- **Where it shows.** The card leads with the total and shows the climate change part beside it ("climate change"), under
+  the same label, value at risk, with "Green Book declining discount" in place of the rate. The card does not show the
+  undiscounted sum or the 1-in-100 event damage. The compact result for the model gains `climate_change_to_2050` and
+  `climate_change_to_2100` for each scenario. The model's text and the text client's report name the discount and give
+  "(of which climate change ...)" for each scenario; the text report also names the largest 1-in-100 event damage today and
+  gains a "1-in-100 event damage today (after flood protection)" column in its asset table. Page 1 of the PDF has the same
+  two things in a short line, "Present value of losses 2026 to 2050, Green Book declining discount; total (of which climate
+  change): SSP1-2.6 X (Y) ...", with the climate change part in brackets after each total. It is short on purpose: the
+  "Most exposed assets" list under it stops when it runs out of page, and a longer line cost it rows (7 of 8 without a map
+  image, 4 of 8 with one). Without a map the line takes the page's width, as the opening paragraph does. The method page
+  of the PDF has the full discount wording.
+- **Files.** CSV: five new columns. "Damage % in a 1-in-100 event after flood protection (worst of flood and cyclone)"
+  comes after the four hazard damage columns, so every column from "Downtime days a year" on moves one place right; "Of
+  which climate change, PV to 2050", "... to 2100", "Undiscounted losses to 2050" and "... to 2100" come after "PV of
+  losses to 2100", before "Notes". Excel Summary: the present value table has four more columns on the right, and a line
+  names the largest 1-in-100 event damage today. Excel Impacts: a "Damage % in a 1-in-100 event after flood protection"
+  column after "1-in-100 depth (m) or wind (m/s)", so "Protection" and "Notes" move one place right. Excel Value at risk:
+  two columns after "Annual loss today" and three more for each scenario, so every scenario's columns move. Every
+  1-in-100 column header says "after flood protection", because a 0 there can mean a protection standard of 1 in 100
+  years or more, not that there is no flood.
+- **`METHOD.var`** (and so the method sheet, the text and `docs/METHODOLOGY.md` section 8) names the discount and says what
+  the three new figures mean. `docs/METHODOLOGY.md` sections 2, 5, 7 and the references, the README (feature list and "Value
+  at risk") and `DATA-LICENCES.md` ("Methods and curves in the code") follow.
+- Tests: `presentValue` on the schedule, a flat rate and rate 0 (the factors for years 30, 31 and 75 included, the first
+  and last against Annex A to 5e-5), the worked examples, the
+  1-in-100 event damage (flood, flood with protection, cyclone, and the sample portfolio), the climate change part and
+  undiscounted identities on the sample portfolio, the new columns and lines in the files and text, and a rule for page 1 of
+  the PDF (the eight most exposed assets are listed, six when a map image is drawn, as on main; each scenario's total and
+  climate change part are in the PDF; no stored hash). The existing
+  `presentValue` check (17.06 at 3.5%) now passes `rate: 0.035`, because the default is no longer 3.5%; its value and
+  tolerance are unchanged. The stored hashes of the card's HTML and of the v2 PDF's text, c003's test 9, are retired: c115.
+  No other existing check changed.
 ### Added: one PDF for each asset and hazard (v3 maps 4, c004)
 
 No score, impact, value at risk, export of the portfolio (Excel, CSV, PDF summary), text or tool definition changes, and no
