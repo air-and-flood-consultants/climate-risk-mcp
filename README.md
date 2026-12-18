@@ -327,7 +327,7 @@ has the window's position (`r0`, `c0`, `north`, `west`, `res`), the legend, the 
 changed. Only a hazard from the list above is accepted, and a body over 1 kB is refused. It is read-only: nothing is
 stored or logged, and the reply is under 64 kB.
 
-`POST /api/export` makes the card's downloads: `{"format": "csv" | "xlsx" | "pdf", "assets": [...]}` re-scores the located
+`POST /api/export` makes the card's downloads: `{"format": "csv" | "xlsx" | "pdf" | "zip", "assets": [...]}` re-scores the located
 assets on the server (the browser never supplies a score) and answers `{ url, filename, expires_in_hours }`, a private link
 kept for 24 hours. With `"format": "hazard-pdf"` it makes the PDF of one asset and one hazard:
 `{"format": "hazard-pdf", "hazard": "coastal_flood", "assets": [{"name": "Rotterdam DC", "latitude": 51.952, "longitude": 4.045, "type": "warehouse", "value": 22000000}]}`.
@@ -339,6 +339,15 @@ and digits with "-" between words, cut to 40 characters (`rotterdam-port-warehou
 views with the reasons, figures and flags for data borrowed from another scenario or year, two maps (today and 2050 under
 SSP5-8.5 for the five acute hazards; 2050 and 2100 under SSP5-8.5 for the four chronic ones), and the method, sources and
 limits that apply to that hazard. The server draws it when asked and keeps it for 24 hours.
+
+With `"format": "zip"` the reply is the same three fields and the file is `AFC-climate-risk-screening-<date>.zip`, kept for 24
+hours. It holds the PDF summary, the Excel workbook and the CSV; the seven charts of the PDF summary as PNGs; for each of the 12
+most exposed located assets (by overall score in 2050 under SSP5-8.5, then by damage) its 18 hazard maps as PNGs and its nine
+hazard PDFs; `maps/index.csv`, one row for each map; and a `README.txt` that lists any asset without maps and any part that
+could not be made. An optional `"image"` (a base64 JPEG of the card's map) goes into the PDF summary, as for `"format": "pdf"`.
+The ZIP is kept under 24 MiB, below the 25 MiB a Workers KV value may hold; a part that would not fit is left out and listed. It
+makes the maps and PDFs when asked, which takes several seconds of the Worker's CPU time, more than the Workers Free plan
+allows. If it cannot be made the answer is 500 with a plain sentence.
 
 ## Tests
 

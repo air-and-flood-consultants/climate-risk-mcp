@@ -2,7 +2,7 @@
 // its own imports. No stored pin of a whole output (c115): the comparisons here are of two outputs made in the same run, of rules, and
 // of decoded pixels, never of file bytes (deflate differs between zlib builds).
 import { inflateRawSync, inflateSync } from "node:zlib";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PDFDocument, PDFArray, decodePDFRawStream } from "pdf-lib";
@@ -14,6 +14,8 @@ import { chartFit, chartTextW } from "../../src/charts.js";
 import { chartPng } from "../../src/chartpng.js";
 import { PDF_CHARTS, FIGURES, buildPdf, hazardViewNotes, hazardPdfViews, hazardPdfName } from "../../src/report.js";
 import { zipPlan, buildZip, ZIP_BUDGET } from "../../src/zipexport.js";
+import { handleApi, serveExport } from "../../src/api.js";
+import { fakeEnv } from "../env.mjs";
 import { Reader, GRIDS } from "../../src/grids.js";
 import { HAZARD_IDS } from "../../src/hazards.js";
 import BASEMAP from "../../src/basemap.generated.js";
@@ -458,6 +460,150 @@ const build = (over) => buildZip({ result: full, reader: new Reader(sampled.env)
   ok(csv15.filter((r) => r[0] === "P13" || r[0] === "P14" || r[0] === "P05").length >= 3 * 19, "ZIP, 15 assets: the CSV covers all the assets, mapped or not");
   const idx15 = indexOf(z15);
   eq([idx15.length, new Set(idx15.map((r) => r.ref)).size], [216, 12], "ZIP, 15 assets: the index has the maps of the 12 mapped assets only");
+}
+
+// ---- test 9: the route (stage 4)
+{
+  const env = fakeEnv(), day = new Date().toISOString().slice(0, 10);
+  const asBody = (a) => ({ ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem });
+  const call = (body, e = env) => handleApi("/api/export", new Request("https://x/api/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), e, "https://x");
+  const all = full.assets.map(asBody), one = [asBody(A.P02)];
+  const root = `AFC-climate-risk-screening-${day}`;
+
+  // the 12 sample assets: a link ending .zip, the file name, 24 hours, kept with fmt zip, served as an attachment of type application/zip
+  const t0 = performance.now();
+  const res = await call({ format: "zip", assets: all }), g = await res.json();
+  timing.push(`the route, 12 assets (screening and ZIP): ${reasonable(performance.now() - t0)}`);
+  eq([res.status, g.filename, g.expires_in_hours, /\/export\/[A-Za-z0-9_-]+\.zip$/.test(g.url || "")], [200, `${root}.zip`, 24, true], "route: format zip answers 200 with a .zip link, the file name AFC-climate-risk-screening-<date>.zip and 24 hours");
+  const id = g.url.match(/\/export\/([^.]+)\./)[1], kept = await env.EXPORTS.getWithMetadata(`x/${id}`);
+  eq([kept.metadata, Buffer.from(kept.value.slice(0, 4)).toString("hex")], [{ filename: g.filename, fmt: "zip" }, "504b0304"], "route: the stored bytes are a ZIP, kept with fmt zip and the file name");
+  const served = await serveExport(id, "zip", env);
+  eq([served.status, served.headers.get("content-type"), served.headers.get("content-disposition")], [200, "application/zip", `attachment; filename="${g.filename}"`], "route: the link serves application/zip as an attachment");
+  const routed = readZip(new Uint8Array(await served.arrayBuffer()));
+  eq([routed.entries.length, new Set(routed.entries.map((e) => e.name)).size, routed.entries.every((e) => e.name.startsWith(`${root}/`) && e.crcOk)], [336, 336, true], "route: the served ZIP has 336 entries under the day's folder, every CRC-32 agreeing");
+  eq((await serveExport(id, "csv", env)).status, 404, "route: a ZIP's id is not served as another format");
+  const hasImage = (bytes) => /\/Subtype\s*\/Image/.test(Buffer.from(bytes).toString("latin1"));
+  ok(!hasImage(byName1.get(`${ROOT}/report/${ROOT}.pdf`).data), "route: the PDF summary of a ZIP made with no picture holds no image");
+
+  // refusals and the other formats, as before
+  const msg = async (r) => (await r.json()).error;
+  const refused = await call({ format: "exe", assets: [] }), html = await call({ format: "html", assets: one });
+  eq([refused.status, (await msg(refused)).message, html.status, (await msg(html)).message], [400, "Format must be csv, xlsx, pdf or zip.", 400, "Format must be csv, xlsx, pdf or zip."], "route: an unknown format and html are refused with the sentence that names zip");
+  const many = await call({ format: "zip", assets: Array.from({ length: 251 }, () => one[0]) });
+  eq([many.status, (await msg(many)).code], [400, "TOO_MANY"], "route: more than 250 assets are refused for a ZIP as for the others");
+  eq((await call({ format: "zip", assets: one }, { ...env, EXPORTS: undefined })).status, 503, "route: no EXPORTS answers 503 for a ZIP");
+  for (const [fmt, type] of [["csv", "text/csv; charset=utf-8"], ["xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"], ["pdf", "application/pdf"]]) {
+    const r = await call({ format: fmt, assets: one }), j = await r.json(), s = await serveExport(j.url.match(/\/export\/([^.]+)\./)[1], fmt, env);
+    eq([r.status, j.filename, j.expires_in_hours, s.status, s.headers.get("content-type")], [200, `${root}.${fmt}`, 24, 200, type], `route: format ${fmt} answers as before (${j.filename})`);
+  }
+
+  // the card's picture reaches the PDF summary of the ZIP (one asset, so a quick ZIP)
+  const withPic = await (await call({ format: "zip", assets: one, image: Buffer.from(TINY_JPEG).toString("base64") })).json();
+  const picZip = readZip(new Uint8Array(await (await serveExport(withPic.url.match(/\/export\/([^.]+)\./)[1], "zip", env)).arrayBuffer()));
+  const picPdf = picZip.entries.find((e) => e.name === `${root}/report/${root}.pdf`);
+  ok(picZip.entries.length === 1 + 3 + 7 + 1 + 18 + 9 && hasImage(picPdf.data) && !picZip.entries.some((e) => /\.jpe?g$/i.test(e.name)), `route: the picture the card sends goes into the PDF summary only (${picZip.entries.length} entries for one asset: README, report 3, charts 7, index, 18 maps, 9 PDFs)`);
+
+  // the ZIP's own 500: buildZip that throws, and a store write that fails; a plain sentence with the CORS header, no stack, nothing stored
+  const SENTENCE = "The ZIP couldn't be made. Please try again.", logged = console.error;
+  let puts = 0;
+  const spy = fakeEnv(), put = spy.EXPORTS.put; spy.EXPORTS.put = async (...x) => { puts++; return put(...x); };
+  const failures = [];
+  const was = Object.getOwnPropertyDescriptor(LIMITS, "zipMapAssets");
+  console.error = () => {};
+  try {
+    Object.defineProperty(LIMITS, "zipMapAssets", { get() { throw new Error("hidden detail: zipMapAssets"); }, configurable: true, enumerable: true });
+    failures.push(["buildZip throws", await call({ format: "zip", assets: one }, spy)]);
+  } finally { Object.defineProperty(LIMITS, "zipMapAssets", was); console.error = logged; }
+  const noPut = fakeEnv(); noPut.EXPORTS.put = async () => { throw new Error("KV put failed: daily limit"); };
+  console.error = () => {};
+  try { failures.push(["the store write fails", await call({ format: "zip", assets: one }, noPut)]); } finally { console.error = logged; }
+  for (const [what, r] of failures) {
+    const text = await r.text();
+    ok(r.status === 500 && r.headers.get("access-control-allow-origin") === "*" && JSON.parse(text).error.code === "FAILED" && JSON.parse(text).error.message === SENTENCE && !/hidden detail|KV put|daily limit|\.js:|\bat /.test(text), `route: when ${what}, a ZIP answers 500 with its own sentence, the CORS header and no stack (${r.status} ${text})`);
+  }
+  eq([puts, LIMITS.zipMapAssets], [0, 12], "route: a ZIP that could not be made is not stored, and the cap of 12 is back");
+  const general = fakeEnv(); general.ASSETS.fetch = async () => { throw new Error("tiles down: hidden detail"); };
+  console.error = () => {};
+  let downRes;
+  try { downRes = await call({ format: "zip", assets: one }, general); } finally { console.error = logged; }
+  eq([downRes.status, (await msg(downRes)).message], [500, "Something went wrong. Please try again."], "route: a throw while the assets are screened still answers the general sentence, not the ZIP's");
+
+  // index.js serves the ZIP's link: its path pattern names zip (the Worker entry is not loaded here, as the card is not)
+  const entry = readFileSync(new URL("../../src/index.js", import.meta.url), "utf8");
+  const pattern = new Function("return " + entry.match(/const ex = path\.match\((\/.*\/)\);/)[1])();
+  eq(["abc_DEF-123456789.zip", "abc_DEF-123456789.pdf", "abc_DEF-123456789.exe"].map((n) => pattern.test(`/export/${n}`)), [true, true, false], "index.js: /export/<id>.zip is served, as pdf is, and an unknown extension is not");
+  ok(/<csv\|xlsx\|pdf\|zip\|html>/.test(entry) && /CSV \/ Excel \/ PDF \/ ZIP/.test(entry), "index.js: its header comment names the ZIP");
+}
+
+// ---- stage 4: the card (its own functions run against stand-ins, as c004's tests do)
+{
+  const src = readFileSync(new URL("../../src/app.html", import.meta.url), "utf8");
+  const fnSrc = (name) => (src.match(new RegExp(`^  function ${name}\\([^]*?^  \\}$`, "m")) || [""])[0];
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const flush = () => new Promise((r) => setTimeout(r, 5));
+  ok(["actionsHtml", "exportAs", "api", "hazardPdfLine"].every((n) => fnSrc(n).length > 100), "card: the functions under test were found in app.html");
+
+  // the type of each download; the ZIP's is application/zip
+  const MIME = new Function("return " + src.match(/^  var MIME = (\{[^\n]*\});$/m)[1])();
+  eq(MIME, { csv: "text/csv", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pdf: "application/pdf", zip: "application/zip" }, "card: MIME gains zip and keeps the three it had");
+
+  // the buttons: four, the ZIP's reads "Download ZIP (reports, charts, maps)", busy "Making ZIP…" with its line; the others keep their labels
+  const S = { exp: { busy: null, url: {}, status: "", error: false }, result: { next_steps: [] } };
+  const actionsHtml = new Function("S", "esc", `${fnSrc("actionsHtml")}\nreturn actionsHtml;`)(S, esc);
+  const buttons = (h) => [...h.matchAll(/<button class="btn[^>]*data-fmt="(\w+)"([^>]*)>([^]*?)<\/button>/g)].map((m) => [m[1], /\bdisabled\b/.test(m[2]), m[3].replace(/<[^>]+>/g, "").trim()]);
+  const LINE = '<p class="status">Making the maps and PDFs can take up to a minute.</p>';
+  const idle = actionsHtml();
+  eq(buttons(idle), [["xlsx", false, "Download Excel"], ["csv", false, "Download CSV"], ["pdf", false, "Download PDF summary"], ["zip", false, "Download ZIP (reports, charts, maps)"]], "card: four download buttons; the three that were there keep their labels");
+  ok(!idle.includes("can take up to a minute"), "card: no busy line while nothing is being made");
+  S.exp.busy = "zip";
+  const busyZip = actionsHtml();
+  eq(buttons(busyZip), [["xlsx", true, "Download Excel"], ["csv", true, "Download CSV"], ["pdf", true, "Download PDF summary"], ["zip", true, "Making ZIP…"]], "card: while the ZIP is made it reads \"Making ZIP…\" and the other three are disabled");
+  ok(busyZip.includes(LINE) && busyZip.indexOf(LINE) > busyZip.indexOf("</button></div>"), "card: the line \"Making the maps and PDFs can take up to a minute.\" shows under the buttons");
+  S.exp.busy = "pdf";
+  const busyPdf = actionsHtml();
+  eq(buttons(busyPdf)[2], ["pdf", true, "Making PDF summary…"], "card: the PDF summary's busy label is as it was");
+  ok(!busyPdf.includes("can take up to a minute"), "card: the minute line is for the ZIP only");
+  S.exp.busy = null; S.exp.url = { zip: { url: "https://x/export/a.zip", name: "f.zip" }, pdf: { url: "https://x/export/b.pdf", name: "f.pdf" } };
+  ok(actionsHtml().includes('Ready: <button class="link" data-action="reopen" data-fmt="zip">ZIP</button> · <button class="link" data-action="reopen" data-fmt="pdf">PDF</button>'), "card: the Ready line lists ZIP, with a link to open it again");
+
+  // the click: the map picture is captured for the PDF and for the ZIP, not for the other two; the request and the download carry the format
+  const calls = [], downloads = [], captures = [];
+  let reply = { url: "https://x/export/a.zip", filename: "f.zip" };
+  const S2 = { exp: { busy: null, url: {}, status: "", error: false }, result: { assets: [{ ref: "P02", name: "Rotterdam", address: "x", city: "R", country: "NL", type: "Warehouse", value: 22e6, revenue: null, location: { latitude: 51.952, longitude: 4.045 }, problem: null, overall: { today: { score: 3 } } }] } };
+  const exportAs = new Function("S", "renderResult", "captureMap", "api", "host", "MIME", `${fnSrc("exportAs")}\nreturn exportAs;`)(S2, () => {}, () => { captures.push(1); return Promise.resolve("data:image/jpeg;base64,QUJD"); },
+    (path, body) => { calls.push([path, body]); return Promise.resolve(reply); }, { download: (...a) => downloads.push(a) }, MIME);
+  const bodies = {};
+  for (const fmt of ["zip", "pdf", "csv", "xlsx"]) { reply = { url: `https://x/export/a.${fmt}`, filename: `f.${fmt}` }; const before = calls.length; exportAs(fmt); await flush(); bodies[fmt] = calls[before][1]; }
+  eq([captures.length, bodies.zip.image, bodies.pdf.image, "image" in bodies.csv, "image" in bodies.xlsx], [2, "QUJD", "QUJD", false, false], "card: the map picture is captured for the PDF and the ZIP, and for no other download");
+  eq([bodies.zip.format, bodies.zip.assets.length, "overall" in bodies.zip.assets[0], calls.every((c) => c[0] === "/api/export")], ["zip", 1, false, true], "card: the ZIP's request is /api/export with format zip and the assets as the other downloads send them (no scores)");
+  eq(downloads.map((d) => d[2]), [MIME.zip, MIME.pdf, MIME.csv, MIME.xlsx], "card: each file is offered with its own type, the ZIP as application/zip");
+  eq(Object.keys(S2.exp.url), ["zip", "pdf", "csv", "xlsx"], "card: each file is kept for the Ready line");
+
+  // a reply that is not JSON gets a plain sentence, not a parse error; a JSON reply is passed on as it was
+  const mkApi = (r) => new Function("fetch", "ORIGIN", `${fnSrc("api")}\nreturn api;`)(() => Promise.resolve(r), "https://x");
+  eq(await mkApi({ ok: false, status: 502, json: () => Promise.reject(new SyntaxError("Unexpected token '<'")) })("/api/export", {}), { error: { message: "The server didn't answer properly (HTTP 502). Please try again." } }, "card: an HTML error page from the platform gives the plain sentence with its status");
+  eq(await mkApi({ ok: true, status: 200, json: async () => ({ url: "u" }) })("/api/export", {}), { url: "u" }, "card: a JSON reply is passed on");
+  eq(await mkApi({ ok: false, status: 500, json: async () => ({ error: { message: "The ZIP couldn't be made. Please try again." } }) })("/api/export", {}), { error: { message: "The ZIP couldn't be made. Please try again." } }, "card: the server's own sentence is passed on");
+  eq(await mkApi({ ok: false, status: 500, json: async () => ({}) })("/api/export", {}), { error: { message: "HTTP 500" } }, "card: a JSON error with no message still reads HTTP <status>");
+  // and exportAs shows it as the status, as it shows any other error
+  S2.exp.url = {};
+  const shown = [];
+  const exportErr = new Function("S", "renderResult", "captureMap", "api", "host", "MIME", `${fnSrc("exportAs")}\nreturn exportAs;`)(S2, () => shown.push(S2.exp.status), () => Promise.resolve(null),
+    () => mkApi({ ok: false, status: 504, json: () => Promise.reject(new SyntaxError("x")) })("/api/export", {}), { download: () => {} }, MIME);
+  exportErr("zip"); await flush();
+  eq([S2.exp.busy, S2.exp.error, S2.exp.status], [null, true, "The server didn't answer properly (HTTP 504). Please try again."], "card: a ZIP request answered by an error page shows that sentence as the status");
+
+  // c004's two card fixes
+  ok(/hp: \{ busy: null, status: "", error: false, url: \{\}, last: null, key: null \},\s+\/\/[^\n]*\bkey\b/.test(src), "card: the first S.hp has key: null and its comment names key");
+  const line = (hp) => new Function("S", "esc", `${fnSrc("hazardPdfLine")}\nreturn hazardPdfLine;`)({ hp }, esc);
+  const ready = (key, label) => `<p class="status">Ready: <button class="link" data-action="hp-reopen" data-key="${key}">${label}</button> PDF (the link works for 24 hours).</p>`;
+  const urls = { "3-coastal_flood": { url: "u", name: "n", label: "Coastal flooding" } };
+  const failed = line({ busy: null, status: "No map today", error: true, url: urls, last: "3-coastal_flood", key: "2-temperature_rise" });
+  eq([failed({ i: 3 }), failed({ i: 2 }), failed({ i: 12 }), failed({ i: 20 })], [ready("3-coastal_flood", "Coastal flooding"), '<p class="status error">No map today</p>', "", ""], "card: an error on asset 2 does not hide asset 3's Ready link, and shows under asset 2 only");
+  const making = line({ busy: "2-temperature_rise", status: "Making the Temperature rise PDF...", error: false, url: urls, last: "3-coastal_flood", key: "2-temperature_rise" });
+  eq([making({ i: 2 }), making({ i: 3 }), making({ i: 4 })], ['<p class="status">Making the Temperature rise PDF...</p>', ready("3-coastal_flood", "Coastal flooding"), ""], "card: while a PDF is made for asset 2, asset 3 still shows its Ready link");
+  const noKey = line({ busy: null, status: "x", error: true, url: urls, last: "3-coastal_flood" });
+  eq(noKey({ i: 3 }), ready("3-coastal_flood", "Coastal flooding"), "card: a status with no key belongs to no asset, so the Ready link shows");
 }
 
 // ---- for Nick to judge: the 12-asset ZIP and some files from it, written to test/out/zip/ when that folder is writable
