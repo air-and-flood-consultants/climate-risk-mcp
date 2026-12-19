@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Changed: the cyclone score's four IBTrACS layers are rebuilt from one pinned file (c133)
+
+The tropical cyclone score's layers (`tc34`, `tc64`, `tc96`, `tcmax` of the climate tiles) are rebuilt with
+`scripts/grids/build_clim.py`, unchanged, from NCEI's IBTrACS v04r01 since-1980 file of 13 December 2026 (10,936,948
+bytes, SHA-256 `5ac8e5fe...168e`, accessed 18 December 2026). The file of about 3 December that the tiles of 2.0.0 came
+from has been replaced by NCEI, and its hash was not recorded.
+
+- 142 values at 112 cells change, all between 12.0 and 29.75 N and 96.0 and 155.25 W: the Mexican Pacific coast, round
+  Baja California, and north and south of Hawaii. Each storm rate moves by one storm in 45 years (0.022 a year). The
+  highest wind recorded within 100 km is lower at 40 cells and higher at 1, by 1 or 2 kt at 32 of them.
+- On land: [rows to be filled from the rebuild session's report: cell, place, old and new, band]. Expected damage,
+  downtime and value at risk do not change anywhere: they come from STORM winds. Days affected (twice the tropical
+  storm rate) moves with the rate.
+- No sample asset, test point or benchmark case moves. The other 202 layers and 376 of the 383 tile files are unchanged;
+  the manifest is unchanged at 206 layers.
+- New: `scripts/grids/rebuild_clim_tc.py`, which rewrites the four layers of a tile folder from one named file.
+- Self-hosted copies keep the old layers until they take the next release or clear their tile cache.
+- **Tests.** `test/unit/c133-clim-tc-layers.test.mjs`: the manifest has 206 layers and 383 tiles, `tas_hist` is layer 0
+  (scale 100), and the four cyclone layers are 164 to 167 with scales 1,000, 1,000, 1,000 and 1. No existing test
+  changes.
+
 ### Fixed: the figures that set a climate band are printed toward zero, so a printed figure agrees with its band (c046)
 
 The printed figures of temperature rise, changing rainfall and drought, in the table, the downloads and the map, are
