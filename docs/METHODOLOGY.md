@@ -322,9 +322,9 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
 - **Cyclone futures** in the score are held at today's frequency; only the damage uses future winds. Beyond STORM's
   mid-century run the wind change is held, not projected: no open dataset gives local cyclone winds for 2100, so 2100
   cyclone damage under SSP2-4.5 and SSP5-8.5 is STORM's 2015-2050 result. Where STORM's winds rise, that makes 2100
-  damage a floor, not a forecast: all four STORM models agree that mean maximum winds rise by 2050 (Bloemendaal et al.
-  2022), and holding the change there does not carry the rise further. The paper gives no basis for scaling either its
-  rises or its falls past its own run.
+  damage probably an underestimate, not a forecast: all four STORM models agree that mean maximum winds rise by 2050
+  (Bloemendaal et al. 2022), and holding the change there does not carry the rise further. The paper gives no basis for
+  scaling either its rises or its falls past its own run.
 - **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself.
 - **The climate change part and the 1-in-100 event damage are not validated.** No source checks the size of the climate
   change part: it inherits every assumption of the expected annual damage, and its baseline is not the same period for

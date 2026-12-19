@@ -28,17 +28,29 @@ Scores, bands, the overall score, every other hazard and the benchmark do not mo
 - **Size on the 12 sample assets** (cyclone damage a year at 2100 under SSP5-8.5, 17 December 2026): Dhaka 0.00085% to 0.046%
   (about 54 times); Miami 0.251% to 0.194% (-23%); Mumbai -14%; Manila -33%; Houston -0.3%; Phoenix, Sydney and Santa Rosa, where
   STORM gives almost no damage (under 0.006% of value a year at 2050), -77%, -80% and -99.99%; Jakarta, none at 2050, 0.040% to 0.
-  Value at risk to 2100 under SSP5-8.5 moves with it (Dhaka's present value of damage 1.674% to 1.885% of value; Miami's 5.715%
-  to 5.450%).
+  Value at risk to 2100 under SSP5-8.5 moves with it. Measured on 19 December 2026, on the Green Book discount schedule (c015),
+  as `pv.ssp585` to 2100 as a percentage of value, all hazards together, before (the same code with the cap taken out) and after:
+  Dhaka's `damage_pct_2100` 1.792% to 2.096% (+0.304 points) and its climate change part, `climate_pct_2100`, -2.940% to -2.637%;
+  Miami's `damage_pct_2100` 6.709% to 6.327% (-0.382 points) and `climate_pct_2100` 1.339% to 0.957%. The climate change part
+  moves by the same points as the total, because today's loss held flat, which it is measured against, does not change. In money
+  (`climate_value_2100`, damage and disruption together): Dhaka 3,412,143 to 3,441,380; Miami 1,444,329 to 1,183,544.
+- **Other outputs that move at the same four views.** The 1-in-100 event damage reads each view's cyclone damage ratio. So
+  `by.tropical_cyclone.dr100_pct` changes wherever an asset has cyclone damage; `risk.per[view].tail_100_pct`, `tail_100_loss`
+  and `tail_100_hazard` change wherever cyclone is the worst of the asset's three hazards with a 1-in-100 damage ratio (and the
+  hazard named can change); `summary.by_horizon[view].tail_largest` changes wherever such an asset has, or takes, the largest
+  1-in-100 loss; and `climate_pct_2100` and `climate_value_2100` (above) change wherever cyclone damage does. At 2100 under
+  SSP5-8.5, Dhaka's `tail_100_pct` goes from 0.047% to 0.666% of value, and Miami's from 7.384% to 5.593% (cyclone is the worst
+  hazard in both).
 - **The held value is an assumption, not a projection.** No open dataset gives local cyclone winds for 2100. Where STORM's winds
-  rise, 2100 cyclone damage is now a floor, not a forecast: all four STORM models agree that mean maximum winds rise by 2050.
+  rise, 2100 cyclone damage is now probably an underestimate, not a forecast: all four STORM models agree that mean maximum winds
+  rise by 2050.
   `docs/METHODOLOGY.md` (data table, "Cyclone winds", the limits and the references) says so.
 - **Tests.** New `test/unit/c038-cyclone-cap.test.mjs` (248 checks: a falling and a rising synthetic site, no STORM winds, no
   STORM future winds, no change, score 1, the sample portfolio's identity and Dhaka, `climateScores` and the map notes). Pinned
   values: the three `tropical_cyclone` entries of `BASE_SHA` (P02, P03, P11) are recorded again, because the `source` text of the
-  reply is the only thing that differs (the other 18 hashes pass, and main's text put back returns the old hashes). The stored
-  hashes of the card's HTML and of the v2 PDF's text, c003's test 9, are retired: c115. The unit total goes from 1,092 to 1,338
-  (less two, plus the 248 new).
+  reply is the only thing that differs (the other 18 hashes pass, and main's text put back returns the old hashes). The branch
+  retires no test and adds 248 checks; the unit total on this head is 1,618.
+
 ### Added: a ZIP of the downloads, with the charts, the maps and the per-hazard PDFs (v3 maps 5, c005)
 
 No score, impact, value at risk, existing download (Excel, CSV, PDF summary, the PDF for one asset and hazard), text or tool
