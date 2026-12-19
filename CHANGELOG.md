@@ -51,6 +51,61 @@ Scores, bands, the overall score, every other hazard and the benchmark do not mo
   reply is the only thing that differs (the other 18 hashes pass, and main's text put back returns the old hashes). The branch
   retires no test and adds 248 checks; the unit total on this head is 1,618.
 
+### Fixed: care and nursing homes take the Hazus nursing home class (RES6), not the residential one (c034)
+
+The asset class is the first class, in a fixed order, whose pattern matches the free-text `type`. "Care home", "Nursing home"
+and "Residential care" matched the residential class through `\bhomes?\b` or `resid`, which come before the healthcare class,
+so these assets took a block of flats' flood restoration months (Hazus RES3) and no output recapture. Hazus classes a nursing
+home as RES6 (Flood Technical Manual 2.1, Table 14.11), with its own restoration row (Table 14.12) and a recapture of 0.60
+(Table 14.16). One class is added, `care_home`, between warehouse and residential. Every other pattern, the rest of the
+class order, the default class and every other constant are as before. Flood damage, heat, and wind and wildfire downtime
+days do not change.
+
+- New pattern: `/\b(?:care|nursing)[- ]homes?\b|\bresidential care\b/i`. Every text it matches is also matched by the
+  residential pattern, and the new class comes after hotel, data centre and warehouse, so the only move is from residential
+  to care home. No industrial, hospital, healthcare, office or assumed office text moves.
+- Constants: label "Care and nursing home", Hazus class RES6 (Table 14.11, manual page 14-24). Flood restoration months
+  [14, 18.5, 25, 18] (Table 14.12, page 14-29: physical mid-points of 8, 12.5 and 19 months plus 1 for dry-out, 2 for
+  inspections and permits and 3 for contractor availability; total loss 12 + 6 months, as for every banded class). The third
+  band's 25 months is above the 24-month cap, so it counts as 24. Recapture 0.6 (Table 14.16, page 14-36). Damage curve
+  (JRC residential), wind multipliers `[0, 0, 0.5, 1, 1]` and no heat setting are residential's, AFC's judgement: JRC has no
+  curve for care buildings, the RES6 row of Hazus Hurricane Table 8-15 has not been read, and no source gives a care home's
+  work intensity. The orchestrator chose recapture 0.6, the printed Hazus figure, over 0 (decision of 18 December 2026).
+- **Type texts that change class** (`residential` before, `care_home` after): Care home, Care homes, CARE HOME, Nursing home,
+  Nursing homes, Nursing-home, Hospital care home, Residential care home, Residential care, Residential care facility,
+  Child care home and Foster care home. Any other residential text with "care home" or "nursing home" as separate words,
+  or "residential care", moves too, unless it holds a hotel, data centre or warehouse word, which takes it first.
+- **Type texts that keep their class:** Home, Homes, Retirement home, Old people's home, Senior housing, Sheltered housing,
+  Childcare home (one word) and Home care office stay `residential`. Care homeless shelter stays `healthcare`. Carehome and
+  Nursinghome (one word), Assisted living, Assisted living facility, Skilled nursing facility, Nursing facility, Aged care
+  facility, Hospice, Memory care, Elderly care and Aged care stay the assumed office, shown as "Office (assumed: type not
+  recognised)": type "care home" for a care home. "Hospital nursing facility" stays `hospital`, "Port Talbot nursing
+  facility" `industrial`, "Medical centre and nursing facility" `healthcare` and "Assisted living office" `office`.
+- **For API users.** For an asset whose type moves, `class.key`, `class.label`, `class.hazus` and `class.recapture` in the
+  result change (`care_home`, "Care and nursing home", "RES6", 0.6). The `classes` list has eleven entries, not ten, and the
+  exports' methods table gains one row: "Care and nursing home, RES6, Residential, 60%". No benchmark case or sample asset
+  is a care home, so none changes.
+- Effect, per event, for an asset that moves: flood downtime +12.0% (0 to 1.2 m), +15.6% (1.2 to 2.4 m), +2.8% (1.2 to
+  2.4 m at 50% damage or more, a total loss) and +33.3% (2.4 m and deeper); flood operations lost -55.2%, -53.75%, -58.9% and
+  -46.7% in the same four cases. Wind and wildfire downtime days are unchanged, and the operations part of each falls by 60%
+  (recapture from 0 to 0.6). Worked example, an asset with value 18,000,000 and revenue 1,100,000 in North America, no flood
+  protection, river flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at the 2, 5, 10, 25, 100 and 1000-year return periods
+  (the set the unit tests use), flood only, typed "Block of flats" before and "Care home" after: expected annual damage
+  0.13532892 both times; flood downtime 169.2824 days a year before and 191.3756 after (+13.05%); the flood part of operations
+  lost 46.37874% before and 20.97267% after (-54.78%); annual loss 2,946,086.70 before and 2,666,619.91 after (-9.49%).
+- Trade-off: Hazus calls its restoration times draft estimates, and its recapture factors come from an earthquake table;
+  no calibration of the RES6 row against observed care home closures was found. A care home whose residents must move out
+  may not make up lost resident-days later, in which case operations lost are understated. The recapture of every class,
+  this one included, is a question for a later study. "Retirement home" stays residential, as it can mean independent
+  housing.
+- Tests: `test/unit/c034-care-homes.test.mjs` pins the 10 changing texts, the two more above and every kept text to their
+  class key, the class's fields, residential's damage curve, wind multipliers and heat, six flood downtime values, the
+  worked example, and the class list. Five existing checks in `test/unit.mjs` change because the class now exists:
+  "Care home" maps to `care_home` (it was pinned as `residential`), the class count is 11 (was 10), the downtime sweep names
+  a type for the new class, the recapture list gains `["care_home", 0.6]`, and the Excel Method sheet check also lists
+  "Care and nursing home" and "RES6". No pinned value of any other class changes.
+- Not in this change, left for later items: the RES6 row of Hazus Hurricane Table 8-15, the words "assisted living",
+  "nursing facility" and "aged care facility" and the one-word "carehome" and "nursinghome", and a heat setting for care homes.
 ### Fixed: the figures that set a climate band are printed toward zero, so a printed figure agrees with its band (c046)
 
 The printed figures of temperature rise, changing rainfall and drought, in the table, the downloads and the map, are

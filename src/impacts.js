@@ -30,6 +30,8 @@ export const DAMAGEABLE = 0.6;          // JRC: 40% of a building is treated as 
 // Hospitals (COM6): Hazus prints one physical figure per band (18 and 24 months) and no row above 8 ft, so
 // 2.4-3.7 m repeats the 4-8 ft figure; with the same add-ons that gives 24 and 30 months. Total loss is 24
 // months (Hazus 14.2.9), and the 24-month cap below applies. Clinics and medical offices (COM7) take the office row.
+// Care and nursing homes (RES6) take the Hazus RES5/RES6 row, which has the same months as offices and clinics, and RES6
+// recapture 0.6 (Table 14.16); their damage curve, wind multipliers and heat are residential's (AFC judgement, c034).
 const CLASSES = [
   { key: "hotel", re: /hotel|lodg|hospitality|resort/i, label: "Hotel", occ: "com", hazus: "RES4",
     months: [12.5, 16, 18, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: { intensity: "light", conditioned: 0.9 } },
@@ -37,6 +39,8 @@ const CLASSES = [
     months: [18, 24, 33, 20], recapture: 0, wind: [0.5, 0.2, 0.2, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 }, cooling: true },
   { key: "warehouse", re: /warehouse|logistic|distribution|depot|wholesale|storage|fulfil|cold store/i, label: "Warehouse and logistics", occ: "ind", hazus: "COM2",
     months: [16, 22, 31, 18], recapture: 0.87, wind: [0.5, 0.1, 0.2, 0.3, 0.4], heat: { intensity: "moderate", conditioned: 0.25 } },
+  { key: "care_home", re: /\b(?:care|nursing)[- ]homes?\b|\bresidential care\b/i, label: "Care and nursing home", occ: "res", hazus: "RES6",
+    months: [14, 18.5, 25, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: null },
   { key: "residential", re: /resid|\bhomes?\b|\bhouses?\b|housing|\bflats?\b|apartment|dwelling|condo/i, label: "Residential", occ: "res", hazus: "RES3",
     months: [12.5, 16, 18, 18], recapture: 0, wind: [0, 0, 0.5, 1, 1], heat: null },
   { key: "industrial", re: /industr|factory|manufactur|plant|chemical|refiner|mill|works|foundry|mine|port|terminal|power|utility|substation|energy/i,
