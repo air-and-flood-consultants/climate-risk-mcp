@@ -2,6 +2,154 @@
 
 ## Unreleased
 
+### Added: a ZIP of the downloads, with the charts, the maps and the per-hazard PDFs (v3 maps 5, c005)
+
+No score, impact, value at risk, existing download (Excel, CSV, PDF summary, the PDF for one asset and hazard), text or tool
+definition changes, and no library, origin or Content Security Policy entry is added. The card gains one button, "Download ZIP
+(reports, charts, maps)". The ZIP is not made by the MCP tool.
+
+- `POST /api/export` with `"format": "zip"` re-scores the located assets as the other formats do and answers a private link, kept
+  for 24 hours, to one ZIP. It holds the PDF summary (with the card's map picture when the card sent one), the Excel workbook and
+  the CSV; the seven charts of the PDF summary as PNGs (Today and 2050 under SSP5-8.5); for each of the 12 most exposed located
+  assets (the PDF's "most exposed" order, 2050 under SSP5-8.5), its 18 hazard maps as PNGs and its nine per-hazard PDFs; a
+  `maps/index.csv` with one row for each map; and a `README.txt`. Assets without maps are named in the README.
+- A part that cannot be made is left out and named in the README ("Not included"). The whole ZIP is kept under 24 MiB, under the
+  25 MiB a KV value may hold: a map or PDF that would take it over, and every one after it, is left out and listed ("Left out to
+  keep the ZIP under 24 MiB"). If nothing could be made, or the file cannot be stored, the answer is 500 with "The ZIP couldn't be
+  made. Please try again." and no stack. An unknown format answers 400 with "Format must be csv, xlsx, pdf or zip." (it said "csv,
+  xlsx or pdf.").
+- No library: the ZIP is written by the engine's own writer (the one that makes the .xlsx) and the chart PNGs by the PNG encoder
+  and rasteriser that draw the maps. `src/exports.js`: `zip(files, { date })` takes a date (`YYYY-MM-DD`) for every entry, and a
+  file may carry `store: true` to be written without deflate (PNG, PDF and .xlsx are already compressed); with neither, `zip`
+  writes the bytes it wrote before, and the .xlsx is unchanged (the SHA-256 of each inflated entry, for the 12 sample assets, is
+  the same before and after). `csvClosing` is exported (the CSV's closing sentence), and `toCsv` writes the same bytes.
+- `src/chartpng.js` (new): `chartPng(chart)` draws one chart of `src/charts.js` as a paletted PNG, laid out as the PDF draws it.
+  `src/report.js`: the seven chart calls of the PDF summary are one exported list, `PDF_CHARTS`, which the PDF and the ZIP both
+  draw from, so the ZIP's charts cannot drift from the PDF's. The PDF summary is unchanged (the SHA-256 of each page's inflated
+  content stream, for the 12 sample assets, is the same before and after). `hazardViewNotes(asset, hazard, view)` is c004's
+  private `notes` moved out with the same logic, and `ukDate` is exported.
+- `src/maprender.js`: the rasteriser can draw a text with a dot sized to the chart's own text widths (`sized`, off for maps, so the
+  maps are unchanged) and a circle with an `op` below 1 as its colour blended on white. The shared text step now keeps "…" and
+  draws it with a glyph of its own (`ELLIPSIS`, outside `FONT_5X7`, which still has 95 glyphs).
+- **One pinned value changed:** in `test/unit.mjs`, c003's check that `printable("£5 …")` was "?5 ?" is now "?5 …", because the
+  text step keeps "…". Nothing else pinned changed.
+- `src/zipexport.js` (new): `zipPlan(result)`, `buildZip(...)` and `ZIP_BUDGET`; `src/config.js`: `LIMITS.zipMapAssets` is 12.
+- The card: a fourth download button, "Making ZIP…" while it is made with the line "Making the maps and PDFs can take up to a
+  minute.", the map picture sent for the ZIP as for the PDF, and a plain sentence ("The server didn't answer properly (HTTP 502).
+  Please try again.") when a reply is not JSON, such as a platform error page after a time limit, instead of a parse error.
+- Two fixes to c004's hazard PDF link, from its code review: a status that belongs to another asset no longer hides this asset's
+  "Ready" link, and the card's first `S.hp` has `key: null`.
+- Tests: `test/unit/c005-zip-export.test.mjs`: the `zip` options, the chart PNGs, the 336 entries of the 12-asset ZIP and their
+  names, the index against the table, a part that fails and the ZIP that still comes, the budget, more than 12 assets and equal names, the
+  route and its two 500 cases, and the card's button, busy line, MIME type, plain sentence and the two fixes.
+
+### Changed: value at risk uses the Green Book discount rate, and shows the climate change part, the undiscounted sum and a 1-in-100 event damage
+
+Every expected annual damage, downtime, operations lost, score and band is unchanged. Present values change, because the
+discount rate changes, and new figures sit beside them.
+
+- **The discount rate.** Present values were discounted at a flat 3.5% a year. They now use the HM Treasury Green Book
+  declining schedule, as forward rates: 3.00% for years 1 to 30, 2.50% for years 31 to 75, 2.25% for years 76 to 125
+  (Green Book Discount Rate Review: HM Treasury response, Box 1.A, updated 28 October 2026; Crown copyright, Open
+  Government Licence v3.0). The factor for year t is the factor for year t - 1 divided by 1 plus the rate for year t.
+  The engine's factors for every year from 0 to 125 equal the printed ones in Annex A (Discount factors) of HM Treasury
+  (2026), Green Book supplementary guidance: discounting (ISBN 978-1-918417-98-2), to the four decimal places the table gives.
+  The 2100 horizon is year 74, so the 2.25% band is not reached. Every present value to 2050 and 2100 rises: by about
+  5% to 2050 and 15% to 2100 for a loss that is the same every year, and by up to about 9% to 2050 and 44% to 2100 for a
+  loss that starts late. Damage over a horizon is still capped at 100% of value. The present values are in today's money
+  (real terms): value and revenue are held at the figures given and no inflation is added, and the guidance's rate is a
+  real rate (paragraph 3.12).
+- **`presentValue(points, toYear, { startYear, rate })`** (`src/impacts.js`) takes a flat rate (a number; 0 gives the
+  undiscounted sum) or a schedule of `[last year of the band, rate]` pairs. The default is the Green Book schedule.
+- **`var.discountRate` has gone from the result's `var` object.** It is replaced by `var.discount` (the schedule) and
+  `var.discountText` (the wording the card, files and text use). Anything outside the engine that read `var.discountRate`
+  must change.
+- **The climate change part.** Per scenario, `risk.pv[scenario]` gains `climate_pct_2050`, `climate_pct_2100`,
+  `climate_value_2050` and `climate_value_2100`: the total minus what today's annual loss would add up to over the same
+  years. It can be negative and is shown signed. It is measured from each dataset's baseline (1980 for the flood maps), so
+  it includes change that has already happened, and for coastal flooding the land subsidence in the future maps; the method
+  text says so. `summary.pv[scenario]` gains the portfolio sums `climate_value_2050` and `climate_value_2100`.
+- **The undiscounted sum.** `risk.pv[scenario]` gains `undiscounted_pct_2050`, `undiscounted_pct_2100`,
+  `undiscounted_value_2050` and `undiscounted_value_2100` (damage still capped at 100% of value); `summary.pv[scenario]`
+  gains the two value sums.
+- **A 1-in-100 event damage.** Per asset and view, `risk.per[view]` gains `tail_100_pct`, `tail_100_hazard` (null when it
+  is 0) and `tail_100_loss` (null with no value): the damage at the 1-in-100-year river flood depth, coastal flood depth or
+  cyclone wind (after flood protection), for the worst of the three, never their sum. `risk.per[view].by[hazard]` gains
+  `dr100_pct` for those three hazards. `summary.by_horizon[view].tail_largest` names the valued asset with the largest
+  event damage (`{ name, loss, pct, hazard }`, null if there is none). Event damages are not added across assets.
+- **Where it shows.** The card leads with the total and shows the climate change part beside it ("climate change"), under
+  the same label, value at risk, with "Green Book declining discount" in place of the rate. The card does not show the
+  undiscounted sum or the 1-in-100 event damage. The compact result for the model gains `climate_change_to_2050` and
+  `climate_change_to_2100` for each scenario. The model's text and the text client's report name the discount and give
+  "(of which climate change ...)" for each scenario; the text report also names the largest 1-in-100 event damage today and
+  gains a "1-in-100 event damage today (after flood protection)" column in its asset table. Page 1 of the PDF has the same
+  two things in a short line, "Present value of losses 2026 to 2050, Green Book declining discount; total (of which climate
+  change): SSP1-2.6 X (Y) ...", with the climate change part in brackets after each total. It is short on purpose: the
+  "Most exposed assets" list under it stops when it runs out of page, and a longer line cost it rows (7 of 8 without a map
+  image, 4 of 8 with one). Without a map the line takes the page's width, as the opening paragraph does. The method page
+  of the PDF has the full discount wording.
+- **Files.** CSV: five new columns. "Damage % in a 1-in-100 event after flood protection (worst of flood and cyclone)"
+  comes after the four hazard damage columns, so every column from "Downtime days a year" on moves one place right; "Of
+  which climate change, PV to 2050", "... to 2100", "Undiscounted losses to 2050" and "... to 2100" come after "PV of
+  losses to 2100", before "Notes". Excel Summary: the present value table has four more columns on the right, and a line
+  names the largest 1-in-100 event damage today. Excel Impacts: a "Damage % in a 1-in-100 event after flood protection"
+  column after "1-in-100 depth (m) or wind (m/s)", so "Protection" and "Notes" move one place right. Excel Value at risk:
+  two columns after "Annual loss today" and three more for each scenario, so every scenario's columns move. Every
+  1-in-100 column header says "after flood protection", because a 0 there can mean a protection standard of 1 in 100
+  years or more, not that there is no flood.
+- **`METHOD.var`** (and so the method sheet, the text and `docs/METHODOLOGY.md` section 8) names the discount and says what
+  the three new figures mean. `docs/METHODOLOGY.md` sections 2, 5, 7 and the references, the README (feature list and "Value
+  at risk") and `DATA-LICENCES.md` ("Methods and curves in the code") follow.
+- Tests: `presentValue` on the schedule, a flat rate and rate 0 (the factors for years 30, 31 and 75 included, the first
+  and last against Annex A to 5e-5), the worked examples, the
+  1-in-100 event damage (flood, flood with protection, cyclone, and the sample portfolio), the climate change part and
+  undiscounted identities on the sample portfolio, the new columns and lines in the files and text, and a rule for page 1 of
+  the PDF (the eight most exposed assets are listed, six when a map image is drawn, as on main; each scenario's total and
+  climate change part are in the PDF; no stored hash). The existing
+  `presentValue` check (17.06 at 3.5%) now passes `rate: 0.035`, because the default is no longer 3.5%; its value and
+  tolerance are unchanged. The stored hashes of the card's HTML and of the v2 PDF's text, c003's test 9, are retired: c115.
+  No other existing check changed.
+### Added: one PDF for each asset and hazard (v3 maps 4, c004)
+
+No score, impact, value at risk, export of the portfolio (Excel, CSV, PDF summary), text or tool definition changes, and no
+library, origin or Content Security Policy entry is added. The card gains one control: a "PDF" link on each hazard row of an
+asset's detail.
+
+- `POST /api/export` with `"format": "hazard-pdf"`, a hazard id and one located asset makes a PDF of that asset and hazard,
+  stored and served like the other downloads (private link, 24 hours). The asset is re-scored on the server from its
+  coordinates; an asset at sea answers 422 with the reason, and a failed store write or a failure while the asset is screened
+  or the PDF drawn answers a plain sentence (with the CORS header, no stack), as the portfolio downloads do.
+- The card shows the "Making..." line and an error of a hazard PDF only under the asset it was for.
+- The PDF has four or five A4 landscape pages: the band of all 19 views with a star on each view that uses data borrowed from
+  another scenario or year, the reasons, the figures (impact columns for the money hazards, heat, and the chronic indicators),
+  the flags; two of c003's maps drawn as vectors, with their legend and notes (today and 2050 under SSP5-8.5 for the five acute
+  hazards, 2050 and 2100 under SSP5-8.5 for the four chronic ones); and the method, sources and the limits that apply to that
+  hazard. If a map cannot be drawn the page says so and the scores and figures are unaffected.
+- Sea level rise is scored from the coastal flood map, so its PDF also prints that map's flags (no low-emissions run, 2080 shown
+  for 2100). The table does not show them for that hazard yet; the engine-wide fix is c018.
+- `src/report.js`: the document helpers of the PDF summary moved into `makeDoc`, `finish` and `drawItems` (a rect or poly with a
+  `dash` is now dashed), so that both PDFs share them. The PDF summary is unchanged: the SHA-256 of each of its seven inflated
+  page content streams, for the 12 sample assets, is the same before and after. New exports for c005's ZIP to call:
+  `hazardPdfViews`, `hazardPdfModel`, `hazardPdfMaps`, `buildHazardPdf`, `hazardPdfName`, `assetSlug`, `FIGURES` and
+  `HAZARD_PDF_SUBJECT`.
+- `src/screen.js`: `LIMIT_HAZARDS` says which hazards each of `METHOD.limits` applies to. `METHOD.limits` is unchanged, so the
+  card, the PDF summary, the Excel and METHODOLOGY section 8 are as they were. A test fails if an item adds a limit and does not
+  tag it.
+- Tests: the page count and titles of the PDF summary, the views and limits, the model against the table for the 12 sample assets
+  and 9 hazards, the 108 PDFs (pages, titles, nothing cut off, size and time), no map, the file name, the route, the card's
+  link, and that the tool and the CSP lists are unchanged.
+- The stored hashes of the card's HTML and of the v2 PDF's text, c003's test 9, are retired: c115.
+
+### Changed: new unit tests go in files of their own (c096)
+
+Testing layout only. No file in `src/`, `public/` or the card changes, so no score, impact, route or tool definition moves,
+and no check is added or removed.
+
+- New tests go in a file of their own under `test/unit/` (`<item-id>-<short-name>.test.mjs`). `test/unit.mjs` stays the
+  entry: one block in it runs each of those files and adds their checks to its total, so `npm run test:unit` and GitHub's
+  `test` check are unchanged. `test/unit/check.mjs` gives them `ok`, `eq` and the screened sample portfolio. Branches that
+  add tests no longer edit the same lines of `test/unit.mjs`.
+- `test/unit/zz-scratch.test.mjs` is an empty leftover of the build and will be deleted in a later change (c098).
 ### Changed: industrial and agricultural total loss takes 18 months (science, c050)
 
 Flood downtime for an industrial or agricultural asset rises in the floods that reach total loss (a damage ratio of 0.5 or

@@ -19,7 +19,11 @@ export const METHOD = {
     "Flood maps exist for RCP4.5 and RCP8.5 to 2080, so SSP1-2.6 and RCP2.6 use RCP4.5 and 2100 uses 2080; the card flags these. Where CMIP5 has no open data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level), RCP views use the SSP with the same forcing and say so.",
   impacts: `Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. ` +
     `Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x ${VAR.heatLabourShare * 100}% (a typical labour share of revenue).`,
-  var: `Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. Present value to 2050 and to 2100 sums the expected annual losses from ${VAR.startYear}, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at ${+(VAR.discountRate * 100).toFixed(2)}% a year; damage over a horizon is capped at the asset's value. Portfolio figures are simple sums; they do not allow for one event hitting several assets.`,
+  var: `Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. Present value to 2050 and to 2100 sums the expected annual losses from ${VAR.startYear}, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at the ${VAR.discountText}; damage over a horizon is capped at the asset's value. ` +
+    "That total includes the loss the asset already faces at today's climate. The climate change part is the total minus what today's annual loss would add up to over the same years; the files also give the sums undiscounted. " +
+    "The climate change part is measured from each dataset's baseline (1980 for the flood maps), so it includes change that has already happened, and for coastal flooding it also includes the land subsidence in the future maps. " +
+    "The 1-in-100 event damage is the damage at the 1-in-100-year river or coastal flood depth, or cyclone wind, at the asset (after flood protection), for the worst of those hazards: a single severe event, not an annual average; it leaves out wildfire and heat, and it is not added across hazards or assets. " +
+    "Portfolio figures are simple sums; they do not allow for one event hitting several assets.",
   limits: [
     "Indicative screening for portfolio prioritisation, of the kind used in TCFD and ISSB (IFRS S2) disclosures. It is not a site-specific risk assessment, a flood risk assessment or a valuation.",
     "Each asset is a single point. Flood maps are on a 90 m grid for rivers (1 km where it is not used) and a 1 km grid for coasts, and climate indicators on a 25 km grid, so local features (defences, drainage, ground levels, building design) are not represented.",
@@ -31,6 +35,20 @@ export const METHOD = {
     "Chronic hazards (temperature rise, rainfall change, drought, sea level rise) are shown as changes and scores and are not converted into money, apart from their effect on flooding and heat.",
   ],
 };
+
+// Which hazards each of METHOD.limits applies to, in the same order: "all", or a list of hazard ids. The hazard PDF (report.js)
+// prints the limits that apply to its hazard. METHOD.limits itself is not changed, so the card, the PDF, the Excel and the
+// generated METHODOLOGY section 8 are as they were. A test fails if the lists differ in length: a new limit must be tagged here.
+export const LIMIT_HAZARDS = [
+  "all",                                                                                 // indicative screening
+  "all",                                                                                 // single point; 1 km and 25 km grids
+  ["river_flood", "coastal_flood", "sea_level_rise"],                                    // flood maps without local defences (sea level reads the undefended coastal map)
+  ["coastal_flood", "sea_level_rise"],                                                   // coastal maps: modelled sea levels, no waves, modelled subsidence
+  ["tropical_cyclone"],                                                                  // tropical cyclones only, no extratropical storms
+  ["river_flood", "coastal_flood", "wildfire", "extreme_heat", "temperature_rise", "precipitation_change", "drought", "sea_level_rise"],   // ensemble median (all but cyclones, whose future damage scales one STORM run)
+  ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire", "extreme_heat"],      // generic damage and disruption curves
+  ["temperature_rise", "precipitation_change", "drought", "sea_level_rise"],             // chronic hazards not converted to money
+];
 
 function country(a) {
   const typed = a.country && String(a.country).trim();
@@ -152,19 +170,24 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
 
 const YEAR_AT = { today: VAR.startYear, "2030": 2030, "2050": 2050, "2100": 2090 };
 const HEAT_LABOUR_SHARE = VAR.heatLabourShare;   // lost working time valued at a typical labour share of revenue
+const TAIL_HAZARDS = ["river_flood", "coastal_flood", "tropical_cyclone"];   // the hazards with a 1-in-100 damage ratio (dr100)
 
 // Annual damage, disruption and value at risk for each view, and present values for each scenario.
 export function riskOf(a) {
   const V = a.value || null, R = a.revenue || null, cls = a.ctx.cls;
   const per = {};
   for (const h of HORIZONS) {
-    let ead = 0, down = 0, net = 0;
+    let ead = 0, down = 0, net = 0, tail = 0, tailHazard = null;
     const by = {};
     for (const id of MONEY_HAZARDS) {
       const im = a.scores[id]?.[h.id]?.impact;
       if (!im) continue;
       ead += im.ead || 0; down += im.downtime_days || 0; net += (im.downtime_days || 0) * (1 - cls.recapture);
       by[id] = { ead_pct: (im.ead || 0) * 100, downtime_days: im.downtime_days || 0, days_affected: im.days_affected || 0 };
+      if (TAIL_HAZARDS.includes(id)) {
+        by[id].dr100_pct = (im.dr100 || 0) * 100;
+        if ((im.dr100 || 0) > tail) { tail = im.dr100; tailHazard = id; }   // the worst hazard, never a sum
+      }
     }
     const heat = a.scores.extreme_heat?.[h.id]?.impact?.lost_days || 0;
     ead = Math.min(1, ead);
@@ -172,7 +195,8 @@ export function riskOf(a) {
     const eal = V != null ? V * ead : null, dis = R != null ? R * ops : null;
     per[h.id] = {
       ead_pct: ead * 100, downtime_days: down, heat_lost_days: heat, ops_loss_pct: ops * 100,
-      eal, disruption: dis, annual_loss: V != null || R != null ? (eal || 0) + (dis || 0) : null, by,
+      eal, disruption: dis, annual_loss: V != null || R != null ? (eal || 0) + (dis || 0) : null,
+      tail_100_pct: tail * 100, tail_100_hazard: tailHazard, tail_100_loss: V != null ? V * tail : null, by,
     };
   }
   const pv = {};
@@ -183,14 +207,28 @@ export function riskOf(a) {
         for (const y of YEARS) o[YEAR_AT[y.id]] = per[`${f}${s}_${y.id}`][key];
         return o;
       };
-      const opt = { startYear: VAR.startYear, rate: VAR.discountRate };
+      const flat = (key) => ({ [VAR.startYear]: per.today[key] });   // today's loss held for every year
+      const opt = { startYear: VAR.startYear, rate: VAR.discount }, opt0 = { startYear: VAR.startYear, rate: 0 };
+      const valued = V != null || R != null;
       // damage can't add up to more than the asset (100% of value), however long the horizon
       const d50 = Math.min(100, presentValue(pts("ead_pct"), 2050, opt)), d100 = Math.min(100, presentValue(pts("ead_pct"), 2100, opt));
       const o50 = presentValue(pts("ops_loss_pct"), 2050, opt), o100 = presentValue(pts("ops_loss_pct"), 2100, opt);
+      // the climate change part: the total less today's loss held flat over the same years (it can be negative)
+      const b50 = Math.min(100, presentValue(flat("ead_pct"), 2050, opt)), b100 = Math.min(100, presentValue(flat("ead_pct"), 2100, opt));
+      const ob50 = presentValue(flat("ops_loss_pct"), 2050, opt), ob100 = presentValue(flat("ops_loss_pct"), 2100, opt);
+      // the same sums with no discounting
+      const u50 = Math.min(100, presentValue(pts("ead_pct"), 2050, opt0)), u100 = Math.min(100, presentValue(pts("ead_pct"), 2100, opt0));
+      const uo50 = presentValue(pts("ops_loss_pct"), 2050, opt0), uo100 = presentValue(pts("ops_loss_pct"), 2100, opt0);
       pv[`${f}${s}`] = {
         damage_pct_2050: d50, damage_pct_2100: d100, ops_years_2050: o50 / 100, ops_years_2100: o100 / 100,
-        value_2050: V != null || R != null ? (V || 0) * d50 / 100 + (R || 0) * o50 / 100 : null,
-        value_2100: V != null || R != null ? (V || 0) * d100 / 100 + (R || 0) * o100 / 100 : null,
+        value_2050: valued ? (V || 0) * d50 / 100 + (R || 0) * o50 / 100 : null,
+        value_2100: valued ? (V || 0) * d100 / 100 + (R || 0) * o100 / 100 : null,
+        climate_pct_2050: d50 - b50, climate_pct_2100: d100 - b100,
+        climate_value_2050: valued ? (V || 0) * (d50 - b50) / 100 + (R || 0) * (o50 - ob50) / 100 : null,
+        climate_value_2100: valued ? (V || 0) * (d100 - b100) / 100 + (R || 0) * (o100 - ob100) / 100 : null,
+        undiscounted_pct_2050: u50, undiscounted_pct_2100: u100,
+        undiscounted_value_2050: valued ? (V || 0) * u50 / 100 + (R || 0) * uo50 / 100 : null,
+        undiscounted_value_2100: valued ? (V || 0) * u100 / 100 + (R || 0) * uo100 / 100 : null,
       };
     }
   }
@@ -217,6 +255,12 @@ export function summarise(assets) {
     const eal = located.reduce((t, a) => t + (a.risk.per[h.id].eal || 0), 0);
     const loss = located.reduce((t, a) => t + (a.risk.per[h.id].annual_loss || 0), 0);
     const valued = located.filter((a) => a.value);
+    // the one asset with the largest 1-in-100 event damage; never summed across assets (null if no valued asset has one)
+    let tailLargest = null;
+    for (const a of valued) {
+      const k = a.risk.per[h.id];
+      if (k.tail_100_loss > 0 && (!tailLargest || k.tail_100_loss > tailLargest.loss)) tailLargest = { name: a.name, loss: k.tail_100_loss, pct: k.tail_100_pct, hazard: k.tail_100_hazard };
+    }
     by[h.id] = {
       counts, high_or_above: counts[4] + counts[5], top_hazards: hz.slice(0, 4), high_value_share: totalValue ? Math.round((100 * highValue) / totalValue) : null,
       eal: valued.length ? eal : null, annual_loss: located.some((a) => a.risk.per[h.id].annual_loss != null) ? loss : null,
@@ -224,6 +268,7 @@ export function summarise(assets) {
       mean_ead_pct: located.length ? located.reduce((t, a) => t + a.risk.per[h.id].ead_pct, 0) / located.length : null,
       downtime_days: located.reduce((t, a) => t + a.risk.per[h.id].downtime_days, 0),
       heat_lost_days: located.reduce((t, a) => t + a.risk.per[h.id].heat_lost_days, 0),
+      tail_largest: tailLargest,
     };
   }
   const pv = {};
@@ -231,6 +276,8 @@ export function summarise(assets) {
     const k = `${f}${s}`;
     const sum = (key) => (located.some((a) => a.risk.pv[k][key] != null) ? located.reduce((t, a) => t + (a.risk.pv[k][key] || 0), 0) : null);
     pv[k] = { value_2050: sum("value_2050"), value_2100: sum("value_2100"),
+      climate_value_2050: sum("climate_value_2050"), climate_value_2100: sum("climate_value_2100"),
+      undiscounted_value_2050: sum("undiscounted_value_2050"), undiscounted_value_2100: sum("undiscounted_value_2100"),
       pct_2050: totalValue ? (100 * located.reduce((t, a) => t + (a.value || 0) * a.risk.pv[k].damage_pct_2050 / 100, 0)) / totalValue : null,
       pct_2100: totalValue ? (100 * located.reduce((t, a) => t + (a.value || 0) * a.risk.pv[k].damage_pct_2100 / 100, 0)) / totalValue : null };
   }
@@ -272,7 +319,7 @@ function slimRisk(risk) {
   const per = {};
   for (const [h, k] of Object.entries(risk.per)) {
     const by = {};
-    for (const [id, b] of Object.entries(k.by)) if (b.ead_pct || b.downtime_days) by[id] = slim({ ead_pct: b.ead_pct, downtime_days: b.downtime_days });
+    for (const [id, b] of Object.entries(k.by)) if (b.ead_pct || b.downtime_days) by[id] = slim({ ead_pct: b.ead_pct, downtime_days: b.downtime_days, ...(b.dr100_pct != null && { dr100_pct: b.dr100_pct }) });
     per[h] = slim({ ...k, by });
   }
   return { per, pv: slim(risk.pv) };
@@ -327,7 +374,8 @@ export function buildResult(run, today) {
       assets: summary.assets, located: summary.located, total_value: summary.total_value,
       overall_counts: Object.fromEntries(key.map((k) => [k, Object.fromEntries(BANDS.slice(1).map((b) => [b.label, summary.by_horizon[k].counts[b.score]]))])),
       expected_annual_damage: Object.fromEntries(key.map((k) => [k, { value: money(summary.by_horizon[k].eal), pct_of_value: r3(summary.by_horizon[k].ead_pct_of_value) }])),
-      present_value_of_losses: Object.fromEntries(["ssp245", "ssp585", "rcp45", "rcp85"].map((k) => [k, { to_2050: money(summary.pv[k].value_2050), to_2100: money(summary.pv[k].value_2100) }])),
+      present_value_of_losses: Object.fromEntries(["ssp245", "ssp585", "rcp45", "rcp85"].map((k) => [k, { to_2050: money(summary.pv[k].value_2050), to_2100: money(summary.pv[k].value_2100),
+        climate_change_to_2050: money(summary.pv[k].climate_value_2050), climate_change_to_2100: money(summary.pv[k].climate_value_2100) }])),
     },
     assets: full.assets.map((a) => a.overall ? {
       name: a.name, country: a.country, type: a.class.label, lat: a.location.latitude, lon: a.location.longitude, precision: a.location.precision,
@@ -356,7 +404,8 @@ function modelText(r) {
     lines.push(line);
   }
   if (s.pv.ssp585.value_2050 != null) {
-    lines.push(`Present value of expected losses to 2050 (3.5% discount): ${fmt(s.pv.ssp245.value_2050)} under SSP2-4.5, ${fmt(s.pv.ssp585.value_2050)} under SSP5-8.5.`);
+    const pvText = (k) => `${fmt(s.pv[k].value_2050)} (of which climate change ${fmt(s.pv[k].climate_value_2050)})`;
+    lines.push(`Present value of expected losses to 2050, discounted at the ${VAR.discountText}: ${pvText("ssp245")} under SSP2-4.5, ${pvText("ssp585")} under SSP5-8.5.`);
   }
   const worst = r.assets.filter((a) => a.overall).sort((a, b) => b.overall["ssp585_2050"].score - a.overall["ssp585_2050"].score || b.risk.per.ssp585_2050.ead_pct - a.risk.per.ssp585_2050.ead_pct).slice(0, 5);
   if (worst.length) {

@@ -1,15 +1,17 @@
 // HTTP API the result card calls.
 //   POST /api/screen  { assets: [...] }                         -> full result (assets uploaded or pasted in the card)
-//   POST /api/export  { format: csv|xlsx|pdf, assets: [...located], image?, bounds? } -> private link, kept 24 h
+//   POST /api/export  { format: csv|xlsx|pdf|zip, assets: [...located], image?, bounds? } -> private link, kept 24 h (zip: the three files, the charts, the maps and the per-hazard PDFs in one ZIP)
+//   POST /api/export  { format: hazard-pdf, hazard, assets: [one located asset] }   -> one asset's one hazard as a PDF, same private link
 //   POST /api/flood-window { lat, lon }                          -> the 1-in-100-year flood depths round one point (the card's flood layer)
 //   POST /api/hazard-window { lat, lon, hazard }                 -> AFC's band, and the figures behind it, for the 17 x 17 climate squares round one point (the card's map layers for the six climate hazards)
-//   GET  /export/<id>.<csv|xlsx|pdf>                             -> the stored file
+//   GET  /export/<id>.<csv|xlsx|pdf|zip>                         -> the stored file
 // Exports are re-scored on the server from the assets' coordinates: the browser never supplies scores.
 import { screenPortfolio, buildResult } from "./screen.js";
 import { toCsv, toXlsx } from "./exports.js";
-import { buildPdf } from "./report.js";
+import { buildPdf, buildHazardPdf, hazardPdfMaps, hazardPdfName } from "./report.js";
+import { buildZip, ZIP_BUDGET } from "./zipexport.js";
 import { Reader } from "./grids.js";
-import { CLIMATE_IDS } from "./hazards.js";
+import { CLIMATE_IDS, HAZARD_IDS } from "./hazards.js";
 import { floodWindowReply, hazardWindow } from "./window.js";
 import { EXPORT_TTL_SECONDS, LIMITS, REPORT, LINKS } from "./config.js";
 
@@ -25,6 +27,7 @@ const TYPES = {
   csv: "text/csv; charset=utf-8",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   pdf: "application/pdf",
+  zip: "application/zip",
 };
 // Stored files can also be the interactive report (made by the MCP tool for clients without the card, never by /api/export).
 const SERVED = { ...TYPES, html: "text/html; charset=utf-8" };
@@ -50,6 +53,32 @@ function bytesToBase64(bytes) {
 const BAD_POINT = "Send { lat, lon } in degrees: latitude from -90 to 90 and longitude from -180 to 180.";
 const isPoint = (lat, lon) => typeof lat === "number" && typeof lon === "number" && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 const today = () => new Date().toISOString().slice(0, 10);
+
+// The coordinates of an asset as the card sends it (direct or under `location`), or null: only located assets are re-scored.
+function pointOf(a) {
+  const lat = Number(a?.location?.latitude ?? a?.latitude), lon = Number(a?.location?.longitude ?? a?.longitude);
+  return Number.isFinite(lat) && Number.isFinite(lon) && !(lat === 0 && lon === 0) ? { lat, lon } : null;
+}
+
+// Re-scores the assets the card sends from their coordinates (the browser never supplies a score): { error } or { out }, the full result.
+// Only located assets are re-scored (no address searches); assets that weren't located keep their note.
+async function rescore(list, env, origin) {
+  const assets = list.slice(0, LIMITS.maxAssets).map((a) => {
+    const p = pointOf(a), has = !!p, lat = p?.lat, lon = p?.lon;
+    return { ref: a.ref, name: a.name, address: has ? null : a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue,
+      latitude: has ? lat : null, longitude: has ? lon : null, _given: a.address, _precision: a?.location?.precision, _found: a?.location?.found_as,
+      _problem: has ? null : (a.problem || "Not located") };
+  });
+  const run = await screenPortfolio(assets.map((a) => (a.latitude == null ? { ...a, address: null, name: a.name || "Asset" } : a)), env, { origin });
+  if (run.error) return { error: run.error };
+  run.assets.forEach((a, i) => {
+    const src = assets[i];
+    a.address = src._given || null;
+    if (a.location) { if (src._precision) a.location.precision = String(src._precision).slice(0, 40); a.location.found_as = src._found ? String(src._found).slice(0, 300) : null; }
+    else a.problem = src._problem || a.problem;
+  });
+  return { out: buildResult(run, today()).full };
+}
 
 function jpeg(body) {
   if (typeof body.image !== "string" || body.image.length < 100 || body.image.length > 3_000_000) return null;
@@ -78,27 +107,15 @@ export async function handleApi(path, request, env, origin) {
       const body = await readJson(request, 4_000_000);
       if (!body || !Array.isArray(body.assets)) return apiError("BAD_REQUEST", "Send { format, assets }.");
       const fmt = body.format;
-      if (!TYPES[fmt]) return apiError("BAD_REQUEST", "Format must be csv, xlsx or pdf.");
+      if (fmt === "hazard-pdf") return await hazardPdfExport(body, env, origin);   // awaited, so a throw reaches the catch below
+      if (!TYPES[fmt]) return apiError("BAD_REQUEST", "Format must be csv, xlsx, pdf or zip.");
       if (!env.EXPORTS) return apiError("NO_STORAGE", "Downloads aren't set up on this server yet.", 503);
       if (body.assets.length > LIMITS.maxAssets) return apiError("TOO_MANY", `Up to ${LIMITS.maxAssets} assets.`);
-      // Only located assets are re-scored (no address searches); assets that weren't located keep their note.
-      const assets = body.assets.slice(0, LIMITS.maxAssets).map((a) => {
-        const lat = Number(a?.location?.latitude ?? a?.latitude), lon = Number(a?.location?.longitude ?? a?.longitude);
-        const has = Number.isFinite(lat) && Number.isFinite(lon) && !(lat === 0 && lon === 0);
-        return { ref: a.ref, name: a.name, address: has ? null : a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue,
-          latitude: has ? lat : null, longitude: has ? lon : null, _given: a.address, _precision: a?.location?.precision, _found: a?.location?.found_as,
-          _problem: has ? null : (a.problem || "Not located") };
-      });
-      const run = await screenPortfolio(assets.map((a) => (a.latitude == null ? { ...a, address: null, name: a.name || "Asset" } : a)), env, { origin });
-      if (run.error) return json({ error: run.error }, 422);
-      run.assets.forEach((a, i) => {
-        const src = assets[i];
-        a.address = src._given || null;
-        if (a.location) { if (src._precision) a.location.precision = String(src._precision).slice(0, 40); a.location.found_as = src._found ? String(src._found).slice(0, 300) : null; }
-        else a.problem = src._problem || a.problem;
-      });
-      const out = buildResult(run, today()).full;
+      const re = await rescore(body.assets, env, origin);
+      if (re.error) return json({ error: re.error }, 422);
+      const out = re.out;
       const id = randomId();
+      if (fmt === "zip") return await zipExport(out, id, jpeg(body), env, origin);   // awaited, so its own catch answers a throw
       let bytes;
       if (fmt === "csv") bytes = new TextEncoder().encode(toCsv(out, LINKS.exportFooter));
       else if (fmt === "xlsx") bytes = await toXlsx(out, LINKS.exportFooter);
@@ -130,6 +147,46 @@ export async function handleApi(path, request, env, origin) {
   } catch (e) {
     console.error("api failed", path, e?.stack || e);
     return apiError("FAILED", "Something went wrong. Please try again.", 500);
+  }
+}
+
+// One asset's one hazard as a PDF (c004): the asset is re-scored from its coordinates, c003's two maps are read and drawn, and the file is
+// stored as the portfolio downloads are (private link, 24 hours; serveExport serves it as /export/<id>.pdf).
+async function hazardPdfExport(body, env, origin) {
+  const bad = apiError("BAD_REQUEST", "Send one located asset and a hazard.");
+  if (!env.EXPORTS) return apiError("NO_STORAGE", "Downloads aren't set up on this server yet.", 503);
+  const hazard = body.hazard;
+  if (body.assets.length !== 1 || !pointOf(body.assets[0]) || typeof hazard !== "string" || !HAZARD_IDS.includes(hazard)) return bad;
+  const re = await rescore(body.assets, env, origin);
+  if (re.error) return json({ error: re.error }, 422);
+  const out = re.out, asset = out.assets[0];
+  if (!asset.overall) return apiError("NOT_SCORED", asset.problem || "This asset couldn't be scored.", 422);
+  const maps = await hazardPdfMaps(new Reader(env, origin), asset, hazard);
+  const id = randomId();
+  const bytes = await buildHazardPdf({ result: out, asset, hazard, maps, reportId: id, info: REPORT, footerUrl: LINKS.pdfFooter });
+  const filename = hazardPdfName(out, asset, hazard);
+  try {
+    await env.EXPORTS.put(`x/${id}`, bytes, { expirationTtl: EXPORT_TTL_SECONDS, metadata: { filename, fmt: "pdf" } });
+  } catch (e) {
+    console.error("hazard pdf store failed", e?.stack || e);
+    return apiError("STORAGE_FAILED", "The PDF was made but couldn't be saved. Please try again in a moment.", 503);
+  }
+  return json({ url: `${origin}/export/${id}.pdf`, filename, expires_in_hours: Math.round(EXPORT_TTL_SECONDS / 3600) });
+}
+
+// The ZIP (c005): the PDF summary, the Excel workbook and the CSV, the seven charts, and the maps and per-hazard PDFs of the most exposed
+// assets, in one file, stored as the other downloads are (private link, 24 hours; serveExport serves it as /export/<id>.zip, an
+// attachment). The portfolio is already re-scored. A part that cannot be made is left out and named in the ZIP's README, so only a ZIP
+// with nothing in it, one over the budget (which buildZip prevents), or a failed store write is an error: a plain sentence, no stack.
+async function zipExport(out, id, image, env, origin) {
+  try {
+    const made = await buildZip({ result: out, reader: new Reader(env, origin), image, reportId: id, info: REPORT, links: LINKS });
+    if (made.bytes.length > ZIP_BUDGET + 1024 * 1024) throw new Error(`The ZIP is ${made.bytes.length} bytes, over its budget`);
+    await env.EXPORTS.put(`x/${id}`, made.bytes, { expirationTtl: EXPORT_TTL_SECONDS, metadata: { filename: made.filename, fmt: "zip" } });
+    return json({ url: `${origin}/export/${id}.zip`, filename: made.filename, expires_in_hours: Math.round(EXPORT_TTL_SECONDS / 3600) });
+  } catch (e) {
+    console.error("zip export failed", e?.stack || e);
+    return apiError("FAILED", "The ZIP couldn't be made. Please try again.", 500);
   }
 }
 

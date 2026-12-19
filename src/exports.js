@@ -15,8 +15,10 @@ function rowsFor(r) {
   const head = ["Ref", "Asset", "Type given", "Treated as", "Country", "Latitude", "Longitude", "Located from", "Value", "Annual revenue",
     "View", "Family", "Scenario", "Year", "Overall score", "Overall", ...Z.map((z) => `${z.short} score`),
     "Expected annual damage % of value", ...MONEY.map((id) => `${Z.find((z) => z.id === id).short} damage %`),
+    "Damage % in a 1-in-100 event after flood protection (worst of flood and cyclone)",
     "Downtime days a year", "Working days lost to heat", "Operations lost %", "Expected annual damage (value)", "Disruption (revenue)", "Annual loss",
-    "PV of losses to 2050", "PV of losses to 2100", "Notes"];
+    "PV of losses to 2050", "PV of losses to 2100", "Of which climate change, PV to 2050", "Of which climate change, PV to 2100",
+    "Undiscounted losses to 2050", "Undiscounted losses to 2100", "Notes"];
   const rows = [];
   for (const a of r.assets) {
     const base = [a.ref, a.name, a.type, a.class?.label ?? null, a.country, a.location?.latitude, a.location?.longitude, a.location?.precision, a.value, a.revenue];
@@ -26,25 +28,29 @@ function rowsFor(r) {
       const notes = [...new Set(Z.flatMap((z) => a.scores[z.id][h.id]?.notes || []))].join("; ");
       rows.push([...base, h.label, famLabel(r, h), scenLabel(r, h), h.year || "Today", o.score, BAND_LABEL[o.score],
         ...Z.map((z) => a.scores[z.id][h.id]?.score ?? null),
-        rd(k.ead_pct, 4), ...MONEY.map((id) => rd(k.by[id]?.ead_pct ?? 0, 4)),
+        rd(k.ead_pct, 4), ...MONEY.map((id) => rd(k.by[id]?.ead_pct ?? 0, 4)), rd(k.tail_100_pct, 3),
         rd(k.downtime_days, 2), rd(k.heat_lost_days, 2), rd(k.ops_loss_pct, 3), rd(k.eal, 0), rd(k.disruption, 0), rd(k.annual_loss, 0),
-        pv ? rd(pv.value_2050, 0) : null, pv ? rd(pv.value_2100, 0) : null, notes || null]);
+        pv ? rd(pv.value_2050, 0) : null, pv ? rd(pv.value_2100, 0) : null, pv ? rd(pv.climate_value_2050, 0) : null, pv ? rd(pv.climate_value_2100, 0) : null,
+        pv ? rd(pv.undiscounted_value_2050, 0) : null, pv ? rd(pv.undiscounted_value_2100, 0) : null, notes || null]);
     }
   }
   return { head, rows };
 }
 
-const csvCell = (v) => {
+export const csvCell = (v) => {
   if (v == null) return "";
   let s = String(v);
   if (/^[=+\-@\t\r]/.test(s) && typeof v === "string") s = `'${s}`; // no formula injection in spreadsheet apps
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
+// The sentence the CSV closes with (before its link); the ZIP's README (zipexport.js) says the same.
+export const csvClosing = (r) => `Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. Damage and disruption use generic published curves; not a site-specific assessment or loss estimate.`;
+
 export function toCsv(r, footer) {
   const { head, rows } = rowsFor(r);
   const lines = [head, ...rows].map((row) => row.map(csvCell).join(","));
-  lines.push("", csvCell(`Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. Damage and disruption use generic published curves; not a site-specific assessment or loss estimate. ${footer || ""}`));
+  lines.push("", csvCell(`${csvClosing(r)} ${footer || ""}`));
   lines.push(csvCell(`Sources: ${r.attribution}`));
   return "﻿" + lines.join("\r\n") + "\r\n";
 }
@@ -112,6 +118,7 @@ export function xlsxSheets(r, footerUrl) {
   const n0 = (v) => (v == null ? null : [Math.round(v), 11]);
   const n3 = (v) => (v == null ? null : [rd(v, 4), 12]);
   const n1 = (v) => (v == null ? null : [rd(v, 2), 13]);
+  const tl = S.by_horizon.today.tail_largest;   // null when no asset has a value and a 1-in-100 event damage
   // 1. Summary
   const sum = [
     [["Physical climate risk screening", 8]],
@@ -126,12 +133,15 @@ export function xlsxSheets(r, footerUrl) {
         n0(c.eal), n3(c.ead_pct_of_value), n1(c.downtime_days), n1(c.heat_lost_days), n0(c.annual_loss)];
     }),
     [],
-    [[`Present value of expected losses from ${r.var.startYear}, discounted at ${+(r.var.discountRate * 100).toFixed(2)}% a year`, 9]],
-    [["Scenario", 1], ["Family", 1], ["To 2050 (value)", 1], ["To 2100 (value)", 1], ["Damage to 2050, % of value", 1], ["Damage to 2100, % of value", 1]],
+    [[`Present value of expected losses from ${r.var.startYear}, discounted at the ${r.var.discountText}`, 9]],
+    [["Scenario", 1], ["Family", 1], ["To 2050 (value)", 1], ["To 2100 (value)", 1], ["Damage to 2050, % of value", 1], ["Damage to 2100, % of value", 1],
+      ["Of which climate change, to 2050 (value)", 1], ["Of which climate change, to 2100 (value)", 1], ["Undiscounted to 2050 (value)", 1], ["Undiscounted to 2100 (value)", 1]],
     ...Object.entries(r.scenarios).flatMap(([f, sc]) => Object.entries(sc).map(([k, x]) => {
       const pv = S.pv[`${f}${k}`];
-      return [x.label, r.families[f], n0(pv.value_2050), n0(pv.value_2100), n3(pv.pct_2050), n3(pv.pct_2100)];
+      return [x.label, r.families[f], n0(pv.value_2050), n0(pv.value_2100), n3(pv.pct_2050), n3(pv.pct_2100),
+        n0(pv.climate_value_2050), n0(pv.climate_value_2100), n0(pv.undiscounted_value_2050), n0(pv.undiscounted_value_2100)];
     })),
+    ...(tl ? [[[`Largest 1-in-100 event damage today: ${tl.name}, ${Math.round(tl.loss).toLocaleString("en-GB")} (${rd(tl.pct, 1)}% of value, ${Z.find((z) => z.id === tl.hazard)?.label ?? tl.hazard}). Event damages are not added across assets.`, 0]]] : []),
     [],
     [["How to read this", 9]],
     [[r.method.scale, 7]], [[r.method.scenarios, 7]], [[r.method.impacts, 7]], [[r.method.var, 7]],
@@ -150,7 +160,7 @@ export function xlsxSheets(r, footerUrl) {
   }
   // 3. Impacts: asset x view x hazard
   const imp = [["Asset", "View", "Hazard", "Score", "What it means", "Expected annual damage %", "Damage % without defences", "Downtime days a year", "Days affected a year",
-    "Working days lost to heat", "1-in-100 depth (m) or wind (m/s)", "Protection (1 in N years)", "Notes"].map((t) => [t, 1])];
+    "Working days lost to heat", "1-in-100 depth (m) or wind (m/s)", "Damage % in a 1-in-100 event after flood protection", "Protection (1 in N years)", "Notes"].map((t) => [t, 1])];
   for (const a of r.assets) {
     if (!a.scores) continue;
     for (const h of H) for (const z of Z) {
@@ -161,21 +171,24 @@ export function xlsxSheets(r, footerUrl) {
       imp.push([a.name, h.label, z.label, bandCell(s.score), [s.text + (s.note ? `. ${s.note}` : ""), 7],
         m.ead != null ? n3(m.ead * 100) : null, m.ead_unprotected != null && m.ead_unprotected !== m.ead ? n3(m.ead_unprotected * 100) : null,
         m.downtime_days != null ? n1(m.downtime_days) : null, m.days_affected != null ? n1(m.days_affected) : null,
-        m.lost_days != null ? n1(m.lost_days) : null, mag ?? null, (z.id === "river_flood" ? a.region?.river_protection : z.id === "coastal_flood" ? a.region?.coastal_protection : null) || null,
+        m.lost_days != null ? n1(m.lost_days) : null, mag ?? null, n3(a.risk?.per[h.id]?.by[z.id]?.dr100_pct), (z.id === "river_flood" ? a.region?.river_protection : z.id === "coastal_flood" ? a.region?.coastal_protection : null) || null,
         (s.notes || []).join("; ") || null]);
     }
   }
   // 4. Value at risk: one row per asset
   const scen = Object.entries(r.scenarios).flatMap(([f, sc]) => Object.entries(sc).map(([k, x]) => ({ key: `${f}${k}`, label: x.label })));
-  const varHead = ["Ref", "Asset", "Treated as", "Value", "Annual revenue", "Damage % today", "Annual loss today",
-    ...scen.flatMap((x) => [`Damage % 2050 ${x.label}`, `Annual loss 2050 ${x.label}`, `PV to 2050 ${x.label}`, `PV to 2100 ${x.label}`])];
+  const varHead = ["Ref", "Asset", "Treated as", "Value", "Annual revenue", "Damage % today", "Annual loss today", "1-in-100 event damage % today (after flood protection)", "1-in-100 event loss today (after flood protection)",
+    ...scen.flatMap((x) => [`Damage % 2050 ${x.label}`, `Annual loss 2050 ${x.label}`, `PV to 2050 ${x.label}`, `PV to 2100 ${x.label}`,
+      `1-in-100 event damage % 2050 ${x.label} (after flood protection)`, `Of which climate change, PV to 2050 ${x.label}`, `Of which climate change, PV to 2100 ${x.label}`])];
   const vr = [varHead.map((t) => [t, 1])];
   for (const a of r.assets) {
     if (!a.risk) continue;
-    const row = [a.ref, a.name, a.class.label, n0(a.value), n0(a.revenue), n3(a.risk.per.today.ead_pct), n0(a.risk.per.today.annual_loss)];
+    const row = [a.ref, a.name, a.class.label, n0(a.value), n0(a.revenue), n3(a.risk.per.today.ead_pct), n0(a.risk.per.today.annual_loss),
+      n3(a.risk.per.today.tail_100_pct), n0(a.risk.per.today.tail_100_loss)];
     for (const x of scen) {
       const k = `${x.key}_2050`;
-      row.push(n3(a.risk.per[k].ead_pct), n0(a.risk.per[k].annual_loss), n0(a.risk.pv[x.key].value_2050), n0(a.risk.pv[x.key].value_2100));
+      row.push(n3(a.risk.per[k].ead_pct), n0(a.risk.per[k].annual_loss), n0(a.risk.pv[x.key].value_2050), n0(a.risk.pv[x.key].value_2100),
+        n3(a.risk.per[k].tail_100_pct), n0(a.risk.pv[x.key].climate_value_2050), n0(a.risk.pv[x.key].climate_value_2100));
     }
     vr.push(row);
   }
@@ -191,8 +204,8 @@ export function xlsxSheets(r, footerUrl) {
   const sheets = [
     { name: "Summary", xml: sheet(sum, { widths: [30, 10, 10, 10, 10, 10, 12, 16, 18, 14, 18, 18, 18] }) },
     { name: "Scores", xml: sheet(scores, { widths: [10, 30, 16, 22, 9, ...Z.map(() => 11), 60], freeze: [2, 1] }) },
-    { name: "Impacts", xml: sheet(imp, { widths: [28, 22, 18, 8, 60, 14, 14, 14, 14, 14, 14, 14, 50], freeze: [1, 1] }) },
-    { name: "Value at risk", xml: sheet(vr, { widths: [10, 30, 22, 14, 14, 12, 14, ...scen.flatMap(() => [12, 14, 14, 14])], freeze: [2, 1] }) },
+    { name: "Impacts", xml: sheet(imp, { widths: [28, 22, 18, 8, 60, 14, 14, 14, 14, 14, 14, 14, 14, 50], freeze: [1, 1] }) },
+    { name: "Value at risk", xml: sheet(vr, { widths: [10, 30, 22, 14, 14, 12, 14, 12, 14, ...scen.flatMap(() => [12, 14, 14, 14, 12, 14, 14])], freeze: [2, 1] }) },
     { name: "Method", xml: sheet(meth, { widths: [22, 12, 40, 22, 22, 22, 22, 22, 50, 50] }) },
   ];
   const missing = r.assets.filter((a) => a.problem);
@@ -211,26 +224,39 @@ async function deflate(b) {
   } catch { return null; }
 }
 
-export async function zip(files) {
+// The MS-DOS date of "YYYY-MM-DD": day in bits 0 to 4, month in bits 5 to 8, years since 1980 in bits 9 to 15 (time 0). A date
+// that is not a real one from 1980 to 2107 gives the default, 0x5b21 (the date every entry of the .xlsx has always had).
+const DOS_DATE_DEFAULT = 0x5b21;
+function dosDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? ""));
+  if (!m) return DOS_DATE_DEFAULT;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  return y >= 1980 && y <= 2107 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? (y - 1980) * 512 + mo * 32 + d : DOS_DATE_DEFAULT;
+}
+
+// `files`: [{ name, data (a string or bytes), store? }]. An entry with `store: true` is written as it is (method 0), never passed to
+// deflate: PNG, PDF and .xlsx are already compressed. `date` ("YYYY-MM-DD") sets the date of every entry; without it, 0x5b21.
+export async function zip(files, { date } = {}) {
   const enc = new TextEncoder();
   const parts = [], central = [];
+  const dos = date ? dosDate(date) : DOS_DATE_DEFAULT;
   let off = 0;
   for (const f of files) {
     const name = enc.encode(f.name);
     const data = typeof f.data === "string" ? enc.encode(f.data) : f.data;
     const crc = crc32(data);
-    const def = await deflate(data);
+    const def = f.store ? null : await deflate(data);
     const useDef = def && def.length < data.length;
     const body = useDef ? def : data;
     const method = useDef ? 8 : 0;
     const lh = new DataView(new ArrayBuffer(30));
     lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
-    lh.setUint16(10, 0, true); lh.setUint16(12, 0x5b21, true); lh.setUint32(14, crc, true); lh.setUint32(18, body.length, true);
+    lh.setUint16(10, 0, true); lh.setUint16(12, dos, true); lh.setUint32(14, crc, true); lh.setUint32(18, body.length, true);
     lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
     parts.push(new Uint8Array(lh.buffer), name, body);
     const ch = new DataView(new ArrayBuffer(46));
     ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
-    ch.setUint16(10, method, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x5b21, true); ch.setUint32(16, crc, true);
+    ch.setUint16(10, method, true); ch.setUint16(12, 0, true); ch.setUint16(14, dos, true); ch.setUint32(16, crc, true);
     ch.setUint32(20, body.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
     ch.setUint32(42, off, true);
     central.push(new Uint8Array(ch.buffer), name);
