@@ -2,6 +2,63 @@
 
 ## Unreleased
 
+### Fixed: a score at an exact band cut no longer comes out one band low (c137)
+
+Drought, extreme heat (RCP views), changing rainfall (SSP views) and, through the warmer-and-drier rule, wildfire scores rise
+by one band at a cell where the stored data put a figure exactly on a band cut, and the overall score with them where one of
+these is the worst hazard. Every move is up, by one band, to the band the band words give for the stored figure. Nothing else
+moves: not temperature rise, annual rainfall, the flood, cyclone and sea level scores, any damage, downtime or loss, or the
+benchmark. A report made before this change can show one band lower at such a cell than one made after it.
+
+- **The fault.** `climateOf` (`src/hazards.js`) makes four kinds of figure from two stored values: the SPEI-12 change (a
+  difference), the RCP days above 35 C and 40 C and the RCP longest dry spell (a baseline plus a stored change), the SSP dry
+  spell change (a difference) and the SSP Rx5day change (a ratio). Each stored value is a whole number over the layer's scale,
+  but the difference, sum or ratio was taken in floating point and banded as it came. Where the stored values put it exactly
+  on a cut it could land a hair under: SPEI 0.40 less 0.70 is a fall of exactly 0.30 (band 3, "0.3 to 0.49"), but
+  0.4 - 0.7 is -0.29999999999999993 and scored band 2. The same fall at another baseline could land on the cut, so one stored
+  change got two bands, always erring low. An exact fall of 0.10 read "Little change" while an exact rise of 0.10 read
+  "Wetter". Over every possible pair of stored values, an exact change lands under its cut in 367 of 1,204 SPEI cases (every
+  baseline from -1.50 to +1.50, the four cuts), 732 of 14,644 RCP heat sums and 1,195 of 14,743 Rx5day ratios (spec review of
+  c137, 19 December 2026).
+- **The change.** Four lines of `climateOf`. The SPEI change is rounded to 0.01 (`r2`); the RCP day counts, in `add`, and the SSP
+  dry spell change to 0.1 day (`r1`); the Rx5day ratio to a millionth of a point. The first three are the grids the layers are
+  stored on. The millionth is AFC's choice: an exact ratio of two int16 values is either a whole cut or at least 1/32,767 =
+  0.0000305 from it, so rounding to a millionth cannot cross a cut. A figure that is one stored value (temperature rise,
+  annual rainfall, heat index, fire weather) is not touched. `band`, the cuts, the band words, `printed` and `toward0` are not
+  changed. With the figure snapped, c046's `printed` never has to step for these figures. A test now fails if a layer the snap
+  reads is rebuilt at another scale.
+- **The count** (first, before any test was edited). At the 12 sample assets, 19 views and 9 hazards (2,052 scores): 0 scores
+  move, and no other field of the full result changes. In the 12 hazard windows of the unit test (384,948 square-views,
+  17 x 17 squares): drought 288 band digits up one (of 62,424), changing rainfall 9 (of 62,424), and none for extreme heat,
+  wildfire, cyclone or temperature rise. None goes down or by two bands, and each is at a square whose snapped figure is
+  exactly a cut. How many squares of the whole map sit exactly on a cut is not known: it is a property of the data.
+- **Floats that move.** The unrounded figures move by float noise only: the RCP day counts and the SSP dry spell change by at
+  most 3e-14 days, SPEI by 4e-16, and the heat impact's `lost_days` and `hours_lost_pct` by under 1e-15 relative. The Rx5day
+  ratio moves by at most 5e-7 of a point, which is the step. Where a stored dry spell change is exactly a half day and the float
+  had put it under, the text's change moves by one day (11.499999999999996 printed "+11", now 11.5 prints "+12"). The same holds
+  for the days in extreme heat's `value` and text and for the RCP dry spell days in the drought text, where a stored sum is
+  exactly a half day. None of these figures moved at the 12 sample assets, and no score reads them.
+- **What users see.** Drought `value` at a cut moves from -0.29 to -0.30 (3%) and its word with it; the heat popup from 1 to 2
+  days; the Rx5day figure in the rainfall text from "+9%" to "+10%"; and a wildfire score is raised where there is no fire
+  weather layer, today's band is 2 to 4, the warming is 1.0 C or more and the stored SPEI fall is exactly 0.30. The c046 entry
+  below was written before this change: it says the table prints -0.29 at an exact fall of 0.30, and it now prints -0.30.
+- **A consistency fix, not an accuracy fix.** The tiles round each value to its step when they are built
+  (`scripts/grids/build_clim.py`), so the change behind a stored difference lies within about one step either side of it.
+  The score now follows the stored figure, its printed value and the band words, and the two sides of a cut agree. It does not
+  bring any score closer to the source data.
+- **Stored hashes.** `BASE_SHA`: 16 of the 21 hashes hold as they were, including all of flood, cyclone and temperature rise
+  (the three cyclone hashes are c038's). Five are recorded again: drought and changing rainfall of P02 and P03, and drought of
+  P11. Each differs from the base commit's reply only at 83 square-views (28, 6, 24, 1 and 24), where the band digit is one
+  higher and the popup figure that follows moves, at a figure that is exactly a cut. `BASE_SWAP` is unchanged.
+- **Tests.** `test/unit/c137-snap-to-grid.test.mjs` (35 checks): the six worked examples; the SPEI difference of 180,901 stored
+  pairs (baselines -1.50 to +1.50, futures -3.00 to +3.00), the SPEI fall of exactly each cut at 301 baselines, the RCP heat sum at each cut for every baseline from 0 to 366.0 days, every exact
+  Rx5day pair over the int16 range (14,743) and the 262,136 changes either side of a cut; the day sums and differences
+  away from a cut; one stored value passing through unchanged; the guards of the RCP sum; and the layer scales. In
+  `test/unit.mjs`, the two assertions that held the fault as expected behaviour are changed in place (SPEI 0.40 less 0.70 is
+  band 3 and prints -0.30; RCP heat 2.3 less 0.3 is band 2 and prints 2). In `test/unit/c046-band-edges.test.mjs`, the SPEI
+  and Rx5day binary cases are changed the same way, and the Rx5day text check now compares with the figure worked out in the
+  test. Its sweep follows the snapped figure and passes unchanged.
+
 ### Fixed: cyclone damage stops at STORM's own change, and the cyclone note follows the damage (c038)
 
 2100 cyclone damage, downtime and value at risk change at every site with cyclone damage: down where STORM's winds rise and up
@@ -132,11 +189,11 @@ downtime and value at risk is unchanged.
   toward zero equals rounding to the nearest, except where the score bands a float error. SPEI 0.70 and 0.40 are a
   stored fall of exactly 0.30, which the band words put in band 3, but 0.4 less 0.7 is -0.29999999999999993 and scores
   band 2. The table used to print the stored -0.30 under band 2's words. It now prints -0.29, one step from the stored
-  difference and the figure the popup has printed since c002. Of 301 stored SPEI-12 values from -1.50 to +1.50, an exact
-  fall of 0.10 lands under its cut in 160, 0.30 in 67, 0.50 in 44 and 0.80 in 96, and an exact rise of 0.10 in 160; for
-  Rx5day, an exact 10% rise in 17 of 181 (measured in the spec review of c046, 18 December 2026). The word now reads the
-  printed figure, so SPEI 0.30 less 0.20 (0.09999999999999998) prints "Wetter: SPEI-12 drought index +0.10", as the
-  value and the popup already did. A stored fall of exactly 0.10 (0.2 less 0.3) prints "Little change" and -0.09. The
+  difference and the figure the popup has printed since c002. For each of 301 baseline values from -1.50 to +1.50, an
+  exact fall of 0.10 lands under its cut at 160 of them, 0.30 at 67, 0.50 at 44 and 0.80 at 96; for Rx5day, an exact
+  10% rise in 17 of 181 (measured in the spec review of c046, 18 December 2026). The word now reads the printed figure,
+  so SPEI 0.30 less 0.20 (0.09999999999999998, which an exact rise of 0.10 gives at 160 of the 301 baselines) prints
+  "Wetter: SPEI-12 drought index +0.10", as the value and the popup already did. A stored fall of exactly 0.10 (0.2 less 0.3) prints "Little change" and -0.09. The
   cause is banding a difference of stored values without snapping it to its grid. It is on main already, in the score and
   the map, and this change neither causes nor cures it: a cure would move those scores up one band, to what the band
   words say.
