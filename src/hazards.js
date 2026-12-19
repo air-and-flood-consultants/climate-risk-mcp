@@ -32,7 +32,7 @@ export const HAZARDS = [
     bands: ["Less than 1 tropical storm in 50 years", "Tropical storms (34 kt+) at least once in 50 years", "Hurricane-force (64 kt+) once in 33 years or more, or tropical storms every 5 years",
       "Hurricane-force once in 10 years or more, or a major storm (96 kt+) once in 50", "Hurricane-force once in 4 years or more, or a major storm once in 20"],
     impact: "Expected annual damage from STORM wind speeds at return periods of 10 to 1000 years and the Emanuel wind damage curve with Eberenz et al. regional calibration; downtime from FEMA Hazus hurricane recovery times",
-    source: "NOAA IBTrACS v04r01 best tracks, 1980 to 2024 (score); STORM synthetic cyclone winds (damage), future winds scaled from STORM's high-emissions mid-century run by global warming",
+    source: "NOAA IBTrACS v04r01 best tracks, 1980 to 2024 (score); STORM synthetic cyclone winds (damage), future winds scaled from STORM's high-emissions 2015-2050 run by global warming, up to STORM's own change and held there",
   },
   {
     id: "wildfire", label: "Wildfire", short: "Wildfire", type: "acute",
@@ -143,13 +143,14 @@ function mslAt(c, s, y) {
 }
 
 // STORM winds at STORM_RPS for a view: present day, or present + (high-emissions mid-century - present) x the
-// scenario's global warming over SSP5-8.5's 2050 warming (1.5 C).
+// scenario's global warming over SSP5-8.5's 2050 warming (1.5 C). Beyond STORM's own warming (k above 1) the change is
+// held at STORM's, not extrapolated: its fall in the Bay of Bengal, and its rise elsewhere, stop at its own run (c038).
 function windsOf(c, h) {
   const hist = STORM_RPS.map((rp) => c[`storm_${rp}_hist`]);
   if (hist.every((w) => w == null || w <= 0)) return null;
   if (!h.family) return hist;
   const v = viewOf(h);
-  const k = Math.max(0, WARMING[v.ssp][v.year] / 1.5);
+  const k = Math.min(1, Math.max(0, WARMING[v.ssp][v.year] / 1.5));
   return STORM_RPS.map((rp, i) => {
     const a = c[`storm_${rp}_hist`] || 0, b = c[`storm_${rp}_fut`] ?? a;
     return Math.max(0, a + (b - a) * k);
@@ -228,9 +229,7 @@ export function climateScores(c, h, ids = CLIMATE_IDS, cl) {
   cl = cl || climateOf(c, h);
   for (const id of ids) {
     if (id === "tropical_cyclone") {
-      const tc = cyclone(c);
-      out[id] = tc && h.family && tc.score >= 2
-        ? { ...tc, trend: "up", note: "Score held at today's; damage uses winds scaled from STORM's high-emissions run (stronger storms projected, IPCC AR6)" } : tc;
+      out[id] = cyclone(c);                                  // the trend and note come from the damage, in scoreLocation (c038)
     } else if (id === "wildfire") {
       out[id] = wildfireOf(c, h, cl)?.score ?? null;
     } else if (id === "extreme_heat") {
@@ -344,6 +343,21 @@ const money = (imp) => ({
   ead: imp.ead, downtime_days: imp.downtime_days, days_affected: imp.days_affected,
 });
 
+// The cyclone note of a future view with an IBTrACS score of 2 or more, and the up arrow where the damage is higher than
+// today's (c038). The score is held at today's, so the note says what STORM's winds do to the damage: higher, lower or the same,
+// compared at 3 decimals of the percentage, the precision of the per-asset expected_annual_damage_pct. No full stop at the end:
+// the card and the Excel export add theirs. `winds` is windsOf(), `ead` and `ead0` the damage (a fraction) in the view and today.
+const r3 = (v) => Math.round(v * 1000) / 1000;
+function cycloneNote(c, winds, ead, ead0) {
+  const held = "Score held at today's.";
+  if (!winds) return { note: `${held} STORM gives no cyclone winds at this site, so cyclone damage is not estimated here` };
+  if (STORM_RPS.every((rp) => c[`storm_${rp}_fut`] == null)) return { note: `${held} STORM has no future winds at this site, so cyclone damage uses today's winds` };
+  const d = r3(100 * ead), d0 = r3(100 * ead0);
+  const how = d > d0 ? "higher cyclone damage here than today" : d < d0 ? "lower cyclone damage here than today" : "about the same cyclone damage here as today";
+  return { ...(d > d0 ? { trend: "up" } : {}),
+    note: `${held} Damage uses STORM's high-emissions 2015-2050 winds, scaled by global warming up to STORM's own change and held there; STORM's winds give ${how}` };
+}
+
 // Score every hazard for every horizon, with impacts. c = clim grid values; fl = flood depths at the asset
 // ({ r: {layer: [depth per RP]}, c: {...} }); f1 / f10 = highest 1-in-100 depths within about 1 / 10 km.
 // ctx: { cls, region, vHalf, protRiv, protCoast }.
@@ -352,6 +366,7 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
   const land = c && c.tas_hist != null;
   for (const hz of HAZARDS) out[hz.id] = {};
   const i100 = FLOOD_RPS.indexOf(100);
+  let tcToday = 0;                                           // cyclone damage today (HORIZONS[0]), for the note of the future views
   for (const h of HORIZONS) {
     const v = viewOf(h);
     const cl = land ? climateOf(c, h) : null;
@@ -372,9 +387,11 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
     const winds = windsOf(c, h);
     const wimp = windImpact(winds, { cls: ctx.cls, vHalf: ctx.vHalf, stormsPerYear: c.tc34 || 0 });
     const tc = cs.tropical_cyclone;
+    if (!h.family) tcToday = wimp.ead;
+    const tcNote = tc && h.family && tc.score >= 2 ? cycloneNote(c, winds, wimp.ead, tcToday) : null;
     out.tropical_cyclone[h.id] = tc ? {
       score: tc.score, value: tc.value, text: tc.text, impact: { ...money(wimp), w100: wimp.w100 != null ? r1(wimp.w100) : null, dr100: wimp.dr100 },
-      ...(tc.trend ? { trend: tc.trend, note: tc.note } : {}),
+      ...(tcNote?.trend ? { trend: tcNote.trend } : {}), ...(tcNote ? { note: tcNote.note } : {}),
     } : null;
     // ---- wildfire
     if (cs.wildfire) {
