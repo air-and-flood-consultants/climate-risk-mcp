@@ -327,7 +327,7 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
   months as all-in times) would give about 1.3 times the office figure at shallow depth (18 months against 14)
   instead of 1.7 times.
 - **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
-  an unrecognised type separated 14 December 2026).** The class is the first one, in a fixed order, whose pattern matches
+  an unrecognised type separated 14 December 2026; short words and the order of some texts changed 19 December 2026).** The class is the first one, in a fixed order, whose pattern matches
   the type text. An empty type is screened as an office and labelled "Office (assumed: no type given)". A text that
   matches none is screened as the same office, with the same figures, and labelled "Office (assumed: type not
   recognised)". Both have the class key `assumed_office`; only the label differs (c074). This is AFC's own rule, not a
@@ -339,7 +339,14 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
   recapture. A data centre now needs "data centre" (also "data-centre"), "colo" or "co-location", "server" or "servers" as
   whole words, or "DC" together with "data", "hosting" or "hyperscale" in the same text. A bare "DC" is screened as the
   assumed office. A real data centre typed only "DC" therefore gets the office figures until its type is written as "data
-  centre", so check the class label in the result. The changelog lists the type texts that changed class (c068).
+  centre", so check the class label in the result. The changelog lists the type texts that changed class (c068). Since
+  19 December 2026, short words that matched inside longer words by accident match only as whole words ("port", "plant",
+  "mall", "mine"), at the end of a word ("mill", "mills", "milling") or at the start of a word ("resid"). The meant
+  compounds are kept: "seaport", "airport", "heliport" and "freeport"; "megamall", "supermall" and "minimall". "Mining",
+  "minerals" and "export processing" are new industrial words. "Storey" is no longer read as a store. "Factory outlet"
+  and "Retail warehouse" are retail; solar farms and parks, wind farms and parks, and tank farms are industrial;
+  plantations and smallholdings are agricultural; and "hyperscale" on its own is a data centre (c075). This is AFC's
+  own rule, not a published one.
 
 ## 8. Reference: bands, impacts and limits, from the code
 
