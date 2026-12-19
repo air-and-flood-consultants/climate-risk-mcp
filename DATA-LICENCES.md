@@ -27,6 +27,7 @@ own derived results, not products of the data providers, who do not endorse them
 | GPW v4 rev 11 (CIESIN), via CCKP | Population density, to damp wildfire in dense urban areas | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Center for International Earth Science Information Network (CIESIN), Columbia University (2018), NASA SEDAC |
 | NASA Sea Level Projection Tool / IPCC AR6 WG1, via CCKP | Local sea level rise | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Garner, G. G. et al. (2021) IPCC AR6 Sea Level Projections, doi:10.5281/zenodo.5914709; Fox-Kemper, B. et al. (2021) IPCC AR6 WG1 Chapter 9 |
 | Natural Earth 1:50m admin 0 | Country of each asset | Public domain | naturalearthdata.com |
+| Natural Earth 1:10m coastline and admin 0 boundary lines (land), v5.1.2 | Coast and borders on the static maps | Public domain | www.naturalearthdata.com; cut into ten-degree tiles under public/basemap/ne10m/, coordinates rounded to 1/2000 degree (about 56 m) |
 
 **CMIP acknowledgement.** We acknowledge the World Climate Research Programme, which, through its Working Group on
 Coupled Modelling, coordinated and promoted CMIP5 and CMIP6. We thank the climate modelling groups for producing and

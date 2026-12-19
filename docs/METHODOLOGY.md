@@ -33,10 +33,13 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    The server can also draw the same squares as still maps, for the PDF and ZIP downloads to use (code from 15 December
    2026): one hazard in one view round one asset, in the card's band colours, on an equirectangular frame
    that is true at the window's middle latitude, with the asset's square, a scale bar, a legend and the layer's caption.
-   Coast and borders from Natural Earth 1:10m (public domain) are drawn once their tiles are built; until then a map says
-   "Coast and borders not drawn". A map and the table agree, because both read the same squares and bands. The one
-   exception is river flood for an asset that uses the 90 m map: the squares stay Aqueduct's 1 km map, so its square can
-   show a different band, and the map says so. Drawing a map changes no score.
+   Coast and borders are Natural Earth 1:10m (public domain, version 5.1.2), cut into ten-degree tiles with coordinates
+   rounded to 1/2000 degree (about 56 m). If a tile the map needs cannot be read, the map draws neither and says "Coast
+   and borders not drawn". For the flood maps, a map and the table agree for bands 3 to 5, because both read the same
+   squares and bands; bands 1 and 2 come from the squares round it, which the dashed outline marks. For the six climate
+   hazards they agree in every band. The one exception is river flood for an asset that uses the 90 m map: the squares
+   stay Aqueduct's 1 km map, so its square can show a different band, and the map says so. Drawing a map changes no
+   score.
    A PDF for one asset and one hazard (code from 17 December 2026, made when a user asks for it) holds the same scores,
    figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score. For sea
    level rise it also carries the flood-map flags (no low-emissions run, 2080 shown for 2100), which the table does not
