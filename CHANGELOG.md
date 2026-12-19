@@ -2,6 +2,332 @@
 
 ## Unreleased
 
+### Fixed: type patterns no longer match short words inside longer ones, and some texts reach the class they name (c075)
+
+The asset class is the first class, in a fixed order, whose pattern matches the free-text `type`. After the data centre pattern
+(c068), five other patterns had the same two faults. A short word matched inside a longer one: "port" in "Sports centre" and
+"Support office", "mall" in "Small office", "plant" in "Plantation", "mine" in "Minehead", "storey" read as a store. And a class
+earlier in the order took a text meant for a later one: "Solar farm" read as agricultural, "Factory outlet" as industrial,
+"Retail warehouse" as a warehouse. Only patterns change. The class order, the lookup, the default class, the unrecognised class
+and every constant of every class are as before.
+
+- Industrial, old: `/industr|factory|manufactur|plant|chemical|refiner|mill|works|foundry|mine|port|terminal|power|utility|substation|energy/i`.
+- Industrial, new: `/industr|factory(?! outlet)|manufactur|\bplants?\b|chemical|refiner|mill(?:s|ing)?\b|works|foundry|\bmines?\b|\bmining\b|\bminerals?\b|\bports?\b|seaport|airport|heliport|freeport|\bexport processing\b|terminal|power|utility|substation|energy|\b(?:solar|wind) ?(?:farm|park)s?\b|\btank ?farms?\b/i`.
+- Agricultural: `|smallholding` is added at the end (a smallholding is a small farm).
+- Retail, old: `/retail|shop|store|mall|supermarket|outlet/i`. New: `/retail|shop|store(?!y)|\b(?:mega|super|mini)?malls?\b|supermarket|outlet/i`.
+- Warehouse: `warehouse` becomes `(?<!retail )warehouse`. The lookbehind runs only in the Worker and in Node (the card does not
+  import `src/impacts.js`), and both support it.
+- Residential: `resid` becomes `\bresid`.
+- Data centre: `|\bhyperscale\b` is added at the end, so "hyperscale" on its own is a data centre. The rest of the c068 pattern
+  is as it was.
+- Whole words: "port", "ports", "plant", "plants", "mine", "mines", "mining", "mineral", "minerals", "mall" and "malls" match
+  as whole words. "mill", "mills" and "milling" match at the end of a word ("Sawmill", "Flour milling"). "resid" matches at
+  the start of a word ("Residential", "Residence"). The meant compounds are kept: "seaport", "airport", "heliport",
+  "freeport", "megamall", "supermall" and "minimall" ("Mini-mall" matches after its hyphen). "Mining", "minerals" and
+  "export processing" are new industrial words, and so are solar and wind farms and parks and tank farms, as "power",
+  "energy", "utility" and "terminal" already were. "Solar" on its own is not added, so "Solar panel shop" stays retail.
+- **Type texts that change class** (the class `key`; "assumed_office" is shown as "Office (assumed: type not recognised)"). 31
+  texts, each pinned by the unit test against all eleven patterns in order (the care and nursing home class of c034 moves
+  none of them):
+
+  | Type text | Before | After | Matches after |
+  |---|---|---|---|
+  | Plantation, Tea plantation | `industrial` | `agricultural` | `plantation` |
+  | Solar farm, Wind farm, Windfarm | `agricultural` | `industrial` | the solar or wind farm word |
+  | Tank farm | `agricultural` | `industrial` | `\btank ?farms?\b` |
+  | Mining site, Bitcoin mining | `assumed_office` | `industrial` | `\bmining\b` |
+  | Mining company office | `office` | `industrial` | `\bmining\b` |
+  | Solar park, Wind park | `assumed_office` | `industrial` | the solar or wind park word |
+  | Sports centre, Transport hub | `industrial` | `assumed_office` | none |
+  | Coalmine, Goldmine | `industrial` | `assumed_office` | none |
+  | Support office, Portsmouth office, Millennium office, Minehead office, Jasmine Court office | `industrial` | `office` | `office` |
+  | Southport hospital | `industrial` | `hospital` | `hospital(?!ity)` |
+  | Dental implant clinic | `industrial` | `healthcare` | `clinic` |
+  | Factory outlet | `industrial` | `retail` | `outlet` |
+  | Small office, Three-storey office | `retail` | `office` | `office` |
+  | Multi-storey car park | `retail` | `assumed_office` | none |
+  | Smallholding | `retail` | `agricultural` | `smallholding` |
+  | Retail warehouse | `warehouse` | `retail` | `retail` |
+  | Presidential office | `residential` | `office` | `office` |
+  | Hyperscale campus | `office` | `data_centre` | `\bhyperscale\b` |
+  | Hyperscale facility | `assumed_office` | `data_centre` | `\bhyperscale\b` |
+
+  These stay as they were (84 texts, every plain word of every changed pattern): Hotel, Lodge, Resort, Hospitality suite
+  (`hotel`); Warehouse, Data warehouse, Logistics hub, Distribution centre, Depot, Wholesale, Storage, Fulfilment centre,
+  Cold store (`warehouse`); Residential, Residence, Home, Houses, Housing, Flat, Apartment, Dwelling, Condo, Millennium
+  House office (`residential`); Industrial, Factory, Manufacturing, Plant, Power plant, Refinery, Mill, Sawmill, Flour
+  milling, Steelworks, Chemical works, Foundry, Mine, Coal mines, Mineral processing, Port, Free port, Seaport, Airport,
+  Heliport, Freeport, Export processing zone, Container terminal, Power station, Utility, Substation, Energy (`industrial`);
+  Agricultural, Farm, Dairy farm, Winery, Vineyard, Cropland, Orchard, Greenhouse (`agricultural`); Retail, Shop, Bookshop,
+  Shopping centre, Store, Department store, Superstore, Mall, Shopping mall, Megamall, Supermall, Mini-mall, Supermarket,
+  Outlet, Solar panel shop (`retail`); Hospital (`hospital`); Clinic, Health centre, Medical centre (`healthcare`); Office,
+  Bank, Headquarters, HQ, Professional services, Commercial, Campus (`office`). c068's 33 data centre rows are unchanged too,
+  and so are c034's care and nursing home texts (`care_home`), which this change does not touch.
+- **For API users.** For an asset whose type text is in the table above, or any other text that matched only through an
+  in-word "port", "plant", "mall", "mine", "mill", "resid" or "storey", through the order faults fixed here, or through one
+  of the new words, the result's `class` (`key`, `label`, `hazus` and `recapture`) changes to that of its new class, and so
+  do the figures that class sets (below). The `classes` list is unchanged (eleven entries). No benchmark case, sample asset or
+  demo asset changes class: their types are "Data centre", "Industrial", "Warehouse", "Agricultural" and "Office", each of
+  which takes the same class as before.
+- Effect, in the c068 worked example: an asset with value 18,000,000 and revenue 1,100,000 in North America, no flood
+  protection, river flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at the 2, 5, 10, 25, 100 and 1000-year return periods
+  (the set the unit tests use), flood only for the money figures. Expected annual damage is 0.10945056 on the industrial
+  curve (industrial, agricultural, warehouse, data centre), 0.08071842 on the commercial curve (office, assumed office,
+  hospital, healthcare, retail) and 0.13532892 for residential. The flood part of operations lost is 0.424767% for
+  industrial, 5.752055% agricultural, 5.243167% office, 20.972668% healthcare, 33.98137% hospital, 7.829291% retail and
+  warehouse, 46.37874% residential and 67.213151% data centre. Annual loss is 1,974,782.52 industrial, 2,033,382.68
+  agricultural, 1,510,606.40 office, 1,683,630.91 healthcare, 1,826,726.63 hospital, 1,539,053.76 retail, 2,056,232.28
+  warehouse, 2,946,086.70 residential and 2,709,454.74 data centre. So, by pair of classes (an assumed office has the
+  office constants):
+
+  | Pair | Texts | Expected annual damage | Flood part of operations lost | Annual loss |
+  |---|---|---|---|---|
+  | A industrial to agricultural | Plantation, Tea plantation | 0% | 0.424767% to 5.752055%, +1254.2% | +2.97% |
+  | B agricultural to industrial | Solar farm, Wind farm, Windfarm, Tank farm | 0% | -92.6% | -2.88% |
+  | C (assumed) office to industrial | Mining site, Mining company office, Bitcoin mining, Solar park, Wind park | +35.6% | -91.9% | +30.73% |
+  | D industrial to (assumed) office | Sports centre, Transport hub, Coalmine, Goldmine, Support office, Portsmouth office, Millennium office, Minehead office, Jasmine Court office | -26.25% | +1134.4% | -23.51% |
+  | E industrial to hospital | Southport hospital | -26.25% | 0.424767% to 33.98137%, x 80, +7900% | -7.50% |
+  | E2 industrial to healthcare | Dental implant clinic | -26.25% | +4837.5% | -14.74% |
+  | F industrial to retail | Factory outlet | -26.25% | +1743.2% | -22.06% |
+  | G retail to (assumed) office | Small office, Three-storey office, Multi-storey car park | 0% | -33.0% | -1.85% |
+  | H retail to agricultural | Smallholding | +35.6% | -26.5% | +32.12% |
+  | I warehouse to retail | Retail warehouse | -26.25% | 0% | -25.15% |
+  | J residential to office | Presidential office | -40.35% | -88.7% | -48.72% |
+  | K (assumed) office to data centre | Hyperscale campus, Hyperscale facility | +35.6% | 5.243167% to 67.213151%, +1181.9% | +79.36% |
+
+  Heat days lost (by the 32.5, 37.5 and 42.5 C bins; each class sets a work intensity and a share of time in conditioned
+  space): A industrial (moderate, 50%) to agricultural (heavy, 0%) x 2.33 to x 3.02 (+133% to +202%), B the inverse (-57% to
+  -67%); C office (light, 90%) to industrial x 5.70 to x 6.67 (+470% to +567%), and D, E, E2 and F the inverse (-82.5% to
+  -85.0%); H retail (light, 90%) to agricultural x 13.29 to x 20.14 (+1229% to +1914%); I warehouse (moderate, 25%) to retail
+  x 0.100 to x 0.117 (-88% to -90%); J residential has no heat setting, so an office starts losing heat days from zero; G
+  and K have the same heat setting and do not move. Cyclone downtime (the class multiplier at loss ratios of 2%, 10%, 50%
+  and 100%): B agricultural to industrial from zero at 2%, then x 20, x 10 and x 5 (the operations part is x 1.6 at 10%
+  after recapture), and A the inverse; C x 5, x 10, x 5 and x 3.33, and D the inverse; E and E2 x 0.2, x 0.5, x 0.5 and
+  x 0.5; F x 0.2, x 0.1, x 0.3 and x 0.4; H to zero at 2%, then x 0.5, x 0.33 and x 0.5; I x 0.5 at 10%, otherwise equal; J
+  from zero at 2%, then x 0.2, x 0.2 and x 0.3; K x 2, x 2, x 1.5 and x 1.33 (the operations part x 20, x 20, x 15 and
+  x 13.3, as recapture falls from 0.9 to 0). Wildfire downtime uses the same multipliers at an 11% loss, so B is x 19.5 there.
+- Trade-off. Three texts fall to the assumed office for want of a class: "Sports centre" and "Transport hub" (industrial
+  before) and "Multi-storey car park" (retail before). One-word "Coalmine" and "Goldmine" also leave industrial for the
+  assumed office, the price of matching "mine" only as a whole word, which frees "Jasmine Court office" and "Minehead
+  office". Industrial comes before agricultural, retail, hospital, healthcare and office, so a text with one of its new
+  words ("mining", "minerals", "freeport", "export processing", a solar or wind farm or park, a tank farm) is industrial
+  even when it also names one of those classes ("Mining company office", as "Energy company office" already is; "Wind farm
+  office"). "Bitcoin mining" becomes industrial though it is closer to a data centre. A solar farm is placed in industrial by
+  the engine's own word list, not because IND1 constants were calibrated for it: Hazus has no class for generation sites.
+- Found and not changed (for the orchestrator): names, not kinds ("Port Louis office", "Freeport office", "Orchard Road
+  office", "Bishopsgate office", "Millennium House office" and "Networks office" still match an earlier class by a word of
+  their name); order ("Energy company office" is industrial, "Power distribution substation" and "Data storage" are
+  warehouses); "Solar" on its own and "Solar array" stay the assumed office; the solar and wind word needs "solar" or "wind"
+  followed by "farm" or "park", with a space or nothing between, so "Solar PV farm", "PV farm", "Photovoltaic farm",
+  "Solar-farm" and "Wind-farm" still read as agricultural through `farm`; `bank` is unchanged (an in-word match changes the
+  label, never a number). Missing classes, not added: energy, education, leisure, transport and quarry. Care and nursing
+  homes have their own class since c034.
+- Tests: `test/unit/c075-type-patterns.test.mjs` maps the 31 texts that change class and the 84 that keep theirs to their
+  class key (the table above, in both directions), and checks that "  Warehouse  " still finds the warehouse class (carried
+  from c074). No existing check and no pinned value changed. The README `type` row's example of a name that matches an
+  earlier class is now "Millennium House office" (residential, from "house"), as "Southport hospital" is a hospital.
+
+### Fixed: a score at an exact band cut no longer comes out one band low (c137)
+
+Drought, extreme heat (RCP views), changing rainfall (SSP views) and, through the warmer-and-drier rule, wildfire scores rise
+by one band at a cell where the stored data put a figure exactly on a band cut, and the overall score with them where one of
+these is the worst hazard. Every move is up, by one band, to the band the band words give for the stored figure. Nothing else
+moves: not temperature rise, annual rainfall, the flood, cyclone and sea level scores, any damage, downtime or loss, or the
+benchmark. A report made before this change can show one band lower at such a cell than one made after it.
+
+- **The fault.** `climateOf` (`src/hazards.js`) makes four kinds of figure from two stored values: the SPEI-12 change (a
+  difference), the RCP days above 35 C and 40 C and the RCP longest dry spell (a baseline plus a stored change), the SSP dry
+  spell change (a difference) and the SSP Rx5day change (a ratio). Each stored value is a whole number over the layer's scale,
+  but the difference, sum or ratio was taken in floating point and banded as it came. Where the stored values put it exactly
+  on a cut it could land a hair under: SPEI 0.40 less 0.70 is a fall of exactly 0.30 (band 3, "0.3 to 0.49"), but
+  0.4 - 0.7 is -0.29999999999999993 and scored band 2. The same fall at another baseline could land on the cut, so one stored
+  change got two bands, always erring low. An exact fall of 0.10 read "Little change" while an exact rise of 0.10 read
+  "Wetter". Over every possible pair of stored values, an exact change lands under its cut in 367 of 1,204 SPEI cases (every
+  baseline from -1.50 to +1.50, the four cuts), 732 of 14,644 RCP heat sums and 1,195 of 14,743 Rx5day ratios (spec review of
+  c137, 19 December 2026).
+- **The change.** Four lines of `climateOf`. The SPEI change is rounded to 0.01 (`r2`); the RCP day counts, in `add`, and the SSP
+  dry spell change to 0.1 day (`r1`); the Rx5day ratio to a millionth of a point. The first three are the grids the layers are
+  stored on. The millionth is AFC's choice: an exact ratio of two int16 values is either a whole cut or at least 1/32,767 =
+  0.0000305 from it, so rounding to a millionth cannot cross a cut. A figure that is one stored value (temperature rise,
+  annual rainfall, heat index, fire weather) is not touched. `band`, the cuts, the band words, `printed` and `toward0` are not
+  changed. With the figure snapped, c046's `printed` never has to step for these figures. A test now fails if a layer the snap
+  reads is rebuilt at another scale.
+- **The count** (first, before any test was edited). At the 12 sample assets, 19 views and 9 hazards (2,052 scores): 0 scores
+  move, and no other field of the full result changes. In the 12 hazard windows of the unit test (384,948 square-views,
+  17 x 17 squares): drought 288 band digits up one (of 62,424), changing rainfall 9 (of 62,424), and none for extreme heat,
+  wildfire, cyclone or temperature rise. None goes down or by two bands, and each is at a square whose snapped figure is
+  exactly a cut. How many squares of the whole map sit exactly on a cut is not known: it is a property of the data.
+- **Floats that move.** The unrounded figures move by float noise only: the RCP day counts and the SSP dry spell change by at
+  most 3e-14 days, SPEI by 4e-16, and the heat impact's `lost_days` and `hours_lost_pct` by under 1e-15 relative. The Rx5day
+  ratio moves by at most 5e-7 of a point, which is the step. Where a stored dry spell change is exactly a half day and the float
+  had put it under, the text's change moves by one day (11.499999999999996 printed "+11", now 11.5 prints "+12"). The same holds
+  for the days in extreme heat's `value` and text and for the RCP dry spell days in the drought text, where a stored sum is
+  exactly a half day. None of these figures moved at the 12 sample assets, and no score reads them.
+- **What users see.** Drought `value` at a cut moves from -0.29 to -0.30 (3%) and its word with it; the heat popup from 1 to 2
+  days; the Rx5day figure in the rainfall text from "+9%" to "+10%"; and a wildfire score is raised where there is no fire
+  weather layer, today's band is 2 to 4, the warming is 1.0 C or more and the stored SPEI fall is exactly 0.30. The c046 entry
+  below was written before this change: it says the table prints -0.29 at an exact fall of 0.30, and it now prints -0.30.
+- **A consistency fix, not an accuracy fix.** The tiles round each value to its step when they are built
+  (`scripts/grids/build_clim.py`), so the change behind a stored difference lies within about one step either side of it.
+  The score now follows the stored figure, its printed value and the band words, and the two sides of a cut agree. It does not
+  bring any score closer to the source data.
+- **Stored hashes.** `BASE_SHA`: 16 of the 21 hashes hold as they were, including all of flood, cyclone and temperature rise
+  (the three cyclone hashes are c038's). Five are recorded again: drought and changing rainfall of P02 and P03, and drought of
+  P11. Each differs from the base commit's reply only at 83 square-views (28, 6, 24, 1 and 24), where the band digit is one
+  higher and the popup figure that follows moves, at a figure that is exactly a cut. `BASE_SWAP` is unchanged.
+- **Tests.** `test/unit/c137-snap-to-grid.test.mjs` (35 checks): the six worked examples; the SPEI difference of 180,901 stored
+  pairs (baselines -1.50 to +1.50, futures -3.00 to +3.00), the SPEI fall of exactly each cut at 301 baselines, the RCP heat sum at each cut for every baseline from 0 to 366.0 days, every exact
+  Rx5day pair over the int16 range (14,743) and the 262,136 changes either side of a cut; the day sums and differences
+  away from a cut; one stored value passing through unchanged; the guards of the RCP sum; and the layer scales. In
+  `test/unit.mjs`, the two assertions that held the fault as expected behaviour are changed in place (SPEI 0.40 less 0.70 is
+  band 3 and prints -0.30; RCP heat 2.3 less 0.3 is band 2 and prints 2). In `test/unit/c046-band-edges.test.mjs`, the SPEI
+  and Rx5day binary cases are changed the same way, and the Rx5day text check now compares with the figure worked out in the
+  test. Its sweep follows the snapped figure and passes unchanged.
+
+### Fixed: cyclone damage stops at STORM's own change, and the cyclone note follows the damage (c038)
+
+2100 cyclone damage, downtime and value at risk change at every site with cyclone damage: down where STORM's winds rise and up
+where they fall (Dhaka's damage at 2100 under SSP5-8.5 rises from 0.00085% to 0.046% of value a year). Where STORM's change differs
+in sign between return periods, as at Houston, damage can move either way, by little (-0.3% at 2100 under SSP5-8.5, +0.04% under
+SSP2-4.5). SSP2-4.5 and SSP5-8.5 (and RCP4.5 and RCP8.5) now give the same cyclone figures at 2100, those of SSP5-8.5 at 2050.
+Scores, bands, the overall score, every other hazard and the benchmark do not move.
+
+- **Cause.** STORM's one future run (SSP5-8.5, 2015-2050) was scaled by k = global warming / 1.5 C with no upper limit, so 2100
+  winds were 2.33 times (SSP5-8.5) or 1.2 times (SSP2-4.5) STORM's own change from today's, in whichever direction a site moves.
+  Where STORM's winds fall, as in the Bay of Bengal (Bloemendaal et al. 2022), the stretched fall took them under the damage
+  curve's threshold, and the note still said "stronger storms projected".
+- **Change.** `windsOf()` in `src/hazards.js`: k = min(1, max(0, warming / 1.5)). Only four views change: ssp245_2100,
+  ssp585_2100, rcp45_2100 and rcp85_2100. Their cyclone damage, downtime, 1-in-100 wind and damage ratio equal SSP5-8.5 2050's
+  exactly. Every view with k at or below 1 (all 2030 and 2050 views, SSP1-2.6 and RCP2.6) is unchanged. The cap is the number 1,
+  "STORM's own change"; no new data and no new constant.
+- **Note and arrow.** The cyclone note of a future view with an IBTrACS score of 2 or more is now set in `scoreLocation()` from
+  the damage, compared at 3 decimals of the percentage a year: STORM's winds give higher, lower or about the same cyclone damage
+  here than today. The up arrow shows only where damage is higher. Where STORM gives no winds at the site, or present winds and no
+  future winds, the note says so. The note reaches the reply, the card's detail, the Excel export and the per-hazard PDF. The card,
+  its map squares and the tool definitions are unchanged. The HAZARDS `source` text of the cyclone hazard (every reply, the card's
+  map caption, the public methods page, the screening PDF's method page and the per-hazard PDF) now says the change is held at
+  STORM's own.
+- **Size on the 12 sample assets** (cyclone damage a year at 2100 under SSP5-8.5, 17 December 2026): Dhaka 0.00085% to 0.046%
+  (about 54 times); Miami 0.251% to 0.194% (-23%); Mumbai -14%; Manila -33%; Houston -0.3%; Phoenix, Sydney and Santa Rosa, where
+  STORM gives almost no damage (under 0.006% of value a year at 2050), -77%, -80% and -99.99%; Jakarta, none at 2050, 0.040% to 0.
+  Value at risk to 2100 under SSP5-8.5 moves with it. Measured on 19 December 2026, on the Green Book discount schedule (c015),
+  as `pv.ssp585` to 2100 as a percentage of value, all hazards together, before (the same code with the cap taken out) and after:
+  Dhaka's `damage_pct_2100` 1.792% to 2.096% (+0.304 points) and its climate change part, `climate_pct_2100`, -2.940% to -2.637%;
+  Miami's `damage_pct_2100` 6.709% to 6.327% (-0.382 points) and `climate_pct_2100` 1.339% to 0.957%. The climate change part
+  moves by the same points as the total, because today's loss held flat, which it is measured against, does not change. In money
+  (`climate_value_2100`, damage and disruption together): Dhaka 3,412,143 to 3,441,380; Miami 1,444,329 to 1,183,544.
+- **Other outputs that move at the same four views.** The 1-in-100 event damage reads each view's cyclone damage ratio. So
+  `by.tropical_cyclone.dr100_pct` changes wherever an asset has cyclone damage; `risk.per[view].tail_100_pct`, `tail_100_loss`
+  and `tail_100_hazard` change wherever cyclone is the worst of the asset's three hazards with a 1-in-100 damage ratio (and the
+  hazard named can change); `summary.by_horizon[view].tail_largest` changes wherever such an asset has, or takes, the largest
+  1-in-100 loss; and `climate_pct_2100` and `climate_value_2100` (above) change wherever cyclone damage does. At 2100 under
+  SSP5-8.5, Dhaka's `tail_100_pct` goes from 0.047% to 0.666% of value, and Miami's from 7.384% to 5.593% (cyclone is the worst
+  hazard in both).
+- **The held value is an assumption, not a projection.** No open dataset gives local cyclone winds for 2100. Where STORM's winds
+  rise, 2100 cyclone damage is now probably an underestimate, not a forecast: all four STORM models agree that mean maximum winds
+  rise by 2050.
+  `docs/METHODOLOGY.md` (data table, "Cyclone winds", the limits and the references) says so.
+- **Tests.** New `test/unit/c038-cyclone-cap.test.mjs` (248 checks: a falling and a rising synthetic site, no STORM winds, no
+  STORM future winds, no change, score 1, the sample portfolio's identity and Dhaka, `climateScores` and the map notes). Pinned
+  values: the three `tropical_cyclone` entries of `BASE_SHA` (P02, P03, P11) are recorded again, because the `source` text of the
+  reply is the only thing that differs (the other 18 hashes pass, and main's text put back returns the old hashes). The branch
+  retires no test and adds 248 checks; the unit total on this head is 1,618.
+
+### Fixed: care and nursing homes take the Hazus nursing home class (RES6), not the residential one (c034)
+
+The asset class is the first class, in a fixed order, whose pattern matches the free-text `type`. "Care home", "Nursing home"
+and "Residential care" matched the residential class through `\bhomes?\b` or `resid`, which come before the healthcare class,
+so these assets took a block of flats' flood restoration months (Hazus RES3) and no output recapture. Hazus classes a nursing
+home as RES6 (Flood Technical Manual 2.1, Table 14.11), with its own restoration row (Table 14.12) and a recapture of 0.60
+(Table 14.16). One class is added, `care_home`, between warehouse and residential. Every other pattern, the rest of the
+class order, the default class and every other constant are as before. Flood damage, heat, and wind and wildfire downtime
+days do not change.
+
+- New pattern: `/\b(?:care|nursing)[- ]homes?\b|\bresidential care\b/i`. Every text it matches is also matched by the
+  residential pattern, and the new class comes after hotel, data centre and warehouse, so the only move is from residential
+  to care home. No industrial, hospital, healthcare, office or assumed office text moves.
+- Constants: label "Care and nursing home", Hazus class RES6 (Table 14.11, manual page 14-24). Flood restoration months
+  [14, 18.5, 25, 18] (Table 14.12, page 14-29: physical mid-points of 8, 12.5 and 19 months plus 1 for dry-out, 2 for
+  inspections and permits and 3 for contractor availability; total loss 12 + 6 months, as for every banded class). The third
+  band's 25 months is above the 24-month cap, so it counts as 24. Recapture 0.6 (Table 14.16, page 14-36). Damage curve
+  (JRC residential), wind multipliers `[0, 0, 0.5, 1, 1]` and no heat setting are residential's, AFC's judgement: JRC has no
+  curve for care buildings, the RES6 row of Hazus Hurricane Table 8-15 has not been read, and no source gives a care home's
+  work intensity. The orchestrator chose recapture 0.6, the printed Hazus figure, over 0 (decision of 18 December 2026).
+- **Type texts that change class** (`residential` before, `care_home` after): Care home, Care homes, CARE HOME, Nursing home,
+  Nursing homes, Nursing-home, Hospital care home, Residential care home, Residential care, Residential care facility,
+  Child care home and Foster care home. Any other residential text with "care home" or "nursing home" as separate words,
+  or "residential care", moves too, unless it holds a hotel, data centre or warehouse word, which takes it first.
+- **Type texts that keep their class:** Home, Homes, Retirement home, Old people's home, Senior housing, Sheltered housing,
+  Childcare home (one word) and Home care office stay `residential`. Care homeless shelter stays `healthcare`. Carehome and
+  Nursinghome (one word), Assisted living, Assisted living facility, Skilled nursing facility, Nursing facility, Aged care
+  facility, Hospice, Memory care, Elderly care and Aged care stay the assumed office, shown as "Office (assumed: type not
+  recognised)": type "care home" for a care home. "Hospital nursing facility" stays `hospital`, "Port Talbot nursing
+  facility" `industrial`, "Medical centre and nursing facility" `healthcare` and "Assisted living office" `office`.
+- **For API users.** For an asset whose type moves, `class.key`, `class.label`, `class.hazus` and `class.recapture` in the
+  result change (`care_home`, "Care and nursing home", "RES6", 0.6). The `classes` list has eleven entries, not ten, and the
+  exports' methods table gains one row: "Care and nursing home, RES6, Residential, 60%". No benchmark case or sample asset
+  is a care home, so none changes.
+- Effect, per event, for an asset that moves: flood downtime +12.0% (0 to 1.2 m), +15.6% (1.2 to 2.4 m), +2.8% (1.2 to
+  2.4 m at 50% damage or more, a total loss) and +33.3% (2.4 m and deeper); flood operations lost -55.2%, -53.75%, -58.9% and
+  -46.7% in the same four cases. Wind and wildfire downtime days are unchanged, and the operations part of each falls by 60%
+  (recapture from 0 to 0.6). Worked example, an asset with value 18,000,000 and revenue 1,100,000 in North America, no flood
+  protection, river flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at the 2, 5, 10, 25, 100 and 1000-year return periods
+  (the set the unit tests use), flood only, typed "Block of flats" before and "Care home" after: expected annual damage
+  0.13532892 both times; flood downtime 169.2824 days a year before and 191.3756 after (+13.05%); the flood part of operations
+  lost 46.37874% before and 20.97267% after (-54.78%); annual loss 2,946,086.70 before and 2,666,619.91 after (-9.49%).
+- Trade-off: Hazus calls its restoration times draft estimates, and its recapture factors come from an earthquake table;
+  no calibration of the RES6 row against observed care home closures was found. A care home whose residents must move out
+  may not make up lost resident-days later, in which case operations lost are understated. The recapture of every class,
+  this one included, is a question for a later study. "Retirement home" stays residential, as it can mean independent
+  housing.
+- Tests: `test/unit/c034-care-homes.test.mjs` pins the 10 changing texts, the two more above and every kept text to their
+  class key, the class's fields, residential's damage curve, wind multipliers and heat, six flood downtime values, the
+  worked example, and the class list. Five existing checks in `test/unit.mjs` change because the class now exists:
+  "Care home" maps to `care_home` (it was pinned as `residential`), the class count is 11 (was 10), the downtime sweep names
+  a type for the new class, the recapture list gains `["care_home", 0.6]`, and the Excel Method sheet check also lists
+  "Care and nursing home" and "RES6". No pinned value of any other class changes.
+- Not in this change, left for later items: the RES6 row of Hazus Hurricane Table 8-15, the words "assisted living",
+  "nursing facility" and "aged care facility" and the one-word "carehome" and "nursinghome", and a heat setting for care homes.
+### Fixed: the figures that set a climate band are printed toward zero, so a printed figure agrees with its band (c046)
+
+The printed figures of temperature rise, changing rainfall and drought, in the table, the downloads and the map, are
+rounded toward zero to the precision shown, so a figure always agrees with its band. Every score, band, cut, damage,
+downtime and value at risk is unchanged.
+
+- **The fault.** A climate score bands the unrounded figure, but the table's `value` and `text` rounded to the nearest.
+  A warming of 1.46 C is band 2 ("1.0 to 1.4 C") and printed "+1.5 C". Since c002 the map's popups print these figures
+  toward zero, so one card could show two figures for one quantity.
+- **The change.** `climateScores` (`src/hazards.js`) prints `value` and the figure in `text` of `temperature_rise` (0.1 C),
+  `precipitation_change` (1%: the annual figure and the wettest 5 days) and `drought` (0.01) through `printed` and
+  `toward0`, the helpers the popups use. Where cutting would land a figure just under a band edge on the edge (a
+  difference or ratio of stored values, such as SPEI 0.4 less 0.7), it is one step nearer zero. Drought's word
+  ("Drier", "Wetter", "Little change") reads the printed figure. Wildfire's warmer-and-drier note prints the same two
+  figures as the temperature and drought rows; its rule still reads the unrounded figures. The table, the Excel
+  download, the hazard PDF, the text report, the full result and the popups now print one figure for each.
+- **What users see.** `value` and the figures in `text` move by one print step at most, toward zero: 0.1 C, one
+  point of rainfall, 0.01 of SPEI-12. A figure under one print step prints zero ("+0.0 C", "+0%"). Temperature and
+  rainfall carry a small bias toward the smaller change: on the stored grids it averages 0.045 C (temperature, 0.01 C
+  grid) and 0.45 points (annual rainfall, 0.1% grid). At the 12 sample assets in the 18 future views, 93 of 216
+  temperature figures and 188 of 432 rainfall figures print one step lower, no drought figure moves, and no score,
+  impact, asset risk or overall figure changes.
+- **Drought moves only at exact cuts.** SPEI-12 is stored to 0.01, the step drought prints at, so for drought cutting
+  toward zero equals rounding to the nearest, except where the score bands a float error. SPEI 0.70 and 0.40 are a
+  stored fall of exactly 0.30, which the band words put in band 3, but 0.4 less 0.7 is -0.29999999999999993 and scores
+  band 2. The table used to print the stored -0.30 under band 2's words. It now prints -0.29, one step from the stored
+  difference and the figure the popup has printed since c002. For each of 301 baseline values from -1.50 to +1.50, an
+  exact fall of 0.10 lands under its cut at 160 of them, 0.30 at 67, 0.50 at 44 and 0.80 at 96; for Rx5day, an exact
+  10% rise in 17 of 181 (measured in the spec review of c046, 18 December 2026). The word now reads the printed figure,
+  so SPEI 0.30 less 0.20 (0.09999999999999998, which an exact rise of 0.10 gives at 160 of the 301 baselines) prints
+  "Wetter: SPEI-12 drought index +0.10", as the value and the popup already did. A stored fall of exactly 0.10 (0.2 less 0.3) prints "Little change" and -0.09. The
+  cause is banding a difference of stored values without snapping it to its grid. It is on main already, in the score and
+  the map, and this change neither causes nor cures it: a cure would move those scores up one band, to what the band
+  words say.
+- **Left as they were.** Extreme heat's text and `value`, the fire weather ratio note and the cyclone wording ("about 1
+  in N years") keep their rounding. Wildfire's burnt share already falls inside its band's words.
+- **Tests.** `test/unit/c046-band-edges.test.mjs`: every band cut of the four figures, both signs, with the figure a
+  hair under, on and over the cut and half a print step either side; the binary cases above; printed zeros; the
+  warmer-and-drier note; the burnt share; and, at the 12 sample assets, that the table's `value` is the popup's figure.
+  No existing test, `BASE_SHA` or `BASE_SWAP` hash changes.
 ### Added: a ZIP of the downloads, with the charts, the maps and the per-hazard PDFs (v3 maps 5, c005)
 
 No score, impact, value at risk, existing download (Excel, CSV, PDF summary, the PDF for one asset and hazard), text or tool
@@ -424,127 +750,6 @@ new domain. Cyclone tracks (c037) and the compare swipe (c045) are separate item
   corner or edge square scores that square's digit (10,944); sea level bands and rings (228); geometry, the poles, the
   antimeridian, no tile, and the route (405, 400, size, headers, no writes); the fill expressions and popup text. Two card
   tests that named the flood bar's ids now name the map bar's.
-
-### Fixed: type patterns no longer match short words inside longer ones, and some texts reach the class they name (c075)
-
-The asset class is the first class, in a fixed order, whose pattern matches the free-text `type`. After the data centre pattern
-(c068), five other patterns had the same two faults. A short word matched inside a longer one: "port" in "Sports centre" and
-"Support office", "mall" in "Small office", "plant" in "Plantation", "mine" in "Minehead", "storey" read as a store. And a class
-earlier in the order took a text meant for a later one: "Solar farm" read as agricultural, "Factory outlet" as industrial,
-"Retail warehouse" as a warehouse. Only patterns change. The class order, the lookup, the default class, the unrecognised class
-and every constant of every class are as before.
-
-- Industrial, old: `/industr|factory|manufactur|plant|chemical|refiner|mill|works|foundry|mine|port|terminal|power|utility|substation|energy/i`.
-- Industrial, new: `/industr|factory(?! outlet)|manufactur|\bplants?\b|chemical|refiner|mill(?:s|ing)?\b|works|foundry|\bmines?\b|\bmining\b|\bminerals?\b|\bports?\b|seaport|airport|heliport|freeport|\bexport processing\b|terminal|power|utility|substation|energy|\b(?:solar|wind) ?(?:farm|park)s?\b|\btank ?farms?\b/i`.
-- Agricultural: `|smallholding` is added at the end (a smallholding is a small farm).
-- Retail, old: `/retail|shop|store|mall|supermarket|outlet/i`. New: `/retail|shop|store(?!y)|\b(?:mega|super|mini)?malls?\b|supermarket|outlet/i`.
-- Warehouse: `warehouse` becomes `(?<!retail )warehouse`. The lookbehind runs only in the Worker and in Node (the card does not
-  import `src/impacts.js`), and both support it.
-- Residential: `resid` becomes `\bresid`.
-- Data centre: `|\bhyperscale\b` is added at the end, so "hyperscale" on its own is a data centre. The rest of the c068 pattern
-  is as it was.
-- Whole words: "port", "ports", "plant", "plants", "mine", "mines", "mining", "mineral", "minerals", "mall" and "malls" match
-  as whole words. "mill", "mills" and "milling" match at the end of a word ("Sawmill", "Flour milling"). "resid" matches at
-  the start of a word ("Residential", "Residence"). The meant compounds are kept: "seaport", "airport", "heliport",
-  "freeport", "megamall", "supermall" and "minimall" ("Mini-mall" matches after its hyphen). "Mining", "minerals" and
-  "export processing" are new industrial words, and so are solar and wind farms and parks and tank farms, as "power",
-  "energy", "utility" and "terminal" already were. "Solar" on its own is not added, so "Solar panel shop" stays retail.
-- **Type texts that change class** (the class `key`; "assumed_office" is shown as "Office (assumed: type not recognised)"). 31
-  texts, each read against all ten patterns in order:
-
-  | Type text | Before | After | Matches after |
-  |---|---|---|---|
-  | Plantation, Tea plantation | `industrial` | `agricultural` | `plantation` |
-  | Solar farm, Wind farm, Windfarm | `agricultural` | `industrial` | the solar or wind farm word |
-  | Tank farm | `agricultural` | `industrial` | `\btank ?farms?\b` |
-  | Mining site, Bitcoin mining | `assumed_office` | `industrial` | `\bmining\b` |
-  | Mining company office | `office` | `industrial` | `\bmining\b` |
-  | Solar park, Wind park | `assumed_office` | `industrial` | the solar or wind park word |
-  | Sports centre, Transport hub | `industrial` | `assumed_office` | none |
-  | Coalmine, Goldmine | `industrial` | `assumed_office` | none |
-  | Support office, Portsmouth office, Millennium office, Minehead office, Jasmine Court office | `industrial` | `office` | `office` |
-  | Southport hospital | `industrial` | `hospital` | `hospital(?!ity)` |
-  | Dental implant clinic | `industrial` | `healthcare` | `clinic` |
-  | Factory outlet | `industrial` | `retail` | `outlet` |
-  | Small office, Three-storey office | `retail` | `office` | `office` |
-  | Multi-storey car park | `retail` | `assumed_office` | none |
-  | Smallholding | `retail` | `agricultural` | `smallholding` |
-  | Retail warehouse | `warehouse` | `retail` | `retail` |
-  | Presidential office | `residential` | `office` | `office` |
-  | Hyperscale campus | `office` | `data_centre` | `\bhyperscale\b` |
-  | Hyperscale facility | `assumed_office` | `data_centre` | `\bhyperscale\b` |
-
-  These stay as they were (84 texts, every plain word of every changed pattern): Hotel, Lodge, Resort, Hospitality suite
-  (`hotel`); Warehouse, Data warehouse, Logistics hub, Distribution centre, Depot, Wholesale, Storage, Fulfilment centre,
-  Cold store (`warehouse`); Residential, Residence, Home, Houses, Housing, Flat, Apartment, Dwelling, Condo, Millennium
-  House office (`residential`); Industrial, Factory, Manufacturing, Plant, Power plant, Refinery, Mill, Sawmill, Flour
-  milling, Steelworks, Chemical works, Foundry, Mine, Coal mines, Mineral processing, Port, Free port, Seaport, Airport,
-  Heliport, Freeport, Export processing zone, Container terminal, Power station, Utility, Substation, Energy (`industrial`);
-  Agricultural, Farm, Dairy farm, Winery, Vineyard, Cropland, Orchard, Greenhouse (`agricultural`); Retail, Shop, Bookshop,
-  Shopping centre, Store, Department store, Superstore, Mall, Shopping mall, Megamall, Supermall, Mini-mall, Supermarket,
-  Outlet, Solar panel shop (`retail`); Hospital (`hospital`); Clinic, Health centre, Medical centre (`healthcare`); Office,
-  Bank, Headquarters, HQ, Professional services, Commercial, Campus (`office`). c068's 33 data centre rows are unchanged too.
-- **For API users.** For an asset whose type text is in the table above, or any other text that matched only through an
-  in-word "port", "plant", "mall", "mine", "mill", "resid" or "storey", through the order faults fixed here, or through one
-  of the new words, the result's `class` (`key`, `label`, `hazus` and `recapture`) changes to that of its new class, and so
-  do the figures that class sets (below). The `classes` list is unchanged (ten entries). No benchmark case, sample asset or
-  demo asset changes class: their types are "Data centre", "Industrial", "Warehouse", "Agricultural" and "Office", each of
-  which takes the same class as before.
-- Effect, in the c068 worked example: an asset with value 18,000,000 and revenue 1,100,000 in North America, no flood
-  protection, river flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at the 2, 5, 10, 25, 100 and 1000-year return periods
-  (the set the unit tests use), flood only for the money figures. Expected annual damage is 0.10945056 on the industrial
-  curve (industrial, agricultural, warehouse, data centre), 0.08071842 on the commercial curve (office, assumed office,
-  hospital, healthcare, retail) and 0.13532892 for residential. The flood part of operations lost is 0.424767% for
-  industrial, 5.752055% agricultural, 5.243167% office, 20.972668% healthcare, 33.98137% hospital, 7.829291% retail and
-  warehouse, 46.37874% residential and 67.213151% data centre. Annual loss is 1,974,782.52 industrial, 2,033,382.68
-  agricultural, 1,510,606.40 office, 1,683,630.91 healthcare, 1,826,726.63 hospital, 1,539,053.76 retail, 2,056,232.28
-  warehouse, 2,946,086.70 residential and 2,709,454.74 data centre. So, by pair of classes (an assumed office has the
-  office constants):
-
-  | Pair | Texts | Expected annual damage | Flood part of operations lost | Annual loss |
-  |---|---|---|---|---|
-  | A industrial to agricultural | Plantation, Tea plantation | 0% | 0.424767% to 5.752055%, +1254.2% | +2.97% |
-  | B agricultural to industrial | Solar farm, Wind farm, Windfarm, Tank farm | 0% | -92.6% | -2.88% |
-  | C (assumed) office to industrial | Mining site, Mining company office, Bitcoin mining, Solar park, Wind park | +35.6% | -91.9% | +30.73% |
-  | D industrial to (assumed) office | Sports centre, Transport hub, Coalmine, Goldmine, Support office, Portsmouth office, Millennium office, Minehead office, Jasmine Court office | -26.25% | +1134.4% | -23.51% |
-  | E industrial to hospital | Southport hospital | -26.25% | 0.424767% to 33.98137%, x 80, +7900% | -7.50% |
-  | E2 industrial to healthcare | Dental implant clinic | -26.25% | +4837.5% | -14.74% |
-  | F industrial to retail | Factory outlet | -26.25% | +1743.2% | -22.06% |
-  | G retail to (assumed) office | Small office, Three-storey office, Multi-storey car park | 0% | -33.0% | -1.85% |
-  | H retail to agricultural | Smallholding | +35.6% | -26.5% | +32.12% |
-  | I warehouse to retail | Retail warehouse | -26.25% | 0% | -25.15% |
-  | J residential to office | Presidential office | -40.35% | -88.7% | -48.72% |
-  | K (assumed) office to data centre | Hyperscale campus, Hyperscale facility | +35.6% | 5.243167% to 67.213151%, +1181.9% | +79.36% |
-
-  Heat days lost (by the 32.5, 37.5 and 42.5 C bins; each class sets a work intensity and a share of time in conditioned
-  space): A industrial (moderate, 50%) to agricultural (heavy, 0%) x 2.33 to x 3.02 (+133% to +202%), B the inverse (-57% to
-  -67%); C office (light, 90%) to industrial x 5.70 to x 6.67 (+470% to +567%), and D, E, E2 and F the inverse (-82.5% to
-  -85.0%); H retail (light, 90%) to agricultural x 13.29 to x 20.14 (+1229% to +1914%); I warehouse (moderate, 25%) to retail
-  x 0.100 to x 0.117 (-88% to -90%); J residential has no heat setting, so an office starts losing heat days from zero; G
-  and K have the same heat setting and do not move. Cyclone downtime (the class multiplier at loss ratios of 2%, 10%, 50%
-  and 100%): B agricultural to industrial from zero at 2%, then x 20, x 10 and x 5 (the operations part is x 1.6 at 10%
-  after recapture), and A the inverse; C x 5, x 10, x 5 and x 3.33, and D the inverse; E and E2 x 0.2, x 0.5, x 0.5 and
-  x 0.5; F x 0.2, x 0.1, x 0.3 and x 0.4; H to zero at 2%, then x 0.5, x 0.33 and x 0.5; I x 0.5 at 10%, otherwise equal; J
-  from zero at 2%, then x 0.2, x 0.2 and x 0.3; K x 2, x 2, x 1.5 and x 1.33 (the operations part x 20, x 20, x 15 and
-  x 13.3, as recapture falls from 0.9 to 0). Wildfire downtime uses the same multipliers at an 11% loss, so B is x 19.5 there.
-- Trade-off. Three texts fall to the assumed office for want of a class: "Sports centre" and "Transport hub" (industrial
-  before) and "Multi-storey car park" (retail before). One-word "Coalmine" and "Goldmine" also leave industrial for the
-  assumed office, the price of matching "mine" only as a whole word, which frees "Jasmine Court office" and "Minehead
-  office". Industrial comes before agricultural, retail, hospital, healthcare and office, so a text with one of its new
-  words ("mining", "minerals", "freeport", "export processing", a solar or wind farm or park, a tank farm) is industrial
-  even when it also names one of those classes ("Mining company office", as "Energy company office" already is; "Wind farm
-  office"). "Bitcoin mining" becomes industrial though it is closer to a data centre. A solar farm is placed in industrial by
-  the engine's own word list, not because IND1 constants were calibrated for it: Hazus has no class for generation sites.
-- Found and not changed (for the orchestrator): names, not kinds ("Port Louis office", "Freeport office", "Orchard Road
-  office", "Bishopsgate office", "Millennium House office" and "Networks office" still match an earlier class by a word of
-  their name); order ("Energy company office" is industrial, "Power distribution substation" and "Data storage" are
-  warehouses); "Solar" on its own and "Solar array" stay the assumed office; `bank` is unchanged (an in-word match changes
-  the label, never a number). Missing classes, not added: energy, education, leisure, transport and quarry. "Care home"
-  stays residential.
-- Tests: `test/unit/c075-type-patterns.test.mjs` maps the 31 texts that change class and the 84 that keep theirs to their
-  class key (the table above, in both directions), and checks that "  Warehouse  " still finds the warehouse class (carried
-  from c074). No existing check and no pinned value changed. The README `type` row's example of a name that matches an
-  earlier class is now "Millennium House office" (residential, from "house"), as "Southport hospital" is a hospital.
 
 ### Fixed: the class label no longer says "no type given" when a type was given and not recognised (c074)
 

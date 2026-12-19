@@ -158,9 +158,9 @@ eq(classFields(I.assetClass("School"), ["label"]), classFields(I.assetClass(""),
 eq(classFields(I.assetClass(""), ["key", "label"]), classFields(I.assetClass("Office"), ["key", "label"]), "the fallback is still the office class (c074)");
 // Hospitals (Hazus COM6) are their own class; clinics and medical offices (COM7) keep the office months
 eq(["City Hospital", "Hospitals", "Hospitality suite", "Medical centre", "Clinic", "Healthcare", "Care home"].map((t) => I.assetClass(t).key),
-  ["hospital", "hospital", "hotel", "healthcare", "healthcare", "healthcare", "residential"], "hospital and clinic asset type classes");
+  ["hospital", "hospital", "hotel", "healthcare", "healthcare", "healthcare", "care_home"], "hospital and clinic asset type classes");
 eq([I.assetClass("Hospital").hazus, I.assetClass("Clinic").hazus, I.assetClass("Clinic").label], ["COM6", "COM7", "Clinic and medical office"], "hospital COM6, clinic COM7 and its label");
-eq(I.CLASS_LIST.length, 10, "ten asset classes");
+eq(I.CLASS_LIST.length, 11, "eleven asset classes");
 const fi = I.floodImpact([0.3, 0.6, 0.9, 1.2, 1.8, 2.6], { cls: I.assetClass("Office"), region: "AS" });
 const fp = I.floodImpact([0.3, 0.6, 0.9, 1.2, 1.8, 2.6], { cls: I.assetClass("Office"), region: "AS", protection: 100 });
 ok(fi.ead > fp.ead && fp.ead > 0 && fp.downtime_days < fi.downtime_days, "flood protection lowers damage and downtime");
@@ -250,7 +250,7 @@ ok(near(I.windDamageRatio(40 / 0.88, 70.8), 0.077522, 1e-6), "1-in-100 cyclone d
   // a total loss never takes less than the repair at the same depth (AFC assumption), so downtime does not fall as water deepens
   near(I.floodDowntimeDays(1.9, I.assetClass("Retail"), I.floodDamageRatio(1.9, "com", "OC")), 668.8, 1e-9, "retail, Oceania, 1.9 m: repair, 22 months");
   near(I.floodDowntimeDays(2.0, I.assetClass("Retail"), I.floodDamageRatio(2.0, "com", "OC")), 668.8, 1e-9, "retail, Oceania, 2.0 m: total loss, still 22 months");
-  const typeOf = { hotel: "Hotel", data_centre: "Data centre", warehouse: "Warehouse", residential: "Block of flats", industrial: "Chemical plant",
+  const typeOf = { hotel: "Hotel", data_centre: "Data centre", warehouse: "Warehouse", care_home: "Care home", residential: "Block of flats", industrial: "Chemical plant",
     agricultural: "Winery", retail: "Retail park", healthcare: "Clinic", hospital: "Hospital", office: "Office" };
   eq(I.CLASS_LIST.map((c) => c.key).filter((k) => !typeOf[k]), [], "downtime sweep names a type for every asset class (add the new class here)");
   let dips = 0, swept = 0;
@@ -271,7 +271,7 @@ ok(near(I.windDamageRatio(40 / 0.88, 70.8), 0.077522, 1e-6), "1-in-100 cyclone d
 }
 // Output recapture (c049): Hazus nets lost output by a share made up later; data centres take none (AFC judgement, 5 Dec 2026),
 // every other class keeps its Hazus figure
-eq(I.CLASS_LIST.map((c) => [c.key, c.recapture]), [["hotel", 0.6], ["data_centre", 0], ["warehouse", 0.87], ["residential", 0], ["industrial", 0.98],
+eq(I.CLASS_LIST.map((c) => [c.key, c.recapture]), [["hotel", 0.6], ["data_centre", 0], ["warehouse", 0.87], ["care_home", 0.6], ["residential", 0], ["industrial", 0.98],
   ["agricultural", 0.75], ["retail", 0.87], ["hospital", 0.6], ["healthcare", 0.6], ["office", 0.9]], "recapture per class: only the data centre changed (0.98 to 0)");
 {
   const near = (a, b, tol, msg) => ok(Math.abs(a - b) < tol, `${msg}: got ${a}, want ${b}`);
@@ -543,8 +543,8 @@ ok(xf["[Content_Types].xml"] && ["Summary", "Scores", "Impacts", "Value at risk"
 ok((xf["xl/worksheets/sheet2.xml"].match(/<row /g) || []).length === 1 + 12 * HORIZONS.length, "xlsx Scores sheet: header + a row per asset and view");
 ok((xf["xl/worksheets/sheet4.xml"].match(/<row /g) || []).length === 13, "xlsx Value at risk sheet: header + 12 rows");
 ok(!/<c [^>]*t="inlineStr"[^>]*><is><t[^>]*>[^<]*[<&][^<]*<\/t>/.test(xf["xl/worksheets/sheet3.xml"]), "xlsx text escaped");
-ok(["Hospital", "COM6", "Clinic and medical office", "COM7"].every((t) => new RegExp(`<t[^>]*>${t}</t>`).test(xf["xl/worksheets/sheet5.xml"])) && !/<t[^>]*>Healthcare<\/t>/.test(xf["xl/worksheets/sheet5.xml"]),
-  "xlsx Method sheet lists Hospital (COM6) and Clinic and medical office (COM7)");
+ok(["Hospital", "COM6", "Clinic and medical office", "COM7", "Care and nursing home", "RES6"].every((t) => new RegExp(`<t[^>]*>${t}</t>`).test(xf["xl/worksheets/sheet5.xml"])) && !/<t[^>]*>Healthcare<\/t>/.test(xf["xl/worksheets/sheet5.xml"]),
+  "xlsx Method sheet lists Hospital (COM6), Clinic and medical office (COM7) and Care and nursing home (RES6)");
 {
   // residential also prints 0%, so the four cells must sit in the one row (c049)
   const rowOf = (label) => (xf["xl/worksheets/sheet5.xml"].match(/<row [^>]*>[\s\S]*?<\/row>/g) || []).find((r) => new RegExp(`<t[^>]*>${label}</t>`).test(r)) || "";
@@ -1471,10 +1471,10 @@ console.log("ok   demo page: sample portfolio in the card");
   eq(printed(20 - 1e-12, 0, (v) => bandOf(v, [5, 10, 20, 30])), 19, "figures: a value just under a cut, which would round onto the cut, steps one print step toward zero (20 - 1e-12 prints 19)");
   const synth = (more) => ({ tas_hist: 10, ...more });
   const H = (id) => HORIZONS.find((x) => x.id === id);
-  const spei = synth({ spei_hist: 0.7, spei_245_2050: 0.4 });                                 // 0.4 - 0.7 = -0.29999999999999993, which the score puts in band 2
-  eq([climateScores(spei, H("ssp245_2050"), ["drought"]).drought.score, bandMeasures(spei, H("ssp245_2050"), "drought").spei], [2, -0.29], "figures: SPEI 0.40 less 0.70 is band 2 and prints -0.29, not -0.30");
-  const rcpHeat = synth({ hd35_hist: 2.3, hd35_d_r85_2050: -0.3 });                           // 2.3 - 0.3 = 1.9999999999999998, band 1
-  eq([climateScores(rcpHeat, H("rcp85_2050"), ["extreme_heat"]).extreme_heat.score, bandMeasures(rcpHeat, H("rcp85_2050"), "extreme_heat").days], [1, 1], "figures: RCP heat days 2.3 less 0.3 is band 1 and prints 1, not 2");
+  const spei = synth({ spei_hist: 0.7, spei_245_2050: 0.4 });                                 // 0.4 - 0.7 = -0.29999999999999993, put back on the 0.01 grid (c137): -0.3, band 3
+  eq([climateScores(spei, H("ssp245_2050"), ["drought"]).drought.score, bandMeasures(spei, H("ssp245_2050"), "drought").spei], [3, -0.3], "figures: SPEI 0.40 less 0.70 is a fall of exactly 0.30: band 3, prints -0.30");
+  const rcpHeat = synth({ hd35_hist: 2.3, hd35_d_r85_2050: -0.3 });                           // 2.3 - 0.3 = 1.9999999999999998, put back on the 0.1 day grid (c137): 2, band 2
+  eq([climateScores(rcpHeat, H("rcp85_2050"), ["extreme_heat"]).extreme_heat.score, bandMeasures(rcpHeat, H("rcp85_2050"), "extreme_heat").days], [2, 2], "figures: RCP heat days 2.3 less 0.3 is exactly 2: band 2, prints 2");
   eq(climateScores(null, H("today")), Object.fromEntries(IDS.map((id) => [id, null])), "climateScores: a sea cell scores nothing");
   eq(IDS.map((id) => climateScores(synth({}), H("today"), [id])[id]), IDS.map(() => null), "climateScores: a land cell with no data scores nothing, and a chronic hazard at Today is null");
 
@@ -1772,10 +1772,14 @@ console.log("ok   demo page: sample portfolio in the card");
 // Recorded on the base commit, main at 1e8e5f5 (15 Dec 2026), before window.js and ascii.js existed: by running that commit's own
 // routes on the sample portfolio's P02, P03 and P11. Every number is rounded to 12 significant figures before hashing, as the
 // scores-main fixture is (Node 22 and Node 26 differ in the last binary digit of `**`).
+// The three tropical_cyclone entries were recorded again on 17 Dec 2026 (c038): the reply's `source` text changed, nothing else.
+// Five entries were recorded again on 19 Dec 2026 (c137, on main d5e9302218): drought and precipitation_change of P02 and P03, and
+// drought of P11. Each differs from the base commit's reply only at 83 square-views (28, 6, 24, 1 and 24), where the band digit is one
+// higher and the popup figure that follows moves: a figure made from two stored values is exactly on a cut there.
 const BASE_SHA = {
-  P02: { flood: "186df0cb0a0a8a602dd7831024a3cd328ac6ee7b9662f34ed40ee812a00cf217", tropical_cyclone: "ba83bcd603ad21e063f0f804a290ce24f766dc4d9c4b8443e6665540e4f7814d", wildfire: "204af5477b22cc35b5ee605d7c7cd5874aca6394e1071469bc0dd804cc6a9e7f", extreme_heat: "05522a731eb9cc0cab841e70e6bb8e4506d2cfb7a46485737597b1a10cbd95b8", temperature_rise: "156031834b4787dbefca44a43f306b2491e33f460584ed3c35f2c0c32defc820", precipitation_change: "8884257f4b3038ab259c72c2b258271ebfbd89b9408f35b8394fc2f949cb6c44", drought: "cbd811d0e367b0eeabe6ceeb8cf7b0d3cb76d5d54887af03be23d1c28de115c4" },
-  P03: { flood: "2c28d3df8a310a6e7ef984feb3ff0caec917b23d2688381537af4b131f7c4165", tropical_cyclone: "d36fb492a00f079bbaf844031227aff41f7f0c5bf5993628165bb5939922ef41", wildfire: "7dc35517e3844da35829bc8451ce50c1d70bbee660afc7ceac6abb3855396e0a", extreme_heat: "846922047d3764b39b59cb19ee1564e45f6aef40d1c79dcddf7616a8fee45727", temperature_rise: "d266c2a7c893be7a371768eeff70e1bf47cbfee112ce0e7ba32ba354562cfeea", precipitation_change: "42b7ad85b935a3538b0fcad3ad78a08ca016fac7bbf469ee543365a0dc082602", drought: "d37e8b080f8807bea227eec5073e64dc7996cd52b686e89e94a02e8bcc90081b" },
-  P11: { flood: "f7ea1bbc25724090e7e94e0038da9e20168f7202605cf60d21f6870a97b94e81", tropical_cyclone: "812f643e48c45e708012aa8c1db38a77d5e4c12abee5e54755d303391a7bde9d", wildfire: "a30debeec464ac43e7353cf7af65c3f430320cbbcab425bd56b30b2c3fb21ae7", extreme_heat: "133e231b3c53a468be65fa880b5a8efedc975361545cd24d0e3e91d4eca29450", temperature_rise: "a924f878e768ac6a4f49c50a20f4cf418e3878d8993f90cf63380b2d702f4db8", precipitation_change: "49b42d3b5ba83704b6c1909ed355960fc9a9b7101d2d46b8ae1b90ad4ba921f3", drought: "73fe8914452b961e0f7cefc4c2dbdef83f459b621e8c7216f421800bb92c69fa" },
+  P02: { flood: "186df0cb0a0a8a602dd7831024a3cd328ac6ee7b9662f34ed40ee812a00cf217", tropical_cyclone: "e3be6c27b944ad603310b045e2704505d4bf6912c6d79434d8d0a096c7aad17d", wildfire: "204af5477b22cc35b5ee605d7c7cd5874aca6394e1071469bc0dd804cc6a9e7f", extreme_heat: "05522a731eb9cc0cab841e70e6bb8e4506d2cfb7a46485737597b1a10cbd95b8", temperature_rise: "156031834b4787dbefca44a43f306b2491e33f460584ed3c35f2c0c32defc820", precipitation_change: "0761c76047c125206ff8178f1541bd14f5ed0956ffba7e245ad1ef1efbfa11e7", drought: "bcb34b60bd934c794519a7dc441305bc9e6db98e5e610ee3d57d61ccafc5b2fe" },
+  P03: { flood: "2c28d3df8a310a6e7ef984feb3ff0caec917b23d2688381537af4b131f7c4165", tropical_cyclone: "8d00288e33012582c49f062948b80559742c5a890e90c1aafe843b57041ea752", wildfire: "7dc35517e3844da35829bc8451ce50c1d70bbee660afc7ceac6abb3855396e0a", extreme_heat: "846922047d3764b39b59cb19ee1564e45f6aef40d1c79dcddf7616a8fee45727", temperature_rise: "d266c2a7c893be7a371768eeff70e1bf47cbfee112ce0e7ba32ba354562cfeea", precipitation_change: "5e0ba9e24cfb0bb58058d189570f2959b0ac075520efaf4dbfebef3d3ad85f8a", drought: "be7c8d54344ab8e0c9d04d20e57b29b817c9df830d6c2b22d1982168b7cc1f6b" },
+  P11: { flood: "f7ea1bbc25724090e7e94e0038da9e20168f7202605cf60d21f6870a97b94e81", tropical_cyclone: "366e6a071f43b3bf676dad7b1480063b47f69c8a6dc3e40e1e4ae9fc61a75b52", wildfire: "a30debeec464ac43e7353cf7af65c3f430320cbbcab425bd56b30b2c3fb21ae7", extreme_heat: "133e231b3c53a468be65fa880b5a8efedc975361545cd24d0e3e91d4eca29450", temperature_rise: "a924f878e768ac6a4f49c50a20f4cf418e3878d8993f90cf63380b2d702f4db8", precipitation_change: "49b42d3b5ba83704b6c1909ed355960fc9a9b7101d2d46b8ae1b90ad4ba921f3", drought: "defd3946c35434fd0bbd5e432962e5aa93833e4c06f757fa583ac4470179bc25" },
 };
 // report.js's SWAP, as code points, in order (13 entries): it moved to ascii.js unchanged.
 const BASE_SWAP = [["2265", ">="], ["2264", "<="], ["2212", "-"], ["2192", "->"], ["2013", "-"], ["2014", "-"], ["2019", "'"], ["2018", "'"], ["201c", '"'], ["201d", '"'], ["a0", " "], ["2009", " "], ["202f", " "]];
@@ -1789,7 +1793,7 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
     for (const id of CLIMATE_IDS) got[id] = shaRound(await (await post("/api/hazard-window", { lat, lon, hazard: id })).json());
     for (const [k, v] of Object.entries(BASE_SHA[ref])) { if (got[k] === v) same++; else console.log(`     reply differs from the base commit: ${ref} ${k}`); }
   }
-  eq(same, 21, "moved code: /api/flood-window and /api/hazard-window (6 hazards) for P02, P03 and P11 reply as the base commit did (21 hashes)");
+  eq(same, 21, "moved code: /api/flood-window and /api/hazard-window (6 hazards) for P02, P03 and P11 reply as the base commit did (21 hashes; c038 recorded 3 and c137 recorded 5 again, see the comments above)");
   const reader = new Reader(env), P03 = A.P03.location;
   const full = await hazardWindow(reader, P03.latitude, P03.longitude, "extreme_heat"), one = await hazardWindow(reader, P03.latitude, P03.longitude, "extreme_heat", ["ssp585_2050"]);
   eq([Object.keys(one.views), Object.keys(one.notes)], [["ssp585_2050"], ["ssp585_2050"]], "hazardWindow with one view id scores that view only");

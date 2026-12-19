@@ -32,7 +32,7 @@ export const HAZARDS = [
     bands: ["Less than 1 tropical storm in 50 years", "Tropical storms (34 kt+) at least once in 50 years", "Hurricane-force (64 kt+) once in 33 years or more, or tropical storms every 5 years",
       "Hurricane-force once in 10 years or more, or a major storm (96 kt+) once in 50", "Hurricane-force once in 4 years or more, or a major storm once in 20"],
     impact: "Expected annual damage from STORM wind speeds at return periods of 10 to 1000 years and the Emanuel wind damage curve with Eberenz et al. regional calibration; downtime from FEMA Hazus hurricane recovery times",
-    source: "NOAA IBTrACS v04r01 best tracks, 1980 to 2024 (score); STORM synthetic cyclone winds (damage), future winds scaled from STORM's high-emissions mid-century run by global warming",
+    source: "NOAA IBTrACS v04r01 best tracks, 1980 to 2024 (score); STORM synthetic cyclone winds (damage), future winds scaled from STORM's high-emissions 2015-2050 run by global warming, up to STORM's own change and held there",
   },
   {
     id: "wildfire", label: "Wildfire", short: "Wildfire", type: "acute",
@@ -108,6 +108,7 @@ export function viewOf(h) {
 }
 
 // Climate indicators for a view: { dT, hd30, hd35, hd40, hi35, hi39, tr, pr_pct, rx5_pct, spei_d, cdd, cdd_d, msl, paired }
+// A figure made from two stored values (a difference, a sum or a ratio) is put back on the grid they are stored on (0.01 SPEI, 0.1 day, a millionth of a point for Rx5day), because in floating point it can land a hair under a band cut it equals (0.4 - 0.7 is -0.29999999999999993; c137).
 export function climateOf(c, h) {
   const v = viewOf(h);
   if (v.today) {
@@ -117,14 +118,14 @@ export function climateOf(c, h) {
   const s = v.ssp, y = v.year, k = `${s}_${y}`;
   const ssp = {
     dT: c[`tas_d_${k}`], hd30: c[`hd30_${k}`], hd35: c[`hd35_${k}`], hd40: c[`hd40_${k}`], hi35: c[`hi35_${k}`], hi39: c[`hi39_${k}`], tr: c[`tr_${k}`],
-    pr_pct: c[`pr_pct_${k}`], rx5_pct: c.rx5_hist > 0 && c[`rx5_d_${k}`] != null ? (100 * c[`rx5_d_${k}`]) / c.rx5_hist : null,
-    spei_d: c[`spei_${k}`] != null && c.spei_hist != null ? c[`spei_${k}`] - c.spei_hist : null,
-    cdd: c[`cdd_${k}`], cdd_d: c[`cdd_${k}`] != null && c.cdd_hist != null ? c[`cdd_${k}`] - c.cdd_hist : null,
+    pr_pct: c[`pr_pct_${k}`], rx5_pct: c.rx5_hist > 0 && c[`rx5_d_${k}`] != null ? Math.round(1e6 * ((100 * c[`rx5_d_${k}`]) / c.rx5_hist)) / 1e6 : null,
+    spei_d: c[`spei_${k}`] != null && c.spei_hist != null ? r2(c[`spei_${k}`] - c.spei_hist) : null,
+    cdd: c[`cdd_${k}`], cdd_d: c[`cdd_${k}`] != null && c.cdd_hist != null ? r1(c[`cdd_${k}`] - c.cdd_hist) : null,
     msl: mslAt(c, s, y), fwi: c[`fwi_${k}`] ?? null, paired: [],
   };
   if (v.family === "ssp") return ssp;
   const r = `r${v.rcp}_${y}`;
-  const add = (base, d) => (base == null || d == null ? null : Math.max(0, base + d));
+  const add = (base, d) => (base == null || d == null ? null : r1(Math.max(0, base + d)));
   const out = {
     dT: c[`tas_d_${r}`], hd35: add(c.hd35_hist, c[`hd35_d_${r}`]), hd40: add(c.hd40_hist, c[`hd40_d_${r}`]),
     pr_pct: c[`pr_pct_${r}`], rx5_pct: c[`rx5_pct_${r}`], cdd: add(c.cdd_hist, c[`cdd_d_${r}`]), cdd_d: c[`cdd_d_${r}`],
@@ -143,13 +144,14 @@ function mslAt(c, s, y) {
 }
 
 // STORM winds at STORM_RPS for a view: present day, or present + (high-emissions mid-century - present) x the
-// scenario's global warming over SSP5-8.5's 2050 warming (1.5 C).
+// scenario's global warming over SSP5-8.5's 2050 warming (1.5 C). Beyond STORM's own warming (k above 1) the change is
+// held at STORM's, not extrapolated: its fall in the Bay of Bengal, and its rise elsewhere, stop at its own run (c038).
 function windsOf(c, h) {
   const hist = STORM_RPS.map((rp) => c[`storm_${rp}_hist`]);
   if (hist.every((w) => w == null || w <= 0)) return null;
   if (!h.family) return hist;
   const v = viewOf(h);
-  const k = Math.max(0, WARMING[v.ssp][v.year] / 1.5);
+  const k = Math.min(1, Math.max(0, WARMING[v.ssp][v.year] / 1.5));
   return STORM_RPS.map((rp, i) => {
     const a = c[`storm_${rp}_hist`] || 0, b = c[`storm_${rp}_fut`] ?? a;
     return Math.max(0, a + (b - a) * k);
@@ -210,7 +212,9 @@ function wildfireOf(c, h, cl) {
   } else if (h.family && cl.dT != null) {                     // no fire weather data here: the warmer-and-drier rule
     const dS = cl.spei_d ?? 0;
     if (wf.score >= 2 && wf.score < 5 && cl.dT >= 1.0 && dS <= -0.3) {
-      wf = { ...wf, score: wf.score + 1, trend: "up", note: `Raised one band: ${signed(cl.dT)} C warmer and drier (SPEI-12 ${signed(dS, 2)})` }; raised = 2;
+      // the same printed figures as the temperature and drought rows (printed(), below)
+      const dTP = printed(cl.dT, 1, (v) => band(v, BAND_CUTS.temperature_rise)), dSP = printed(dS, 2, (v) => band(-v, BAND_CUTS.drought));
+      wf = { ...wf, score: wf.score + 1, trend: "up", note: `Raised one band: ${signed(dTP)} C warmer and drier (SPEI-12 ${signed(dSP, 2)})` }; raised = 2;
     }
   }
   return { score: { ...wf, ...(h.family === "rcp" && ratio != null ? { notes: ["RCP: fire weather from the matching SSP (no open CMIP5 fire weather)"] } : {}) }, raised };
@@ -226,9 +230,7 @@ export function climateScores(c, h, ids = CLIMATE_IDS, cl) {
   cl = cl || climateOf(c, h);
   for (const id of ids) {
     if (id === "tropical_cyclone") {
-      const tc = cyclone(c);
-      out[id] = tc && h.family && tc.score >= 2
-        ? { ...tc, trend: "up", note: "Score held at today's; damage uses winds scaled from STORM's high-emissions run (stronger storms projected, IPCC AR6)" } : tc;
+      out[id] = cyclone(c);                                  // the trend and note come from the damage, in scoreLocation (c038)
     } else if (id === "wildfire") {
       out[id] = wildfireOf(c, h, cl)?.score ?? null;
     } else if (id === "extreme_heat") {
@@ -243,26 +245,29 @@ export function climateScores(c, h, ids = CLIMATE_IDS, cl) {
     } else if (!h.family) {
       out[id] = null;                                          // changes from 1995-2014: none for today
     } else if (id === "temperature_rise") {
-      out[id] = cl.dT == null ? null : {
-        score: band(cl.dT, BAND_CUTS.temperature_rise), value: r1(cl.dT),
-        text: `${signed(cl.dT)} C on 1995-2014 (mean ${r1(c.tas_hist + cl.dT)} C a year)`,
+      if (cl.dT == null) { out[id] = null; continue; }
+      const dTP = printed(cl.dT, 1, (v) => band(v, BAND_CUTS.temperature_rise));      // the figures that set a band are printed as the map's popups print them
+      out[id] = {
+        score: band(cl.dT, BAND_CUTS.temperature_rise), value: dTP,
+        text: `${signed(dTP)} C on 1995-2014 (mean ${r1(c.tas_hist + cl.dT)} C a year)`,
       };
     } else if (id === "precipitation_change") {
       if (cl.pr_pct == null) { out[id] = null; continue; }
       const cuts = BAND_CUTS.precipitation_change;
       const sp = band(Math.abs(cl.pr_pct), cuts);
       const sr = cl.rx5_pct == null ? 1 : band(cl.rx5_pct, cuts);
+      const prP = printed(cl.pr_pct, 0, (v) => band(Math.abs(v), cuts)), rxP = printed(cl.rx5_pct, 0, (v) => band(v, cuts));
       out[id] = {
-        score: Math.max(sp, sr), value: Math.round(cl.pr_pct),
-        text: `Annual rainfall ${pct(cl.pr_pct)}${cl.rx5_pct != null ? `, wettest 5 days ${pct(cl.rx5_pct)}` : ""}`,
+        score: Math.max(sp, sr), value: prP,
+        text: `Annual rainfall ${pct(prP)}${cl.rx5_pct != null ? `, wettest 5 days ${pct(rxP)}` : ""}`,
         direction: cl.pr_pct <= -5 ? "drier" : cl.pr_pct >= 5 ? "wetter" : "similar",
       };
     } else if (id === "drought") {
       if (cl.spei_d == null) { out[id] = null; continue; }
-      const dS = cl.spei_d;
-      let text = dS <= -0.1 ? `Drier: SPEI-12 drought index ${signed(dS, 2)}` : dS >= 0.1 ? `Wetter: SPEI-12 drought index ${signed(dS, 2)}` : "Little change in the SPEI-12 drought index";
+      const dS = cl.spei_d, dSP = printed(dS, 2, (v) => band(-v, BAND_CUTS.drought));
+      let text = dSP <= -0.1 ? `Drier: SPEI-12 drought index ${signed(dSP, 2)}` : dSP >= 0.1 ? `Wetter: SPEI-12 drought index ${signed(dSP, 2)}` : "Little change in the SPEI-12 drought index";
       if (cl.cdd != null) text += `; longest dry spell ${Math.round(cl.cdd)} days${cl.cdd_d != null ? ` (${signed(cl.cdd_d, 0)})` : ""}`;
-      out[id] = { score: band(-dS, BAND_CUTS.drought), value: r2(dS), text,
+      out[id] = { score: band(-dS, BAND_CUTS.drought), value: dSP, text,
         ...(h.family === "rcp" ? { notes: ["RCP: SPEI-12 from the matching SSP (no open CMIP5 SPEI); dry spells are CMIP5"] } : {}) };
     }
   }
@@ -278,9 +283,10 @@ export function wildfireRaised(c, h, cl) {
 // ---------------------------------------------------------------- the figures that set a climate band (for the card's popups)
 // x rounded toward zero to d decimals. The 1e-9 absorbs binary fractions: 0.29 x 100 is 28.999999999999996.
 export function toward0(x, d) { const m = 10 ** d; return Math.sign(x) * Math.floor(Math.abs(x) * m + 1e-9) / m; }
-// The figure to print for x: rounded toward zero, so it never reads into the band above. A value just under a cut, as a
-// sum or difference of stored values can be (SPEI 0.4 - 0.7 is -0.29999999999999993, band 2), would round onto the cut:
-// then it is one print step nearer zero. bandOf(v) is the band that v alone would give.
+// The figure to print for x: rounded toward zero, so it never reads into the band above. A value just under a cut that is
+// not on its data's grid (20 - 1e-12) would round onto the cut: then it is one print step nearer zero. The figures made
+// from two stored values are put back on their grid in climateOf (c137), so they are never just under a cut they equal.
+// bandOf(v) is the band that v alone would give.
 export function printed(x, d, bandOf) {
   if (x == null) return null;
   const t = toward0(x, d), m = 10 ** d;
@@ -339,6 +345,21 @@ const money = (imp) => ({
   ead: imp.ead, downtime_days: imp.downtime_days, days_affected: imp.days_affected,
 });
 
+// The cyclone note of a future view with an IBTrACS score of 2 or more, and the up arrow where the damage is higher than
+// today's (c038). The score is held at today's, so the note says what STORM's winds do to the damage: higher, lower or the same,
+// compared at 3 decimals of the percentage, the precision of the per-asset expected_annual_damage_pct. No full stop at the end:
+// the card and the Excel export add theirs. `winds` is windsOf(), `ead` and `ead0` the damage (a fraction) in the view and today.
+const r3 = (v) => Math.round(v * 1000) / 1000;
+function cycloneNote(c, winds, ead, ead0) {
+  const held = "Score held at today's.";
+  if (!winds) return { note: `${held} STORM gives no cyclone winds at this site, so cyclone damage is not estimated here` };
+  if (STORM_RPS.every((rp) => c[`storm_${rp}_fut`] == null)) return { note: `${held} STORM has no future winds at this site, so cyclone damage uses today's winds` };
+  const d = r3(100 * ead), d0 = r3(100 * ead0);
+  const how = d > d0 ? "higher cyclone damage here than today" : d < d0 ? "lower cyclone damage here than today" : "about the same cyclone damage here as today";
+  return { ...(d > d0 ? { trend: "up" } : {}),
+    note: `${held} Damage uses STORM's high-emissions 2015-2050 winds, scaled by global warming up to STORM's own change and held there; STORM's winds give ${how}` };
+}
+
 // Score every hazard for every horizon, with impacts. c = clim grid values; fl = flood depths at the asset
 // ({ r: {layer: [depth per RP]}, c: {...} }); f1 / f10 = highest 1-in-100 depths within about 1 / 10 km.
 // ctx: { cls, region, vHalf, protRiv, protCoast }.
@@ -347,6 +368,7 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
   const land = c && c.tas_hist != null;
   for (const hz of HAZARDS) out[hz.id] = {};
   const i100 = FLOOD_RPS.indexOf(100);
+  let tcToday = 0;                                           // cyclone damage today (HORIZONS[0]), for the note of the future views
   for (const h of HORIZONS) {
     const v = viewOf(h);
     const cl = land ? climateOf(c, h) : null;
@@ -367,9 +389,11 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
     const winds = windsOf(c, h);
     const wimp = windImpact(winds, { cls: ctx.cls, vHalf: ctx.vHalf, stormsPerYear: c.tc34 || 0 });
     const tc = cs.tropical_cyclone;
+    if (!h.family) tcToday = wimp.ead;
+    const tcNote = tc && h.family && tc.score >= 2 ? cycloneNote(c, winds, wimp.ead, tcToday) : null;
     out.tropical_cyclone[h.id] = tc ? {
       score: tc.score, value: tc.value, text: tc.text, impact: { ...money(wimp), w100: wimp.w100 != null ? r1(wimp.w100) : null, dr100: wimp.dr100 },
-      ...(tc.trend ? { trend: tc.trend, note: tc.note } : {}),
+      ...(tcNote?.trend ? { trend: tcNote.trend } : {}), ...(tcNote ? { note: tcNote.note } : {}),
     } : null;
     // ---- wildfire
     if (cs.wildfire) {
