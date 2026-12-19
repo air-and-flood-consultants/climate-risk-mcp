@@ -280,7 +280,7 @@ window.__AFC__ = __CONFIG__;
     sel: null,                 // selected asset number (a.i)
     upload: { rows: null, headers: null, map: null, file: null, error: null, busy: false, note: "" },
     exp: { busy: null, url: {}, status: "", error: false },
-    hp: { busy: null, status: "", error: false, url: {}, last: null },   // the hazard PDFs of the asset's detail (busy and last are "<asset number>-<hazard id>")
+    hp: { busy: null, status: "", error: false, url: {}, last: null, key: null },   // the hazard PDFs of the asset's detail (busy, last and key are "<asset number>-<hazard id>"; key is the one the status line is about)
     error: null
   };
   var rendered = false;
@@ -501,10 +501,11 @@ window.__AFC__ = __CONFIG__;
     h.push('</div>');
     return h.join("");
   }
-  // The one status line of the hazard PDFs: being made, the error, or the last file of this asset with a link to open it again.
+  // The one status line of the hazard PDFs: being made, the error, or the last file of this asset with a link to open it again. A status
+  // that belongs to another asset is not shown here, and does not hide this asset's own Ready link.
   function hazardPdfLine(a) {
     var hp = S.hp;
-    if (hp.status) return hp.key && hp.key.indexOf(a.i + "-") === 0 ? '<p class="status' + (hp.error ? ' error' : '') + '">' + esc(hp.status) + '</p>' : "";
+    if (hp.status && hp.key && hp.key.indexOf(a.i + "-") === 0) return '<p class="status' + (hp.error ? ' error' : '') + '">' + esc(hp.status) + '</p>';
     var f = hp.last && hp.last.indexOf(a.i + "-") === 0 ? hp.url[hp.last] : null;
     return f ? '<p class="status">Ready: <button class="link" data-action="hp-reopen" data-key="' + esc(hp.last) + '">' + esc(f.label) + '</button> PDF (the link works for 24 hours).</p>' : "";
   }
@@ -543,11 +544,13 @@ window.__AFC__ = __CONFIG__;
 
   function actionsHtml() {
     var e = S.exp, h = ['<div class="actions">'];
-    [["xlsx", "Excel"], ["csv", "CSV"], ["pdf", "PDF summary"]].forEach(function (f) {
+    // [format, name, optional shorter name for the busy label]
+    [["xlsx", "Excel"], ["csv", "CSV"], ["pdf", "PDF summary"], ["zip", "ZIP (reports, charts, maps)", "ZIP"]].forEach(function (f) {
       h.push('<button class="btn ' + (f[0] === "xlsx" ? 'primary' : 'ghost') + ' small" data-action="export" data-fmt="' + f[0] + '"' + (e.busy ? ' disabled' : '') + '>' +
-        (e.busy === f[0] ? '<span class="spinner"></span> Making ' + f[1] + '…' : 'Download ' + f[1]) + '</button>');
+        (e.busy === f[0] ? '<span class="spinner"></span> Making ' + (f[2] || f[1]) + '…' : 'Download ' + f[1]) + '</button>');
     });
     h.push('</div>');
+    if (e.busy === "zip") h.push('<p class="status">Making the maps and PDFs can take up to a minute.</p>');
     if (e.status) h.push('<p class="status' + (e.error ? ' error' : '') + '">' + esc(e.status) + '</p>');
     var again = Object.keys(e.url).map(function (k) { return '<button class="link" data-action="reopen" data-fmt="' + k + '">' + k.toUpperCase() + '</button>'; });
     if (again.length) h.push('<p class="status">Ready: ' + again.join(" · ") + ' (links work for 24 hours).</p>');
@@ -1368,9 +1371,13 @@ window.__AFC__ = __CONFIG__;
   // =====================================================================
   // Server calls
   // =====================================================================
+  // A reply that is not JSON (an error page from the platform, after a time limit) gets a plain sentence, not a parse error.
   function api(path, body) {
     return fetch(ORIGIN + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok && !j.error) j.error = { message: "HTTP " + r.status }; return j; }); });
+      .then(function (r) {
+        return r.json().then(function (j) { if (!r.ok && !j.error) j.error = { message: "HTTP " + r.status }; return j; },
+          function () { return { error: { message: "The server didn't answer properly (HTTP " + r.status + "). Please try again." } }; });
+      });
   }
   function screenUpload() {
     var u = S.upload;
@@ -1429,7 +1436,7 @@ window.__AFC__ = __CONFIG__;
       map.once(hidden ? "idle" : "render", grab); map.triggerRepaint(); setTimeout(grab, 2500);
     });
   }
-  var MIME = { csv: "text/csv", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pdf: "application/pdf" };
+  var MIME = { csv: "text/csv", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pdf: "application/pdf", zip: "application/zip" };
   function exportAs(fmt) {
     var e = S.exp;
     if (e.busy) return;
@@ -1437,7 +1444,7 @@ window.__AFC__ = __CONFIG__;
     var assets = S.result.assets.map(function (a) {
       return { ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem };
     });
-    (fmt === "pdf" ? captureMap() : Promise.resolve(null)).then(function (img) {
+    (fmt === "pdf" || fmt === "zip" ? captureMap() : Promise.resolve(null)).then(function (img) {
       var body = { format: fmt, assets: assets };
       if (img) body.image = img.replace(/^data:image\/jpeg;base64,/, "");
       return api("/api/export", body);

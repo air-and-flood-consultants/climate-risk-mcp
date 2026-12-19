@@ -845,7 +845,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
 
     // the PDFs for Nick
     let out = new URL("./out/pdf/", import.meta.url), where = "test/out/pdf", temp = null;
-    try { mkdirSync(out, { recursive: true }); } catch { temp = mkdtempSync(join(tmpdir(), "afc-pdf-")); out = pathToFileURL(temp + "/"); where = "a temporary folder (test/out is not writable here)"; }
+    try { mkdirSync(out, { recursive: true }); writeFileSync(new URL(".probe", out), ""); rmSync(new URL(".probe", out), { force: true }); } catch { temp = mkdtempSync(join(tmpdir(), "afc-pdf-")); out = pathToFileURL(temp + "/"); where = "a temporary folder (test/out is not writable here)"; }
     const written = [];
     for (const [key, bytes] of keep) { const a = key.split("/"), name = R.hazardPdfName(full, assets.find((x) => x.ref === a[0]), a[1]); writeFileSync(new URL(name, out), bytes); written.push(`${name} ${bytes.length}`); }
     if (temp) rmSync(temp, { recursive: true, force: true });
@@ -1857,7 +1857,7 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
   ok(FONT_5X7.length === 95 && FONT_5X7.every((g) => g.length === 7 && g.every((row) => Number.isInteger(row) && row >= 0 && row < 32)), "font: 95 glyphs of 7 rows of 5 bits");
   eq(FONT_5X7[0], [0, 0, 0, 0, 0, 0, 0], "font: the first glyph is the space");
   eq(new Set(FONT_5X7.map((g) => g.join())).size, 95, "font: no two glyphs are alike");
-  eq([printable("Zürich – 5 km"), printable("It’s “fine” ≥ 2"), printable("£5 …"), printable("a" + String.fromCharCode(0x301) + "e"), printable(null)], ["Zurich - 5 km", "It's \"fine\" >= 2", "?5 ?", "ae", ""], "printable: swaps, folds accents, and prints ? for what it cannot");
+  eq([printable("Zürich – 5 km"), printable("It’s “fine” ≥ 2"), printable("£5 …"), printable("a" + String.fromCharCode(0x301) + "e"), printable(null)], ["Zurich - 5 km", "It's \"fine\" >= 2", "?5 …", "ae", ""], "printable: swaps, folds accents, keeps the ellipsis (c005), and prints ? for what it cannot");
 }
 
 
@@ -2073,7 +2073,7 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
     // The folder is gitignored. The fleet's sandbox lets a test write to a temporary folder only, so there the PNGs go to one of
     // those and are removed again: the timings and sizes are what such a run keeps.
     let out = new URL("./out/maps/", import.meta.url), where = "test/out/maps", temp = null;
-    try { mkdirSync(out, { recursive: true }); } catch { temp = mkdtempSync(join(tmpdir(), "afc-maps-")); out = pathToFileURL(temp + "/"); where = "a temporary folder (test/out is not writable here)"; }
+    try { mkdirSync(out, { recursive: true }); writeFileSync(new URL(".probe", out), ""); rmSync(new URL(".probe", out), { force: true }); } catch { temp = mkdtempSync(join(tmpdir(), "afc-maps-")); out = pathToFileURL(temp + "/"); where = "a temporary folder (test/out is not writable here)"; }
     const list = [["P02", "coastal_flood", "ssp585_2050"], ["P02", "sea_level_rise", "ssp585_2100"], ["P03", "tropical_cyclone", "today"], ["P05", "extreme_heat", "ssp585_2050"],
       ["P06", "precipitation_change", "ssp585_2100"], ["P07", "river_flood", "today"], ["P11", "wildfire", "ssp585_2050"], ["AM", "temperature_rise", "ssp585_2050"]];
     const lines = [];

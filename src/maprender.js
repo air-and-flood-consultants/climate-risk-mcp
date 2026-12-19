@@ -118,14 +118,21 @@ export const FONT_5X7 = [
   [0x00, 0x00, 0x08, 0x15, 0x02, 0x00, 0x00], // ~
 ];
 
+// The glyph of "…" (U+2026, which charts.js's chartFit puts at the end of a label it has cut): three dots in one 5 x 7 cell, all
+// rows zero but the bottom one (0b10101). AFC's own drawing, kept outside FONT_5X7 so that font holds its 95 glyphs (c005).
+export const ELLIPSIS = [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x15];
+const glyphOf = (ch) => (ch === "…" ? ELLIPSIS : FONT_5X7[ch.charCodeAt(0) - 32]);
+
 const COMBINING = new RegExp(`[${String.fromCharCode(0x300)}-${String.fromCharCode(0x36F)}]`, "g");     // the combining marks U+0300 to U+036F
 
-// The text the font can print (rule 5). For each character in order: SWAP's replacement if it has one; else the character
-// when it is printable ASCII (32 to 126); else its decomposition (NFD) with the combining marks U+0300 to U+036F dropped, when
-// what is left is printable ASCII; else "?". So the curly apostrophe becomes ' and "Zürich" becomes "Zurich".
+// The text the font can print (rule 5). For each character in order: "…" is kept (it is drawn with ELLIPSIS); else SWAP's
+// replacement if it has one; else the character when it is printable ASCII (32 to 126); else its decomposition (NFD) with the
+// combining marks U+0300 to U+036F dropped, when what is left is printable ASCII; else "?". So the curly apostrophe becomes ' and
+// "Zürich" becomes "Zurich". NFD is the canonical decomposition only (UAX #15), so "…" would survive it, and the first step keeps it.
 export function printable(text) {
   let out = "";
   for (const c of String(text ?? "")) {
+    if (c === "…") { out += c; continue; }
     if (SWAP[c]) { out += SWAP[c]; continue; }
     const k = c.codePointAt(0);
     if (k >= 32 && k <= 126) { out += c; continue; }
@@ -157,10 +164,19 @@ function colourIndex(canvas, colour) {
 
 const INK = "#22313f";
 
+// A colour blended against white at opacity `op`, as "#RRGGBB": round(op c + (1 - op) 255) for each channel (c005, chart bubbles).
+function onWhite(colour, op) {
+  const n = parseInt(String(colour).slice(1), 16);
+  return "#" + [n >> 16, (n >> 8) & 255, n & 255].map((c) => Math.round(op * c + (1 - op) * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
 // Draws charts.js primitives (rect, line, circle, poly, text; `dash` on line, rect and poly) into a canvas, `scale` pixels to a
 // point, `origin` = [ox, oy] pixels added to every pixel. Each pixel takes one colour, with no anti-aliasing, and later items
-// cover earlier ones. Without a canvas it makes a white one of width x height.
-export function rasterise(items, { width, height, scale = 2, origin = [0, 0] }, canvas) {
+// cover earlier ones. Without a canvas it makes a white one of width x height. A circle with `op` below 1 is filled with its colour
+// blended against white (overlaps hide each other and the palette stays small). Text is by default the maps': a dot is `scale`
+// pixels and a character advances 6 dots whatever its `size`. With `sized: true` (the chart PNGs, chartpng.js) a text of size z has a
+// dot of 0.53 z scale / 6 pixels, so a character advances 0.53 z scale pixels, the width charts.js lays the charts out with.
+export function rasterise(items, { width, height, scale = 2, origin = [0, 0], sized = false }, canvas) {
   const cv = canvas || newCanvas(width, height);
   const s = scale, ox = origin[0], oy = origin[1], W = cv.width, H = cv.height, px = cv.pixels;
   const cxOf = (i) => (i - ox + 0.5) / s, cyOf = (j) => (j - oy + 0.5) / s;           // a pixel's centre, in points
@@ -202,7 +218,7 @@ export function rasterise(items, { width, height, scale = 2, origin = [0, 0] }, 
   };
   const rectSegs = (x, y, w, h) => [[x, y, x + w, y], [x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y]];   // clockwise from (x, y)
   for (const it of items) {
-    const fill = it.fill && it.fill !== "none" ? colourIndex(cv, it.fill) : -1;
+    const fill = it.fill && it.fill !== "none" ? colourIndex(cv, it.t === "circle" && it.op < 1 ? onWhite(it.fill, it.op) : it.fill) : -1;
     const line = it.stroke ? colourIndex(cv, it.stroke) : -1;
     const hw = Math.max((it.sw || 1) / 2, 0.5 / s);
     if (it.t === "rect") {
@@ -244,12 +260,30 @@ export function rasterise(items, { width, height, scale = 2, origin = [0, 0] }, 
         if (it.close) segs.push([pts[pts.length - 1][0], pts[pts.length - 1][1], pts[0][0], pts[0][1]]);
         stroke(segs, hw, line, it.dash);
       }
+    } else if (it.t === "text" && sized) {
+      // One dot is a box of d x d pixels, the box of dot (row q, column p) of character i starting at floor(X0 + (6i + p) d) across
+      // and floor(Y0 + q d) down, and ending before the start of the next dot, but at least one pixel each way.
+      const str = printable(it.text), idx = colourIndex(cv, it.fill || INK), d = (0.53 * (it.size || 10) * s) / 6, span = 6 * d * str.length;
+      const X0 = it.x * s + ox - (it.anchor === "middle" ? span / 2 : it.anchor === "end" ? span : 0), Y0 = it.y * s + oy - 7 * d;
+      for (const shift of it.bold ? [0, 1] : [0]) {                         // bold: drawn again one pixel to the right
+        for (let n = 0; n < str.length; n++) {
+          const glyph = glyphOf(str[n]);
+          for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) {
+            if (!((glyph[r] >> (4 - c)) & 1)) continue;
+            const i0 = Math.floor(X0 + (6 * n + c) * d), i1 = Math.max(i0, Math.floor(X0 + (6 * n + c + 1) * d) - 1);
+            const j0 = Math.floor(Y0 + r * d), j1 = Math.max(j0, Math.floor(Y0 + (r + 1) * d) - 1);
+            for (let j = Math.max(0, j0); j <= Math.min(H - 1, j1); j++) {
+              for (let i = Math.max(0, i0 + shift); i <= Math.min(W - 1, i1 + shift); i++) px[j * W + i] = idx;
+            }
+          }
+        }
+      }
     } else if (it.t === "text") {
       const str = printable(it.text), idx = colourIndex(cv, it.fill || INK), size = 6 * s * str.length;
       const x0 = Math.round(it.x * s + ox) - (it.anchor === "middle" ? Math.round(size / 2) : it.anchor === "end" ? size : 0), top = Math.round(it.y * s + oy) - 7 * s;
       for (const shift of it.bold ? [0, 1] : [0]) {                         // bold: drawn again one pixel to the right
         for (let n = 0; n < str.length; n++) {
-          const glyph = FONT_5X7[str.charCodeAt(n) - 32];
+          const glyph = glyphOf(str[n]);
           for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) {
             if (!((glyph[r] >> (4 - c)) & 1)) continue;
             const gx = x0 + shift + (6 * n + c) * s, gy = top + r * s;

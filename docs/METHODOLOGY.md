@@ -44,6 +44,10 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score. For sea
    level rise it also carries the flood-map flags (no low-emissions run, 2080 shown for 2100), which the table does not
    show for that hazard yet.
+   A ZIP of the downloads (code from 18 December 2026, made when a user asks for it) holds the PDF summary, the Excel
+   workbook and the CSV, the seven charts of the PDF summary as pictures, and, for up to 12 assets (the most exposed in 2050
+   under SSP5-8.5, when there are more), the 18 hazard maps and the nine PDFs described above. Every file is made by the
+   same code as the download it repeats, so the ZIP holds the same figures; it changes no score.
    River flood depths today are read at 90 m (from the release that binds the tiles to the Worker) where the Worker has
    the JRC/CEMS tiles: 240 x 240 cells on the grid the source GeoTIFFs' own tags
    give (3 arc seconds; 179,985 x 431,964 cells), 8 layers (the depth at the seven JRC return periods in decimetres, and a
