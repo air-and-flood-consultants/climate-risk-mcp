@@ -158,9 +158,9 @@ eq(classFields(I.assetClass("School"), ["label"]), classFields(I.assetClass(""),
 eq(classFields(I.assetClass(""), ["key", "label"]), classFields(I.assetClass("Office"), ["key", "label"]), "the fallback is still the office class (c074)");
 // Hospitals (Hazus COM6) are their own class; clinics and medical offices (COM7) keep the office months
 eq(["City Hospital", "Hospitals", "Hospitality suite", "Medical centre", "Clinic", "Healthcare", "Care home"].map((t) => I.assetClass(t).key),
-  ["hospital", "hospital", "hotel", "healthcare", "healthcare", "healthcare", "residential"], "hospital and clinic asset type classes");
+  ["hospital", "hospital", "hotel", "healthcare", "healthcare", "healthcare", "care_home"], "hospital and clinic asset type classes");
 eq([I.assetClass("Hospital").hazus, I.assetClass("Clinic").hazus, I.assetClass("Clinic").label], ["COM6", "COM7", "Clinic and medical office"], "hospital COM6, clinic COM7 and its label");
-eq(I.CLASS_LIST.length, 10, "ten asset classes");
+eq(I.CLASS_LIST.length, 11, "eleven asset classes");
 const fi = I.floodImpact([0.3, 0.6, 0.9, 1.2, 1.8, 2.6], { cls: I.assetClass("Office"), region: "AS" });
 const fp = I.floodImpact([0.3, 0.6, 0.9, 1.2, 1.8, 2.6], { cls: I.assetClass("Office"), region: "AS", protection: 100 });
 ok(fi.ead > fp.ead && fp.ead > 0 && fp.downtime_days < fi.downtime_days, "flood protection lowers damage and downtime");
@@ -250,7 +250,7 @@ ok(near(I.windDamageRatio(40 / 0.88, 70.8), 0.077522, 1e-6), "1-in-100 cyclone d
   // a total loss never takes less than the repair at the same depth (AFC assumption), so downtime does not fall as water deepens
   near(I.floodDowntimeDays(1.9, I.assetClass("Retail"), I.floodDamageRatio(1.9, "com", "OC")), 668.8, 1e-9, "retail, Oceania, 1.9 m: repair, 22 months");
   near(I.floodDowntimeDays(2.0, I.assetClass("Retail"), I.floodDamageRatio(2.0, "com", "OC")), 668.8, 1e-9, "retail, Oceania, 2.0 m: total loss, still 22 months");
-  const typeOf = { hotel: "Hotel", data_centre: "Data centre", warehouse: "Warehouse", residential: "Block of flats", industrial: "Chemical plant",
+  const typeOf = { hotel: "Hotel", data_centre: "Data centre", warehouse: "Warehouse", care_home: "Care home", residential: "Block of flats", industrial: "Chemical plant",
     agricultural: "Winery", retail: "Retail park", healthcare: "Clinic", hospital: "Hospital", office: "Office" };
   eq(I.CLASS_LIST.map((c) => c.key).filter((k) => !typeOf[k]), [], "downtime sweep names a type for every asset class (add the new class here)");
   let dips = 0, swept = 0;
@@ -271,7 +271,7 @@ ok(near(I.windDamageRatio(40 / 0.88, 70.8), 0.077522, 1e-6), "1-in-100 cyclone d
 }
 // Output recapture (c049): Hazus nets lost output by a share made up later; data centres take none (AFC judgement, 5 Dec 2026),
 // every other class keeps its Hazus figure
-eq(I.CLASS_LIST.map((c) => [c.key, c.recapture]), [["hotel", 0.6], ["data_centre", 0], ["warehouse", 0.87], ["residential", 0], ["industrial", 0.98],
+eq(I.CLASS_LIST.map((c) => [c.key, c.recapture]), [["hotel", 0.6], ["data_centre", 0], ["warehouse", 0.87], ["care_home", 0.6], ["residential", 0], ["industrial", 0.98],
   ["agricultural", 0.75], ["retail", 0.87], ["hospital", 0.6], ["healthcare", 0.6], ["office", 0.9]], "recapture per class: only the data centre changed (0.98 to 0)");
 {
   const near = (a, b, tol, msg) => ok(Math.abs(a - b) < tol, `${msg}: got ${a}, want ${b}`);
@@ -543,8 +543,8 @@ ok(xf["[Content_Types].xml"] && ["Summary", "Scores", "Impacts", "Value at risk"
 ok((xf["xl/worksheets/sheet2.xml"].match(/<row /g) || []).length === 1 + 12 * HORIZONS.length, "xlsx Scores sheet: header + a row per asset and view");
 ok((xf["xl/worksheets/sheet4.xml"].match(/<row /g) || []).length === 13, "xlsx Value at risk sheet: header + 12 rows");
 ok(!/<c [^>]*t="inlineStr"[^>]*><is><t[^>]*>[^<]*[<&][^<]*<\/t>/.test(xf["xl/worksheets/sheet3.xml"]), "xlsx text escaped");
-ok(["Hospital", "COM6", "Clinic and medical office", "COM7"].every((t) => new RegExp(`<t[^>]*>${t}</t>`).test(xf["xl/worksheets/sheet5.xml"])) && !/<t[^>]*>Healthcare<\/t>/.test(xf["xl/worksheets/sheet5.xml"]),
-  "xlsx Method sheet lists Hospital (COM6) and Clinic and medical office (COM7)");
+ok(["Hospital", "COM6", "Clinic and medical office", "COM7", "Care and nursing home", "RES6"].every((t) => new RegExp(`<t[^>]*>${t}</t>`).test(xf["xl/worksheets/sheet5.xml"])) && !/<t[^>]*>Healthcare<\/t>/.test(xf["xl/worksheets/sheet5.xml"]),
+  "xlsx Method sheet lists Hospital (COM6), Clinic and medical office (COM7) and Care and nursing home (RES6)");
 {
   // residential also prints 0%, so the four cells must sit in the one row (c049)
   const rowOf = (label) => (xf["xl/worksheets/sheet5.xml"].match(/<row [^>]*>[\s\S]*?<\/row>/g) || []).find((r) => new RegExp(`<t[^>]*>${label}</t>`).test(r)) || "";

@@ -322,6 +322,18 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
   restoration, so a hospital's operations loss is an upper-side figure. Reading Table 14.12 another way (18 and 24
   months as all-in times) would give about 1.3 times the office figure at shallow depth (18 months against 14)
   instead of 1.7 times.
+- **Care and nursing homes (changed 19 December 2026).** Care and nursing homes have their own class, Hazus RES6 (nursing
+  home), labelled "Care and nursing home". A type holding "care home", "nursing home" or "residential care" takes it.
+  Until 19 December 2026 these types matched the residential class through "home" or "residential", and so took the
+  restoration months of a block of flats (Hazus RES3) and no output recapture. Hazus Table 14.12 gives RES5 and RES6 the
+  same flood restoration time as offices and clinics (14 and 18.5 months for the first two depth bands, 25 for the third,
+  capped at 24, and 18 at total loss), and Table 14.16 a recapture of 60%. So a care home's flood downtime is 3% to 33%
+  longer an event than before, and its operations lost about half as large after a flood, and 40% of before after wind or
+  fire; damage does not change. The damage curve (JRC residential), the wind multipliers (residential's, by AFC's
+  judgement: the RES6 row of Hazus Hurricane Table 8-15 has not been read) and the absence of a heat setting are kept
+  from the residential class, AFC's judgement: JRC has no curve for care buildings, and no source gives a care home's
+  work intensity. "Retirement home" stays residential, as it can mean independent housing, and "assisted living" and
+  "nursing facility" stay as they were; type "care home" for a care home (c034).
 - **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
   an unrecognised type separated 14 December 2026).** The class is the first one, in a fixed order, whose pattern matches
   the type text. An empty type is screened as an office and labelled "Office (assumed: no type given)". A text that
