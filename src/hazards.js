@@ -211,7 +211,9 @@ function wildfireOf(c, h, cl) {
   } else if (h.family && cl.dT != null) {                     // no fire weather data here: the warmer-and-drier rule
     const dS = cl.spei_d ?? 0;
     if (wf.score >= 2 && wf.score < 5 && cl.dT >= 1.0 && dS <= -0.3) {
-      wf = { ...wf, score: wf.score + 1, trend: "up", note: `Raised one band: ${signed(cl.dT)} C warmer and drier (SPEI-12 ${signed(dS, 2)})` }; raised = 2;
+      // the same printed figures as the temperature and drought rows (printed(), below)
+      const dTP = printed(cl.dT, 1, (v) => band(v, BAND_CUTS.temperature_rise)), dSP = printed(dS, 2, (v) => band(-v, BAND_CUTS.drought));
+      wf = { ...wf, score: wf.score + 1, trend: "up", note: `Raised one band: ${signed(dTP)} C warmer and drier (SPEI-12 ${signed(dSP, 2)})` }; raised = 2;
     }
   }
   return { score: { ...wf, ...(h.family === "rcp" && ratio != null ? { notes: ["RCP: fire weather from the matching SSP (no open CMIP5 fire weather)"] } : {}) }, raised };
@@ -242,26 +244,29 @@ export function climateScores(c, h, ids = CLIMATE_IDS, cl) {
     } else if (!h.family) {
       out[id] = null;                                          // changes from 1995-2014: none for today
     } else if (id === "temperature_rise") {
-      out[id] = cl.dT == null ? null : {
-        score: band(cl.dT, BAND_CUTS.temperature_rise), value: r1(cl.dT),
-        text: `${signed(cl.dT)} C on 1995-2014 (mean ${r1(c.tas_hist + cl.dT)} C a year)`,
+      if (cl.dT == null) { out[id] = null; continue; }
+      const dTP = printed(cl.dT, 1, (v) => band(v, BAND_CUTS.temperature_rise));      // the figures that set a band are printed as the map's popups print them
+      out[id] = {
+        score: band(cl.dT, BAND_CUTS.temperature_rise), value: dTP,
+        text: `${signed(dTP)} C on 1995-2014 (mean ${r1(c.tas_hist + cl.dT)} C a year)`,
       };
     } else if (id === "precipitation_change") {
       if (cl.pr_pct == null) { out[id] = null; continue; }
       const cuts = BAND_CUTS.precipitation_change;
       const sp = band(Math.abs(cl.pr_pct), cuts);
       const sr = cl.rx5_pct == null ? 1 : band(cl.rx5_pct, cuts);
+      const prP = printed(cl.pr_pct, 0, (v) => band(Math.abs(v), cuts)), rxP = printed(cl.rx5_pct, 0, (v) => band(v, cuts));
       out[id] = {
-        score: Math.max(sp, sr), value: Math.round(cl.pr_pct),
-        text: `Annual rainfall ${pct(cl.pr_pct)}${cl.rx5_pct != null ? `, wettest 5 days ${pct(cl.rx5_pct)}` : ""}`,
+        score: Math.max(sp, sr), value: prP,
+        text: `Annual rainfall ${pct(prP)}${cl.rx5_pct != null ? `, wettest 5 days ${pct(rxP)}` : ""}`,
         direction: cl.pr_pct <= -5 ? "drier" : cl.pr_pct >= 5 ? "wetter" : "similar",
       };
     } else if (id === "drought") {
       if (cl.spei_d == null) { out[id] = null; continue; }
-      const dS = cl.spei_d;
-      let text = dS <= -0.1 ? `Drier: SPEI-12 drought index ${signed(dS, 2)}` : dS >= 0.1 ? `Wetter: SPEI-12 drought index ${signed(dS, 2)}` : "Little change in the SPEI-12 drought index";
+      const dS = cl.spei_d, dSP = printed(dS, 2, (v) => band(-v, BAND_CUTS.drought));
+      let text = dSP <= -0.1 ? `Drier: SPEI-12 drought index ${signed(dSP, 2)}` : dSP >= 0.1 ? `Wetter: SPEI-12 drought index ${signed(dSP, 2)}` : "Little change in the SPEI-12 drought index";
       if (cl.cdd != null) text += `; longest dry spell ${Math.round(cl.cdd)} days${cl.cdd_d != null ? ` (${signed(cl.cdd_d, 0)})` : ""}`;
-      out[id] = { score: band(-dS, BAND_CUTS.drought), value: r2(dS), text,
+      out[id] = { score: band(-dS, BAND_CUTS.drought), value: dSP, text,
         ...(h.family === "rcp" ? { notes: ["RCP: SPEI-12 from the matching SSP (no open CMIP5 SPEI); dry spells are CMIP5"] } : {}) };
     }
   }
