@@ -29,6 +29,16 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    the same tiles and coloured with the depth bands the flood score uses; it changes no score. For the six climate
    hazards it shows a 17 x 17 window of 0.25 degree squares (from 9 December 2026), each square scored by the same code
    that scores an asset standing at its centre, with the figures that set the band; this changes no score either.
+   The printed figures of temperature rise, changing rainfall and drought, in the table, the downloads and the map, are
+   cut toward zero to the precision shown, not rounded to the nearest (AFC's own print rule, code from 18 December 2026),
+   so a figure always agrees with its band and a printed change is never larger than the stored one.
+   Where a score is set by a change, a sum or a ratio of two stored figures (SPEI-12 under SSPs and RCPs; the days above 35 C
+   and 40 C and the longest dry spell under RCPs; the dry spell change and the wettest 5 days under SSPs), that figure is
+   first put back on its grid (0.01 for SPEI-12, 0.1 day for the day counts, a millionth of a point for the wettest 5 days
+   ratio), so a change that is exactly a band edge reads as that band (AFC's rule, code from 19 December 2026). This makes a
+   score follow the stored figure, its printed value and the band words. It does not bring a score closer to the source
+   data: the tiles round each value to its step, so the change behind a stored difference lies within about one step either
+   side of it.
    A Compare divider shows two views side by side (code from 16 December 2026); it changes no score.
    The server can also draw the same squares as still maps, for the PDF and ZIP downloads to use (code from 15 December
    2026): one hazard in one view round one asset, in the card's band colours, on an equirectangular frame
@@ -41,6 +51,10 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score. For sea
    level rise it also carries the flood-map flags (no low-emissions run, 2080 shown for 2100), which the table does not
    show for that hazard yet.
+   A ZIP of the downloads (code from 18 December 2026, made when a user asks for it) holds the PDF summary, the Excel
+   workbook and the CSV, the seven charts of the PDF summary as pictures, and, for up to 12 assets (the most exposed in 2050
+   under SSP5-8.5, when there are more), the 18 hazard maps and the nine PDFs described above. Every file is made by the
+   same code as the download it repeats, so the ZIP holds the same figures; it changes no score.
    River flood depths today are read at 90 m (from the release that binds the tiles to the Worker) where the Worker has
    the JRC/CEMS tiles: 240 x 240 cells on the grid the source GeoTIFFs' own tags
    give (3 arc seconds; 179,985 x 431,964 cells), 8 layers (the depth at the seven JRC return periods in decimetres, and a
@@ -74,7 +88,7 @@ A screening of 250 assets takes well under a second once the tiles are read.
 | Coastal flooding | WRI Aqueduct Floods v2 coastal maps, with subsidence in the 2030, 2050 and 2080 maps, 50th percentile sea level rise | about 1 km | present sea level; 2030, 2050, 2080 under RCP4.5 and RCP8.5 | CC BY 4.0 |
 | Flood protection | FLOPROS (Scussolini et al. 2016): river from the merged layer, coastal from the larger of the design and policy layers; for both layers, empty cells take the highest value among the nearest recorded cells up to 3 cells (0.75 degree) away | sub-national units, gridded to 0.25 degree | present | CC BY 3.0 |
 | Tropical cyclones (score) | NOAA NCEI IBTrACS v04r01 best tracks (Knapp et al. 2010), passages within 100 km | 0.25 degree | 1980-2024 | Public domain (NOAA) |
-| Tropical cyclones (damage) | STORM 10-minute wind speed return periods (Bloemendaal et al. 2020, 2022), present and the median of four future HighResMIP models | 10 km, regridded | present; future scaled by global warming (IPCC AR6 WG1 Table 4.5) | CC0 |
+| Tropical cyclones (damage) | STORM 10-minute wind speed return periods (Bloemendaal et al. 2020, 2022), present and the median of four future HighResMIP models | 10 km, regridded | present; future scaled by global warming (IPCC AR6 WG1 Table 4.5) up to STORM's own change (SSP5-8.5, 2015-2050) and held there | CC0 |
 | Wildfire | GFED5 burned area (Chen et al. 2023), non-crop fires | 0.25 degree | 2001-2020 | CC BY 4.0 |
 | Fire weather | Canadian Fire Weather Index extremes in 14 to 16 CMIP6 models (Quilcaille et al. 2023), as a ratio to 1995-2014, capped at 3 | 0.25 degree | SSP1-2.6, SSP2-4.5, SSP5-8.5 | CC BY 4.0 |
 | Population density | GPW v4 rev 11 (CIESIN) via the World Bank CCKP, to damp the 25 km burned fraction in dense urban areas | 0.25 degree | 2020 | CC BY 4.0 |
@@ -146,7 +160,19 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   could not be read) the asset gets Aqueduct's river depths exactly as before, with the reason in `region.river_map_reason`
   and a note on its river flood score.
 - **Cyclone winds.** STORM's present winds and the median of its four future models are interpolated to the asset;
-  futures are scaled by the global warming of each scenario and horizon.
+  futures are scaled by the global warming of each scenario and horizon, up to STORM's own change and no further
+  (changed 17 December 2026, c038). STORM's one future run is SSP5-8.5 for 2015-2050, which the engine takes as 1.5 C of
+  warming, the SSP5-8.5 central estimate for 2041-2060 in IPCC AR6 WG1 Table 4.5 (the paper states no warming level; c080
+  holds that question), so the wind at each return period is the present wind plus STORM's change times
+  k = the view's warming / 1.5 C, with k kept between 0 and 1. The 2030 and 2050 views are unchanged; 2100 under SSP2-4.5
+  and SSP5-8.5 (and RCP4.5 and RCP8.5, which take the paired SSP's warming) now use STORM's 2015-2050 change unscaled, so
+  those four views give the same cyclone damage as 2050 under SSP5-8.5. Before this change k had no upper limit (2.33
+  at 2100 under SSP5-8.5, 1.2 under SSP2-4.5), so STORM's change was stretched past the warming it simulates, and where
+  STORM's winds fall, as in the Bay of Bengal (Bloemendaal et al. 2022), the stretched fall took the winds under the
+  damage curve's threshold. The score stays IBTrACS, held at today's. The note on a future view with a score of 2 or more
+  says whether STORM's winds give higher, lower or about the same cyclone damage as today at the site (compared at 3
+  decimals of the percentage a year, the precision of the per-asset `expected_annual_damage_pct`); where STORM gives no
+  winds at the site, or no future winds, it says that instead.
 - **Wildfire.** The 25 km burned fraction is damped where people live densely (x 1 / (1 + people per km2 / 300)) and
   scaled in future by the change in fire weather days (capped at 3 times).
 - **Rebuilding the tiles.** `scripts/grids/` has a builder per dataset with download and usage notes in each file:
@@ -311,7 +337,12 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
 - **No waves, and no subsidence today, on the coast.** The coastal maps leave out waves; today's map has no land subsidence and the future maps add modelled, not measured, subsidence.
 - **No extratropical windstorms.** Wind is tropical cyclones only (STORM and IBTrACS), so European winter storms are not covered.
 - **Sea level rise** is judged from the coastal maps plus local projected rise, not a fine-scale elevation model.
-- **Cyclone futures** in the score are held at today's frequency; only the damage uses future winds.
+- **Cyclone futures** in the score are held at today's frequency; only the damage uses future winds. Beyond STORM's
+  mid-century run the wind change is held, not projected: no open dataset gives local cyclone winds for 2100, so 2100
+  cyclone damage under SSP2-4.5 and SSP5-8.5 is STORM's 2015-2050 result. Where STORM's winds rise, that makes 2100
+  damage probably an underestimate, not a forecast: all four STORM models agree that mean maximum winds rise by 2050
+  (Bloemendaal et al. 2022), and holding the change there does not carry the rise further. The paper gives no basis for
+  scaling either its rises or its falls past its own run.
 - **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself.
 - **The climate change part and the 1-in-100 event damage are not validated.** No source checks the size of the climate
   change part: it inherits every assumption of the expected annual damage, and its baseline is not the same period for
@@ -330,6 +361,18 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
   restoration, so a hospital's operations loss is an upper-side figure. Reading Table 14.12 another way (18 and 24
   months as all-in times) would give about 1.3 times the office figure at shallow depth (18 months against 14)
   instead of 1.7 times.
+- **Care and nursing homes (changed 19 December 2026).** Care and nursing homes have their own class, Hazus RES6 (nursing
+  home), labelled "Care and nursing home". A type holding "care home", "nursing home" or "residential care" takes it.
+  Until 19 December 2026 these types matched the residential class through "home" or "residential", and so took the
+  restoration months of a block of flats (Hazus RES3) and no output recapture. Hazus Table 14.12 gives RES5 and RES6 the
+  same flood restoration time as offices and clinics (14 and 18.5 months for the first two depth bands, 25 for the third,
+  capped at 24, and 18 at total loss), and Table 14.16 a recapture of 60%. So a care home's flood downtime is 3% to 33%
+  longer an event than before, and its operations lost about half as large after a flood, and 40% of before after wind or
+  fire; damage does not change. The damage curve (JRC residential), the wind multipliers (residential's, by AFC's
+  judgement: the RES6 row of Hazus Hurricane Table 8-15 has not been read) and the absence of a heat setting are kept
+  from the residential class, AFC's judgement: JRC has no curve for care buildings, and no source gives a care home's
+  work intensity. "Retirement home" stays residential, as it can mean independent housing, and "assisted living" and
+  "nursing facility" stay as they were; type "care home" for a care home (c034).
 - **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
   an unrecognised type separated 14 December 2026).** The class is the first one, in a fixed order, whose pattern matches
   the type text. An empty type is screened as an office and labelled "Office (assumed: no type given)". A text that
@@ -370,7 +413,7 @@ Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 r
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **River flooding** | acute | Depth of a 1-in-100-year (1% a year) river flood at the asset, 90 m grid (1 km where the 90 m map is not used) | Not in the mapped flood area and none within about 1 km | Flood area within about 1 km | Up to 0.5 m deep | 0.5 to 1.5 m deep | 1.5 m or deeper | Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the local flood protection standard (FLOPROS); downtime from FEMA Hazus restoration times | JRC/CEMS global river flood hazard maps v2.1.2 (90 m, present climate) where the 90 m map is used, else WRI Aqueduct Floods v2 (1980 baseline); change to 2030, 2050 and 2080 under RCP4.5 and RCP8.5 from WRI Aqueduct Floods v2, median of five climate models |
 | **Coastal flooding** | acute | Depth of a 1-in-100-year (1% a year) coastal flood at the asset, 1 km grid | Not in the mapped flood area and none within about 1 km | Flood area within about 1 km | Up to 0.5 m deep | 0.5 to 1.5 m deep | 1.5 m or deeper | Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the coastal protection standard where FLOPROS gives one (design or policy layers, for the area or within 0.75 degree; otherwise none); the figure without defences is in the detail and the downloads; downtime from FEMA Hazus restoration times | WRI Aqueduct Floods v2: present-day sea level; 2030, 2050 and 2080 under RCP4.5 and RCP8.5 with median sea level rise and land subsidence |
-| **Tropical cyclones** | acute | How often tropical cyclones passed within 100 km, 1980 to 2024 | Less than 1 tropical storm in 50 years | Tropical storms (34 kt+) at least once in 50 years | Hurricane-force (64 kt+) once in 33 years or more, or tropical storms every 5 years | Hurricane-force once in 10 years or more, or a major storm (96 kt+) once in 50 | Hurricane-force once in 4 years or more, or a major storm once in 20 | Expected annual damage from STORM wind speeds at return periods of 10 to 1000 years and the Emanuel wind damage curve with Eberenz et al. regional calibration; downtime from FEMA Hazus hurricane recovery times | NOAA IBTrACS v04r01 best tracks, 1980 to 2024 (score); STORM synthetic cyclone winds (damage), future winds scaled from STORM's high-emissions mid-century run by global warming |
+| **Tropical cyclones** | acute | How often tropical cyclones passed within 100 km, 1980 to 2024 | Less than 1 tropical storm in 50 years | Tropical storms (34 kt+) at least once in 50 years | Hurricane-force (64 kt+) once in 33 years or more, or tropical storms every 5 years | Hurricane-force once in 10 years or more, or a major storm (96 kt+) once in 50 | Hurricane-force once in 4 years or more, or a major storm once in 20 | Expected annual damage from STORM wind speeds at return periods of 10 to 1000 years and the Emanuel wind damage curve with Eberenz et al. regional calibration; downtime from FEMA Hazus hurricane recovery times | NOAA IBTrACS v04r01 best tracks, 1980 to 2024 (score); STORM synthetic cyclone winds (damage), future winds scaled from STORM's high-emissions 2015-2050 run by global warming, up to STORM's own change and held there |
 | **Wildfire** | acute | Average share of the surrounding land (about 25 km grid) burnt each year by non-agricultural fires, 2001 to 2020 | Almost no fire recorded | 0.05% to 0.5% a year, or fires in 8 of 20 years | 0.5% to 1.5% a year | 1.5% to 5% a year | 5% a year or more | Expected annual damage = chance of burning a year x 11% loss given fire (USDA Forest Service response function, built-up share). The chance is the 25 km burned fraction, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve | GFED5 burned area (Chen et al. 2023); fire weather days from the Canadian Fire Weather Index in 14-16 CMIP6 models (Quilcaille et al. 2023). Future scores go up one band where fire weather days rise by half or more |
 | **Extreme heat** | acute | Days a year above 35 C, or with a heat index of 39 C or more (humid heat), whichever is higher | Fewer than 2 days | 2 to 9 days | 10 to 29 days | 30 to 59 days | 60 days or more | Working days lost a year from the Foster et al. (2021) work capacity curve, by work intensity and air conditioning | World Bank Climate Change Knowledge Portal, CMIP6 ensemble median (0.25 degree); CMIP5 days above 35 and 40 C from the IPCC AR6 Atlas for RCPs |
 | **Temperature rise** | chronic | Rise in mean annual temperature from 1995-2014 | Under 1.0 C | 1.0 to 1.4 C | 1.5 to 1.9 C | 2.0 to 2.4 C | 2.5 C or more | Shown as a change; not converted to money | World Bank CCKP CMIP6 ensemble median (SSP); IPCC AR6 Atlas CMIP5 median of 21 to 29 models (RCP) |
@@ -407,6 +450,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 
 - Baugh, C., Colonese, J., D'Angelo, C., Dottori, F., Neal, J., Prudhomme, C. and Salamon, P. (2024) Global river flood hazard maps, version 2.1.2. European Commission, Joint Research Centre. http://data.europa.eu/89h/jrc-floods-floodmapgl_rp50y-tif (CC BY 4.0). The v2 method is described in the dataset's README, CHANGELOG and the CEMS wiki (https://confluence.ecmwf.int/display/CEMS/CEMS-Flood+flood+inundation+maps).
 - Bloemendaal, N. et al. (2020) Generation of a global synthetic tropical cyclone hazard dataset using STORM. *Scientific Data* 7, 40. doi:10.1038/s41597-020-0381-2. Data: doi:10.4121/12705164 and doi:10.4121/14510817.v3 (CC0).
+- Bloemendaal, N. et al. (2022) A globally consistent local-scale assessment of future tropical cyclone risk. *Science Advances* 8, eabm8438. doi:10.1126/sciadv.abm8438.
 - Chen, Y. et al. (2023) Multi-decadal trends and variability in burned area from the fifth version of the Global Fire Emissions Database (GFED5). *Earth System Science Data* 15. Data: Zenodo record 7668424 (CC BY 4.0).
 - CIESIN (2018) Gridded Population of the World, Version 4 (GPW v4), Population Density, Revision 11. NASA SEDAC.
 - Dottori, F., Salamon, P., Bianchi, A., Alfieri, L., Hirpa, F. A. and Feyen, L. (2016) Development and evaluation of a framework for global flood hazard mapping. *Advances in Water Resources* 94, 87-102. doi:10.1016/j.advwatres.2016.05.002. The method paper of version 1 of the JRC maps; version 2 is not yet published (its paper is "under preparation", README R01).

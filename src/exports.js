@@ -37,17 +37,20 @@ function rowsFor(r) {
   return { head, rows };
 }
 
-const csvCell = (v) => {
+export const csvCell = (v) => {
   if (v == null) return "";
   let s = String(v);
   if (/^[=+\-@\t\r]/.test(s) && typeof v === "string") s = `'${s}`; // no formula injection in spreadsheet apps
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
+// The sentence the CSV closes with (before its link); the ZIP's README (zipexport.js) says the same.
+export const csvClosing = (r) => `Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. The overall score is the highest hazard score, leaving out temperature rise (Warming), which is shown but not counted. Damage and disruption use generic published curves; not a site-specific assessment or loss estimate.`;
+
 export function toCsv(r, footer) {
   const { head, rows } = rowsFor(r);
   const lines = [head, ...rows].map((row) => row.map(csvCell).join(","));
-  lines.push("", csvCell(`Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. The overall score is the highest hazard score, leaving out temperature rise (Warming), which is shown but not counted. Damage and disruption use generic published curves; not a site-specific assessment or loss estimate. ${footer || ""}`));
+  lines.push("", csvCell(`${csvClosing(r)} ${footer || ""}`));
   lines.push(csvCell(`Sources: ${r.attribution}`));
   return "﻿" + lines.join("\r\n") + "\r\n";
 }
@@ -221,26 +224,39 @@ async function deflate(b) {
   } catch { return null; }
 }
 
-export async function zip(files) {
+// The MS-DOS date of "YYYY-MM-DD": day in bits 0 to 4, month in bits 5 to 8, years since 1980 in bits 9 to 15 (time 0). A date
+// that is not a real one from 1980 to 2107 gives the default, 0x5b21 (the date every entry of the .xlsx has always had).
+const DOS_DATE_DEFAULT = 0x5b21;
+function dosDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? ""));
+  if (!m) return DOS_DATE_DEFAULT;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  return y >= 1980 && y <= 2107 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? (y - 1980) * 512 + mo * 32 + d : DOS_DATE_DEFAULT;
+}
+
+// `files`: [{ name, data (a string or bytes), store? }]. An entry with `store: true` is written as it is (method 0), never passed to
+// deflate: PNG, PDF and .xlsx are already compressed. `date` ("YYYY-MM-DD") sets the date of every entry; without it, 0x5b21.
+export async function zip(files, { date } = {}) {
   const enc = new TextEncoder();
   const parts = [], central = [];
+  const dos = date ? dosDate(date) : DOS_DATE_DEFAULT;
   let off = 0;
   for (const f of files) {
     const name = enc.encode(f.name);
     const data = typeof f.data === "string" ? enc.encode(f.data) : f.data;
     const crc = crc32(data);
-    const def = await deflate(data);
+    const def = f.store ? null : await deflate(data);
     const useDef = def && def.length < data.length;
     const body = useDef ? def : data;
     const method = useDef ? 8 : 0;
     const lh = new DataView(new ArrayBuffer(30));
     lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
-    lh.setUint16(10, 0, true); lh.setUint16(12, 0x5b21, true); lh.setUint32(14, crc, true); lh.setUint32(18, body.length, true);
+    lh.setUint16(10, 0, true); lh.setUint16(12, dos, true); lh.setUint32(14, crc, true); lh.setUint32(18, body.length, true);
     lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
     parts.push(new Uint8Array(lh.buffer), name, body);
     const ch = new DataView(new ArrayBuffer(46));
     ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
-    ch.setUint16(10, method, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x5b21, true); ch.setUint32(16, crc, true);
+    ch.setUint16(10, method, true); ch.setUint16(12, 0, true); ch.setUint16(14, dos, true); ch.setUint32(16, crc, true);
     ch.setUint32(20, body.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
     ch.setUint32(42, off, true);
     central.push(new Uint8Array(ch.buffer), name);
