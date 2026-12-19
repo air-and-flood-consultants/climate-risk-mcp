@@ -35,8 +35,9 @@ benchmark. A report made before this change can show one band lower at such a ce
 - **Floats that move.** The unrounded figures move by float noise only: the RCP day counts and the SSP dry spell change by at
   most 3e-14 days, SPEI by 4e-16, and the heat impact's `lost_days` and `hours_lost_pct` by under 1e-15 relative. The Rx5day
   ratio moves by at most 5e-7 of a point, which is the step. Where a stored dry spell change is exactly a half day and the float
-  had put it under, the text's change moves by one day (11.499999999999996 printed "+11", now 11.5 prints "+12"). No score
-  reads it.
+  had put it under, the text's change moves by one day (11.499999999999996 printed "+11", now 11.5 prints "+12"). The same holds
+  for the days in extreme heat's `value` and text and for the RCP dry spell days in the drought text, where a stored sum is
+  exactly a half day. None of these figures moved at the 12 sample assets, and no score reads them.
 - **What users see.** Drought `value` at a cut moves from -0.29 to -0.30 (3%) and its word with it; the heat popup from 1 to 2
   days; the Rx5day figure in the rainfall text from "+9%" to "+10%"; and a wildfire score is raised where there is no fire
   weather layer, today's band is 2 to 4, the warming is 1.0 C or more and the stored SPEI fall is exactly 0.30. The c046 entry
