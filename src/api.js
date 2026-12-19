@@ -1,14 +1,15 @@
 // HTTP API the result card calls.
 //   POST /api/screen  { assets: [...] }                         -> full result (assets uploaded or pasted in the card)
-//   POST /api/export  { format: csv|xlsx|pdf, assets: [...located], image?, bounds? } -> private link, kept 24 h
+//   POST /api/export  { format: csv|xlsx|pdf|zip, assets: [...located], image?, bounds? } -> private link, kept 24 h (zip: the three files, the charts, the maps and the per-hazard PDFs in one ZIP)
 //   POST /api/export  { format: hazard-pdf, hazard, assets: [one located asset] }   -> one asset's one hazard as a PDF, same private link
 //   POST /api/flood-window { lat, lon }                          -> the 1-in-100-year flood depths round one point (the card's flood layer)
 //   POST /api/hazard-window { lat, lon, hazard }                 -> AFC's band, and the figures behind it, for the 17 x 17 climate squares round one point (the card's map layers for the six climate hazards)
-//   GET  /export/<id>.<csv|xlsx|pdf>                             -> the stored file
+//   GET  /export/<id>.<csv|xlsx|pdf|zip>                         -> the stored file
 // Exports are re-scored on the server from the assets' coordinates: the browser never supplies scores.
 import { screenPortfolio, buildResult } from "./screen.js";
 import { toCsv, toXlsx } from "./exports.js";
 import { buildPdf, buildHazardPdf, hazardPdfMaps, hazardPdfName } from "./report.js";
+import { buildZip, ZIP_BUDGET } from "./zipexport.js";
 import { Reader } from "./grids.js";
 import { CLIMATE_IDS, HAZARD_IDS } from "./hazards.js";
 import { floodWindowReply, hazardWindow } from "./window.js";
@@ -26,6 +27,7 @@ const TYPES = {
   csv: "text/csv; charset=utf-8",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   pdf: "application/pdf",
+  zip: "application/zip",
 };
 // Stored files can also be the interactive report (made by the MCP tool for clients without the card, never by /api/export).
 const SERVED = { ...TYPES, html: "text/html; charset=utf-8" };
@@ -106,13 +108,14 @@ export async function handleApi(path, request, env, origin) {
       if (!body || !Array.isArray(body.assets)) return apiError("BAD_REQUEST", "Send { format, assets }.");
       const fmt = body.format;
       if (fmt === "hazard-pdf") return await hazardPdfExport(body, env, origin);   // awaited, so a throw reaches the catch below
-      if (!TYPES[fmt]) return apiError("BAD_REQUEST", "Format must be csv, xlsx or pdf.");
+      if (!TYPES[fmt]) return apiError("BAD_REQUEST", "Format must be csv, xlsx, pdf or zip.");
       if (!env.EXPORTS) return apiError("NO_STORAGE", "Downloads aren't set up on this server yet.", 503);
       if (body.assets.length > LIMITS.maxAssets) return apiError("TOO_MANY", `Up to ${LIMITS.maxAssets} assets.`);
       const re = await rescore(body.assets, env, origin);
       if (re.error) return json({ error: re.error }, 422);
       const out = re.out;
       const id = randomId();
+      if (fmt === "zip") return await zipExport(out, id, jpeg(body), env, origin);   // awaited, so its own catch answers a throw
       let bytes;
       if (fmt === "csv") bytes = new TextEncoder().encode(toCsv(out, LINKS.exportFooter));
       else if (fmt === "xlsx") bytes = await toXlsx(out, LINKS.exportFooter);
@@ -169,6 +172,22 @@ async function hazardPdfExport(body, env, origin) {
     return apiError("STORAGE_FAILED", "The PDF was made but couldn't be saved. Please try again in a moment.", 503);
   }
   return json({ url: `${origin}/export/${id}.pdf`, filename, expires_in_hours: Math.round(EXPORT_TTL_SECONDS / 3600) });
+}
+
+// The ZIP (c005): the PDF summary, the Excel workbook and the CSV, the seven charts, and the maps and per-hazard PDFs of the most exposed
+// assets, in one file, stored as the other downloads are (private link, 24 hours; serveExport serves it as /export/<id>.zip, an
+// attachment). The portfolio is already re-scored. A part that cannot be made is left out and named in the ZIP's README, so only a ZIP
+// with nothing in it, one over the budget (which buildZip prevents), or a failed store write is an error: a plain sentence, no stack.
+async function zipExport(out, id, image, env, origin) {
+  try {
+    const made = await buildZip({ result: out, reader: new Reader(env, origin), image, reportId: id, info: REPORT, links: LINKS });
+    if (made.bytes.length > ZIP_BUDGET + 1024 * 1024) throw new Error(`The ZIP is ${made.bytes.length} bytes, over its budget`);
+    await env.EXPORTS.put(`x/${id}`, made.bytes, { expirationTtl: EXPORT_TTL_SECONDS, metadata: { filename: made.filename, fmt: "zip" } });
+    return json({ url: `${origin}/export/${id}.zip`, filename: made.filename, expires_in_hours: Math.round(EXPORT_TTL_SECONDS / 3600) });
+  } catch (e) {
+    console.error("zip export failed", e?.stack || e);
+    return apiError("FAILED", "The ZIP couldn't be made. Please try again.", 500);
+  }
 }
 
 export async function serveExport(id, ext, env) {

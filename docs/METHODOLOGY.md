@@ -29,6 +29,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    the same tiles and coloured with the depth bands the flood score uses; it changes no score. For the six climate
    hazards it shows a 17 x 17 window of 0.25 degree squares (from 9 December 2026), each square scored by the same code
    that scores an asset standing at its centre, with the figures that set the band; this changes no score either.
+   The printed figures of temperature rise, changing rainfall and drought, in the table, the downloads and the map, are
+   cut toward zero to the precision shown, not rounded to the nearest (AFC's own print rule, code from 18 December 2026),
+   so a figure always agrees with its band and a printed change is never larger than the stored one.
    A Compare divider shows two views side by side (code from 16 December 2026); it changes no score.
    The server can also draw the same squares as still maps, for the PDF and ZIP downloads to use (code from 15 December
    2026): one hazard in one view round one asset, in the card's band colours, on an equirectangular frame
@@ -41,6 +44,10 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score. For sea
    level rise it also carries the flood-map flags (no low-emissions run, 2080 shown for 2100), which the table does not
    show for that hazard yet.
+   A ZIP of the downloads (code from 18 December 2026, made when a user asks for it) holds the PDF summary, the Excel
+   workbook and the CSV, the seven charts of the PDF summary as pictures, and, for up to 12 assets (the most exposed in 2050
+   under SSP5-8.5, when there are more), the 18 hazard maps and the nine PDFs described above. Every file is made by the
+   same code as the download it repeats, so the ZIP holds the same figures; it changes no score.
    River flood depths today are read at 90 m (from the release that binds the tiles to the Worker) where the Worker has
    the JRC/CEMS tiles: 240 x 240 cells on the grid the source GeoTIFFs' own tags
    give (3 arc seconds; 179,985 x 431,964 cells), 8 layers (the depth at the seven JRC return periods in decimetres, and a
