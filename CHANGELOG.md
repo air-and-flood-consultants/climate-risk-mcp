@@ -39,6 +39,46 @@ Scores, bands, the overall score, every other hazard and the benchmark do not mo
   reply is the only thing that differs (the other 18 hashes pass, and main's text put back returns the old hashes). The stored
   hashes of the card's HTML and of the v2 PDF's text, c003's test 9, are retired: c115. The unit total goes from 1,092 to 1,338
   (less two, plus the 248 new).
+### Added: a ZIP of the downloads, with the charts, the maps and the per-hazard PDFs (v3 maps 5, c005)
+
+No score, impact, value at risk, existing download (Excel, CSV, PDF summary, the PDF for one asset and hazard), text or tool
+definition changes, and no library, origin or Content Security Policy entry is added. The card gains one button, "Download ZIP
+(reports, charts, maps)". The ZIP is not made by the MCP tool.
+
+- `POST /api/export` with `"format": "zip"` re-scores the located assets as the other formats do and answers a private link, kept
+  for 24 hours, to one ZIP. It holds the PDF summary (with the card's map picture when the card sent one), the Excel workbook and
+  the CSV; the seven charts of the PDF summary as PNGs (Today and 2050 under SSP5-8.5); for each of the 12 most exposed located
+  assets (the PDF's "most exposed" order, 2050 under SSP5-8.5), its 18 hazard maps as PNGs and its nine per-hazard PDFs; a
+  `maps/index.csv` with one row for each map; and a `README.txt`. Assets without maps are named in the README.
+- A part that cannot be made is left out and named in the README ("Not included"). The whole ZIP is kept under 24 MiB, under the
+  25 MiB a KV value may hold: a map or PDF that would take it over, and every one after it, is left out and listed ("Left out to
+  keep the ZIP under 24 MiB"). If nothing could be made, or the file cannot be stored, the answer is 500 with "The ZIP couldn't be
+  made. Please try again." and no stack. An unknown format answers 400 with "Format must be csv, xlsx, pdf or zip." (it said "csv,
+  xlsx or pdf.").
+- No library: the ZIP is written by the engine's own writer (the one that makes the .xlsx) and the chart PNGs by the PNG encoder
+  and rasteriser that draw the maps. `src/exports.js`: `zip(files, { date })` takes a date (`YYYY-MM-DD`) for every entry, and a
+  file may carry `store: true` to be written without deflate (PNG, PDF and .xlsx are already compressed); with neither, `zip`
+  writes the bytes it wrote before, and the .xlsx is unchanged (the SHA-256 of each inflated entry, for the 12 sample assets, is
+  the same before and after). `csvClosing` is exported (the CSV's closing sentence), and `toCsv` writes the same bytes.
+- `src/chartpng.js` (new): `chartPng(chart)` draws one chart of `src/charts.js` as a paletted PNG, laid out as the PDF draws it.
+  `src/report.js`: the seven chart calls of the PDF summary are one exported list, `PDF_CHARTS`, which the PDF and the ZIP both
+  draw from, so the ZIP's charts cannot drift from the PDF's. The PDF summary is unchanged (the SHA-256 of each page's inflated
+  content stream, for the 12 sample assets, is the same before and after). `hazardViewNotes(asset, hazard, view)` is c004's
+  private `notes` moved out with the same logic, and `ukDate` is exported.
+- `src/maprender.js`: the rasteriser can draw a text with a dot sized to the chart's own text widths (`sized`, off for maps, so the
+  maps are unchanged) and a circle with an `op` below 1 as its colour blended on white. The shared text step now keeps "…" and
+  draws it with a glyph of its own (`ELLIPSIS`, outside `FONT_5X7`, which still has 95 glyphs).
+- **One pinned value changed:** in `test/unit.mjs`, c003's check that `printable("£5 …")` was "?5 ?" is now "?5 …", because the
+  text step keeps "…". Nothing else pinned changed.
+- `src/zipexport.js` (new): `zipPlan(result)`, `buildZip(...)` and `ZIP_BUDGET`; `src/config.js`: `LIMITS.zipMapAssets` is 12.
+- The card: a fourth download button, "Making ZIP…" while it is made with the line "Making the maps and PDFs can take up to a
+  minute.", the map picture sent for the ZIP as for the PDF, and a plain sentence ("The server didn't answer properly (HTTP 502).
+  Please try again.") when a reply is not JSON, such as a platform error page after a time limit, instead of a parse error.
+- Two fixes to c004's hazard PDF link, from its code review: a status that belongs to another asset no longer hides this asset's
+  "Ready" link, and the card's first `S.hp` has `key: null`.
+- Tests: `test/unit/c005-zip-export.test.mjs`: the `zip` options, the chart PNGs, the 336 entries of the 12-asset ZIP and their
+  names, the index against the table, a part that fails and the ZIP that still comes, the budget, more than 12 assets and equal names, the
+  route and its two 500 cases, and the card's button, busy line, MIME type, plain sentence and the two fixes.
 
 ### Changed: value at risk uses the Green Book discount rate, and shows the climate change part, the undiscounted sum and a 1-in-100 event damage
 
