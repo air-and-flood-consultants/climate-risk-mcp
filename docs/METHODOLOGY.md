@@ -32,6 +32,13 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    The printed figures of temperature rise, changing rainfall and drought, in the table, the downloads and the map, are
    cut toward zero to the precision shown, not rounded to the nearest (AFC's own print rule, code from 18 December 2026),
    so a figure always agrees with its band and a printed change is never larger than the stored one.
+   Where a score is set by a change, a sum or a ratio of two stored figures (SPEI-12 under SSPs and RCPs; the days above 35 C
+   and 40 C and the longest dry spell under RCPs; the dry spell change and the wettest 5 days under SSPs), that figure is
+   first put back on its grid (0.01 for SPEI-12, 0.1 day for the day counts, a millionth of a point for the wettest 5 days
+   ratio), so a change that is exactly a band edge reads as that band (AFC's rule, code from 19 December 2026). This makes a
+   score follow the stored figure, its printed value and the band words. It does not bring a score closer to the source
+   data: the tiles round each value to its step, so the change behind a stored difference lies within about one step either
+   side of it.
    A Compare divider shows two views side by side (code from 16 December 2026); it changes no score.
    The server can also draw the same squares as still maps, for the PDF and ZIP downloads to use (code from 15 December
    2026): one hazard in one view round one asset, in the card's band colours, on an equirectangular frame

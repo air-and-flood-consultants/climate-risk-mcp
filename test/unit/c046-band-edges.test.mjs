@@ -32,7 +32,7 @@ const FIGURES = [
   { name: "wettest 5 days", id: "precipitation_change", scale: 1, cuts: BAND_CUTS.precipitation_change,
     cell: (x) => synth({ pr_pct_245_2050: 0, rx5_hist: 100, rx5_d_245_2050: x }), unrounded: (cl) => cl.rx5_pct, orient: (v) => v,
     words: [[-INF, 4], [5, 9], [10, 19], [20, 29], [30, INF]],
-    shown: (s) => rx5Figure(s.text), inText: rx5Figure, popup: (m) => m.rx5 },
+    shown: (s, cl) => printed(cl.rx5_pct, 0, (v) => band(v, BAND_CUTS.precipitation_change)), inText: rx5Figure, popup: (m) => m.rx5 },     // the figure worked out here, so the text is checked against it (c046 review, c137)
   { name: "drought", id: "drought", scale: 100, cuts: BAND_CUTS.drought,
     cell: (x) => synth({ spei_hist: 0, spei_245_2050: x }), unrounded: (cl) => cl.spei_d, orient: (v) => -v,
     words: [[-INF, 9], [10, 29], [30, 49], [50, 79], [80, INF]],
@@ -72,19 +72,19 @@ ok(cells === 4 * 4 * 11 * 2, `the sweep ran ${cells} cells (want ${4 * 4 * 11 * 
 
 // Binary cases, built from stored values as the engine reads them.
 const drought = (cell) => climateScores(cell, VIEW, ["drought"]).drought;
-const spei = synth({ spei_hist: 0.7, spei_245_2050: 0.4 });                    // 0.4 - 0.7 = -0.29999999999999993: band 2, so -0.29
+const spei = synth({ spei_hist: 0.7, spei_245_2050: 0.4 });                    // 0.4 - 0.7 = -0.29999999999999993, put back on the 0.01 grid (c137): -0.3, band 3
 eq([drought(spei).score, drought(spei).value, drought(spei).text, bandMeasures(spei, VIEW, "drought").spei],
-  [2, -0.29, "Drier: SPEI-12 drought index -0.29", -0.29], "SPEI 0.40 less 0.70 is band 2 and the table prints -0.29, as the popup does");
-const wet = synth({ spei_hist: 0.2, spei_245_2050: 0.3 });                     // 0.3 - 0.2 = 0.09999999999999998: band 1, value +0.10
+  [3, -0.3, "Drier: SPEI-12 drought index -0.30", -0.3], "SPEI 0.40 less 0.70 is a fall of exactly 0.30: band 3, and the table prints -0.30, as the popup does");
+const wet = synth({ spei_hist: 0.2, spei_245_2050: 0.3 });                     // 0.3 - 0.2 = 0.09999999999999998, put back on the 0.01 grid (c137): 0.1, band 1, value +0.10
 eq([drought(wet).score, drought(wet).value, drought(wet).text, bandMeasures(wet, VIEW, "drought").spei],
   [1, 0.1, "Wetter: SPEI-12 drought index +0.10", 0.1], "SPEI 0.30 less 0.20 is band 1 and the word reads the printed +0.10");
 const rain = synth({ pr_pct_245_2050: 0.29 * 100 });                           // 28.999999999999996
 const rainScore = climateScores(rain, VIEW, ["precipitation_change"]).precipitation_change;
 eq([rainScore.score, rainScore.value, rainScore.text, rainScore.direction], [4, 29, "Annual rainfall +29%", "wetter"], "an annual rainfall change of 0.29 x 100 is band 4 and prints +29%");
-const rx = synth({ pr_pct_245_2050: 0, rx5_hist: 2.9, rx5_d_245_2050: 0.29 });  // 100 * 0.29 / 2.9 = 9.999999999999998: band 2
+const rx = synth({ pr_pct_245_2050: 0, rx5_hist: 2.9, rx5_d_245_2050: 0.29 });  // 100 * 0.29 / 2.9 = 9.999999999999998, put back on its grid (c137): 10, band 3
 const rxPct = climateOf(rx, VIEW).rx5_pct, rxCuts = BAND_CUTS.precipitation_change, rxScore = climateScores(rx, VIEW, ["precipitation_change"]).precipitation_change;
-eq([band(rxPct, rxCuts), toward0(rxPct, 0), band(toward0(rxPct, 0), rxCuts)], [2, 10, 3], "Rx5day 9.999999999999998: toward zero alone gives 10, which reads as band 3");
-eq([printed(rxPct, 0, (v) => band(v, rxCuts)), rxScore.score, rxScore.text], [9, 2, "Annual rainfall +0%, wettest 5 days +9%"], "printed steps one print step back, so the table prints +9% in band 2");
+eq([band(rxPct, rxCuts), toward0(rxPct, 0), band(toward0(rxPct, 0), rxCuts)], [3, 10, 3], "Rx5day 100 x 0.29 / 2.9 is exactly 10%: band 3, and cutting toward zero keeps it at 10, band 3");
+eq([printed(rxPct, 0, (v) => band(v, rxCuts)), rxScore.score, rxScore.text], [10, 3, "Annual rainfall +0%, wettest 5 days +10%"], "printed does not step back for a figure on the cut, so the table prints +10% in band 3");
 
 // A figure that rounds to nothing prints as a plain zero (no minus), at every one of the three.
 const cold = climateScores(synth({ tas_d_245_2050: -0.04 }), VIEW, ["temperature_rise"]).temperature_rise;

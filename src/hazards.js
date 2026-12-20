@@ -108,6 +108,7 @@ export function viewOf(h) {
 }
 
 // Climate indicators for a view: { dT, hd30, hd35, hd40, hi35, hi39, tr, pr_pct, rx5_pct, spei_d, cdd, cdd_d, msl, paired }
+// A figure made from two stored values (a difference, a sum or a ratio) is put back on the grid they are stored on (0.01 SPEI, 0.1 day, a millionth of a point for Rx5day), because in floating point it can land a hair under a band cut it equals (0.4 - 0.7 is -0.29999999999999993; c137).
 export function climateOf(c, h) {
   const v = viewOf(h);
   if (v.today) {
@@ -117,14 +118,14 @@ export function climateOf(c, h) {
   const s = v.ssp, y = v.year, k = `${s}_${y}`;
   const ssp = {
     dT: c[`tas_d_${k}`], hd30: c[`hd30_${k}`], hd35: c[`hd35_${k}`], hd40: c[`hd40_${k}`], hi35: c[`hi35_${k}`], hi39: c[`hi39_${k}`], tr: c[`tr_${k}`],
-    pr_pct: c[`pr_pct_${k}`], rx5_pct: c.rx5_hist > 0 && c[`rx5_d_${k}`] != null ? (100 * c[`rx5_d_${k}`]) / c.rx5_hist : null,
-    spei_d: c[`spei_${k}`] != null && c.spei_hist != null ? c[`spei_${k}`] - c.spei_hist : null,
-    cdd: c[`cdd_${k}`], cdd_d: c[`cdd_${k}`] != null && c.cdd_hist != null ? c[`cdd_${k}`] - c.cdd_hist : null,
+    pr_pct: c[`pr_pct_${k}`], rx5_pct: c.rx5_hist > 0 && c[`rx5_d_${k}`] != null ? Math.round(1e6 * ((100 * c[`rx5_d_${k}`]) / c.rx5_hist)) / 1e6 : null,
+    spei_d: c[`spei_${k}`] != null && c.spei_hist != null ? r2(c[`spei_${k}`] - c.spei_hist) : null,
+    cdd: c[`cdd_${k}`], cdd_d: c[`cdd_${k}`] != null && c.cdd_hist != null ? r1(c[`cdd_${k}`] - c.cdd_hist) : null,
     msl: mslAt(c, s, y), fwi: c[`fwi_${k}`] ?? null, paired: [],
   };
   if (v.family === "ssp") return ssp;
   const r = `r${v.rcp}_${y}`;
-  const add = (base, d) => (base == null || d == null ? null : Math.max(0, base + d));
+  const add = (base, d) => (base == null || d == null ? null : r1(Math.max(0, base + d)));
   const out = {
     dT: c[`tas_d_${r}`], hd35: add(c.hd35_hist, c[`hd35_d_${r}`]), hd40: add(c.hd40_hist, c[`hd40_d_${r}`]),
     pr_pct: c[`pr_pct_${r}`], rx5_pct: c[`rx5_pct_${r}`], cdd: add(c.cdd_hist, c[`cdd_d_${r}`]), cdd_d: c[`cdd_d_${r}`],
@@ -282,9 +283,10 @@ export function wildfireRaised(c, h, cl) {
 // ---------------------------------------------------------------- the figures that set a climate band (for the card's popups)
 // x rounded toward zero to d decimals. The 1e-9 absorbs binary fractions: 0.29 x 100 is 28.999999999999996.
 export function toward0(x, d) { const m = 10 ** d; return Math.sign(x) * Math.floor(Math.abs(x) * m + 1e-9) / m; }
-// The figure to print for x: rounded toward zero, so it never reads into the band above. A value just under a cut, as a
-// sum or difference of stored values can be (SPEI 0.4 - 0.7 is -0.29999999999999993, band 2), would round onto the cut:
-// then it is one print step nearer zero. bandOf(v) is the band that v alone would give.
+// The figure to print for x: rounded toward zero, so it never reads into the band above. A value just under a cut that is
+// not on its data's grid (20 - 1e-12) would round onto the cut: then it is one print step nearer zero. The figures made
+// from two stored values are put back on their grid in climateOf (c137), so they are never just under a cut they equal.
+// bandOf(v) is the band that v alone would give.
 export function printed(x, d, bandOf) {
   if (x == null) return null;
   const t = toward0(x, d), m = 10 ** d;
