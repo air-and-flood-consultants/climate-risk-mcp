@@ -23,6 +23,58 @@ No score, band, damage, downtime, value at risk or present value changes.
   limits. In `test/unit.mjs` the existing limits checks follow the new item (count 9, the coast and wind items one place on,
   and c004's tag positions).
 
+### Changed: temperature rise no longer counts towards the overall score (c042)
+
+Temperature rise is now an indicator (AFC's choice, decided on 8 December 2026). It keeps its score, value and text in every
+view and stays a row in the card, the table, the charts, the PDF, the text report and the exports, but the overall score is
+the highest score of the other eight hazards. It also leaves `overall.chronic`, `overall.drivers` and `overall.high_count`, so the overall is
+still the higher of the acute and chronic maxima. The hazard list in the full result and in the card carries
+`indicator: true` on temperature rise only. Today does not change, because temperature rise has no Today score. No hazard
+score, damage, downtime or value at risk changes, and no benchmark case moves.
+
+- **What moves, measured on the 12 sample sites in 19 views** (the sample portfolio read on the maps that ship with the
+  server, without the 90 m river maps; a site's river flood score can differ with them). 7 of 228 overall scores fall, all
+  in 2100 and all where temperature rise was the only top score: Rotterdam and Sydney from 5 to 4, and Santa Rosa from 5 to
+  3, at 2100 under SSP5-8.5 and under RCP8.5; Santa Rosa from 4 to 3 at 2100 under SSP2-4.5. The largest move is 5 to 3
+  (40%). At 2100 under SSP5-8.5 the sample goes from 12 Very high to 9 Very high, 2 High and 1 Medium, and the share of
+  value at High or above from 100% to 98%. London stays Very high there, because drought is also 5. Temperature rise at 2100
+  under SSP5-8.5 is 3.1 to 5.1 C at the 12 sites, so all 12 score 5 for it.
+- **Where it shows.** The overall score and its drivers in every output; the portfolio counts by band and the share of
+  value at High or above; "Main hazards" in the card's summary line; the "Why the High and Very high scores" list in the
+  text report; `high_hazards_2050_ssp585` in the compact result, which no longer lists Temperature rise (the compact result's
+  note says so); the card's map colours, sort and chart bubbles, which follow the overall score.
+- **Wording.** `METHOD.scale` (so METHODOLOGY section 8, the methodology page, the PDF, the Excel file and the card's "About
+  these scores" panel), the text report's opening, the PDF's opening paragraph and the CSV footer (`csvClosing`, which the
+  ZIP's README prints too) say temperature rise is left out. The methodology page adds that this is AFC's choice and not taken from a published method; the sentence about the
+  highest hazard is as before. METHODOLOGY sections 2 and 5 say the same, with the measured figures, and the README excerpt is
+  regenerated from a run (Rotterdam's 2100 SSP5-8.5 column and Phoenix's "Why" line change).
+- **The card.** The Warming cell tooltip and the detail panel add "(not counted in the overall score)", and a line under
+  the table in a future view says what the overall score leaves out.
+- **Tests.** The overall check over the sample now counts every hazard except the indicator. New checks: `overall()` on
+  hand-built scores, exactly one indicator, the old `overall()` as a reference (the acute maximum, "worse than today" and
+  Today are as before, and the score moves only where temperature rise is the only top score), the texts above, that
+  temperature rise scores 5 at all 12 sample sites at 2100 under SSP5-8.5 and runs from +3.1 C to +5.1 C there
+  (METHODOLOGY section 5 gives the range; the methodology page says the top band), and a printed table of every overall
+  score before and after.
+
+### Fixed: the ZIP's README says what the status column of maps/index.csv means (c132)
+
+The README line for `maps/index.csv` now names the column `status` and explains its three words: `drawn` (the picture is in
+`maps/`), `not drawn` (no picture of this map in this ZIP) and `left out` (to keep the ZIP under 24 MiB). It said only
+"whether it was drawn", which hid that `not drawn` can mean a map that was drawn but whose picture could not be made. Text
+only: no score, impact, value at risk, card control or route changes.
+
+- **Change.** One line of `readme()` in `src/zipexport.js`. The 24 is `ZIP_BUDGET / 1048576`, as in the README's "Left out"
+  heading. For a `not drawn` map whose picture failed, the line says the asset's hazard PDF still shows the map, if that PDF is
+  in this ZIP (the PDF is made from the same draws, `buildHazardPdf` in `src/report.js`).
+- **Size.** The line is about 240 bytes longer. Measured on 19 December 2026 at the 12 sample assets, the README is 3,408 bytes
+  and `maps/index.csv` 34,719 bytes before deflate, 38,127 together, well inside the 65,536 bytes kept for them.
+- **Tests.** `test/unit/c132-zip-readme-status.test.mjs`: the line as written, one ZIP of sample asset P02 for each status
+  (all tiles read, no tile read, a budget the report files already use up), and that the statuses in the index are exactly the
+  three the line names. No existing test changes: none names the old wording.
+- **Not in this change.** The Today stop label in the card works for a person. The control the card check cannot click is the
+  hidden "Today" of the Compare "Right side" row, so that fix belongs to the check, not the card (spec c132). The other points
+  of the idea (a map picture that fails to encode, test 9's date, the c004 CHANGELOG phrase) were done in c005's round 1.
 ### Fixed: a score at an exact band cut no longer comes out one band low (c137)
 
 Drought, extreme heat (RCP views), changing rainfall (SSP views) and, through the warmer-and-drier rule, wildfire scores rise
