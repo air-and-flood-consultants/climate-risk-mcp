@@ -36,6 +36,24 @@ score, damage, downtime or value at risk changes, and no benchmark case moves.
   (METHODOLOGY section 5 gives the range; the methodology page says the top band), and a printed table of every overall
   score before and after.
 
+### Fixed: the ZIP's README says what the status column of maps/index.csv means (c132)
+
+The README line for `maps/index.csv` now names the column `status` and explains its three words: `drawn` (the picture is in
+`maps/`), `not drawn` (no picture of this map in this ZIP) and `left out` (to keep the ZIP under 24 MiB). It said only
+"whether it was drawn", which hid that `not drawn` can mean a map that was drawn but whose picture could not be made. Text
+only: no score, impact, value at risk, card control or route changes.
+
+- **Change.** One line of `readme()` in `src/zipexport.js`. The 24 is `ZIP_BUDGET / 1048576`, as in the README's "Left out"
+  heading. For a `not drawn` map whose picture failed, the line says the asset's hazard PDF still shows the map, if that PDF is
+  in this ZIP (the PDF is made from the same draws, `buildHazardPdf` in `src/report.js`).
+- **Size.** The line is about 240 bytes longer. Measured on 19 December 2026 at the 12 sample assets, the README is 3,408 bytes
+  and `maps/index.csv` 34,719 bytes before deflate, 38,127 together, well inside the 65,536 bytes kept for them.
+- **Tests.** `test/unit/c132-zip-readme-status.test.mjs`: the line as written, one ZIP of sample asset P02 for each status
+  (all tiles read, no tile read, a budget the report files already use up), and that the statuses in the index are exactly the
+  three the line names. No existing test changes: none names the old wording.
+- **Not in this change.** The Today stop label in the card works for a person. The control the card check cannot click is the
+  hidden "Today" of the Compare "Right side" row, so that fix belongs to the check, not the card (spec c132). The other points
+  of the idea (a map picture that fails to encode, test 9's date, the c004 CHANGELOG phrase) were done in c005's round 1.
 ### Fixed: a score at an exact band cut no longer comes out one band low (c137)
 
 Drought, extreme heat (RCP views), changing rainfall (SSP views) and, through the warmer-and-drier rule, wildfire scores rise
