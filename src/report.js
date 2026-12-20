@@ -143,7 +143,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
 
   // ---------- page 1: overview
   newPage(info.title);
-  para(`${S.assets} asset${S.assets === 1 ? "" : "s"} screened, ${S.located} located. Scores run from 1 (Very low) to 5 (Very high) for each hazard; an asset's overall score is its highest hazard score. Damage and disruption are expected annual figures from generic published curves. Indicative screening only, not a site-specific assessment or loss estimate.`, { width: image ? W * 0.5 : W, color: C.muted });
+  para(`${S.assets} asset${S.assets === 1 ? "" : "s"} screened, ${S.located} located. Scores run from 1 (Very low) to 5 (Very high) for each hazard; an asset's overall score is its highest hazard score, leaving out temperature rise (shown as an indicator). Damage and disruption are expected annual figures from generic published curves. Indicative screening only, not a site-specific assessment or loss estimate.`, { width: image ? W * 0.5 : W, color: C.muted });
   d.y -= 10;
   const topY = d.y;
   const tw = image ? W * 0.5 : W * 0.62;

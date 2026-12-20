@@ -13,7 +13,7 @@ const SHORT = { "United States of America": "United States", "Dem. Rep. Congo": 
 const nameOfCode = (iso) => { const n = (COUNTRIES.find((c) => c[0] === iso) || [])[1] || null; return SHORT[n] || n; };
 
 export const METHOD = {
-  scale: "Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon.",
+  scale: "Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon, leaving out temperature rise, which is shown as an indicator of background warming but not counted.",
   scenarios: "Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). " +
     "Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models) added to the same 1995-2014 baseline. " +
     "Flood maps exist for RCP4.5 and RCP8.5 to 2080, so SSP1-2.6 and RCP2.6 use RCP4.5 and 2100 uses 2080; the card flags these. Where CMIP5 has no open data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level), RCP views use the SSP with the same forcing and say so.",
@@ -380,13 +380,13 @@ export function buildResult(run, today) {
     assets: full.assets.map((a) => a.overall ? {
       name: a.name, country: a.country, type: a.class.label, lat: a.location.latitude, lon: a.location.longitude, precision: a.location.precision,
       overall: Object.fromEntries(key.map((k) => [k, BANDS[a.overall[k].score]?.label || null])),
-      high_hazards_2050_ssp585: HAZARDS.filter((z) => (a.scores[z.id]["ssp585_2050"]?.score || 0) >= 4).map((z) => z.label),
+      high_hazards_2050_ssp585: HAZARDS.filter((z) => !z.indicator && (a.scores[z.id]["ssp585_2050"]?.score || 0) >= 4).map((z) => z.label),
       expected_annual_damage_pct: Object.fromEntries(key.map((k) => [k, r3(a.risk.per[k].ead_pct)])),
       downtime_days_a_year: Object.fromEntries(key.map((k) => [k, r1(a.risk.per[k].downtime_days)])),
       heat_working_days_lost: Object.fromEntries(key.map((k) => [k, r1(a.risk.per[k].heat_lost_days)])),
       annual_loss: a.value || a.revenue ? Object.fromEntries(key.map((k) => [k, money(a.risk.per[k].annual_loss)])) : undefined,
     } : { name: a.name, not_located: a.problem }),
-    note: "Indicative screening. The card shows every hazard, scenario family (SSP or RCP), scenario and horizon, impacts and value at risk, a map, and CSV, Excel and PDF downloads.",
+    note: "Indicative screening. The card shows every hazard, scenario family (SSP or RCP), scenario and horizon, impacts and value at risk, a map, and CSV, Excel and PDF downloads. Temperature rise is shown in the card but not counted in the overall score or in high_hazards_2050_ssp585.",
   };
   return { full, compact, text: modelText(full) };
 }

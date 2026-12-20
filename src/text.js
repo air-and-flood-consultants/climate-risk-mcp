@@ -28,7 +28,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   const out = [];
 
   out.push(`Screened ${s.assets} asset${s.assets === 1 ? "" : "s"} for physical climate risk (${s.located} located). Checked ${full.checked_on}.`);
-  out.push("Each hazard is scored 1 Very low, 2 Low, 3 Medium, 4 High or 5 Very high from open scientific datasets; an asset's overall score is its worst hazard. " +
+  out.push("Each hazard is scored 1 Very low, 2 Low, 3 Medium, 4 High or 5 Very high from open scientific datasets; an asset's overall score is its worst hazard, leaving out temperature rise (shown as an indicator). " +
     "Damage and disruption come from published curves for the asset type. Money is in the currency of the values given.");
 
   // ---- portfolio, every view
@@ -89,7 +89,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
     const ranked = [...located].sort((x, y) => y.overall[late].score - x.overall[late].score || y.risk.per[late].ead_pct - x.risk.per[late].ead_pct);
     const lines = [];
     for (const a of ranked.slice(0, 12)) {
-      const hot = HAZARDS.filter((z) => (a.scores[z.id]?.[late]?.score || 0) >= 4);
+      const hot = HAZARDS.filter((z) => !z.indicator && (a.scores[z.id]?.[late]?.score || 0) >= 4);
       if (!hot.length) continue;
       lines.push(`- **${a.name}**: ` + hot.map((z) => `${z.short} ${band(a.scores[z.id][late].score)} (${a.scores[z.id][late].text || "see the files"})`).join("; "));
     }
