@@ -49,7 +49,7 @@ export const HAZARDS = [
     source: "World Bank Climate Change Knowledge Portal, CMIP6 ensemble median (0.25 degree); CMIP5 days above 35 and 40 C from the IPCC AR6 Atlas for RCPs",
   },
   {
-    id: "temperature_rise", label: "Temperature rise", short: "Warming", type: "chronic",
+    id: "temperature_rise", label: "Temperature rise", short: "Warming", type: "chronic", indicator: true,
     measure: "Rise in mean annual temperature from 1995-2014",
     bands: ["Under 1.0 C", "1.0 to 1.4 C", "1.5 to 1.9 C", "2.0 to 2.4 C", "2.5 C or more"],
     source: "World Bank CCKP CMIP6 ensemble median (SSP); IPCC AR6 Atlas CMIP5 median of 21 to 29 models (RCP)",
@@ -442,13 +442,14 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
 
 // Overall score for each horizon: the highest hazard score (the asset is only as safe as its worst hazard). Acute and
 // chronic maxima are kept too, with the hazards that set the score, how many are High or above, and whether the
-// acute score is worse than today's.
+// acute score is worse than today's. Indicator hazards (temperature rise; AFC's choice, decided on 8 December 2026) are
+// scored and shown but not counted: they leave the maxima, the drivers and the High count.
 export function overall(scores) {
   const res = {};
   const maxOf = (h, type) => {
     let best = null; const drivers = [];
     for (const hz of HAZARDS) {
-      if (type && hz.type !== type) continue;
+      if (hz.indicator || (type && hz.type !== type)) continue;
       const s = scores[hz.id]?.[h.id]?.score;
       if (s == null) continue;
       if (best == null || s > best) { best = s; drivers.length = 0; }
@@ -461,7 +462,7 @@ export function overall(scores) {
     res[h.id] = {
       score: all.best, drivers: all.best >= 3 ? all.drivers : [],
       acute: acute.best, chronic: chronic.best,
-      high_count: HAZARDS.filter((hz) => (scores[hz.id]?.[h.id]?.score || 0) >= 4).length,
+      high_count: HAZARDS.filter((hz) => !hz.indicator && (scores[hz.id]?.[h.id]?.score || 0) >= 4).length,
     };
   }
   for (const h of HORIZONS) if (h.family) res[h.id].worse_than_today = (res[h.id].acute || 0) > (res.today.acute || 0);

@@ -160,19 +160,18 @@ links to, or saved copies of, an **interactive HTML report** (the same result ca
 view, every scenario and year; see the [demo](https://afc-climate-risk.airandfloodconsultants.workers.dev/demo)) and the
 Excel, PDF and CSV files. An excerpt of the Markdown, for three assets (real output, some columns left out):
 
-> Screened 3 assets for physical climate risk (3 located). Checked 2026-12-04.
+> Screened 3 assets for physical climate risk (3 located). Checked 2026-12-16.
 
 | # | Asset | Country | Overall Today | Overall 2050 SSP5-8.5 | Overall 2100 SSP5-8.5 | Main hazards 2050 SSP5-8.5 | Expected damage % of value | Working days lost to heat |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Canary Wharf office | United Kingdom | 2 Low | 3 Medium | 5 Very high | Wildfire, Drought | 0.000% → 0.000% | 0.0 → 0.0 |
 | 2 | Phoenix logistics hub | United States | 5 Very high | 5 Very high | 5 Very high | Heat | 0.072% → 0.102% | 35.1 → 42.9 |
-| 3 | Rotterdam port warehouse | Netherlands | 2 Low | 3 Medium | 5 Very high | Wildfire, Drought, Sea level | 0.006% → 0.010% | 0.0 → 0.0 |
+| 3 | Rotterdam port warehouse | Netherlands | 2 Low | 3 Medium | 4 High | Wildfire, Drought, Sea level | 0.006% → 0.010% | 0.0 → 0.0 |
 
 > **Why the High and Very high scores (2050, SSP5-8.5)**
 > - **Phoenix logistics hub**: River flood 4 High (1.4 m deep in a 1-in-100-year river flood); Heat 5 Very high
->   (169 days a year above 35 C; 66 with a heat index of 35 C or more (142 above 35 C in 1995-2014)); Warming 4 High
->   (+2.3 C on 1995-2014 (mean 25.7 C a year)); Drought 4 High (Drier: SPEI-12 drought index -0.64; longest dry
->   spell 83 days (+4))
+>   (169 days a year above 35 C; 66 with a heat index of 35 C or more (142 above 35 C in 1995-2014)); Drought 4 High
+>   (Drier: SPEI-12 drought index -0.64; longest dry spell 83 days (+4))
 
 The full report also has the portfolio table for all 19 views, a hazard-by-hazard score table, present values of
 losses by scenario, assets that could not be located, and the method and limits. In ChatGPT the result card shows
