@@ -779,9 +779,9 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
     eq(LIMIT_HAZARDS.length, METHOD.limits.length, "LIMIT_HAZARDS has one entry for each of METHOD.limits");
     ok(LIMIT_HAZARDS.every((x) => x === "all" || (Array.isArray(x) && x.length > 0 && x.every((h) => IDS.includes(h)))), "LIMIT_HAZARDS: each entry is \"all\" or a list of hazard ids");
     const limitRows = (h) => METHOD.limits.map((t, i) => (LIMIT_HAZARDS[i] === "all" || LIMIT_HAZARDS[i].includes(h) ? i : -1)).filter((i) => i >= 0);
-    eq([limitRows("coastal_flood"), limitRows("sea_level_rise"), limitRows("temperature_rise")], [[0, 1, 2, 3, 5, 6], [0, 1, 2, 3, 5, 7], [0, 1, 5, 7]], "limits that apply: coastal flood, sea level rise and temperature rise");
+    eq([limitRows("coastal_flood"), limitRows("sea_level_rise"), limitRows("temperature_rise")], [[0, 1, 2, 4, 6, 7], [0, 1, 2, 4, 6, 8], [0, 1, 6, 8]], "limits that apply: coastal flood, sea level rise and temperature rise");
     eq(IDS.map((h) => R.hazardPdfModel(full, assets[0], h).limits), IDS.map((h) => limitRows(h).map((i) => METHOD.limits[i])), "the model's limits are the tagged rows of METHOD.limits");
-    eq(METHOD.limits.length, 8, "METHOD.limits is unchanged (8 limits)");
+    eq(METHOD.limits.length, 9, "METHOD.limits has 9 limits (c064)");
   }
 
   // 3. The model equals the table
@@ -1099,13 +1099,13 @@ console.log("ok   MCP text clients: full Markdown report, interactive report, fi
 
 // ---------------------------------------------------------------- what the method and limits texts say (flood maps, protection, coast, wind)
 const EM_DASH = String.fromCharCode(0x2014);
-const [, , limFlood, limCoast, limWind] = METHOD.limits;
-ok(METHOD.limits.length === 8, "method limits: eight items");
+const [, , limFlood, limRiver, limCoast, limWind] = METHOD.limits;
+ok(METHOD.limits.length === 9, "method limits: nine items");
 ok(METHOD.limits.every((l) => !l.includes("implicit in the global model")), "method limits: no claim that the coastal maps assume no defences");
 ok(["the flood scores use those depths", "lower only the flood damage", "FLOPROS", "0.75 degree", "else none"].every((s) => limFlood.includes(s)),
   "method limits: item 3 says the scores use unprotected depths and what FLOPROS lowers, with the 0.75 degree spread");
-ok(limCoast.includes("waves") && limCoast.includes("subsidence"), "method limits: item 4 says the coastal maps leave out waves and have no subsidence today");
-ok(limWind.includes("tropical cyclones only") && limWind.includes("Extratropical windstorms"), "method limits: item 5 says wind is tropical cyclones only");
+ok(limCoast.includes("waves") && limCoast.includes("subsidence"), "method limits: item 5 says the coastal maps leave out waves and have no subsidence today");
+ok(limWind.includes("tropical cyclones only") && limWind.includes("Extratropical windstorms"), "method limits: item 6 says wind is tropical cyclones only");
 ok(METHOD.impacts.includes("loss given fire. Disruption:") && !METHOD.impacts.includes('" +'), "method impacts: no stray quote and plus sign between fire and disruption");
 ok(METHOD.impacts.includes("x 40% (a typical labour share") && !METHOD.impacts.includes("${"), "method impacts: labour share still filled in from config");
 ok(METHOD.impacts.includes("within 0.75 degree"), "method impacts: coastal standard can come from within 0.75 degree");
