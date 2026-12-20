@@ -317,8 +317,8 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
   out defences (FLOPROS still applies), surface water and groundwater.
 - **River flood: small rivers are in neither map.** The 90 m map (from the release that binds the tiles) models only
   rivers with an upstream area over 500 km2 (CEMS wiki, "Flood Inundation Simulation"). It also leaves out small islands.
-  Aqueduct's 1 km river maps come from the GLOFRIS framework (EGU 2017 abstract EGU2017-9669; WRI's technical note not
-  read), which floods land only from river cells above a stream order or catchment threshold: Winsemius et al. (2013,
+  Aqueduct's 1 km river maps come from the GLOFRIS framework (a conference abstract, EGU 2017 EGU2017-9669, seen as a
+  search result only; WRI's technical note not read), which floods land only from river cells above a stream order or catchment threshold: Winsemius et al. (2013,
   p. 1877) define the threshold, and Scussolini et al. (2016, p. 1052) state that GLOFRIS simulates floods only on rivers
   of Strahler order 6 and higher. WRI's technical note for v2 has not been read to confirm the v2 threshold. A stream or
   modest river through a town is therefore in neither map, and a Very low river score can mean "not modelled". Where JRC
@@ -467,7 +467,6 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - CIESIN (2018) Gridded Population of the World, Version 4 (GPW v4), Population Density, Revision 11. NASA SEDAC.
 - Dottori, F., Salamon, P., Bianchi, A., Alfieri, L., Hirpa, F. A. and Feyen, L. (2016) Development and evaluation of a framework for global flood hazard mapping. *Advances in Water Resources* 94, 87-102. doi:10.1016/j.advwatres.2016.05.002. The method paper of version 1 of the JRC maps; version 2 is not yet published (its paper is "under preparation", README R01).
 - Eberenz, S., Lüthi, S. and Bresch, D. N. (2021) Regional tropical cyclone impact functions for globally consistent risk assessments. *Natural Hazards and Earth System Sciences* 21, 393-415. doi:10.5194/nhess-21-393-2021.
-- EGU General Assembly 2017 abstract EGU2017-9669 (Aqueduct river hazard maps with PCR-GLOBWB 2.0 and GLOFRIS downscaling; seen as a search result only). https://meetingorganizer.copernicus.org/EGU2017/EGU2017-9669.pdf
 - Emanuel, K. (2011) Global warming effects on U.S. hurricane damage. *Weather, Climate, and Society* 3, 261-268.
 - FEMA, Hazus Flood Model Technical Manual 2.1 and Hazus Hurricane Model Technical Manual 4.2.3.
 - Foster, J. et al. (2021) Advances and gaps in the science and practice of work capacity loss due to heat. *International Journal of Biometeorology*. doi:10.1007/s00484-021-02105-0.
