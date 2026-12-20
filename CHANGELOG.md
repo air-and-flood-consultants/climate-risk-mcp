@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Changed: the river flood limits say small rivers are not modelled (wording only, c064)
+
+No score, band, damage, downtime, value at risk or present value changes.
+
+- A new Limits item: small rivers and streams are in neither river map (the 90 m JRC map models rivers that drain more than
+  500 km2; the 1 km Aqueduct map only rivers above a size threshold), so a Very low river score can mean the river is not
+  modelled. It also gives the Earth Engine data catalogue's advice on what the 1 km maps are not suitable for. `METHOD.limits`
+  now has nine items, and `LIMIT_HAZARDS` (c004's tags for the per-hazard PDFs) gains `["river_flood"]` at the same place, so
+  the river flood PDF prints the new item and the coastal, sea level and temperature PDFs' lists move to the new positions.
+  No other hazard's PDF prints it.
+- River band 1 and its score text say smaller rivers and streams are not mapped. Where the 1 km river map has no value at the
+  asset and no flood is mapped within about 1 km, the river score text says there is no river flood data (it is still scored
+  Very low).
+- The protection Limits item says the standard is held at today's return period in every future view, which assumes defences
+  are raised (c062).
+- The text client, `README.md` and `docs/METHODOLOGY.md` sections 4, 7 and 8 follow. Section 7's two small-river points are
+  one. METHODOLOGY cites Winsemius et al. (2013), Tiggeloven et al. (2020) and the Earth Engine entry.
+- Tests: `test/unit/c064-river-limits.test.mjs` checks the wording, the band 1 texts on both river maps and the hazard PDFs'
+  limits. In `test/unit.mjs` the existing limits checks follow the new item (count 9, the coast and wind items one place on,
+  and c004's tag positions).
+
 ### Fixed: a score at an exact band cut no longer comes out one band low (c137)
 
 Drought, extreme heat (RCP views), changing rainfall (SSP views) and, through the warmer-and-drier rule, wildfire scores rise

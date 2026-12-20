@@ -117,9 +117,9 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
 
   // ---- method and limits
   out.push(`\n## Method and limits`);
-  out.push("Indicative, desk-based screening at single points (about 1 km flood grids and 25 km climate grids) with generic damage curves: " +
+  out.push("Indicative, desk-based screening at single points (90 m river flood grids, or 1 km where the 90 m map is not used, 1 km coastal flood grids and 25 km climate grids) with generic damage curves: " +
     "not a site-specific assessment, flood risk assessment, valuation or loss estimate, and not investment advice. " +
-    "No surface water, groundwater or local flood defences beyond the FLOPROS protection standards, which lower flood damage and downtime but not the flood scores (on the coast, only where FLOPROS records a standard within 0.75 degree). Coastal maps leave out waves, and today's has no subsidence. Wind is tropical cyclones only: extratropical windstorms are not modelled. Future views are ensemble medians. " +
+    "No surface water, groundwater or local flood defences beyond the FLOPROS protection standards, which lower flood damage and downtime but not the flood scores (on the coast, only where FLOPROS records a standard within 0.75 degree). Future flood damage assumes defences are raised to keep today's standard. Small rivers and streams are not in the river maps (the 90 m map models rivers that drain more than 500 km2), and Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for flat lowland rivers (no backwater) or for assessing bridges, levees and weirs. Coastal maps leave out waves, and today's has no subsidence. Wind is tropical cyclones only: extratropical windstorms are not modelled. Future views are ensemble medians. " +
     `Other views (2030 and the SSP1-2.6, RCP2.6, RCP4.5 and RCP8.5 scenarios) are in the portfolio table above and in the files. Method, code and data licences: ${REPO}.`);
   out.push(`Data: ${SHORT_SOURCES}.`);
   out.push(`For a site-specific flood or climate risk assessment, Air & Flood Consultants: ${MCP_LINKS.quote}`);

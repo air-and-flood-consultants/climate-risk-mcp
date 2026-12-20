@@ -15,7 +15,7 @@ export const HAZARDS = [
   {
     id: "river_flood", label: "River flooding", short: "River flood", type: "acute",
     measure: "Depth of a 1-in-100-year (1% a year) river flood at the asset, 90 m grid (1 km where the 90 m map is not used)",
-    bands: ["Not in the mapped flood area and none within about 1 km", "Flood area within about 1 km", "Up to 0.5 m deep", "0.5 to 1.5 m deep", "1.5 m or deeper"],
+    bands: ["Not in the mapped flood area and none within about 1 km (smaller rivers and streams are not mapped)", "Flood area within about 1 km", "Up to 0.5 m deep", "0.5 to 1.5 m deep", "1.5 m or deeper"],
     impact: "Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the local flood protection standard (FLOPROS); downtime from FEMA Hazus restoration times",
     source: "JRC/CEMS global river flood hazard maps v2.1.2 (90 m, present climate) where the 90 m map is used, else WRI Aqueduct Floods v2 (1980 baseline); change to 2030, 2050 and 2080 under RCP4.5 and RCP8.5 from WRI Aqueduct Floods v2, median of five climate models",
   },
@@ -164,13 +164,19 @@ function windsOf(c, h) {
 // disagree with a river score taken from the 90 m map.
 export const FLOOD_DEPTH_BANDS_M = { 4: 0.5, 5: 1.5 };
 
+// d is the raw 1-in-100-year depth: null where the 1 km river map has no value at the asset's cell (c064), which scores as 0.
 function floodScore(d, near, what) {
+  const none = d === null;
   if (d == null) d = 0;
   if (near == null) near = 0;
   if (d >= FLOOD_DEPTH_BANDS_M[5]) return { score: 5, value: r1(d), text: `${r1(d)} m deep in a 1-in-100-year ${what} flood` };
   if (d >= FLOOD_DEPTH_BANDS_M[4]) return { score: 4, value: r1(d), text: `${r1(d)} m deep in a 1-in-100-year ${what} flood` };
   if (d > 0) return { score: 3, value: r1(d), text: `Up to ${Math.max(0.1, r1(d))} m deep in a 1-in-100-year ${what} flood` };
   if (near > 0) return { score: 2, value: 0, text: `Just outside the mapped 1-in-100-year ${what} flood area (within about 1 km)` };
+  if (what === "river") {
+    return none ? { score: 1, value: 0, text: "No river flood data at this point (the 1 km river flood map has no value here, as on water or at the shore); scored Very low by default" }
+      : { score: 1, value: 0, text: "Not in the mapped 1-in-100-year river flood area (smaller rivers and streams are not mapped)" };
+  }
   return { score: 1, value: 0, text: `Not in the mapped 1-in-100-year ${what} flood area` };
 }
 
@@ -375,8 +381,9 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
     const notes = v.notes;
     // ---- river and coastal flooding
     for (const [id, fam, key, what, prot, dur] of [["river_flood", "r", "riv", "river", ctx.protRiv, 3], ["coastal_flood", "c", "coast", "coastal", ctx.protCoast, 1]]) {
-      const depths = (fl[fam][v.flood] || []).map((x) => (x == null ? 0 : x));
-      const sc = floodScore(depths[i100], f1[`${key}_${v.flood}`], what);
+      const raw = fl[fam][v.flood] || [];
+      const depths = raw.map((x) => (x == null ? 0 : x));
+      const sc = floodScore(raw[i100], f1[`${key}_${v.flood}`], what);
       const imp = floodImpact(depths, { cls: ctx.cls, region: ctx.region, protection: prot || 0, duration: dur });
       out[id][h.id] = { ...sc, impact: { ...money(imp), ead_unprotected: imp.ead_unprotected, protection: prot || 0, d100: r1(imp.d100 || 0), dr100: imp.dr100 },
         notes: notes.length ? notes : undefined };

@@ -249,6 +249,11 @@ local knowledge, and commission site assessments where the screening points to h
   has no land subsidence. The flood scores use the mapped depths. FLOPROS protection standards, not the defences at a
   site, lower only the damage, downtime and days affected; on the coast they apply only where FLOPROS records a standard
   within 0.75 degree.
+- Small rivers and streams are not in the river flood maps: the 90 m map (JRC) models rivers that drain more than
+  500 km2, and the 1 km map (WRI Aqueduct) only rivers above a size threshold. A Very low river score can mean the river
+  is not modelled. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level
+  mapping, flat lowland rivers (no backwater) or the effect of bridges, levees and weirs. Future flood damage assumes
+  defences are raised to keep today's standard.
 - Wind covers tropical cyclones only; extratropical windstorms such as the European winter storms are not modelled.
 - Projections are ensemble medians; individual models and years vary widely around them.
 - Damage and disruption use generic curves for the asset type. Treat them as orders of magnitude for comparing assets.
