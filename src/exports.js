@@ -45,7 +45,7 @@ export const csvCell = (v) => {
 };
 
 // The sentence the CSV closes with (before its link); the ZIP's README (zipexport.js) says the same.
-export const csvClosing = (r) => `Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. Damage and disruption use generic published curves; not a site-specific assessment or loss estimate.`;
+export const csvClosing = (r) => `Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. The overall score is the highest hazard score, leaving out temperature rise (Warming), which is shown but not counted. Damage and disruption use generic published curves; not a site-specific assessment or loss estimate.`;
 
 export function toCsv(r, footer) {
   const { head, rows } = rowsFor(r);

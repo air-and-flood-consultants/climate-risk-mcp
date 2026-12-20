@@ -67,7 +67,8 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    print the hazard's source line instead, which names the 90 m map "where the 90 m map is used, else WRI Aqueduct Floods
    v2"; with no tiles at all they print that line and nothing more per asset.
 3. **Score.** Each of nine hazards gets a band from 1 (Very low) to 5 (Very high) for each of 19 views: today, and
-   2030, 2050 and 2100 under three SSP and three RCP scenarios. The overall score is the worst hazard.
+   2030, 2050 and 2100 under three SSP and three RCP scenarios. The overall score is the worst hazard, leaving out
+   temperature rise.
 4. **Impacts.** Flood, cyclone wind and wildfire are turned into expected annual damage (share of value) and downtime;
    heat into working days lost.
 5. **Value at risk.** Where values (and optionally revenue) are given: expected annual losses and their present value
@@ -190,7 +191,14 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
 - **Five bands, Very low to Very high**, set from physical thresholds wherever a recognised one exists. Most providers
   publish three or four classes; five keep a class at each end.
 - **Overall = the worst hazard**, never an average, so one severe hazard is not averaged away (as the ECB keeps hazards
-  separate and S&P rescales). Acute and chronic maxima and the driving hazards are kept too.
+  separate and S&P rescales). Acute and chronic maxima and the driving hazards are kept too. Temperature rise is scored
+  and shown but not counted (AFC's choice, decided on 8 December 2026). Mean warming is a regional signal on a 25 km
+  grid (the RCP change on a 2 degree grid). At 2100 under SSP5-8.5 it was 3.1 to 5.1 C at the 12 sample sites, so every
+  sample site scored Very high for warming, and three (Rotterdam, Sydney and Santa Rosa) were Very high only because of
+  it. That count is the sample portfolio read on the maps that ship with the server, without the 90 m river maps, whose
+  river flood scores can differ at a site. The acute and chronic maxima leave it out too. Warming still acts on the
+  overall through the heat, wildfire and drought scores. No published method was found either for or against counting
+  mean warming in a composite score.
 - **Scenarios and horizons.** A low, a middle and a high pathway (SSP1-2.6, SSP2-4.5, SSP5-8.5, or the RCP
   equivalents) at 2030, 2050 and 2100. Scenarios barely separate by 2030, as Moody's notes; all are shown anyway.
 - **Portfolio metric.** Count and share of value at High or above, the IFRS S2 paragraph 29(c) style metric ("the
@@ -282,9 +290,9 @@ Against known history:
 | Santa Rosa (Fountaingrove) | 1% of the land burns a year: Medium | Tubbs fire 2017 and Glass fire 2020 burnt Fountaingrove | Consistent, arguably low |
 
 The test suite (`test/unit.mjs`) pins a few scores of the 12-asset sample portfolio on six continents exactly, holds a few
-more to lower bounds, and checks rules that every asset must meet (for example, the overall score is the highest hazard
-score). It does not pin every score. The benchmark scorecard compares every change with main, so a change that moves a
-benchmark result shows up in review.
+more to lower bounds, and checks rules that every asset must meet (for example, the overall score is the highest score of
+the hazards that count). It does not pin every score. The benchmark scorecard compares every change with main, so a change
+that moves a benchmark result shows up in review.
 
 The 90 m river tiles are checked before they are used, by running the builder on the source files of the 12 sample
 assets and comparing, at each asset, what the Worker reads from the built tiles with what the source GeoTIFFs' own tags
@@ -388,7 +396,7 @@ _Generated from the code of version 2.0.0. Edit src/hazards.js, src/screen.js or
 
 ### Scoring
 
-Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon.
+Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon, leaving out temperature rise, which is shown as an indicator of background warming but not counted.
 
 ### Scenarios and horizons
 
