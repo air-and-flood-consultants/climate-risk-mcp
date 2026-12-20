@@ -9,7 +9,7 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const pct = (v) => `${v >= 0 ? "+" : ""}${Math.round(v)}%`;
 const signed = (v, d = 1) => `${v >= 0 ? "+" : ""}${v.toFixed(d)}`;
 const band = (v, cuts) => { let s = 1; for (const c of cuts) if (v >= c) s++; return s; }; // cuts ascending, 4 of them
-const every = (rate) => (rate >= 1 ? `${r1(rate)} a year` : `about 1 in ${Math.max(2, Math.round(1 / rate))} years`);
+const perYear = (r) => (r > 0 && r < 0.01 ? "under 0.01" : toward0(r, 2).toFixed(2));   // a storm rate as the map's popup prints it (c120)
 
 export const HAZARDS = [
   {
@@ -179,11 +179,13 @@ function cyclone(c) {
   if (tc34 == null) return null;
   const s = tc96 >= 0.05 || tc64 >= 0.25 ? 5 : tc64 >= 0.1 || tc96 >= 0.02 ? 4 : tc64 >= 0.03 || tc34 >= 0.2 ? 3 : tc34 >= 0.02 ? 2 : 1;
   let text;
-  if (tc64 > 0) text = `Hurricane or typhoon-force winds (64 kt+) passed within 100 km ${every(tc64)}; tropical storms ${every(tc34)}`;
-  else if (tc34 > 0) text = `Tropical storms (34 kt+) passed within 100 km ${every(tc34)}`;
+  if (tc64 > 0) {
+    text = `Hurricane or typhoon-force winds (64 kt+) passed within 100 km ${perYear(tc64)} times a year in 1980 to 2024; tropical storms ${perYear(tc34)} a year`;
+    if (tc96 > 0) text += `; major storms (96 kt+) ${perYear(tc96)} a year`;
+  } else if (tc34 > 0) text = `Tropical storms (34 kt+) passed within 100 km ${perYear(tc34)} times a year in 1980 to 2024`;
   else text = "No tropical storm passed within 100 km in 1980 to 2024";
   if (tcmax >= 34) text += `; strongest recorded ${Math.round(tcmax)} kt`;
-  return { score: s, value: r2(tc64), text };
+  return { score: s, value: toward0(tc64 ?? 0, 2), text };       // the rates are cut toward zero as the popup prints them, so none reads into the band above (c120)
 }
 
 function wildfireToday(c) {
@@ -237,10 +239,11 @@ export function climateScores(c, h, ids = CLIMATE_IDS, cl) {
       const hd = cl.hd35, hi = cl.hi39;
       if (hd == null && hi == null) { out[id] = null; continue; }
       const cuts = BAND_CUTS.extreme_heat;
-      let text = `${Math.round(hd ?? 0)} days a year above 35 C`;
-      if (cl.hi35 != null) text += `; ${Math.round(cl.hi35)} with a heat index of 35 C or more`;
-      if (h.family && c.hd35_hist != null) text += ` (${Math.round(c.hd35_hist)} above 35 C in 1995-2014)`;
-      out[id] = { score: Math.max(band(hd ?? 0, cuts), band(hi ?? 0, cuts)), value: Math.round(hd ?? 0), text,
+      const hdP = heatDays(hd);                                 // the two counts that set the band, printed as the map's popup prints them (c120)
+      let text = `${hdP} ${hdP === 1 ? "day" : "days"} a year above 35 C`;
+      if (hi != null) text += `; ${heatDays(hi)} with a heat index of 39 C or more`;
+      if (h.family && c.hd35_hist != null) text += ` (${heatDays(c.hd35_hist)} above 35 C in 1995-2014)`;
+      out[id] = { score: Math.max(band(hd ?? 0, cuts), band(hi ?? 0, cuts)), value: heatDays(Math.max(hd ?? 0, hi ?? 0)), text,
         ...(cl.paired.length ? { notes: [`RCP: ${["days above 30 C", "heat index days", "tropical nights"].join(", ")} from the matching SSP (no open CMIP5 data)`] } : {}) };
     } else if (!h.family) {
       out[id] = null;                                          // changes from 1995-2014: none for today
@@ -292,6 +295,9 @@ export function printed(x, d, bandOf) {
   const t = toward0(x, d), m = 10 ** d;
   return bandOf && bandOf(t) > bandOf(x) ? Math.round((t - Math.sign(t) / m) * m) / m : t;
 }
+// A heat day count in whole days, printed by the same rule: the figure the table's text, the hazard PDF and the card print for
+// days above 35 C and days with a heat index of 39 C or more, and heat's `value` (the higher of the two) (c120).
+export function heatDays(x) { return printed(x ?? 0, 0, (v) => band(v, BAND_CUTS.extreme_heat)); }
 
 // What each climate hazard's popup prints, in order: `label` has the figure at "_" (its `unit` follows it, `one` is the
 // unit for 1), `d` is the decimals printed (`trim` drops trailing zeros: 1.2, not 1.20), `signed` puts a + on a rise,
