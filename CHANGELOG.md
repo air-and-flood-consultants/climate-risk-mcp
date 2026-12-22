@@ -13,6 +13,42 @@ made by the same code, so it carries the line too when its list is cut. No row, 
 - Tests: `test/unit/c127-pdf-page1-cut-line.test.mjs`.
 - Not in this change: the hazard PDF's map pages, which already mark a cut with "...".
 
+### Changed: heat and cyclone table text print the figures that set the band, and heat's value is the band figure (c120)
+
+Extreme heat's text prints the two counts that set its band, days above 35 C and days with a heat index of 39 C or more, and
+the cyclone text prints the three storm rates a year. All are cut toward zero as the map's popups print them, so a printed
+figure always agrees with its band. No score, band, damage, downtime or value at risk changes, and no benchmark case moves.
+
+- **Heat's `value` changes meaning.** It was days above 35 C, rounded to the nearest day. It is now the higher of days above
+  35 C and days with a heat index of 39 C or more, cut toward zero to whole days: the figure the band is set by, and the one
+  the map's popup prints. Days above 35 C stay in `impact.hd35` (unrounded) and first in the text, and the heat index counts
+  stay in `impact.hi35` and `impact.hi39`. Anything that kept heat's `value` as days above 35 C will see it rise wherever
+  humid heat sets the band.
+- **Heat's text.** Dhaka at 2050 under SSP5-8.5 reads "40 days a year above 35 C; 88 with a heat index of 39 C or more (15
+  above 35 C in 1995-2014)", where it read "41 ...; 173 with a heat index of 35 C or more (16 ...)" beside the band "60 days
+  or more". "1 days" is now "1 day". The whole-day heat counts in the hazard PDF's Figures and in the card's detail line (days
+  above 30, 35 and 40 C, and tropical nights) are cut toward zero too, so one panel does not print 40 beside 41.
+- **Cyclone text.** "Hurricane or typhoon-force winds (64 kt+) passed within 100 km 0.11 times a year in 1980 to 2024;
+  tropical storms 0.33 a year; major storms (96 kt+) 0.04 a year" for Miami, in place of "about 1 in 9 years; tropical
+  storms about 1 in 3 years". 11 hurricane passes in 45 seasons (0.244 a year, band 4) printed "about 1 in 4 years", which is
+  band 5's words, and the major storm rate, which can set band 4 or 5, was never printed. The cyclone `value` (hurricane-force
+  passes a year) is cut toward zero to two decimals, as the popup prints it. "under 0.01" is printed for a rate above zero but
+  below it.
+- **What moves, measured on the 12 sample sites in 19 views.** Heat's `value` changes in 118 of 228 asset-views and its text
+  in all 228. At 2050 under SSP5-8.5: Miami 0 to 4, Mumbai 0 to 20, Dhaka 41 to 88, Manila 35 to 42, Lagos 0 to 22, Jakarta
+  0 to 1. Today: Phoenix 142 to 141, Dhaka 16 to 15, Manila 1 to 0. At 2100 under SSP5-8.5: Miami 5 to 114, Lagos 5 to 229,
+  Jakarta 2 to 253, the largest rises (humid heat sets those bands, with days above 35 C at about 5, 5 and 2). The cyclone
+  `value` falls by 0.01 at Houston (0.16 to 0.15) and Manila
+  (0.36 to 0.35) in every view, and the cyclone text changes at the five sites with storms (Miami, Houston, Mumbai, Dhaka and
+  Manila). Every score, impact, overall and risk figure is the same before and after (a hash of all of them, with heat's and
+  cyclone's `value` and `text` left out, is equal).
+- **Documents.** METHODOLOGY sections 2 and 4 say the print rule now covers heat's day counts and the cyclone rates, and
+  section 6's Houston, Manila and Phoenix figures read 0.15, 0.35 and 141, as the engine prints them. The README's Phoenix
+  excerpt is taken from a run.
+- **Tests.** A new file, `test/unit/c120-heat-cyclone-text.test.mjs`: sweeps of the heat counts at every cut, for an SSP view,
+  Today and RCP sums; every stored cyclone rate from 0 to 60 storms in 45 seasons; the 12 sample sites in all 19 views; and
+  the Miami, Dhaka and 11-storm worked examples. One existing assertion changes, c004's figures test for Phoenix heat in
+  `test/unit.mjs`, which now expects the hazard PDF's heat figures cut toward zero. `BASE_SHA` and `BASE_SWAP` pass unchanged.
 ### Fixed: type patterns no longer match short words inside longer ones, and some texts reach the class they name (c075)
 
 The asset class is the first class, in a fixed order, whose pattern matches the free-text `type`. After the data centre pattern

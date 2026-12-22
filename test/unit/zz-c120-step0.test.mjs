@@ -1,0 +1,1 @@
+// Empty leftover from the build of c120 (its step 0 count, now in Climate/builds/c120-.../NOTES.md): no checks. climate_repo.py rm refuses an untracked file, so it could not be deleted; delete it in a later change, with zz-scratch.test.mjs (c098).

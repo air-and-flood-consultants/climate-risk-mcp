@@ -4,7 +4,7 @@
 import { PDFDocument, StandardFonts, rgb, PDFString } from "pdf-lib";
 import { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows } from "./charts.js";
 import { SWAP } from "./ascii.js";
-import { HAZARDS, viewOf } from "./hazards.js";
+import { HAZARDS, viewOf, heatDays, toward0 } from "./hazards.js";
 import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT } from "./config.js";
 import { LIMIT_HAZARDS } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
@@ -361,8 +361,8 @@ export const FIGURES = {
     col("1-in-100 wind, 1-minute (m/s)", (s) => (s.impact?.w100 != null ? s.impact.w100 / 0.88 : null), whole), DAMAGE_PCT, DAMAGE_A_YEAR, DOWNTIME],
   wildfire: [col("Land burnt a year, 2001-2020 (%)", (s) => s.value ?? null, fix(2)), col("Fire weather days, x 1995-2014", impN("fwi_ratio"), fix(1)),
     col("Urban damping", impN("urban_factor"), fix(2)), DAMAGE_PCT, DAMAGE_A_YEAR, DOWNTIME],
-  extreme_heat: [col("Days above 35 C", imp0("hd35"), whole), col("Heat index 39 C+ days", imp0("hi39"), whole),
-    col("Days above 30 / 40 C", (s) => `${whole(s.impact?.hd30 ?? 0)} / ${whole(s.impact?.hd40 ?? 0)}`, String), col("Tropical nights", imp0("tr"), whole),
+  extreme_heat: [col("Days above 35 C", imp0("hd35"), (v) => String(heatDays(v))), col("Heat index 39 C+ days", imp0("hi39"), (v) => String(heatDays(v))),
+    col("Days above 30 / 40 C", (s) => `${toward0(s.impact?.hd30 ?? 0, 0)} / ${toward0(s.impact?.hd40 ?? 0, 0)}`, String), col("Tropical nights", imp0("tr"), (v) => String(toward0(v, 0))),
     col("Working days lost", imp0("lost_days"), fix(1)), col("Working hours lost (%)", imp0("hours_lost_pct"), fix(1))],
   temperature_rise: [col("Rise on 1995-2014 (C)", (s) => s.value ?? null, signed(1))],
   precipitation_change: [col("Annual rainfall (%)", (s) => s.value ?? null, signed(0)), col("Wetter or drier", (s) => s.direction ?? null, String)],
