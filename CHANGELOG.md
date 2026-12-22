@@ -10,8 +10,7 @@ and the count of checks does not change.
 - `test/fixtures/scores-main.json` is deleted. It held the SHA-256 hashes of c002's snapshot test, which c072 retired, and
   nothing has read it since.
 - `test/unit/zz-scratch.test.mjs` is deleted. It was empty (one comment line, no checks), a leftover of c096's build.
-- The two sentences that promised these deletions "in a later change (c098)", in the entries of c096 and c072 below, are
-  corrected. `test/fixtures/nominatim.json` stays: the tests use it.
+- `test/fixtures/nominatim.json` stays: the tests use it.
 
 ### Fixed: type patterns no longer match short words inside longer ones, and some texts reach the class they name (c075)
 
