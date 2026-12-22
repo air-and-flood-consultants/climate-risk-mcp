@@ -284,17 +284,19 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   lookup does not match) are the database's own; the report does not print them, and they equal the mean of the five
   continental curves to 3 decimals. The database has no global residential curve, so the code takes the mean of the
   six continents.
-  Besides the x 0.6 (section 8), the engine departs from JRC in one way: every curve is 0 at 0 m and rises in a
-  straight line to its 0.5 m point. The database gives North America some damage in its first row, labelled 0 m: 0.202
-  for homes, 0.018 for commerce and 0.026 for industry (to 3 decimals). It is Hazus's value for the first increment of
-  depth, because houses in the USA are often built with basements (report, footnote 5, p. 9); CLIMADA places it at
-  0.05 m and physrisk at 0.01 m. AFC left these values out when building version 2 and did not say so until now. In
-  shallow water the engine therefore counts less damage for North American assets than JRC would. At 0.1 m, after the
-  x 0.6, it gives 5.3% of value for homes, 2.9% for commerce and 3.9% for industry, against 15.0%, 3.7% and 5.1% with
-  JRC's first values at 0 m and a straight line to 0.5 m. Whether to keep JRC's values is open (c093). The report's
-  Table 3-3 also prints 0.04 at 0 m for Oceania homes; the database has 0 there, and the engine follows it. Damage and
-  downtime count any depth above 0, but days affected count only depths above 0.1 m, so a stored depth of 0.1 m adds
-  damage and downtime and no day affected.
+  Apart from the x 0.6, which follows the report's advice (p. 62; section 8), the engine differs from JRC's curves in
+  one way: every curve is 0 at 0 m and rises in a straight line to its 0.5 m point. The database gives North America
+  some damage in its first row, labelled 0 m: 0.202 for homes, 0.018 for commerce and 0.026 for industry (to 3
+  decimals). The commerce and industry values come from Hazus functions (report, pp. 22 and 28); the homes value
+  averages Hazus functions with two Canadian ones (p. 16, Figure 3-8). The report puts the damage at 0 m down to houses
+  built with basements (footnote 5, p. 9; p. 16). CLIMADA places these values at 0.05 m and physrisk at 0.01 m. AFC
+  left these values out when building version 2 and did not say so until now. In shallow water the engine therefore
+  counts less damage for North American assets than JRC would. At 0.1 m, after the x 0.6, it gives 5.3% of value for
+  homes, 2.9% for commerce and 3.9% for industry, against 15.0%, 3.7% and 5.1% with JRC's first values at 0 m and a
+  straight line to 0.5 m. Whether to keep JRC's values is open (c093). The report's Table 3-3 also prints 0.04 at 0 m
+  for Oceania homes; the database has 0 there, and the engine follows it. Damage and downtime count any depth above 0,
+  but days affected count only depths above 0.1 m, so a stored depth of 0.1 m adds damage and downtime and no day
+  affected.
 - **Data centre recapture** (changed 14 December 2026). Hazus nets lost income and output by a recapture factor, the share
   of the loss it assumes is made up later (Flood Technical Manual 2.1, equation 14-7 and Table 14.16, an earthquake table
   the flood manual reuses). The engine applies it to flood, cyclone wind and wildfire downtime. Version 2.0 gave data
