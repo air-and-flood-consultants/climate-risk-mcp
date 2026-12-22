@@ -1923,8 +1923,8 @@ console.log("ok   demo page: sample portfolio in the card");
 
 // ---------------------------------------------------------------- c003: static maps (tests 1 and 9: the moved code and the card are unchanged)
 // Recorded on the base commit, main at 1e8e5f5 (15 Dec 2026), before window.js and ascii.js existed: by running that commit's own
-// routes on the sample portfolio's P02, P03 and P11. Every number is rounded to 12 significant figures before hashing, as the
-// scores-main fixture is (Node 22 and Node 26 differ in the last binary digit of `**`).
+// routes on the sample portfolio's P02, P03 and P11. Every number is rounded to 12 significant figures before hashing, as c002's
+// scores-main fixture was until c098 deleted it (Node 22 and Node 26 differ in the last binary digit of `**`).
 // The three tropical_cyclone entries were recorded again on 17 Dec 2026 (c038): the reply's `source` text changed, nothing else.
 // Five entries were recorded again on 19 Dec 2026 (c137, on main d5e9302218): drought and precipitation_change of P02 and P03, and
 // drought of P11. Each differs from the base commit's reply only at 83 square-views (28, 6, 24, 1 and 24), where the band digit is one
