@@ -31,7 +31,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    that scores an asset standing at its centre, with the figures that set the band; this changes no score either.
    The printed figures of temperature rise, changing rainfall and drought, in the table, the downloads and the map, are
    cut toward zero to the precision shown, not rounded to the nearest (AFC's own print rule, code from 18 December 2026),
-   so a figure always agrees with its band and a printed change is never larger than the stored one.
+   so a figure always agrees with its band and a printed change is never larger than the stored one. From 20 December 2026
+   the same rule prints extreme heat's whole-day counts (in the table, the downloads, the hazard PDF and the card) and the
+   cyclone storm rates a year (to two decimals).
    Where a score is set by a change, a sum or a ratio of two stored figures (SPEI-12 under SSPs and RCPs; the days above 35 C
    and 40 C and the longest dry spell under RCPs; the dry spell change and the wettest 5 days under SSPs), that figure is
    first put back on its grid (0.01 for SPEI-12, 0.1 day for the day counts, a millionth of a point for the wettest 5 days
@@ -122,6 +124,12 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
 - **Stand-ins, flagged in every output.** CMIP5 has no open SPEI, days above 30 C, heat index days, tropical nights,
   sea level or fire weather, so RCP views use the SSP with the same end-of-century forcing for those. Aqueduct flood
   maps exist only for RCP4.5 and RCP8.5 to 2080, so SSP1-2.6 and RCP2.6 use RCP4.5 and 2100 uses 2080.
+- **Printed heat and cyclone figures (changed 20 December 2026).** Extreme heat's text prints the two counts that set its
+  band, days above 35 C and days with a heat index of 39 C or more, and its value is the higher of the two, which is the
+  figure the map's popup prints (it was days above 35 C alone, and the text gave days with a heat index of 35 C or more).
+  The cyclone text prints the three storm rates a year within 100 km (tropical storms, hurricane-force and major) in
+  place of "about 1 in N years", and its value is the hurricane-force rate. The print rule is the one in section 2.
+  No score, band, damage or downtime changes.
 - **Flood depth near the asset.** River and coastal scores look at the 1-in-100-year depth at the asset and within
   about 1 km; damage integrates the depth at the asset over return periods of 2 to 1000 years (trapezoid rule) above
   the FLOPROS protection standard. The figure without protection is kept alongside. Rivers use the 90 m map where the
@@ -311,9 +319,9 @@ Against known history:
 | Asset | Screener | Check | Verdict |
 | --- | --- | --- | --- |
 | Miami (Brickell) | Hurricane-force winds within 100 km 0.11 a year (5 storms 1980-2024): High | IBTrACS: Floyd 1987, Andrew 1992, Irene 1999, Katrina 2005, Wilma 2005 | Consistent |
-| Houston (Ship Channel) | 0.16 a year (7 storms): High | Alicia 1983 to Beryl 2024; Harvey 2017 correctly out (its hurricane-force winds stayed near Rockport) | Consistent |
-| Manila (Makati) | Hurricane-force 0.36 a year, major 0.11: Very high | 15 typhoons at 64 kt or more within 100 km 1980-2024, including Xangsane 2006, Rammasun 2014 and Goni 2020 | Consistent |
-| Phoenix | 142 days above 35 C today, 169 by 2050 (SSP5-8.5): Very high heat | Phoenix averages over 100 days a year at 100 F (37.8 C) or more | Consistent |
+| Houston (Ship Channel) | 0.15 a year (7 storms): High | Alicia 1983 to Beryl 2024; Harvey 2017 correctly out (its hurricane-force winds stayed near Rockport) | Consistent |
+| Manila (Makati) | Hurricane-force 0.35 a year, major 0.11: Very high | 15 typhoons at 64 kt or more within 100 km 1980-2024, including Xangsane 2006, Rammasun 2014 and Goni 2020 | Consistent |
+| Phoenix | 141 days above 35 C today, 169 by 2050 (SSP5-8.5): Very high heat | Phoenix averages over 100 days a year at 100 F (37.8 C) or more | Consistent |
 | Jakarta (Tanjung Priok) | Coastal 1.3 m today, 2.0 m by 2050 (SSP5-8.5); damage 0.44% a year once protection applies (16-21% without) | Tidal flooding and subsidence of several cm a year are well documented | Consistent |
 | Santa Rosa (Fountaingrove) | 1% of the land burns a year: Medium | Tubbs fire 2017 and Glass fire 2020 burnt Fountaingrove | Consistent, arguably low |
 
