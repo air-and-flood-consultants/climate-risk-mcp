@@ -38,6 +38,150 @@ figure always agrees with its band. No score, band, damage, downtime or value at
   Today and RCP sums; every stored cyclone rate from 0 to 60 storms in 45 seasons; the 12 sample sites in all 19 views; and
   the Miami, Dhaka and 11-storm worked examples. One existing assertion changes, c004's figures test for Phoenix heat in
   `test/unit.mjs`, which now expects the hazard PDF's heat figures cut toward zero. `BASE_SHA` and `BASE_SWAP` pass unchanged.
+### Fixed: type patterns no longer match short words inside longer ones, and some texts reach the class they name (c075)
+
+The asset class is the first class, in a fixed order, whose pattern matches the free-text `type`. After the data centre pattern
+(c068), five other patterns had the same two faults. A short word matched inside a longer one: "port" in "Sports centre" and
+"Support office", "mall" in "Small office", "plant" in "Plantation", "mine" in "Minehead", "storey" read as a store. And a class
+earlier in the order took a text meant for a later one: "Solar farm" read as agricultural, "Factory outlet" as industrial,
+"Retail warehouse" as a warehouse. Only patterns change. The class order, the lookup, the default class, the unrecognised class
+and every constant of every class are as before.
+
+- Industrial, old: `/industr|factory|manufactur|plant|chemical|refiner|mill|works|foundry|mine|port|terminal|power|utility|substation|energy/i`.
+- Industrial, new: `/industr|factory(?! outlet)|manufactur|\bplants?\b|chemical|refiner|mill(?:s|ing)?\b|works|foundry|\bmines?\b|\bmining\b|\bminerals?\b|\bports?\b|seaport|airport|heliport|freeport|\bexport processing\b|terminal|power|utility|substation|energy|\b(?:solar|wind) ?(?:farm|park)s?\b|\btank ?farms?\b/i`.
+- Agricultural: `|smallholding` is added at the end (a smallholding is a small farm).
+- Retail, old: `/retail|shop|store|mall|supermarket|outlet/i`. New: `/retail|shop|store(?!y)|\b(?:mega|super|mini)?malls?\b|supermarket|outlet/i`.
+- Warehouse: `warehouse` becomes `(?<!retail )warehouse`. The lookbehind runs only in the Worker and in Node (the card does not
+  import `src/impacts.js`), and both support it.
+- Residential: `resid` becomes `\bresid`.
+- Data centre: `|\bhyperscale\b` is added at the end, so "hyperscale" on its own is a data centre. The rest of the c068 pattern
+  is as it was.
+- Whole words: "port", "ports", "plant", "plants", "mine", "mines", "mining", "mineral", "minerals", "mall" and "malls" match
+  as whole words. "mill", "mills" and "milling" match at the end of a word ("Sawmill", "Flour milling"). "resid" matches at
+  the start of a word ("Residential", "Residence"). The meant compounds are kept: "seaport", "airport", "heliport",
+  "freeport", "megamall", "supermall" and "minimall" ("Mini-mall" matches after its hyphen). "Mining", "minerals" and
+  "export processing" are new industrial words, and so are solar and wind farms and parks and tank farms, as "power",
+  "energy", "utility" and "terminal" already were. "Solar" on its own is not added, so "Solar panel shop" stays retail.
+- **Type texts that change class** (the class `key`; "assumed_office" is shown as "Office (assumed: type not recognised)"). 31
+  texts, each pinned by the unit test against all eleven patterns in order (the care and nursing home class of c034 moves
+  none of them):
+
+  | Type text | Before | After | Matches after |
+  |---|---|---|---|
+  | Plantation, Tea plantation | `industrial` | `agricultural` | `plantation` |
+  | Solar farm, Wind farm, Windfarm | `agricultural` | `industrial` | the solar or wind farm word |
+  | Tank farm | `agricultural` | `industrial` | `\btank ?farms?\b` |
+  | Mining site, Bitcoin mining | `assumed_office` | `industrial` | `\bmining\b` |
+  | Mining company office | `office` | `industrial` | `\bmining\b` |
+  | Solar park, Wind park | `assumed_office` | `industrial` | the solar or wind park word |
+  | Sports centre, Transport hub | `industrial` | `assumed_office` | none |
+  | Coalmine, Goldmine | `industrial` | `assumed_office` | none |
+  | Support office, Portsmouth office, Millennium office, Minehead office, Jasmine Court office | `industrial` | `office` | `office` |
+  | Southport hospital | `industrial` | `hospital` | `hospital(?!ity)` |
+  | Dental implant clinic | `industrial` | `healthcare` | `clinic` |
+  | Factory outlet | `industrial` | `retail` | `outlet` |
+  | Small office, Three-storey office | `retail` | `office` | `office` |
+  | Multi-storey car park | `retail` | `assumed_office` | none |
+  | Smallholding | `retail` | `agricultural` | `smallholding` |
+  | Retail warehouse | `warehouse` | `retail` | `retail` |
+  | Presidential office | `residential` | `office` | `office` |
+  | Hyperscale campus | `office` | `data_centre` | `\bhyperscale\b` |
+  | Hyperscale facility | `assumed_office` | `data_centre` | `\bhyperscale\b` |
+
+  These stay as they were (84 texts, every plain word of every changed pattern): Hotel, Lodge, Resort, Hospitality suite
+  (`hotel`); Warehouse, Data warehouse, Logistics hub, Distribution centre, Depot, Wholesale, Storage, Fulfilment centre,
+  Cold store (`warehouse`); Residential, Residence, Home, Houses, Housing, Flat, Apartment, Dwelling, Condo, Millennium
+  House office (`residential`); Industrial, Factory, Manufacturing, Plant, Power plant, Refinery, Mill, Sawmill, Flour
+  milling, Steelworks, Chemical works, Foundry, Mine, Coal mines, Mineral processing, Port, Free port, Seaport, Airport,
+  Heliport, Freeport, Export processing zone, Container terminal, Power station, Utility, Substation, Energy (`industrial`);
+  Agricultural, Farm, Dairy farm, Winery, Vineyard, Cropland, Orchard, Greenhouse (`agricultural`); Retail, Shop, Bookshop,
+  Shopping centre, Store, Department store, Superstore, Mall, Shopping mall, Megamall, Supermall, Mini-mall, Supermarket,
+  Outlet, Solar panel shop (`retail`); Hospital (`hospital`); Clinic, Health centre, Medical centre (`healthcare`); Office,
+  Bank, Headquarters, HQ, Professional services, Commercial, Campus (`office`). c068's 33 data centre rows are unchanged too,
+  and so are c034's care and nursing home texts (`care_home`), which this change does not touch.
+- **For API users.** For an asset whose type text is in the table above, or any other text that matched only through an
+  in-word "port", "plant", "mall", "mine", "mill", "resid" or "storey", through the order faults fixed here, or through one
+  of the new words, the result's `class` (`key`, `label`, `hazus` and `recapture`) changes to that of its new class, and so
+  do the figures that class sets (below). The `classes` list is unchanged (eleven entries). No benchmark case, sample asset or
+  demo asset changes class: their types are "Data centre", "Industrial", "Warehouse", "Agricultural" and "Office", each of
+  which takes the same class as before.
+- Effect, in the c068 worked example: an asset with value 18,000,000 and revenue 1,100,000 in North America, no flood
+  protection, river flood depths of 0.3, 0.6, 0.9, 1.2, 1.8 and 2.6 m at the 2, 5, 10, 25, 100 and 1000-year return periods
+  (the set the unit tests use), flood only for the money figures. Expected annual damage is 0.10945056 on the industrial
+  curve (industrial, agricultural, warehouse, data centre), 0.08071842 on the commercial curve (office, assumed office,
+  hospital, healthcare, retail) and 0.13532892 for residential. The flood part of operations lost is 0.424767% for
+  industrial, 5.752055% agricultural, 5.243167% office, 20.972668% healthcare, 33.98137% hospital, 7.829291% retail and
+  warehouse, 46.37874% residential and 67.213151% data centre. Annual loss is 1,974,782.52 industrial, 2,033,382.68
+  agricultural, 1,510,606.40 office, 1,683,630.91 healthcare, 1,826,726.63 hospital, 1,539,053.76 retail, 2,056,232.28
+  warehouse, 2,946,086.70 residential and 2,709,454.74 data centre. So, by pair of classes (an assumed office has the
+  office constants):
+
+  | Pair | Texts | Expected annual damage | Flood part of operations lost | Annual loss |
+  |---|---|---|---|---|
+  | A industrial to agricultural | Plantation, Tea plantation | 0% | 0.424767% to 5.752055%, +1254.2% | +2.97% |
+  | B agricultural to industrial | Solar farm, Wind farm, Windfarm, Tank farm | 0% | -92.6% | -2.88% |
+  | C (assumed) office to industrial | Mining site, Mining company office, Bitcoin mining, Solar park, Wind park | +35.6% | -91.9% | +30.73% |
+  | D industrial to (assumed) office | Sports centre, Transport hub, Coalmine, Goldmine, Support office, Portsmouth office, Millennium office, Minehead office, Jasmine Court office | -26.25% | +1134.4% | -23.51% |
+  | E industrial to hospital | Southport hospital | -26.25% | 0.424767% to 33.98137%, x 80, +7900% | -7.50% |
+  | E2 industrial to healthcare | Dental implant clinic | -26.25% | +4837.5% | -14.74% |
+  | F industrial to retail | Factory outlet | -26.25% | +1743.2% | -22.06% |
+  | G retail to (assumed) office | Small office, Three-storey office, Multi-storey car park | 0% | -33.0% | -1.85% |
+  | H retail to agricultural | Smallholding | +35.6% | -26.5% | +32.12% |
+  | I warehouse to retail | Retail warehouse | -26.25% | 0% | -25.15% |
+  | J residential to office | Presidential office | -40.35% | -88.7% | -48.72% |
+  | K (assumed) office to data centre | Hyperscale campus, Hyperscale facility | +35.6% | 5.243167% to 67.213151%, +1181.9% | +79.36% |
+
+  Heat days lost (by the 32.5, 37.5 and 42.5 C bins; each class sets a work intensity and a share of time in conditioned
+  space): A industrial (moderate, 50%) to agricultural (heavy, 0%) x 2.33 to x 3.02 (+133% to +202%), B the inverse (-57% to
+  -67%); C office (light, 90%) to industrial x 5.70 to x 6.67 (+470% to +567%), and D, E, E2 and F the inverse (-82.5% to
+  -85.0%); H retail (light, 90%) to agricultural x 13.29 to x 20.14 (+1229% to +1914%); I warehouse (moderate, 25%) to retail
+  x 0.100 to x 0.117 (-88% to -90%); J residential has no heat setting, so an office starts losing heat days from zero; G
+  and K have the same heat setting and do not move. Cyclone downtime (the class multiplier at loss ratios of 2%, 10%, 50%
+  and 100%): B agricultural to industrial from zero at 2%, then x 20, x 10 and x 5 (the operations part is x 1.6 at 10%
+  after recapture), and A the inverse; C x 5, x 10, x 5 and x 3.33, and D the inverse; E and E2 x 0.2, x 0.5, x 0.5 and
+  x 0.5; F x 0.2, x 0.1, x 0.3 and x 0.4; H to zero at 2%, then x 0.5, x 0.33 and x 0.5; I x 0.5 at 10%, otherwise equal; J
+  from zero at 2%, then x 0.2, x 0.2 and x 0.3; K x 2, x 2, x 1.5 and x 1.33 (the operations part x 20, x 20, x 15 and
+  x 13.3, as recapture falls from 0.9 to 0). Wildfire downtime uses the same multipliers at an 11% loss, so B is x 19.5 there.
+- Trade-off. Three texts fall to the assumed office for want of a class: "Sports centre" and "Transport hub" (industrial
+  before) and "Multi-storey car park" (retail before). One-word "Coalmine" and "Goldmine" also leave industrial for the
+  assumed office, the price of matching "mine" only as a whole word, which frees "Jasmine Court office" and "Minehead
+  office". Industrial comes before agricultural, retail, hospital, healthcare and office, so a text with one of its new
+  words ("mining", "minerals", "freeport", "export processing", a solar or wind farm or park, a tank farm) is industrial
+  even when it also names one of those classes ("Mining company office", as "Energy company office" already is; "Wind farm
+  office"). "Bitcoin mining" becomes industrial though it is closer to a data centre. A solar farm is placed in industrial by
+  the engine's own word list, not because IND1 constants were calibrated for it: Hazus has no class for generation sites.
+- Found and not changed (for the orchestrator): names, not kinds ("Port Louis office", "Freeport office", "Orchard Road
+  office", "Bishopsgate office", "Millennium House office" and "Networks office" still match an earlier class by a word of
+  their name); order ("Energy company office" is industrial, "Power distribution substation" and "Data storage" are
+  warehouses); "Solar" on its own and "Solar array" stay the assumed office; the solar and wind word needs "solar" or "wind"
+  followed by "farm" or "park", with a space or nothing between, so "Solar PV farm", "PV farm", "Photovoltaic farm",
+  "Solar-farm" and "Wind-farm" still read as agricultural through `farm`; `bank` is unchanged (an in-word match changes the
+  label, never a number). Missing classes, not added: energy, education, leisure, transport and quarry. Care and nursing
+  homes have their own class since c034.
+- Tests: `test/unit/c075-type-patterns.test.mjs` maps the 31 texts that change class and the 84 that keep theirs to their
+  class key (the table above, in both directions), and checks that "  Warehouse  " still finds the warehouse class (carried
+  from c074). No existing check and no pinned value changed. The README `type` row's example of a name that matches an
+  earlier class is now "Millennium House office" (residential, from "house"), as "Southport hospital" is a hospital.
+### Changed: the river flood limits say small rivers are not modelled (wording only, c064)
+
+No score, band, damage, downtime, value at risk or present value changes.
+
+- A new Limits item: small rivers and streams are in neither river map (the 90 m JRC map models rivers that drain more than
+  500 km2; the 1 km Aqueduct map only rivers above a size threshold), so a Very low river score can mean the river is not
+  modelled. It also gives the Earth Engine data catalogue's advice on what the 1 km maps are not suitable for. `METHOD.limits`
+  now has nine items, and `LIMIT_HAZARDS` (c004's tags for the per-hazard PDFs) gains `["river_flood"]` at the same place, so
+  the river flood PDF prints the new item and the coastal, sea level and temperature PDFs' lists move to the new positions.
+  No other hazard's PDF prints it.
+- River band 1 and its score text say smaller rivers and streams are not mapped. Where the 1 km river map has no value at the
+  asset and no flood is mapped within about 1 km, the river score text says there is no river flood data (it is still scored
+  Very low).
+- The protection Limits item says the standard is held at today's return period in every future view, which assumes defences
+  are raised (c062).
+- The text client, `README.md` and `docs/METHODOLOGY.md` sections 4, 7 and 8 follow. Section 7's two small-river points are
+  one. METHODOLOGY cites Winsemius et al. (2013), Tiggeloven et al. (2020) and the Earth Engine entry.
+- Tests: `test/unit/c064-river-limits.test.mjs` checks the wording, the band 1 texts on both river maps and the hazard PDFs'
+  limits. In `test/unit.mjs` the existing limits checks follow the new item (count 9, the coast and wind items one place on,
+  and c004's tag positions).
 
 ### Changed: temperature rise no longer counts towards the overall score (c042)
 
@@ -719,7 +863,7 @@ new domain. Cyclone tracks (c037) and the compare swipe (c045) are separate item
 
 An asset with no type is still shown as "Office (assumed: no type given)". An asset whose type is a text that matches none of
 the ten class patterns ("School", "Laboratory", "Car park", "Edge DC") is now shown as "Office (assumed: type not
-recognised)", so the user can see that a type should be written the engine knows. Both are the same assumed office: the
+recognised)", so the user can see that they should write a type the engine knows. Both are the same assumed office: the
 result's `class.key` is `assumed_office` for both, and every constant, score and money figure is unchanged. Only the
 `class.label` text (and the compact result's `type`, the summary table, the card's "treated as" line and the "Treated as"
 column of the CSV and Excel exports) changes. The `classes` list is unchanged (ten entries). The README `type` row and
