@@ -1,8 +1,9 @@
 // Damage, disruption and value at risk for one asset (v2, 4 Dec 2026). Pure functions: every number the card and the
 // exports show comes from here, so the method page and the tests describe exactly this.
 //
-// Sources (see research/v2-damage-disruption-var.md for the tables, licences and checks):
-//   flood damage     JRC global flood depth-damage functions (Huizinga et al. 2017), x 0.6 for the damageable share
+// Sources (see docs/METHODOLOGY.md and DATA-LICENCES.md for the sources, licences and checks):
+//   flood damage     JRC global flood depth-damage database (spreadsheet of 30 October 2017, JRC105688); method and
+//                    tables in Huizinga et al. (2017); x 0.6 for the damageable share; 0 at 0 m for every curve
 //   flood downtime   FEMA Hazus Flood Technical Manual 2.1, Table 14.12 (restoration time), Table 14.16 (recapture);
 //                    data centres take no recapture (AFC judgement)
 //   wind damage      Emanuel (2011) impact function with Eberenz et al. (2021) regional v_half (TDR calibration)
@@ -68,6 +69,15 @@ export function assetClass(type) {
 export const CLASS_LIST = CLASSES.map(({ key, label, hazus, occ, recapture }) => ({ key, label, hazus, occ, recapture }));
 
 // ---------------------------------------------------------------- flood depth-damage (JRC, raw fractions)
+// Points: the JRC database (copy_of_global_flood_depth-damage_functions__30102017.xlsx, JRC repository record
+// JRC105688), tab "Damage functions", read by AFC in December 2026 (no copy kept) and checked on 15 December 2026
+// against the copies in CLIMADA Petals and OS-Climate physrisk. They match the report's Tables 3-1 to 3-13
+// (Huizinga et al. 2017) to rounding, apart from the 0 m points below and North America industry, where Table 3-12
+// is lower by up to 0.031 at 0.5 to 4 m; the engine follows the database. Europe (the database's October 2017
+// update) has no printed table (report Figures F-3, F-5, F-7). AFC departure: every curve is 0 at 0 m. The database
+// gives North America 0.202 (res), 0.018 (com) and 0.026 (ind) at "0 m", Hazus's first-increment value for houses
+// with basements (report footnote 5, p. 9). Table 3-3 prints 0.04 for Oceania res at 0 m; the database has 0.
+// See docs/METHODOLOGY.md section 5.
 const DEPTHS = [0, 0.5, 1, 1.5, 2, 3, 4, 5, 6];
 const JRC = {
   res: {
@@ -84,7 +94,7 @@ const JRC = {
     CS: [0, 0.611, 0.84, 0.924, 0.992, 1, 1, 1, 1],
     AS: [0, 0.377, 0.538, 0.659, 0.763, 0.883, 0.942, 0.981, 1],
     OC: [0, 0.239, 0.481, 0.674, 0.865, 1, 1, 1, 1],
-    GL: [0, 0.323, 0.507, 0.635, 0.744, 0.864, 0.933, 0.978, 1],
+    GL: [0, 0.323, 0.507, 0.635, 0.744, 0.864, 0.933, 0.978, 1],   // the database's global curve (not printed in the report); equals the mean of the five curves above to 3 decimals
   },
   ind: {
     EU: [0, 0.15, 0.27, 0.4, 0.52, 0.7, 0.85, 1, 1],
@@ -92,7 +102,7 @@ const JRC = {
     CS: [0, 0.667, 0.889, 0.947, 1, 1, 1, 1, 1],
     AS: [0, 0.283, 0.482, 0.629, 0.717, 0.857, 0.909, 0.955, 1],
     AF: [0, 0.063, 0.247, 0.403, 0.494, 0.685, 0.919, 1, 1],
-    GL: [0, 0.297, 0.48, 0.603, 0.694, 0.82, 0.923, 0.987, 1],
+    GL: [0, 0.297, 0.48, 0.603, 0.694, 0.82, 0.923, 0.987, 1],   // the database's global curve (not printed in the report); equals the mean of the five curves above to 3 decimals
   },
 };
 export const CONTINENT_LABEL = { EU: "Europe", NA: "North America", CS: "Central and South America", AS: "Asia", AF: "Africa", OC: "Oceania", GL: "global" };

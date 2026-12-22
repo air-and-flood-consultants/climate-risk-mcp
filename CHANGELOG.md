@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Documented: where the JRC flood curve points come from (c092)
+
+No number changes. The flood damage curves are the JRC database's (spreadsheet of 30 October 2017), read by AFC in
+December 2026 and checked against the CLIMADA and physrisk copies. They match the report's printed tables to
+rounding except at 0 m and for North America industry, where the report's Table 3-12 is up to 0.031 lower and the
+engine follows the database. The engine sets every curve to 0 at 0 m, leaving out the damage JRC gives North America
+at 0 m for basements. The code comments, METHODOLOGY section 5 and its references, and DATA-LICENCES now say so.
+
 ### Fixed: type patterns no longer match short words inside longer ones, and some texts reach the class they name (c075)
 
 The asset class is the first class, in a fixed order, whose pattern matches the free-text `type`. After the data centre pattern
