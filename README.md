@@ -170,7 +170,7 @@ Excel, PDF and CSV files. An excerpt of the Markdown, for three assets (real out
 
 > **Why the High and Very high scores (2050, SSP5-8.5)**
 > - **Phoenix logistics hub**: River flood 4 High (1.4 m deep in a 1-in-100-year river flood); Heat 5 Very high
->   (169 days a year above 35 C; 66 with a heat index of 35 C or more (142 above 35 C in 1995-2014)); Drought 4 High
+>   (169 days a year above 35 C; 23 with a heat index of 39 C or more (141 above 35 C in 1995-2014)); Drought 4 High
 >   (Drier: SPEI-12 drought index -0.64; longest dry spell 83 days (+4))
 
 The full report also has the portfolio table for all 19 views, a hazard-by-hazard score table, present values of

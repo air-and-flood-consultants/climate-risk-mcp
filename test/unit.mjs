@@ -11,7 +11,7 @@ import { mapHeaders, cleanAssets } from "../src/input.js";
 import { parseCoords, coordsOf, countryCode, locateAll, choosePlace, searchText, NOMINATIM } from "../src/geocode.js";
 import { screenPortfolio, buildResult, METHOD, riskOf } from "../src/screen.js";
 import { PAGES } from "../src/pages.js";
-import { HAZARDS, viewOf, scoreLocation, climateOf, climateScores, bandMeasures, toward0, printed, BAND_CUTS, BAND_MEASURES, CLIMATE_IDS,
+import { HAZARDS, viewOf, scoreLocation, climateOf, climateScores, bandMeasures, toward0, printed, heatDays, BAND_CUTS, BAND_MEASURES, CLIMATE_IDS,
   FLOOD_DEPTH_BANDS_M, FLOOD_RINGS, SEA_LEVEL_DEPTH_BAND_M } from "../src/hazards.js";
 import { Reader, GRIDS, floodWindowGeometry, climWindowGeometry } from "../src/grids.js";
 import { floodSquare, floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill, cellTip } from "../src/charts.js";
@@ -826,7 +826,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
       s = A.P03.scores.tropical_cyclone[v]; x = s.impact;
       same(fig(models["P03/tropical_cyclone"], v), [s.value.toFixed(2), x.w100 != null ? String(Math.round(x.w100 / 0.88)) : "-", (x.ead * 100).toFixed(3), Math.round(x.ead * A.P03.value).toLocaleString("en-GB"), (x.downtime_days ?? 0).toFixed(1)], `P03 cyclone ${v}`);
       s = A.P05.scores.extreme_heat[v]; x = s.impact;
-      same(fig(models["P05/extreme_heat"], v), [String(Math.round(x.hd35 ?? 0)), String(Math.round(x.hi39 ?? 0)), `${Math.round(x.hd30 ?? 0)} / ${Math.round(x.hd40 ?? 0)}`, String(Math.round(x.tr ?? 0)), (x.lost_days ?? 0).toFixed(1), (x.hours_lost_pct ?? 0).toFixed(1)], `P05 heat ${v}`);
+      same(fig(models["P05/extreme_heat"], v), [String(heatDays(x.hd35 ?? 0)), String(heatDays(x.hi39 ?? 0)), `${toward0(x.hd30 ?? 0, 0)} / ${toward0(x.hd40 ?? 0, 0)}`, String(toward0(x.tr ?? 0, 0)), (x.lost_days ?? 0).toFixed(1), (x.hours_lost_pct ?? 0).toFixed(1)], `P05 heat ${v}`);
       s = A.P11.scores.wildfire[v]; x = s.impact;
       same(fig(models["P11/wildfire"], v), [s.value.toFixed(2), x.fwi_ratio != null ? x.fwi_ratio.toFixed(1) : "-", x.urban_factor != null ? x.urban_factor.toFixed(2) : "-", (x.ead * 100).toFixed(3), Math.round(x.ead * A.P11.value).toLocaleString("en-GB"), (x.downtime_days ?? 0).toFixed(1)], `P11 wildfire ${v}`);
       s = A.P06.scores.drought[v];
