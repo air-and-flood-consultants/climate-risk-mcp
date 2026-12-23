@@ -4,7 +4,7 @@
 import { PDFDocument, StandardFonts, rgb, PDFString } from "pdf-lib";
 import { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows } from "./charts.js";
 import { SWAP } from "./ascii.js";
-import { HAZARDS, viewOf, heatDays, toward0 } from "./hazards.js";
+import { HAZARDS, heatDays, toward0 } from "./hazards.js";
 import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT } from "./config.js";
 import { LIMIT_HAZARDS } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
@@ -376,12 +376,10 @@ const GRID_ROWS = [{ label: "Today", views: ["today"] }, ...Object.entries(SCENA
   Object.entries(group).map(([k, sc]) => ({ label: sc.label, views: YEARS.map((y) => `${f}${k}_${y.id}`) })))];
 const FIGURE_VIEWS = ["today", "ssp126_2050", "ssp245_2050", "ssp585_2050", "ssp585_2100", "rcp45_2050", "rcp85_2050"];
 
-// The notes of one view of one hazard: the score's own and, for sea level rise only, the flood map's (it is scored from the coastal
-// flood map, whose borrowing its score does not carry until c018). Display only. The PDF's flags and the ZIP's maps/index.csv (c005) both read it.
+// The notes of one view of one hazard: the score's own, each once. Display only. The PDF's flags and the ZIP's maps/index.csv
+// (c005) both read it.
 export function hazardViewNotes(asset, hazard, view) {
-  const out = [...new Set(asset.scores?.[hazard]?.[view]?.notes ?? [])];
-  if (hazard === "sea_level_rise") for (const n of viewOf(HORIZON[view]).notes) if (!out.includes(n)) out.push(n);
-  return out;
+  return [...new Set(asset.scores?.[hazard]?.[view]?.notes ?? [])];
 }
 
 // Rule 2: everything the PDF prints except the maps, as plain data. Pure; no score object is changed.

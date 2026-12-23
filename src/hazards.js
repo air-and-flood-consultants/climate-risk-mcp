@@ -36,7 +36,7 @@ export const HAZARDS = [
   },
   {
     id: "wildfire", label: "Wildfire", short: "Wildfire", type: "acute",
-    measure: "Average share of the surrounding land (about 25 km grid) burnt each year by non-agricultural fires, 2001 to 2020",
+    measure: "Average share of the land within about 25 km (the 2 x 2 GFED5 0.25 degree cells round the square, about 0.5 degree) burnt each year by non-agricultural fires, 2001 to 2020",
     bands: ["Almost no fire recorded", "0.05% to 0.5% a year, or fires in 8 of 20 years", "0.5% to 1.5% a year", "1.5% to 5% a year", "5% a year or more"],
     impact: "Expected annual damage = chance of burning a year x 11% loss given fire (USDA Forest Service response function, built-up share). The chance is the 25 km burned fraction, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve",
     source: "GFED5 burned area (Chen et al. 2023); fire weather days from the Canadian Fire Weather Index in 14-16 CMIP6 models (Quilcaille et al. 2023). Future scores go up one band where fire weather days rise by half or more",
@@ -94,7 +94,8 @@ export const SEA_LEVEL_DEPTH_BAND_M = 1.0;
 export const FLOOD_RINGS = { near: 1, far: 12 };
 
 // ---------------------------------------------------------------- which data each view reads
-// Flood maps exist for RCP4.5 and RCP8.5 to 2080: SSP1-2.6 / RCP2.6 use RCP4.5, and 2100 uses 2080 (both flagged).
+// Flood maps exist for RCP4.5 and RCP8.5 to 2080: SSP1-2.6 / RCP2.6 use RCP4.5, the other SSPs use the matching RCP,
+// and 2100 uses 2080 (all flagged).
 export function viewOf(h) {
   if (!h.family) return { today: true, flood: "hist", notes: [] };
   const sspS = h.family === "ssp" ? h.scenario : SCENARIOS.rcp[h.scenario].pair;
@@ -103,6 +104,7 @@ export function viewOf(h) {
   const fy = h.year === "2100" ? "2080" : h.year;
   const notes = [];
   if (rcpS === "26") notes.push("Flood maps: no low-emissions run, RCP4.5 shown");
+  else if (h.family === "ssp") notes.push("SSP: flood maps from the matching RCP");
   if (h.year === "2100") notes.push("Flood maps: 2080 shown for 2100");
   return { today: false, family: h.family, ssp: sspS, rcp: rcpS, year: h.year, flood: `${fs}_${fy}`, notes };
 }
@@ -194,6 +196,12 @@ function cyclone(c) {
   return { score: s, value: toward0(tc64 ?? 0, 2), text };       // the rates are cut toward zero as the popup prints them, so none reads into the band above (c120)
 }
 
+// People per km2, the mean of the 0.25 degree square, from which a wildfire band of High or Very high says that density
+// lowers the damage and not the score. Degree of Urbanisation urban-centre density for 1 km2 cells (Dijkstra et al. 2021,
+// doi 10.1016/j.jue.2020.103312), applied by AFC to the 0.25 degree square mean: stricter than the definition, AFC's choice
+// (c040).
+export const WILDFIRE_DENSE_POPD = 1500;
+
 function wildfireToday(c) {
   const { fire_bf: bf, fire_yrs: yrs } = c;
   if (bf == null) return null;
@@ -202,7 +210,7 @@ function wildfireToday(c) {
   const s = bf >= 0.05 ? 5 : bf >= 0.015 ? 4 : bf >= 0.005 ? 3 : bf >= 0.0005 || yrs >= 8 ? 2 : 1;
   const share = bf * 100;
   const text = bf > 0
-    ? `${share >= 1 ? r1(share) : share >= 0.1 ? r2(share) : "Under 0.1"}% of the surrounding land burns in an average year; fires in ${Math.round(yrs)} of 20 years`
+    ? `${share >= 1 ? r1(share) : share >= 0.1 ? r2(share) : "Under 0.1"}% of the land within about 25 km burns in an average year; fires in ${Math.round(yrs)} of 20 years`
     : "No non-agricultural fire recorded nearby in 2001 to 2020";
   return { score: s, value: r2(share), text };
 }
@@ -225,7 +233,20 @@ function wildfireOf(c, h, cl) {
       wf = { ...wf, score: wf.score + 1, trend: "up", note: `Raised one band: ${signed(dTP)} C warmer and drier (SPEI-12 ${signed(dSP, 2)})` }; raised = 2;
     }
   }
-  return { score: { ...wf, ...(h.family === "rcp" && ratio != null ? { notes: ["RCP: fire weather from the matching SSP (no open CMIP5 fire weather)"] } : {}) }, raised };
+  if (wf.score >= 4 && c.popd != null && c.popd >= WILDFIRE_DENSE_POPD) {          // words only: no band depends on density (c040)
+    const dense = `The square averages ${toward0(c.popd, 0)} people per km2, so much of this burning may be outside the built-up area: the damage is lowered for this, the score is not; a site at the edge of the built-up area can face more`;
+    wf = { ...wf, note: wf.note ? `${wf.note}. ${dense}` : dense };
+  }
+  // the values borrowed or stood in for (c018). With no fire weather data, the warmer-and-drier rule reads SPEI-12, which in
+  // RCP views is the matching SSP's: flagged where the SPEI decides the band, raised or not.
+  const notes = [];
+  if (ratio != null) {
+    if (h.family === "rcp") notes.push("RCP: fire weather from the matching SSP (no open CMIP5 fire weather)");
+  } else if (h.family) {
+    notes.push("Wildfire: no fire weather data here, so damage uses today's burn chance");
+    if (h.family === "rcp" && wf0.score >= 2 && wf0.score <= 4 && cl.dT >= 1.0 && cl.spei_d != null) notes.push("RCP: SPEI-12 in the warmer-and-drier rule from the matching SSP");
+  }
+  return { score: { ...wf, ...(notes.length ? { notes } : {}) }, raised };
 }
 
 // The score objects of the climate hazards `ids` (CLIMATE_IDS) for one 0.25 degree cell `c` (as Reader.at gives it) and one
@@ -307,7 +328,9 @@ export function heatDays(x) { return printed(x ?? 0, 0, (v) => band(v, BAND_CUTS
 
 // What each climate hazard's popup prints, in order: `label` has the figure at "_" (its `unit` follows it, `one` is the
 // unit for 1), `d` is the decimals printed (`trim` drops trailing zeros: 1.2, not 1.20), `signed` puts a + on a rise,
-// `under` prints "under <it>" for a figure above zero but below it. `where`: "fixed" figures are the same in every view, "view" figures change with year and scenario.
+// `under` prints "under <it>" for a figure above zero but below it, `omitNull` leaves the whole label out where there is no
+// figure. `where`: "fixed" figures are the same in every view, "view" figures change with year and scenario. Wildfire's
+// `people` does not set the band: it is the square's density, which the damage uses and the score does not (c040).
 export const BAND_MEASURES = {
   tropical_cyclone: [
     { key: "tc34", label: "Storms a year within 100 km, 1980 to 2024: tropical storms (34 kt+) _", unit: "", where: "fixed", d: 2, under: 0.01 },
@@ -315,8 +338,9 @@ export const BAND_MEASURES = {
     { key: "tc96", label: ", major (96 kt+) _", unit: "", where: "fixed", d: 2, under: 0.01 },
   ],
   wildfire: [
-    { key: "burnt", label: "_ of the surrounding land burnt in an average year", unit: "%", where: "fixed", d: 2, trim: true },
+    { key: "burnt", label: "_ of the land within about 25 km burnt in an average year", unit: "%", where: "fixed", d: 2, trim: true },
     { key: "fire_years", label: "; fires in _ of 20 years", unit: "", where: "fixed", d: 0 },
+    { key: "people", label: "; _ people per km2 on average in the square", unit: "", where: "fixed", d: 0, omitNull: true },
   ],
   extreme_heat: [
     { key: "days", label: "_ a year above 35 C or with a heat index of 39 C or more, whichever is higher", unit: " days", one: " day", where: "view", d: 0 },
@@ -343,7 +367,7 @@ export function bandMeasures(c, h, id, cl) {
   if (!climateScores(c, h, [id], cl)[id]) return null;
   const at = (x, d) => (x == null ? null : toward0(x, d));
   if (id === "tropical_cyclone") return { tc34: at(c.tc34, 3), tc64: at(c.tc64, 3), tc96: at(c.tc96, 3) };
-  if (id === "wildfire") return { burnt: at(c.fire_bf * 100, 2), fire_years: at(c.fire_yrs, 0) };
+  if (id === "wildfire") return { burnt: at(c.fire_bf * 100, 2), fire_years: at(c.fire_yrs, 0), people: at(c.popd, 0) };
   if (id === "extreme_heat") return { days: printed(Math.max(cl.hd35 ?? 0, cl.hi39 ?? 0), 0, (v) => band(v, BAND_CUTS.extreme_heat)) };
   if (id === "temperature_rise") return { dT: printed(cl.dT, 1, (v) => band(v, BAND_CUTS.temperature_rise)) };
   if (id === "precipitation_change") {
@@ -404,9 +428,14 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
     const tc = cs.tropical_cyclone;
     if (!h.family) tcToday = wimp.ead;
     const tcNote = tc && h.family && tc.score >= 2 ? cycloneNote(c, winds, wimp.ead, tcToday) : null;
+    // every future view with STORM winds borrows its one future run, at any score (c018)
+    const scaled = h.family && winds && STORM_RPS.some((rp) => c[`storm_${rp}_fut`] != null);
     out.tropical_cyclone[h.id] = tc ? {
       score: tc.score, value: tc.value, text: tc.text, impact: { ...money(wimp), w100: wimp.w100 != null ? r1(wimp.w100) : null, dr100: wimp.dr100 },
       ...(tcNote?.trend ? { trend: tcNote.trend } : {}), ...(tcNote ? { note: tcNote.note } : {}),
+      ...(scaled ? { notes: [h.family === "rcp"
+        ? "RCP: cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by the matching SSP's warming, up to that run's own change"
+        : "SSP: cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by warming, up to that run's own change"] } : {}),
     } : null;
     // ---- wildfire
     if (cs.wildfire) {
@@ -447,8 +476,10 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
     else if (c10 > 0) sl = { score: 2, text: "Coastal flood area within about 10 km" };
     else sl = { score: 1, text: "No coastal flooding mapped within about 10 km" };
     if (sl.score >= 2 && ltext) sl.text += `; ${ltext}`;
+    // scored from the coastal flood map, so it carries that map's flags; a copy, as the two flood hazards share `notes` (c018)
+    const slNotes = h.family === "rcp" ? [...notes, "RCP: local sea level from the matching SSP"] : [...notes];
     out.sea_level_rise[h.id] = { ...sl, value: cf > 0 ? r1(cf) : 0, msl_m: cl.msl != null ? r2(cl.msl) : null,
-      ...(h.family === "rcp" ? { notes: ["RCP: local sea level from the matching SSP"] } : {}) };
+      ...(slNotes.length ? { notes: slNotes } : {}) };
   }
   return out;
 }

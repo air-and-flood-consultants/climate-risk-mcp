@@ -51,7 +51,7 @@ const pct = (o) => r3(100 * o.impact.ead);                  // the cyclone expec
   eq([pct(tc.today), pct(tc.ssp585_2100)], [0.192, 2.326], "rising site: damage a year today 0.192% and at 2100 SSP5-8.5 2.326%, not 9.503% (worked example 3)");
   eq(tc.ssp585_2100.trend, "up", "rising site: the up arrow stays");
   eq(tc.ssp585_2100.note, `${USES}; STORM's winds give higher cyclone damage here than today`, "rising site: the note says higher");
-  eq(Object.keys(tc.ssp585_2100), ["score", "value", "text", "impact", "trend", "note"], "rising site: keys in order, trend then note");
+  eq(Object.keys(tc.ssp585_2100), ["score", "value", "text", "impact", "trend", "note", "notes"], "rising site: keys in order, trend then note, then the stand-in flag (c018)");
 }
 
 // 3. No STORM winds at the site, and present winds with no STORM future winds

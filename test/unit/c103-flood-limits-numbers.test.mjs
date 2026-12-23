@@ -15,12 +15,12 @@ const full = res.full;
 const [, , limProtect, limRiver] = METHOD.limits;
 const missing = (text, parts) => parts.filter((s) => !text.includes(s));
 
-// 1. No item is added
-eq([METHOD.limits.length, LIMIT_HAZARDS.length], [9, 9], "nine limits items and nine tags, as before");
+// 1. No item is added by this change (the tenth is c033's, on the local sea level figure)
+eq([METHOD.limits.length, LIMIT_HAZARDS.length], [10, 10], "ten limits items and ten tags, as before");
 
 // 2. The protection item: beyond the standard (river and coast), then European rivers
-eq(missing(limProtect, ["counted as absent", "just above the design level", "not damage", "Lasch et al. 2026",
-  "Environment Agency's own standards average 30", "somewhere in a region", "22 years", "186 in FLOPROS",
+eq(missing(limProtect, ["counted as absent", "against a hydraulic model", "just above the design level", "not damage", "Lasch et al. 2026",
+  "Environment Agency's own standards average 30", "somewhere in a region about once every 22 years", "186 in FLOPROS",
   "not a design standard or the chance at one site", "covers Europe only", "Neither effect has been sized", "Paprotny et al. 2025"]), [],
   "limits item 3: what is counted beyond the standard and how optimistic FLOPROS can be, each labelled for what it is");
 ok(!limProtect.includes("how often damaging floods recurred"), "limits item 3 does not read the study's 22 years as how often damaging floods recurred");
