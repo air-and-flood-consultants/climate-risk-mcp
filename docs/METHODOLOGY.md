@@ -87,7 +87,7 @@ A screening of 250 assets takes well under a second once the tiles are read.
 | River flooding, change and fallback | WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020): inundation depth, return periods 2, 5, 10, 25, 100, 1000 years, median of 5 GCMs. It gives the change to each future view and the river depths where the 90 m map is not used | 30 arc-sec (about 1 km) | 1980 baseline; 2030, 2050, 2080 under RCP4.5 and RCP8.5 | CC BY 4.0 |
 | Coastal flooding | WRI Aqueduct Floods v2 coastal maps, with subsidence in the 2030, 2050 and 2080 maps, 50th percentile sea level rise | about 1 km | present sea level; 2030, 2050, 2080 under RCP4.5 and RCP8.5 | CC BY 4.0 |
 | Flood protection | FLOPROS (Scussolini et al. 2016): river from the merged layer, coastal from the larger of the design and policy layers; for both layers, empty cells take the highest value among the nearest recorded cells up to 3 cells (0.75 degree) away | sub-national units, gridded to 0.25 degree | present | CC BY 3.0 |
-| Tropical cyclones (score) | NOAA NCEI IBTrACS v04r01 best tracks (Knapp et al. 2010), passages within 100 km | 0.25 degree | 1980-2024 | Public domain (NOAA) |
+| Tropical cyclones (score) | NOAA NCEI IBTrACS v04r01 best tracks (Knapp et al. 2010), passages within 100 km; the since-1980 file of 13 December 2026, SHA-256 `5ac8e5fe...168e` (`DATA-LICENCES.md` gives it in full) | 0.25 degree | 1980-2024 | Public domain (NOAA) |
 | Tropical cyclones (damage) | STORM 10-minute wind speed return periods (Bloemendaal et al. 2020, 2022), present and the median of four future HighResMIP models | 10 km, regridded | present; future scaled by global warming (IPCC AR6 WG1 Table 4.5) up to STORM's own change (SSP5-8.5, 2015-2050) and held there | CC0 |
 | Wildfire | GFED5 burned area (Chen et al. 2023), non-crop fires | 0.25 degree cells, averaged 2 x 2 round each square (about 0.5 degree) | 2001-2020 | CC BY 4.0 |
 | Fire weather | Canadian Fire Weather Index extremes in 14 to 16 CMIP6 models (Quilcaille et al. 2023), as a ratio to 1995-2014, capped at 3 | 0.25 degree | SSP1-2.6, SSP2-4.5, SSP5-8.5 | CC BY 4.0 |
@@ -209,8 +209,9 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
 - **Rebuilding the tiles.** `scripts/grids/` has a builder per dataset with download and usage notes in each file:
   `build_flood_rp.py` (Aqueduct return periods), `build_flood_jrc.py` (the JRC/CEMS 90 m river tiles, with the
   JRC folder to download in its docstring), `build_clim.py` (the 0.25 degree grid), `build_cmip5.py` (AR6 Atlas
-  CMIP5 deltas), `build_flopros.py`, `build_storm.py` and `build_fwi.py`. `build_flood.py` and `build_clim_v1.py` are
-  the version 1 builders, kept for reference.
+  CMIP5 deltas), `build_flopros.py`, `build_storm.py` and `build_fwi.py`. `rebuild_clim_tc.py` rewrites only the four
+  cyclone score layers of an existing tile folder from one named IBTrACS file (section 6). `build_flood.py` and
+  `build_clim_v1.py` are the version 1 builders, kept for reference.
 
 ## 5. Choices, and how they compare with published practice
 
@@ -379,6 +380,15 @@ bytes, 4,295 (0.07%) differ by one decimetre from an encoding made in double pre
 two decimetres (a source depth of 0.35 m, for example), and the source stores depths in single precision. The builder
 rounds in single precision, half to even, as `build_flood_rp.py` does, and in that encoding no byte differs. The unit
 tests do not read the real tiles: they use synthetic tiles in an in-memory stand-in for the binding.
+
+The four layers of the tropical cyclone score (`tc34`, `tc64`, `tc96` and `tcmax` of the climate tiles) were rebuilt on
+23 December 2026 from one named file, the NCEI IBTrACS v04r01 since-1980 file of 13 December 2026 (SHA-256
+`5ac8e5fe...168e`), by `scripts/grids/rebuild_clim_tc.py`. The script runs `build_clim.ibtracs()`
+unchanged and rewrites only those four layers. The earlier tiles came from a file of about 3 December 2026 that NCEI has
+since replaced, and whose hash was not recorded. The rebuild reproduced, value for value, the 142 differences (73, 14, 14
+and 41 values at 112 cells) that a check on 18 December 2026 had found between the earlier tiles and the 13 December file,
+and left the other 202 layers equal. Expected damage, downtime and value at risk are unchanged, because they come from
+STORM winds, not from these layers.
 
 ## 7. Known weak spots
 

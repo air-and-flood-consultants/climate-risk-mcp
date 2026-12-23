@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+### Changed: the cyclone score's four IBTrACS layers are rebuilt from one pinned file (c133)
+
+The tropical cyclone score's layers (`tc34`, `tc64`, `tc96`, `tcmax` of the climate tiles) are rebuilt with
+`scripts/grids/build_clim.py`, unchanged, from NCEI's IBTrACS v04r01 since-1980 file of 13 December 2026 (10,936,948
+bytes, SHA-256 `5ac8e5fe...168e`, accessed 18 December 2026). The file of about 3 December that the tiles of 2.0.0 came
+from has been replaced by NCEI, and its hash was not recorded.
+
+- 142 values at 112 cells change, all between 12.0 and 29.75 N and 96.0 and 155.25 W: the Mexican Pacific coast, round
+  Baja California, and north and south of Hawaii. Each storm rate moves by one storm in 45 years (0.022 a year). The
+  highest wind recorded within 100 km is lower at 40 cells and higher at 1, by 1 or 2 kt at 32 of them.
+- Expected damage, downtime and value at risk do not change anywhere: they come from STORM winds. The cyclone text
+  changes at all 112 cells. The cyclone `value` (hurricane-force passes a year) changes at 14 cells, none with a
+  population figure. Days affected (twice the tropical storm rate) moves with the rate.
+- One cell changes score, at open sea: 28.75 N, 154.75 W, north of Hawaii. The newer file has no tropical storm within
+  100 km of it (before: 0.02 a year, strongest 35 kt), so its cyclone score goes from 2 to 1, and so does its overall
+  score today. The engine scores this point although it is at sea: a known fault, to be fixed separately.
+- 13 of the cells are on land or coast (those with a population figure), all in north-west Mexico. None changes score.
+  Place names are read from the map. Storm rates in the table are as the text prints them, cut to two decimals.
+
+| Cell (N, W) | Place | Before and after | Cyclone score |
+| --- | --- | --- | --- |
+| 24.5, 105.25 | Durango | tropical storms 0.06 to 0.04 a year; days affected 0.134 to 0.088 | 2 |
+| 24.25, 106.75 | inland Sinaloa | tropical storms 0.17 to 0.20 a year; days affected 0.356 to 0.400 | 4 |
+| 24.25, 105.0 | Durango | tropical storms 0.08 to 0.06 a year; days affected 0.178 to 0.134 | 2 |
+| 23.25, 105.0 | Durango and Sinaloa border | tropical storms 0.11 to 0.08 a year; days affected 0.222 to 0.178 | 3 |
+| 23.25, 109.5 | east cape, Baja California Sur | tropical storms 0.71 to 0.73 a year; days affected 1.422 to 1.466 | 5 |
+| 22.75, 110.0 | off Cabo San Lucas | tropical storms 0.71 to 0.73 a year; days affected 1.422 to 1.466 | 5 |
+| 26.25, 112.75 | coast, Baja California Sur | strongest recorded 84 to 83 kt | 4 |
+| 26.25, 112.5 | San Juanico | strongest recorded 85 to 84 kt | 3 |
+| 26.25, 112.25 | towards La Purisima | strongest recorded 85 to 84 kt | 3 |
+| 26.25, 112.0 | La Purisima | strongest recorded 85 to 83 kt | 3 |
+| 26.0, 112.25 | inland of Las Barrancas | strongest recorded 87 to 86 kt | 3 |
+| 26.0, 112.0 | inland of Las Barrancas | strongest recorded 87 to 86 kt | 3 |
+| 26.0, 111.75 | towards Loreto | strongest recorded 86 to 85 kt | 3 |
+
+- No sample asset, test point or benchmark case moves. The other 202 layers and 376 of the 383 tile files are unchanged;
+  the manifest is unchanged at 206 layers.
+- New: `scripts/grids/rebuild_clim_tc.py`, which rewrites the four layers of a tile folder from one named file.
+- Self-hosted copies keep the old layers until they take the next release or clear their tile cache.
+- **Tests.** `test/unit/c133-clim-tc-layers.test.mjs`: the manifest has 206 layers and 383 tiles, `tas_hist` is layer 0
+  (scale 100), `popd` has scale 1, and the four cyclone layers are 164 to 167 with scales 1,000, 1,000, 1,000 and 1.
+  No existing test changes.
 ### Changed: the sea level data's three required citations, and a limit on land motion (c033)
 
 No score, band, depth, damage or money figure changes. The credit for the sea level data now names Fox-Kemper et al.
