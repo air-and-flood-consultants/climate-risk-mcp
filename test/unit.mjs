@@ -121,7 +121,7 @@ console.log(`ok   input parsing (${passed} checks)`);
   console.log("ok   place names: Manila in the Philippines, ambiguous names refused, centres named");
 }
 
-// ---------------------------------------------------------------- impact functions (reference values from research/v2-damage-disruption-var.md)
+// ---------------------------------------------------------------- impact functions (reference values from AFC's v2 research note of 4 December 2026, not in this repository; sources in src/impacts.js)
 const pc = (x) => Math.round(x * 1000) / 10;
 eq([30, 40, 50, 60, 70, 80].map((v) => pc(I.windDamageRatio(v, 62.95))), [0.2, 5.4, 21.7, 43.8, 62.7, 75.6], "Emanuel wind curve, NA1 mid v_half");
 eq([40, 50, 60, 70, 80].map((v) => pc(I.windDamageRatio(v, 87.6))), [1.2, 5.7, 14.5, 26.8, 40.3], "Emanuel wind curve, NA2 mid v_half");
