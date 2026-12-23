@@ -9,7 +9,7 @@
 //   wind damage      Emanuel (2011) impact function with Eberenz et al. (2021) regional v_half (TDR calibration)
 //   wind downtime    FEMA Hazus Hurricane Technical Manual 4.2.3, loss-of-use curve and Table 8-15 multipliers
 //   heat             Foster et al. (2021) physical work capacity versus WBGT, shifted by work intensity (AFC assumption)
-//   wildfire         USDA Forest Service Wildfire Risk to Communities response function; 11% loss given fire (assumption)
+//   wildfire         11% loss given fire, an AFC screening assumption (METHODOLOGY section 5)
 //   discounting      HM Treasury Green Book declining schedule (VAR.discount in config.js)
 import { VAR } from "./config.js";
 
@@ -343,7 +343,7 @@ export function heatImpact(c, cls) {
 }
 
 // ---------------------------------------------------------------- wildfire
-export const FIRE_LOSS = 0.11;         // loss given fire at the asset (USFS response function x built-up share, assumption)
+export const FIRE_LOSS = 0.11;         // loss given fire at the asset: an AFC screening assumption (METHODOLOGY section 5)
 export function fireImpact(bp, cls, evacuationDays = 5) {
   if (!(bp > 0)) return { ead: 0, downtime_days: 0, days_affected: 0, bp: bp || 0 };
   return { ead: bp * FIRE_LOSS, downtime_days: bp * damageDowntimeDays(FIRE_LOSS, cls), days_affected: bp * evacuationDays, bp };

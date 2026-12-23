@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed: the 11% wildfire loss given fire is credited to AFC, not to the USDA Forest Service (c021)
+
+Since version 2.0.0 the method text, the source lists and the exports credited the 11% loss given fire to the USDA
+Forest Service's Wildfire Risk to Communities response function. That credit was wrong: the function rates loss by
+flame length, from 10 to 100, and none of its values is 11%. AFC's notes get from it to 11% only with a factor of
+AFC's own that has no source. The 11% is AFC's screening assumption, and the texts now say so. The engine uses no
+Forest Service data, so the product leaves the source lists and `DATA-LICENCES.md`. METHODOLOGY section 5 explains
+the figure. No figure, score or band changes.
+
 ### Changed: the cyclone score's four IBTrACS layers are rebuilt from one pinned file (c133)
 
 The tropical cyclone score's layers (`tc34`, `tc64`, `tc96`, `tcmax` of the climate tiles) are rebuilt with
