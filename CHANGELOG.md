@@ -11,7 +11,7 @@ damage figure can disagree. No score, band, damage or money figure has changed, 
 
 - **Portfolio PDF.** On page 1, a view that uses data borrowed from another scenario or year now has a star, and the
   method pages list the flags of those seven views, with the number of assets each applies to. The downtime header says
-  it is a sum.
+  it is a sum. The longer method pages take the PDF for the 12-asset sample portfolio from 7 pages to 8. No text is cut.
 - **Excel, a new figure.** The Summary sheet gives the value of the assets rated High or above, beside the share. It is
   the full value of those assets, not a loss. Where only some assets have a value, the second line of the sheet says
   how many.
