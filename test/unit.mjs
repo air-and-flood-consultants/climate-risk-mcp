@@ -799,7 +799,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
         if (c.view === "today" && chronic) { if (c.score !== null || c.why !== "No Today score: changes are measured from 1995-2014") wrongToday++; continue; }
         views19.add(c.view); cells++;
         if (c.score !== (s?.score ?? null)) wrongScore++;
-        const want = (s?.notes?.length ?? 0) > 0 || (h === "sea_level_rise" && viewOf(HORIZON[c.view]).notes.length > 0);
+        const want = (s?.notes?.length ?? 0) > 0;
         if (c.star !== want) wrongStar++;
       }
       for (const line of m.flags) if (line.startsWith("*") && /, /.test(line.slice(line.lastIndexOf(": ") + 2))) badJoin++;
@@ -808,11 +808,13 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
     lines4.push(`model: ${Object.keys(models).length} models, ${cells} cells checked`);
     const coast = models["P02/coastal_flood"], sea = models["P02/sea_level_rise"];
     const starred = (m) => m.grid.flatMap((r) => r.cells).filter((c) => c.star);
-    eq([starred(coast).length, coast.flags.length], [10, 2], "P02 coastal flood: 10 starred cells and two flag lines");
+    eq([starred(coast).length, coast.flags.length], [14, 3], "P02 coastal flood: 14 starred cells and three flag lines");   // c018: the SSP2-4.5 and SSP5-8.5 views are flagged too
     eq(coast.flags[1], "* Flood maps: 2080 shown for 2100: 2100 SSP1-2.6; 2100 SSP2-4.5; 2100 SSP5-8.5; 2100 RCP2.6; 2100 RCP4.5; 2100 RCP8.5", "P02 coastal flood: the second flag line");
-    eq([starred(sea).length, sea.flags.length], [14, 3], "P02 sea level rise: 14 starred cells and three flag lines");
+    eq([starred(sea).length, sea.flags.length], [18, 4], "P02 sea level rise: 18 starred cells and four flag lines");   // c018
     ok(HORIZONS.filter((h) => h.year === "2100" || h.scenario === "126" || h.scenario === "26").filter((h) => h.family).every((h) => sea.grid.flatMap((r) => r.cells).find((c) => c.view === h.id).star), "P02 sea level rise: every 2100 cell and every SSP1-2.6 and RCP2.6 cell is starred");
-    eq(sea.flags.map((l) => l.split(": ")[0] + ": " + l.split(": ")[1]), ["* Flood maps: no low-emissions run, RCP4.5 shown", "* Flood maps: 2080 shown for 2100", "* RCP: local sea level from the matching SSP"], "P02 sea level rise: the three flag lines in the order of first sight");
+    eq(sea.flags.map((l) => l.split(": ")[0] + ": " + l.split(": ")[1]), ["* Flood maps: no low-emissions run, RCP4.5 shown", "* Flood maps: 2080 shown for 2100", "* SSP: flood maps from the matching RCP", "* RCP: local sea level from the matching SSP"], "P02 sea level rise: the four flag lines in the order of first sight");
+    const cyc = models["P03/tropical_cyclone"];
+    eq([starred(cyc).length, cyc.flags.map((l) => l.split(": ")[0] + ": " + l.split(": ")[1])], [18, ["* SSP: cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by warming, up to that run's own change", "* RCP: cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by the matching SSP's warming, up to that run's own change"]], "P03 cyclones: 18 starred cells and two flag lines, SSP then RCP (c018)");
     eq(models["P05/temperature_rise"].flags, ["No view of this hazard uses data borrowed from another scenario or year."], "P05 temperature rise: no flags");
     // the figures, recomputed from the scores
     const fig = (m, v) => m.figures.rows.find((r) => r.view === v).cells;
@@ -1923,20 +1925,22 @@ console.log("ok   demo page: sample portfolio in the card");
 
 // ---------------------------------------------------------------- c003: static maps (tests 1 and 9: the moved code and the card are unchanged)
 // Recorded on the base commit, main at 1e8e5f5 (15 Dec 2026), before window.js and ascii.js existed: by running that commit's own
-// routes on the sample portfolio's P02, P03 and P11. Every number is rounded to 12 significant figures before hashing, as the
-// scores-main fixture is (Node 22 and Node 26 differ in the last binary digit of `**`).
+// routes on the sample portfolio's P02, P03 and P11. Every number is rounded to 12 significant figures before hashing, as c002's
+// scores-main fixture was until c098 deleted it (Node 22 and Node 26 differ in the last binary digit of `**`).
 // The three tropical_cyclone entries were recorded again on 17 Dec 2026 (c038): the reply's `source` text changed, nothing else.
 // Five entries were recorded again on 19 Dec 2026 (c137, on main d5e9302218): drought and precipitation_change of P02 and P03, and
 // drought of P11. Each differs from the base commit's reply only at 83 square-views (28, 6, 24, 1 and 24), where the band digit is one
 // higher and the popup figure that follows moves: a figure made from two stored values is exactly on a cut there.
+// The three flood entries were recorded again on 23 Dec 2026 (c018, on main 5d6c17e): the six SSP2-4.5 and SSP5-8.5 views gained the
+// note "SSP: flood maps from the matching RCP" in views[...].notes, nothing else (with that note removed the old hashes come back).
 // The three wildfire entries were recorded again on 23 Dec 2026 (c040, on main 5d6c17e): the `measure` text and the `burnt` label say
 // "the land within about 25 km", the measures gain `people` (the square's people per km2, in `fixed`), and P03's notes at SSP5-8.5
 // 2100 and RCP8.5 2100 gain the density sentence. No band or `raised` digit changes: with those four things undone, each reply
 // hashes to the value recorded before.
 const BASE_SHA = {
-  P02: { flood: "186df0cb0a0a8a602dd7831024a3cd328ac6ee7b9662f34ed40ee812a00cf217", tropical_cyclone: "e3be6c27b944ad603310b045e2704505d4bf6912c6d79434d8d0a096c7aad17d", wildfire: "f5e21da4db511d515426e5aa6a39fb217ed54cc4bcfa0314524ea757e1b58963", extreme_heat: "05522a731eb9cc0cab841e70e6bb8e4506d2cfb7a46485737597b1a10cbd95b8", temperature_rise: "156031834b4787dbefca44a43f306b2491e33f460584ed3c35f2c0c32defc820", precipitation_change: "0761c76047c125206ff8178f1541bd14f5ed0956ffba7e245ad1ef1efbfa11e7", drought: "bcb34b60bd934c794519a7dc441305bc9e6db98e5e610ee3d57d61ccafc5b2fe" },
-  P03: { flood: "2c28d3df8a310a6e7ef984feb3ff0caec917b23d2688381537af4b131f7c4165", tropical_cyclone: "8d00288e33012582c49f062948b80559742c5a890e90c1aafe843b57041ea752", wildfire: "c30854e57480b5fdc546920f15102bd6b3d51b220413e54cf77ad55d3ec5b9f2", extreme_heat: "846922047d3764b39b59cb19ee1564e45f6aef40d1c79dcddf7616a8fee45727", temperature_rise: "d266c2a7c893be7a371768eeff70e1bf47cbfee112ce0e7ba32ba354562cfeea", precipitation_change: "5e0ba9e24cfb0bb58058d189570f2959b0ac075520efaf4dbfebef3d3ad85f8a", drought: "be7c8d54344ab8e0c9d04d20e57b29b817c9df830d6c2b22d1982168b7cc1f6b" },
-  P11: { flood: "f7ea1bbc25724090e7e94e0038da9e20168f7202605cf60d21f6870a97b94e81", tropical_cyclone: "366e6a071f43b3bf676dad7b1480063b47f69c8a6dc3e40e1e4ae9fc61a75b52", wildfire: "bf1c90f1c9a1b6366ea2f36802956b280755c8e02f804d2bc7c44ef3861fb60d", extreme_heat: "133e231b3c53a468be65fa880b5a8efedc975361545cd24d0e3e91d4eca29450", temperature_rise: "a924f878e768ac6a4f49c50a20f4cf418e3878d8993f90cf63380b2d702f4db8", precipitation_change: "49b42d3b5ba83704b6c1909ed355960fc9a9b7101d2d46b8ae1b90ad4ba921f3", drought: "defd3946c35434fd0bbd5e432962e5aa93833e4c06f757fa583ac4470179bc25" },
+  P02: { flood: "3917ffcaf7ca00a2cafdae20015bba2032be4b2b6ef84f1a8ed006e87cdca0d1", tropical_cyclone: "e3be6c27b944ad603310b045e2704505d4bf6912c6d79434d8d0a096c7aad17d", wildfire: "f5e21da4db511d515426e5aa6a39fb217ed54cc4bcfa0314524ea757e1b58963", extreme_heat: "05522a731eb9cc0cab841e70e6bb8e4506d2cfb7a46485737597b1a10cbd95b8", temperature_rise: "156031834b4787dbefca44a43f306b2491e33f460584ed3c35f2c0c32defc820", precipitation_change: "0761c76047c125206ff8178f1541bd14f5ed0956ffba7e245ad1ef1efbfa11e7", drought: "bcb34b60bd934c794519a7dc441305bc9e6db98e5e610ee3d57d61ccafc5b2fe" },
+  P03: { flood: "73ded730108a971b007ad2e7549ffab43b741f2847ddbc4b39c5e5a2d172712a", tropical_cyclone: "8d00288e33012582c49f062948b80559742c5a890e90c1aafe843b57041ea752", wildfire: "c30854e57480b5fdc546920f15102bd6b3d51b220413e54cf77ad55d3ec5b9f2", extreme_heat: "846922047d3764b39b59cb19ee1564e45f6aef40d1c79dcddf7616a8fee45727", temperature_rise: "d266c2a7c893be7a371768eeff70e1bf47cbfee112ce0e7ba32ba354562cfeea", precipitation_change: "5e0ba9e24cfb0bb58058d189570f2959b0ac075520efaf4dbfebef3d3ad85f8a", drought: "be7c8d54344ab8e0c9d04d20e57b29b817c9df830d6c2b22d1982168b7cc1f6b" },
+  P11: { flood: "ee3cc132a56fc17cce132053bcc5b16c8bd47c601de3f9d6da8618ff2569b2b8", tropical_cyclone: "366e6a071f43b3bf676dad7b1480063b47f69c8a6dc3e40e1e4ae9fc61a75b52", wildfire: "bf1c90f1c9a1b6366ea2f36802956b280755c8e02f804d2bc7c44ef3861fb60d", extreme_heat: "133e231b3c53a468be65fa880b5a8efedc975361545cd24d0e3e91d4eca29450", temperature_rise: "a924f878e768ac6a4f49c50a20f4cf418e3878d8993f90cf63380b2d702f4db8", precipitation_change: "49b42d3b5ba83704b6c1909ed355960fc9a9b7101d2d46b8ae1b90ad4ba921f3", drought: "defd3946c35434fd0bbd5e432962e5aa93833e4c06f757fa583ac4470179bc25" },
 };
 // report.js's SWAP, as code points, in order (13 entries): it moved to ascii.js unchanged.
 const BASE_SWAP = [["2265", ">="], ["2264", "<="], ["2212", "-"], ["2192", "->"], ["2013", "-"], ["2014", "-"], ["2019", "'"], ["2018", "'"], ["201c", '"'], ["201d", '"'], ["a0", " "], ["2009", " "], ["202f", " "]];

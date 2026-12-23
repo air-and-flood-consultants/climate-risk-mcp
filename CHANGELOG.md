@@ -28,6 +28,31 @@ No score, damage or money figure moves. The words of the wildfire result change,
   again for the new words, the `people` figure and Miami's sentence; with those undone each hashes to its old value.
 - **Removed.** `test/unit/zz-c120-step0.test.mjs`, a temporary script left behind by c120.
 
+### Fixed: missing flags on values borrowed from another scenario or year (c018)
+
+Some views use data from another scenario or year because their own does not exist. Most said so; some did not. Now sea
+level rise carries the flood-map flags, SSP2-4.5 and SSP5-8.5 flood views say their maps come from the matching RCP, future
+cyclone damage says it scales STORM's one future run (SSP5-8.5, 2015-2050), up to that run's own change, and wildfire says
+when it has no fire weather data (in RCP views, also when its SPEI-12 is then the matching SSP's). The scenario text says the
+same. It adds that temperature rise is a model median at the asset's location, not the IPCC's assessed global warming, and
+that the newest scenario set is expected to top out below SSP5-8.5. One figure still has no flag: 2030 local sea level, which
+is interpolated within its own scenario. No score, damage or money figure has changed.
+
+- Tests: `test/unit/c018-scenario-flags.test.mjs`.
+- Pinned values that changed, because flags were added: the star and flag-line counts of P02's coastal flood and sea level
+  rise PDFs (`test/unit.mjs`), the flag lists of `test/unit/c005-zip-export.test.mjs`, the `/api/flood-window` hashes of
+  P02, P03 and P11 (their replies differ only in the notes of the six SSP2-4.5 and SSP5-8.5 views), and the key list of a
+  future cyclone score in `test/unit/c038-cyclone-cap.test.mjs`, which now ends in `notes`.
+### Removed: two dead test files (c098)
+
+Tests only. No file in `src/`, `public/` or `scripts/` changes, so no score, impact, card, route or tool definition moves,
+and the count of checks does not change.
+
+- `test/fixtures/scores-main.json` is deleted. It held the SHA-256 hashes of c002's snapshot test, which c072 retired, and
+  nothing has read it since.
+- `test/unit/zz-scratch.test.mjs` is deleted. It was empty (one comment line, no checks), a leftover of c096's build.
+- `test/fixtures/nominatim.json` stays: the tests use it.
+
 ### Documented: where the JRC flood curve points come from (c092)
 
 No number changes. The flood damage curves are the JRC database's (spreadsheet of 30 October 2017), read by AFC in
@@ -628,7 +653,7 @@ and no check is added or removed.
   entry: one block in it runs each of those files and adds their checks to its total, so `npm run test:unit` and GitHub's
   `test` check are unchanged. `test/unit/check.mjs` gives them `ok`, `eq` and the screened sample portfolio. Branches that
   add tests no longer edit the same lines of `test/unit.mjs`.
-- `test/unit/zz-scratch.test.mjs` is an empty leftover of the build and will be deleted in a later change (c098).
+
 ### Changed: industrial and agricultural total loss takes 18 months (science, c050)
 
 Flood downtime for an industrial or agricultural asset rises in the floods that reach total loss (a damage ratio of 0.5 or
@@ -743,7 +768,7 @@ Tests and documents only. No file in `src/`, `public/` or `scripts/` changes, so
 definition moves.
 
 - The snapshot test of the v3 maps 2 refactor is retired. Its fixture file of hashes, `test/fixtures/scores-main.json`,
-  stays in the tree for now, read by nothing, and will be deleted in a later change (c098). The test had done its job:
+  is deleted too (c098). The test had done its job:
   the hashes of the branch and of main matched when `climateScores` was split out of `scoreLocation`. Kept, it would
   send every later change that moves a sample output back for a new pin of a one-line fixture that a reviewer cannot
   read. The suite still pins four sample scores exactly (Phoenix and London heat today, Manila and London cyclone
