@@ -74,8 +74,8 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
 5. **Value at risk.** Where values (and optionally revenue) are given: expected annual losses and their present value
    to 2050 and 2100, with the climate change part of each present value, the undiscounted sums and a 1-in-100 event
    damage for each asset and view.
-6. **Portfolio.** Counts by band, share of value at High or above (the IFRS S2 paragraph 29(c) style metric), expected
-   annual damage and present values, summed across assets.
+6. **Portfolio.** Counts by band, share of value at High or above (the IFRS S2 paragraph 29(c) style metric; the Excel
+   Summary gives the amount too), expected annual damage and present values, summed across assets.
 
 A screening of 250 assets takes well under a second once the tiles are read.
 
@@ -88,7 +88,7 @@ A screening of 250 assets takes well under a second once the tiles are read.
 | Coastal flooding | WRI Aqueduct Floods v2 coastal maps, with subsidence in the 2030, 2050 and 2080 maps, 50th percentile sea level rise | about 1 km | present sea level; 2030, 2050, 2080 under RCP4.5 and RCP8.5 | CC BY 4.0 |
 | Flood protection | FLOPROS (Scussolini et al. 2016): river from the merged layer, coastal from the larger of the design and policy layers; for both layers, empty cells take the highest value among the nearest recorded cells up to 3 cells (0.75 degree) away | sub-national units, gridded to 0.25 degree | present | CC BY 3.0 |
 | Tropical cyclones (score) | NOAA NCEI IBTrACS v04r01 best tracks (Knapp et al. 2010), passages within 100 km | 0.25 degree | 1980-2024 | Public domain (NOAA) |
-| Tropical cyclones (damage) | STORM 10-minute wind speed return periods (Bloemendaal et al. 2020, 2022), present and the median of four future HighResMIP models | 10 km, regridded | present; future scaled by global warming (IPCC AR6 WG1 Table 4.5) up to STORM's own change (SSP5-8.5, 2015-2050) and held there | CC0 |
+| Tropical cyclones (damage) | STORM 10-minute wind speed return periods (Bloemendaal et al. 2020a, 2020b, 2022), present and the median of four future HighResMIP models | 10 km, regridded | present; future scaled by global warming (IPCC AR6 WG1 Table 4.5) up to STORM's own change (SSP5-8.5, 2015-2050) and held there | CC0 |
 | Wildfire | GFED5 burned area (Chen et al. 2023), non-crop fires | 0.25 degree | 2001-2020 | CC BY 4.0 |
 | Fire weather | Canadian Fire Weather Index extremes in 14 to 16 CMIP6 models (Quilcaille et al. 2023), as a ratio to 1995-2014, capped at 3 | 0.25 degree | SSP1-2.6, SSP2-4.5, SSP5-8.5 | CC BY 4.0 |
 | Population density | GPW v4 rev 11 (CIESIN) via the World Bank CCKP, to damp the 25 km burned fraction in dense urban areas | 0.25 degree | 2020 | CC BY 4.0 |
@@ -127,9 +127,10 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   same coastal maps. Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to
   that run's own change and no further; RCP views use the matching SSP's warming ("Cyclone winds", below). Where a site
   has no fire weather data, wildfire damage keeps today's burn chance. Each such view carries a flag in the card, the
-  CSV, the Excel workbook, the hazard PDFs, the ZIP index and the JSON. The text summary and the portfolio PDF do not
-  print flags. One figure is filled in without a flag: local sea level in 2030 is interpolated between 2020 and 2050 of
-  the same scenario. The cyclone score is the 1980 to 2024 storm count in every view, as its text says.
+  CSV, the Excel workbook, the hazard PDFs, the ZIP index and the JSON. The portfolio PDF stars the views and lists the
+  flags of the seven views it shows (changed 23 December 2026, c036). The text summary does not print flags. One figure
+  is filled in without a flag: local sea level in 2030 is interpolated between 2020 and 2050 of the same scenario. The
+  cyclone score is the 1980 to 2024 storm count in every view, as its text says.
 - **Which way the stand-ins err (c018).** The flags give no direction. For coasts one can be argued. AR5's likely range
   for global sea level rise in 2081-2100 is 0.26 to 0.55 m under RCP2.6 and 0.32 to 0.63 m under RCP4.5, on 1986-2005
   (Lee et al. 2021, pages 575 and 576), so RCP4.5 maps lean high for a low-emissions view, though the ranges overlap.
@@ -195,7 +196,11 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   damage curve's threshold. The score stays IBTrACS, held at today's. The note on a future view with a score of 2 or more
   says whether STORM's winds give higher, lower or about the same cyclone damage as today at the site (compared at 3
   decimals of the percentage a year, the precision of the per-asset `expected_annual_damage_pct`); where STORM gives no
-  winds at the site, or no future winds, it says that instead.
+  winds at the site, or no future winds, it says that instead. STORM's winds are 10-minute averages at 10 m, and the
+  JSON's `impact.w100` is one of them. The damage curve, the card, the hazard PDFs and the Excel workbook use the
+  1-minute wind, which is the 10-minute wind divided by 0.88, the factor STORM's authors used to go the other way
+  (Bloemendaal et al. 2020b). The Excel workbook has shown the 1-minute wind since 23 December 2026 (c036); before,
+  it showed the 10-minute wind with no averaging time.
 - **Wildfire.** The 25 km burned fraction is damped where people live densely (x 1 / (1 + people per km2 / 300)) and
   scaled in future by the change in fire weather days (capped at 3 times).
 - **Rebuilding the tiles.** `scripts/grids/` has a builder per dataset with download and usage notes in each file:
@@ -230,7 +235,16 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   be read as a global one. The CMIP7 scenario set has a High scenario that is expected to give less forcing than SSP5-8.5
   (van Vuuren et al. 2026, page 2633). No CMIP7 output is used here.
 - **Portfolio metric.** Count and share of value at High or above, the IFRS S2 paragraph 29(c) style metric ("the
-  amount and percentage of assets or business activities vulnerable to climate-related physical risks").
+  amount and percentage of assets or business activities vulnerable to climate-related physical risks"). The Excel
+  Summary gives the amount beside the share (added 23 December 2026, c036). It is the full value of the assets with an
+  overall score of High or above, so it is value exposed, not an expected loss. Assets with no value given are left out
+  of both the amount and the share, so for a part-filled list the amount is low; the Summary then says how many located
+  assets have a value. The standard does not define "vulnerable"; High or above is AFC's threshold.
+- **A score and a damage figure can disagree (23 December 2026, c036).** A score rates the hazard at the point. Damage
+  is worked out separately: for floods, from curves for the asset's type and continent, after the protection standard;
+  for cyclones, from modelled winds and a regional curve, where the score counts past storms. Only flooding, cyclones
+  and wildfire have a damage figure, so a High score for heat or drought adds no damage. A High score can therefore sit
+  beside a small damage figure, and the reverse. The CSV, the Excel workbook and the portfolio PDF say so.
 - **Thresholds.** Flooding uses the 1% annual chance (1-in-100-year) map, the line used by British Land, Moody's and
   SASB; cyclones use Saffir-Simpson hurricane force (64 kt) and major hurricane (96 kt) one-minute winds; heat uses days
   above 35 C (as MSCI and Jupiter do) or a heat index of 39 C; drought uses SPEI-12 (as the ECB and S&P do).
@@ -530,7 +544,8 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 ## References
 
 - Baugh, C., Colonese, J., D'Angelo, C., Dottori, F., Neal, J., Prudhomme, C. and Salamon, P. (2024) Global river flood hazard maps, version 2.1.2. European Commission, Joint Research Centre. http://data.europa.eu/89h/jrc-floods-floodmapgl_rp50y-tif (CC BY 4.0). The v2 method is described in the dataset's README, CHANGELOG and the CEMS wiki (https://confluence.ecmwf.int/display/CEMS/CEMS-Flood+flood+inundation+maps).
-- Bloemendaal, N. et al. (2020) Generation of a global synthetic tropical cyclone hazard dataset using STORM. *Scientific Data* 7, 40. doi:10.1038/s41597-020-0381-2. Data: doi:10.4121/12705164 and doi:10.4121/14510817.v3 (CC0).
+- Bloemendaal, N. et al. (2020a) Generation of a global synthetic tropical cyclone hazard dataset using STORM. *Scientific Data* 7, 40. doi:10.1038/s41597-020-0381-2. Data: doi:10.4121/12705164 and doi:10.4121/14510817.v3 (CC0).
+- Bloemendaal, N., de Moel, H., Muis, S., Haigh, I. D. and Aerts, J. C. J. H. (2020b) Estimation of global tropical cyclone wind speed probabilities using the STORM dataset. *Scientific Data* 7, 377. doi:10.1038/s41597-020-00720-x (CC BY 4.0).
 - Bloemendaal, N. et al. (2022) A globally consistent local-scale assessment of future tropical cyclone risk. *Science Advances* 8, eabm8438. doi:10.1126/sciadv.abm8438.
 - Chen, Y. et al. (2023) Multi-decadal trends and variability in burned area from the fifth version of the Global Fire Emissions Database (GFED5). *Earth System Science Data* 15. Data: Zenodo record 7668424 (CC BY 4.0).
 - CIESIN (2018) Gridded Population of the World, Version 4 (GPW v4), Population Density, Revision 11. NASA SEDAC.

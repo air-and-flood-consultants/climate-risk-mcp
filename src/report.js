@@ -8,6 +8,7 @@ import { HAZARDS, heatDays, toward0 } from "./hazards.js";
 import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT } from "./config.js";
 import { LIMIT_HAZARDS } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
+import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
 
 const hex = (h) => { const n = parseInt(h.replace("#", ""), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 const C = { blue: hex("#357CA2"), blueDark: hex("#2B6585"), blueLight: hex("#ABC9DE"), stripe: hex("#E6EDF4"), line: hex("#D9E3EB"),
@@ -133,6 +134,27 @@ export const PDF_CHARTS = [
   { file: "07-scenarios-rcp.png", make: (r) => chartScenarios(r, "rcp", { w: 520, h: 200 }) },
 ];
 
+// What the portfolio PDF says under its flags, and in their place when page 1's views have none (c036).
+const PORTFOLIO_FLAG_COUNTS = "Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
+const PORTFOLIO_NO_FLAGS = "No view shown here uses data borrowed from another scenario or year. Flags for the other views are in the Notes columns of the Excel and CSV downloads.";
+
+// Whether a score's note means the view uses a value borrowed from another scenario or year (c036). Two kinds of note do not:
+// which river map the asset uses (written in every view, Today included) and the note that a scenario scored lower than another.
+const borrowedNote = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && !n.includes(": scored lower than under ");
+
+// The flags of the portfolio PDF, for the views `H` of page 1: for each borrowed-value note, the views that carry it and the
+// located assets it applies to (in at least one of those views), in order of first sight over views, then assets, then hazards.
+function portfolioFlags(r, H) {
+  const located = r.assets.filter((a) => a.location), seen = new Map();
+  for (const h of H) for (const a of located) for (const z of r.hazards) for (const n of hazardViewNotes(a, z.id, h.id).filter(borrowedNote)) {
+    if (!seen.has(n)) seen.set(n, { views: new Set(), assets: new Set() });
+    const f = seen.get(n);
+    f.views.add(h);
+    f.assets.add(a);
+  }
+  return { located: located.length, list: [...seen].map(([note, f]) => ({ note, views: [...f.views], assets: f.assets.size })) };
+}
+
 export async function buildPdf({ result: r, image, reportId, info, footerUrl }) {
   const d = await makeDoc({ result: r, reportId, info });
   const { pdf, font, bold, clean, wrap, fit, text, newPage, para, chip, L, num, pc } = d;
@@ -140,11 +162,14 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
   const KEYS = ["today", "ssp126_2050", "ssp245_2050", "ssp585_2050", "ssp585_2100", "rcp45_2050", "rcp85_2050"];
   const H = KEYS.map((k) => r.horizons.find((h) => h.id === k));
   const F = "ssp585_2050";
+  const flags = portfolioFlags(r, H), starred = new Set(flags.list.flatMap((f) => f.views));
+  const viewLabel = (h) => (starred.has(h) ? `${h.label} *` : h.label);   // a star: this view uses borrowed data (see Flags)
 
   // ---------- page 1: overview
   newPage(info.title);
-  para(`${S.assets} asset${S.assets === 1 ? "" : "s"} screened, ${S.located} located. Scores run from 1 (Very low) to 5 (Very high) for each hazard; an asset's overall score is its highest hazard score, leaving out temperature rise (shown as an indicator). Damage and disruption are expected annual figures from generic published curves. Indicative screening only, not a site-specific assessment or loss estimate.`, { width: image ? W * 0.5 : W, color: C.muted });
-  d.y -= 10;
+  // Size 7.8 and a gap of 5 (c036): the longer paragraph then costs the "Most exposed assets" list no row.
+  para(`${S.assets} asset${S.assets === 1 ? "" : "s"} screened, ${S.located} located. Scores run from 1 (Very low) to 5 (Very high) for each hazard; an asset's overall score is its highest hazard score, leaving out temperature rise (shown as an indicator). ${BASIS_NOTE}`, { width: image ? W * 0.5 : W, size: 7.8, color: C.muted });
+  d.y -= 5;
   const topY = d.y;
   const tw = image ? W * 0.5 : W * 0.62;
   // counts table
@@ -158,7 +183,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
   for (const h of H) {
     const c = S.by_horizon[h.id].counts;
     d.y -= 15;
-    text(h.label, M + 4, d.y + 4, { size: 8.5 });
+    text(viewLabel(h), M + 4, d.y + 4, { size: 8.5 });
     // one number per cell: the count of assets, on the band's colour when there are any (the column names the band)
     [5, 4, 3, 2, 1].forEach((b, i) => {
       const x0 = cx[1] + i * cw + 3, t = String(c[b] || 0), tw0 = bold.widthOfTextAtSize(t, 8.5);
@@ -172,18 +197,18 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     d.page.drawLine({ start: { x: M, y: d.y - 1 }, end: { x: M + tw, y: d.y - 1 }, thickness: 0.4, color: C.line });
   }
   d.y -= 9;
-  text("Each cell is the number of assets with that overall score; High+ counts High and Very high.", M + 4, d.y, { size: 6.5, color: C.muted });
+  text(`Each cell counts assets; High+ is High and Very high.${starred.size ? " * uses data borrowed from another scenario or year; see Flags." : ""}`, M + 4, d.y, { size: 6.5, color: C.muted });
   // value at risk
   d.y -= 16;
   text("Expected annual losses and value at risk", M, d.y, { f: bold, size: 9.5, color: C.blueDark });
   d.y -= 4;
-  const vcol = [M, M + tw * 0.42, M + tw * 0.62, M + tw * 0.82];
+  const vcol = [M, M + tw * 0.42, M + tw * 0.62, M + tw * 0.79];
   d.y -= 13;
-  ["View", "Damage a year", "% of value", "Downtime days"].forEach((t, i) => text(t, vcol[i] + 2, d.y + 3, { f: bold, size: 7.5, color: C.muted }));
+  ["View", "Damage a year", "% of value", "Downtime days (sum)"].forEach((t, i) => text(t, vcol[i] + 2, d.y + 3, { f: bold, size: 7.5, color: C.muted }));
   for (const h of H) {
     const b = S.by_horizon[h.id];
     d.y -= 12;
-    text(h.label, vcol[0] + 2, d.y + 3, { size: 8 });
+    text(viewLabel(h), vcol[0] + 2, d.y + 3, { size: 8 });
     text(num(b.eal), vcol[1] + 2, d.y + 3, { size: 8 });
     text(pc(b.ead_pct_of_value, 3), vcol[2] + 2, d.y + 3, { size: 8 });
     text(String(Math.round((b.downtime_days || 0) * 10) / 10), vcol[3] + 2, d.y + 3, { size: 8 });
@@ -296,7 +321,14 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
 
   // ---------- method
   newPage("Method, sources and limits");
-  para(r.method.scale); d.y -= 4; para(r.method.scenarios); d.y -= 4; para(r.method.impacts); d.y -= 4; para(r.method.var); d.y -= 8;
+  para(r.method.scale); d.y -= 4; para(SCORE_NOTE); d.y -= 4;
+  para(r.method.scenarios.replace("the card flags these", "this PDF stars them; see Flags")); d.y -= 4;
+  // The flags of the seven views of page 1 (c036), as the hazard PDF writes them, each with the number of assets it applies to.
+  para("Flags", { f: bold, size: 9, color: C.blueDark });
+  for (const f of flags.list) para(`* ${f.note} (${f.assets} of ${flags.located} asset${flags.located === 1 ? "" : "s"}): ${f.views.map((h) => h.short).join("; ")}`, { size: 8 });
+  para(flags.list.length ? PORTFOLIO_FLAG_COUNTS : PORTFOLIO_NO_FLAGS, { size: 8 });
+  d.y -= 4;
+  para(r.method.impacts); d.y -= 4; para(r.method.var); d.y -= 8;
   for (const z of Z) {
     if (d.y < M + 60) newPage("Method, sources and limits (continued)");
     para(`${z.label} (${z.type})`, { f: bold, size: 9, color: C.blueDark });

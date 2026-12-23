@@ -44,8 +44,13 @@ export const csvCell = (v) => {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-// The sentence the CSV closes with (before its link); the ZIP's README (zipexport.js) says the same.
-export const csvClosing = (r) => `Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. The overall score is the highest hazard score, leaving out temperature rise (Warming), which is shown but not counted. Damage and disruption use generic published curves; not a site-specific assessment or loss estimate.`;
+// The two texts the CSV, the workbook and the portfolio PDF (report.js) share (c036), each written once: what the damage and
+// disruption figures are, and why a score and a damage figure can disagree.
+export const BASIS_NOTE = "Damage and disruption are expected annual figures from generic published curves, before insurance and any measures at the site itself; flood losses allow for the regional protection standard, where there is one. Money is in the currency of the values given. Indicative screening, not a site-specific assessment or loss estimate.";
+export const SCORE_NOTE = "A score rates the hazard at the point. Damage is worked out separately: for floods, from curves for the asset's type and continent, after the protection standard; for cyclones, from modelled winds and a regional curve, where the score counts past storms. Only flooding, cyclones and wildfire have a damage figure, so a High score for heat or drought adds no damage. A High score can therefore sit beside a small damage figure, and the reverse.";
+
+// The sentences the CSV closes with (before its link); the ZIP's README (zipexport.js) says the same.
+export const csvClosing = (r) => `Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. The overall score is the highest hazard score, leaving out temperature rise (Warming), which is shown but not counted. ${BASIS_NOTE} ${SCORE_NOTE}`;
 
 export function toCsv(r, footer) {
   const { head, rows } = rowsFor(r);
@@ -67,11 +72,22 @@ function cell(ref, v, style) {
   return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
 }
 
-function sheet(rows, { widths = [], freeze = null, merge = [] } = {}) {
+// A paragraph (c036): one text in column A, merged over the first `cols` columns. A spreadsheet does not fit a row to a merged
+// cell, so the row's height is set here: 13 points a line and 3 spare, at most the 409 points Excel allows. `width` is the sum
+// of the merged columns' widths (digits of the default font), taken as the characters in a line.
+const para = (text, cols, width) => Object.assign([[text, 7]], { cols,
+  ht: Math.min(409, 13 * String(text).split("\n").reduce((n, line) => n + Math.ceil(line.length / width), 0) + 3) });
+// The merged ranges and row heights of a sheet's paragraphs, from where each one falls.
+const layout = (rows) => ({
+  merge: rows.flatMap((row, i) => (row.cols ? [`A${i + 1}:${colName(row.cols - 1)}${i + 1}`] : [])),
+  heights: Object.fromEntries(rows.flatMap((row, i) => (row.ht ? [[i + 1, row.ht]] : []))),
+});
+
+function sheet(rows, { widths = [], freeze = null, merge = [], heights = {} } = {}) {
   const cols = widths.length ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : "";
   const pane = freeze ? `<sheetViews><sheetView workbookViewId="0"><pane xSplit="${freeze[0]}" ySplit="${freeze[1]}" topLeftCell="${colName(freeze[0])}${freeze[1] + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`
     : `<sheetViews><sheetView workbookViewId="0"/></sheetViews>`;
-  const body = rows.map((row, ri) => `<row r="${ri + 1}">${row.map((c, ci) => {
+  const body = rows.map((row, ri) => `<row r="${ri + 1}"${heights[ri + 1] ? ` ht="${heights[ri + 1]}" customHeight="1"` : ""}>${row.map((c, ci) => {
     const [v, st] = Array.isArray(c) ? c : [c, 0];
     return cell(`${colName(ci)}${ri + 1}`, v, st);
   }).join("")}</row>`).join("");
@@ -119,17 +135,33 @@ export function xlsxSheets(r, footerUrl) {
   const n3 = (v) => (v == null ? null : [rd(v, 4), 12]);
   const n1 = (v) => (v == null ? null : [rd(v, 2), 13]);
   const tl = S.by_horizon.today.tail_largest;   // null when no asset has a value and a 1-in-100 event damage
+  // The two sheets with paragraphs: their column widths, and a paragraph over A to H of Summary or A to F of Method.
+  const sumWidths = [30, 10, 10, 10, 10, 10, 12, 16, 18, 18, 14, 18, 18, 18];
+  const methodWidths = [22, 12, 40, 22, 22, 22, 22, 22, 50, 50];
+  const span = (widths, cols) => widths.slice(0, cols).reduce((t, w) => t + w, 0);
+  const sumPara = (t) => para(t, 8, span(sumWidths, 8));
+  const methodPara = (t) => para(t, 6, span(methodWidths, 6));
+  const scenarios = r.method.scenarios.replace("the card flags these", "the Notes columns flag these");
+  // The value of the assets rated High or above (c036): the numerator of the share beside it. An asset with no value given is
+  // in neither, so where only some have one the subtitle says how many.
+  const located = r.assets.filter((a) => a.location);
+  const valued = located.filter((a) => a.value).length;
+  const partly = valued > 0 && valued < located.length ? ` (${valued} of ${located.length} located assets have a value)` : "";
+  const highValue = (h) => located.reduce((t, a) => t + (a.overall[h.id].score >= 4 && a.value ? a.value : 0), 0);
   // 1. Summary
   const sum = [
     [["Physical climate risk screening", 8]],
-    [[`Air & Flood Consultants · ${r.checked_on} · ${S.assets} assets, ${S.located} located` + (S.total_value ? ` · total value ${Math.round(S.total_value).toLocaleString("en-GB")}` : ""), 10]],
+    [[`Air & Flood Consultants · ${r.checked_on} · ${S.assets} assets, ${S.located} located` + (S.total_value ? ` · total value ${Math.round(S.total_value).toLocaleString("en-GB")}${partly}` : ""), 10]],
+    sumPara(BASIS_NOTE),
     [],
     [["Portfolio by view", 9]],
     [["View", 1], ...[5, 4, 3, 2, 1].map((b) => [BAND_LABEL[b], 1 + b]), ["High or Very high", 1], ["Share of value High or above", 1],
+      ["Value of the assets rated High or above (value exposed, not a loss)", 1],
       ["Expected annual damage (value)", 1], ["Damage % of value", 1], ["Downtime days a year (all assets)", 1], ["Working days lost to heat (all assets)", 1], ["Annual loss incl. disruption", 1]],
     ...H.map((h) => {
       const c = S.by_horizon[h.id];
       return [h.label, ...[5, 4, 3, 2, 1].map((b) => c.counts[b]), c.high_or_above, c.high_value_share == null ? "n/a (no values)" : `${c.high_value_share}%`,
+        S.total_value ? n0(highValue(h)) : "n/a (no values)",
         n0(c.eal), n3(c.ead_pct_of_value), n1(c.downtime_days), n1(c.heat_lost_days), n0(c.annual_loss)];
     }),
     [],
@@ -144,8 +176,8 @@ export function xlsxSheets(r, footerUrl) {
     ...(tl ? [[[`Largest 1-in-100 event damage today: ${tl.name}, ${Math.round(tl.loss).toLocaleString("en-GB")} (${rd(tl.pct, 1)}% of value, ${Z.find((z) => z.id === tl.hazard)?.label ?? tl.hazard}). Event damages are not added across assets.`, 0]]] : []),
     [],
     [["How to read this", 9]],
-    [[r.method.scale, 7]], [[r.method.scenarios, 7]], [[r.method.impacts, 7]], [[r.method.var, 7]],
-    ...r.method.limits.map((t) => [[t, 7]]),
+    sumPara(r.method.scale), sumPara(SCORE_NOTE), sumPara(scenarios), sumPara(r.method.impacts), sumPara(r.method.var),
+    ...r.method.limits.map(sumPara),
     [],
     [[`Need a site-specific assessment? ${footerUrl}`, 10]],
   ];
@@ -158,21 +190,26 @@ export function xlsxSheets(r, footerUrl) {
       scores.push([a.ref, a.name, a.country, h.label, bandCell(a.overall[h.id].score), ...Z.map((z) => bandCell(a.scores[z.id][h.id]?.score)), notes || null]);
     }
   }
-  // 3. Impacts: asset x view x hazard
+  // 3. Impacts: asset x view x hazard. The 1-in-100 wind is the 1-minute wind, as the card and the hazard PDFs give it: STORM's
+  // 10-minute w100 divided by 0.88 (Bloemendaal et al. 2020). Drought's days_affected is its longest dry spell, not days a year,
+  // so it has a column of its own (c036). A reader by position keeps columns A to M.
   const imp = [["Asset", "View", "Hazard", "Score", "What it means", "Expected annual damage %", "Damage % without defences", "Downtime days a year", "Days affected a year",
-    "Working days lost to heat", "1-in-100 depth (m) or wind (m/s)", "Damage % in a 1-in-100 event after flood protection", "Protection (1 in N years)", "Notes"].map((t) => [t, 1])];
+    "Working days lost to heat", "1-in-100 flood depth (m)", "Damage % in a 1-in-100 event after flood protection", "Protection (1 in N years)",
+    "1-in-100 wind, 1-minute (m/s)", "Longest dry spell (days)", "Notes"].map((t) => [t, 1])];
   for (const a of r.assets) {
     if (!a.scores) continue;
     for (const h of H) for (const z of Z) {
       const s = a.scores[z.id][h.id];
       if (!s) continue;
       const m = s.impact || {};
-      const mag = z.id === "tropical_cyclone" ? m.w100 : (z.id === "river_flood" || z.id === "coastal_flood") ? m.d100 : null;
+      const depth = z.id === "river_flood" || z.id === "coastal_flood" ? m.d100 : null;
+      const wind = z.id === "tropical_cyclone" && m.w100 ? Math.round(m.w100 / 0.88) : null;
+      const affected = m.days_affected != null ? n1(m.days_affected) : null;
       imp.push([a.name, h.label, z.label, bandCell(s.score), [s.text + (s.note ? `. ${s.note}` : ""), 7],
         m.ead != null ? n3(m.ead * 100) : null, m.ead_unprotected != null && m.ead_unprotected !== m.ead ? n3(m.ead_unprotected * 100) : null,
-        m.downtime_days != null ? n1(m.downtime_days) : null, m.days_affected != null ? n1(m.days_affected) : null,
-        m.lost_days != null ? n1(m.lost_days) : null, mag ?? null, n3(a.risk?.per[h.id]?.by[z.id]?.dr100_pct), (z.id === "river_flood" ? a.region?.river_protection : z.id === "coastal_flood" ? a.region?.coastal_protection : null) || null,
-        (s.notes || []).join("; ") || null]);
+        m.downtime_days != null ? n1(m.downtime_days) : null, z.id === "drought" ? null : affected,
+        m.lost_days != null ? n1(m.lost_days) : null, depth ?? null, n3(a.risk?.per[h.id]?.by[z.id]?.dr100_pct), (z.id === "river_flood" ? a.region?.river_protection : z.id === "coastal_flood" ? a.region?.coastal_protection : null) || null,
+        wind, z.id === "drought" ? affected : null, (s.notes || []).join("; ") || null]);
     }
   }
   // 4. Value at risk: one row per asset
@@ -193,20 +230,20 @@ export function xlsxSheets(r, footerUrl) {
     vr.push(row);
   }
   // 5. Method
-  const meth = [[["Method and sources", 8]], [], [["Scale", 9]], [[r.method.scale, 7]], [["Scenarios and horizons", 9]], [[r.method.scenarios, 7]],
-    [["Impacts", 9]], [[r.method.impacts, 7]], [["Value at risk", 9]], [[r.method.var, 7]], [],
+  const meth = [[["Method and sources", 8]], [], [["Scale", 9]], methodPara(r.method.scale), methodPara(SCORE_NOTE), [["Scenarios and horizons", 9]], methodPara(scenarios),
+    [["Impacts", 9]], methodPara(BASIS_NOTE), methodPara(r.method.impacts), [["Value at risk", 9]], methodPara(r.method.var), [],
     [["Hazard", 1], ["Type", 1], ["What is measured", 1], ["1 Very low", 2], ["2 Low", 3], ["3 Medium", 4], ["4 High", 5], ["5 Very high", 6], ["Impact", 1], ["Source", 1]],
     ...Z.map((z) => [z.label, z.type, [z.measure, 7], ...z.bands.map((b) => [b, 7]), [z.impact || "Shown as a change; not converted to money", 7], [z.source, 7]]),
     [], [["Asset types", 9]], [["Treated as", 1], ["Hazus class", 1], ["JRC damage curve", 1], ["Output recaptured after downtime", 1]],
     ...r.classes.map((c) => [c.label, c.hazus, c.occ === "res" ? "Residential" : c.occ === "com" ? "Commercial" : "Industrial", `${Math.round(c.recapture * 100)}%`]),
-    [["Data centres take no recapture (0%). This is AFC's judgement, decided on 5 December 2026, not a Hazus figure: Hazus gives its IND5 class 98%, but a data centre's lost hours of service are not made up later.", 7]],
-    [], [["Data and licences", 9]], [[r.attribution, 7]], [], [["Limitations", 9]], ...r.method.limits.map((t) => [[t, 7]])];
+    methodPara("Data centres take no recapture (0%). This is AFC's judgement, decided on 5 December 2026, not a Hazus figure: Hazus gives its IND5 class 98%, but a data centre's lost hours of service are not made up later."),
+    [], [["Data and licences", 9]], methodPara(r.attribution), [], [["Limitations", 9]], ...r.method.limits.map(methodPara)];
   const sheets = [
-    { name: "Summary", xml: sheet(sum, { widths: [30, 10, 10, 10, 10, 10, 12, 16, 18, 14, 18, 18, 18] }) },
+    { name: "Summary", xml: sheet(sum, { widths: sumWidths, ...layout(sum) }) },
     { name: "Scores", xml: sheet(scores, { widths: [10, 30, 16, 22, 9, ...Z.map(() => 11), 60], freeze: [2, 1] }) },
-    { name: "Impacts", xml: sheet(imp, { widths: [28, 22, 18, 8, 60, 14, 14, 14, 14, 14, 14, 14, 14, 50], freeze: [1, 1] }) },
+    { name: "Impacts", xml: sheet(imp, { widths: [28, 22, 18, 8, 60, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 50], freeze: [1, 1] }) },
     { name: "Value at risk", xml: sheet(vr, { widths: [10, 30, 22, 14, 14, 12, 14, 12, 14, ...scen.flatMap(() => [12, 14, 14, 14, 12, 14, 14])], freeze: [2, 1] }) },
-    { name: "Method", xml: sheet(meth, { widths: [22, 12, 40, 22, 22, 22, 22, 22, 50, 50] }) },
+    { name: "Method", xml: sheet(meth, { widths: methodWidths, ...layout(meth) }) },
   ];
   const missing = r.assets.filter((a) => a.problem);
   if (missing.length) sheets.push({ name: "Not located", xml: sheet([["Asset", "Address given", "Problem"].map((t) => [t, 1]), ...missing.map((a) => [a.name, a.address, [a.problem, 7]])], { widths: [30, 40, 70] }) });
