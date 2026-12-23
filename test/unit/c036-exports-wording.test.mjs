@@ -88,7 +88,7 @@ const pdf = await pdfOf(full);
   eq([times(all, BASIS), times(all, SCORE), times(p1, BASIS), times(p1, SCORE)], [1, 1, 1, 0], "c036: the portfolio PDF has the two texts, each once, the basis sentence on page 1");
   const sheets = Object.entries(xlsx.files).filter(([n]) => n.startsWith("xl/worksheets/")).map(([, x]) => x).join("\n");
   eq([times(sheets, "the card flags these"), times(all, "the card flags these")], [0, 0], "c036: neither the workbook nor the portfolio PDF says the card flags the stand-ins");
-  eq([times(sheets, "the Notes columns flag these"), times(all, "this PDF stars them; see Flags")], [2, 1], "c036: the workbook points to its Notes columns, the PDF to its stars and Flags");
+  eq([times(sheets, "the Notes columns flag these"), times(all, "page 1 stars them; see Flags")], [2, 1], "c036: the workbook points to its Notes columns, the PDF to the stars on page 1 and its Flags");
 }
 
 // ---------------------------------------------------------------- 2. the Impacts sheet
@@ -200,7 +200,7 @@ const BORROWED = [
   "River flood: no 1 km change available here; today's 90 m depths are shown for every future",
 ];
 const CLOSING = "Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
-const NONE = "No view shown here uses data borrowed from another scenario or year. Flags for the other views are in the Notes columns of the Excel and CSV downloads.";
+const NONE = "No view on page 1 uses data borrowed from another scenario or year. Flags for the other views are in the Notes columns of the Excel and CSV downloads.";
 const STAR_NOTE = " * uses data borrowed from another scenario or year; see Flags.";
 const COUNTS_NOTE = "Each cell counts assets; High+ is High and Very high.";
 // The view labels of page 1's two tables, and which of them are starred.
@@ -209,7 +209,7 @@ const starred = (pages) => [...new Set(labels(pages).filter((s) => s.endsWith(" 
 // The lines of the Flags list, each whole again, and what follows the list.
 const flagList = (pages) => {
   const all = pages.flat().map((q) => q.s), i = all.indexOf("Flags");
-  const j = all.findIndex((s, k) => k > i && (s.startsWith("Each count is") || s.startsWith("No view shown here")));
+  const j = all.findIndex((s, k) => k > i && (s.startsWith("Each count is") || s.startsWith("No view on page 1")));
   return { lines: i < 0 || j < 0 ? null : all.slice(i + 1, j).join(" ").split(/ (?=\* )/).filter(Boolean), after: all.slice(j).join(" ") };
 };
 {
@@ -252,7 +252,7 @@ const flagList = (pages) => {
   const future = HORIZONS.filter((h) => h.family).map((h) => h.id), every = HORIZONS.map((h) => h.id);
   const unstarred = async (label, result) => {
     const p = await pdfOf(result);
-    eq([labels(p).length, starred(p), flagList(p).lines, flagList(p).after.startsWith(NONE), joined(p).includes(STAR_NOTE), joined(p).includes(COUNTS_NOTE)], [14, [], [], true, false, true], `c036 ${label}: no star, no star sentence, and the "No view shown here" text`);
+    eq([labels(p).length, starred(p), flagList(p).lines, flagList(p).after.startsWith(NONE), joined(p).includes(STAR_NOTE), joined(p).includes(COUNTS_NOTE)], [14, [], [], true, false, true], `c036 ${label}: no star, no star sentence, and the "No view on page 1" text`);
   };
   await unstarred("notes removed", bare);
   await unstarred("the 1 km map note in every view", withNote("River flood: the 1 km Aqueduct map is used here (a made reason)", [[0, "river_flood", every]]));

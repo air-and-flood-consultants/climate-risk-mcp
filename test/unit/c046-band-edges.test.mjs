@@ -116,7 +116,7 @@ const FIRE_WORDS = [null, [0.05, 0.5], [0.5, 1.5], [1.5, 5], [5, INF]];
 let fires = 0;
 for (const cut of [0.0005, 0.005, 0.015, 0.05]) for (const off of [-1e-12, -0.0001, 0]) {
   const bf = cut + off, w = climateScores(synth({ fire_bf: bf, fire_yrs: 3 }), VIEW, ["wildfire"]).wildfire;
-  const shown = w.text.match(/^(Under 0\.1|\d+(?:\.\d+)?)% of the surrounding land/)?.[1], range = FIRE_WORDS[w.score - 1];
+  const shown = w.text.match(/^(Under 0\.1|\d+(?:\.\d+)?)% of the land within about 25 km/)?.[1], range = FIRE_WORDS[w.score - 1];
   fires++;
   ok(shown === "Under 0.1" ? w.score <= 2 && bf * 100 < 0.1 : range && Number(shown) >= range[0] && Number(shown) <= range[1], `wildfire: burnt ${bf} is band ${w.score} and prints "${shown}", outside its words`);
 }

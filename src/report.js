@@ -136,7 +136,7 @@ export const PDF_CHARTS = [
 
 // What the portfolio PDF says under its flags, and in their place when page 1's views have none (c036).
 const PORTFOLIO_FLAG_COUNTS = "Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
-const PORTFOLIO_NO_FLAGS = "No view shown here uses data borrowed from another scenario or year. Flags for the other views are in the Notes columns of the Excel and CSV downloads.";
+const PORTFOLIO_NO_FLAGS = "No view on page 1 uses data borrowed from another scenario or year. Flags for the other views are in the Notes columns of the Excel and CSV downloads.";
 
 // Whether a score's note means the view uses a value borrowed from another scenario or year (c036). Two kinds of note do not:
 // which river map the asset uses (written in every view, Today included) and the note that a scenario scored lower than another.
@@ -322,7 +322,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
   // ---------- method
   newPage("Method, sources and limits");
   para(r.method.scale); d.y -= 4; para(SCORE_NOTE); d.y -= 4;
-  para(r.method.scenarios.replace("the card flags these", "this PDF stars them; see Flags")); d.y -= 4;
+  para(r.method.scenarios.replace("the card flags these", "page 1 stars them; see Flags")); d.y -= 4;
   // The flags of the seven views of page 1 (c036), as the hazard PDF writes them, each with the number of assets it applies to.
   para("Flags", { f: bold, size: 9, color: C.blueDark });
   for (const f of flags.list) para(`* ${f.note} (${f.assets} of ${flags.located} asset${flags.located === 1 ? "" : "s"}): ${f.views.map((h) => h.short).join("; ")}`, { size: 8 });
