@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added: a note where a hazard scores lower under a higher scenario (c041)
+
+Scores follow the climate data for each scenario, and the data are not always in order. In Mumbai in 2050 rainfall rises
+by 26% under SSP2-4.5 but by 19% under SSP5-8.5, so the site is High overall under the first and Medium under the second.
+That is what the data give, not a calculation error. A view like this now carries a line that says so and names the band
+under the lower scenario. The hazard PDF's star footnote is reworded to cover every kind of flag. No score, figure or
+order has changed.
+
+- Tests: `test/unit/c041-scenario-order.test.mjs`. The filter in `test/unit/c018-scenario-flags.test.mjs` that leaves out
+  the river map's note now leaves out this note too, as neither is borrowed data.
+
 ### Changed: the cyclone score's four IBTrACS layers are rebuilt from one pinned file (c133)
 
 The tropical cyclone score's layers (`tc34`, `tc64`, `tc96`, `tcmax` of the climate tiles) are rebuilt with
