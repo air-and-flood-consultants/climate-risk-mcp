@@ -50,9 +50,7 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    exception is river flood for an asset that uses the 90 m map: the squares stay Aqueduct's 1 km map, so its square can
    show a different band, and the map says so. Drawing a map changes no score.
    A PDF for one asset and one hazard (code from 17 December 2026, made when a user asks for it) holds the same scores,
-   figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score. For sea
-   level rise it also carries the flood-map flags (no low-emissions run, 2080 shown for 2100), which the table does not
-   show for that hazard yet.
+   figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score.
    A ZIP of the downloads (code from 18 December 2026, made when a user asks for it) holds the PDF summary, the Excel
    workbook and the CSV, the seven charts of the PDF summary as pictures, and, for up to 12 assets (the most exposed in 2050
    under SSP5-8.5, when there are more), the 18 hazard maps and the nine PDFs described above. Every file is made by the
@@ -121,9 +119,24 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
 - **Ensemble statistics.** Future climate indicators are ensemble medians for 20-year windows. RCP views add the median
   of each CMIP5 model's change (2020-2039, 2040-2059, 2080-2099 against 1995-2014) to the same CCKP 1995-2014 baseline
   as the SSP views, so the two families line up.
-- **Stand-ins, flagged in every output.** CMIP5 has no open SPEI, days above 30 C, heat index days, tropical nights,
-  sea level or fire weather, so RCP views use the SSP with the same end-of-century forcing for those. Aqueduct flood
-  maps exist only for RCP4.5 and RCP8.5 to 2080, so SSP1-2.6 and RCP2.6 use RCP4.5 and 2100 uses 2080.
+- **Stand-ins, flagged on the score (changed 23 December 2026, c018).** The CMIP5 dataset used here has no SPEI, days
+  above 30 C, heat index days, tropical nights, sea level or fire weather, so RCP views use the matching SSP for those.
+  The match is by nominal forcing in 2100; IPCC AR6 finds the forcing in the SSPs somewhat higher (medium confidence; Lee
+  et al. 2021, page 555). Aqueduct's future flood maps exist only for RCP4.5 and RCP8.5, to 2080. So SSP2-4.5 and
+  SSP5-8.5 use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080; sea level rise is scored from the
+  same coastal maps. Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to
+  that run's own change and no further; RCP views use the matching SSP's warming ("Cyclone winds", below). Where a site
+  has no fire weather data, wildfire damage keeps today's burn chance. Each such view carries a flag in the card, the
+  CSV, the Excel workbook, the hazard PDFs, the ZIP index and the JSON. The text summary and the portfolio PDF do not
+  print flags. One figure is filled in without a flag: local sea level in 2030 is interpolated between 2020 and 2050 of
+  the same scenario. The cyclone score is the 1980 to 2024 storm count in every view, as its text says.
+- **Which way the stand-ins err (c018).** The flags give no direction. For coasts one can be argued. AR5's likely range
+  for global sea level rise in 2081-2100 is 0.26 to 0.55 m under RCP2.6 and 0.32 to 0.63 m under RCP4.5, on 1986-2005
+  (Lee et al. 2021, pages 575 and 576), so RCP4.5 maps lean high for a low-emissions view, though the ranges overlap.
+  Global sea level keeps rising through the century in every scenario (page 557), so a 2080 map leans low for 2100
+  wherever the local sea level rises too; it can fall where the land is rising. In a low-emissions view of 2100 the two
+  pull opposite ways, and we do not know which is larger. For rivers there is no direction: in the engine's own maps the
+  higher scenario is shallower at some sites, and 2080 can be shallower than 2050.
 - **Printed heat and cyclone figures (changed 20 December 2026).** Extreme heat's text prints the two counts that set its
   band, days above 35 C and days with a heat index of 39 C or more, and its value is the higher of the two, which is the
   figure the map's popup prints (it was days above 35 C alone, and the text gave days with a heat index of 35 C or more).
@@ -211,6 +224,11 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   mean warming in a composite score.
 - **Scenarios and horizons.** A low, a middle and a high pathway (SSP1-2.6, SSP2-4.5, SSP5-8.5, or the RCP
   equivalents) at 2030, 2050 and 2100. Scenarios barely separate by 2030, as Moody's notes; all are shown anyway.
+  The SSP temperature is the CMIP6 model median at the asset's location, not the IPCC's assessed global warming. For the
+  world as a whole the CMIP6 average for 2081-2100 under SSP5-8.5 is 4.0 C above 1995-2014, against an assessed 3.5 C
+  (Lee et al. 2021, Tables 4.2 and 4.5). The same average over land is 5.3 C (Table 4.2), so an asset's figure should not
+  be read as a global one. The CMIP7 scenario set has a High scenario that is expected to give less forcing than SSP5-8.5
+  (van Vuuren et al. 2026, page 2633). No CMIP7 output is used here.
 - **Portfolio metric.** Count and share of value at High or above, the IFRS S2 paragraph 29(c) style metric ("the
   amount and percentage of assets or business activities vulnerable to climate-related physical risks").
 - **Thresholds.** Flooding uses the 1% annual chance (1-in-100-year) map, the line used by British Land, Moody's and
@@ -462,7 +480,7 @@ Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Ver
 
 ### Scenarios and horizons
 
-Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models) added to the same 1995-2014 baseline. Flood maps exist for RCP4.5 and RCP8.5 to 2080, so SSP1-2.6 and RCP2.6 use RCP4.5 and 2100 uses 2080; the card flags these. Where CMIP5 has no open data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level), RCP views use the SSP with the same forcing and say so.
+Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models, on a 2 degree grid) added to the same 1995-2014 baseline. Future flood maps exist only for RCP4.5 and RCP8.5, to 2080: SSP2-4.5 and SSP5-8.5 views use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080, for flooding and sea level rise alike. Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100). Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming. Where a site has no fire weather data, wildfire damage keeps today's burn chance. All of these are stand-ins: the card flags these. Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole. The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026).
 
 | Family | Scenarios | Horizons |
 | --- | --- | --- |
@@ -529,10 +547,12 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - JRC (2017) Global flood depth-damage functions: database, `copy_of_global_flood_depth-damage_functions__30102017.xlsx`. JRC Publications Repository, record JRC105688. https://publications.jrc.ec.europa.eu/repository/bitstream/JRC105688/copy_of_global_flood_depth-damage_functions__30102017.xlsx. The source of the flood curve points; read by AFC in December 2026 and checked against the CLIMADA Petals and OS-Climate physrisk copies (section 5).
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629.
 - Knapp, K. R. et al. (2010) The International Best Track Archive for Climate Stewardship (IBTrACS). *Bulletin of the American Meteorological Society* 91, 363-376. Data: doi:10.25921/82ty-9e16.
+- Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
 - Quilcaille, Y. et al. (2023) Fire weather index data under historical and shared socioeconomic pathway projections in CMIP6 from 1850 to 2100. *Earth System Science Data* 15, 2153-2177. doi:10.5194/essd-15-2153-2023. Data: doi:10.3929/ethz-b-000583391.
 - Scott, J. H. et al. (2020) Wildfire Risk to Communities. USDA Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2.
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.
 - Tiggeloven, T. et al. (2020) Global-scale benefit-cost analysis of coastal flood adaptation to different flood risk drivers using structural measures. *Natural Hazards and Earth System Sciences* 20, 1025-1044. doi:10.5194/nhess-20-1025-2020.
+- van Vuuren, D. P. et al. (2026) The Scenario Model Intercomparison Project for CMIP7 (ScenarioMIP-CMIP7). *Geoscientific Model Development* 19, 2627-2656. doi:10.5194/gmd-19-2627-2026.
 - Ward, P. J. et al. (2020) Aqueduct Floods Methodology. World Resources Institute technical note.
 - Winsemius, H. C. et al. (2013) A framework for global river flood risk assessments. *Hydrology and Earth System Sciences* 17, 1871-1892. doi:10.5194/hess-17-1871-2013.
 - World Bank Group, Climate Change Knowledge Portal: CMIP6 0.25 degree downscaled data, https://climateknowledgeportal.worldbank.org.
