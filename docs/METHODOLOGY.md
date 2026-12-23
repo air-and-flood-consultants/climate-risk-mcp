@@ -475,7 +475,8 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
   work intensity. "Retirement home" stays residential, as it can mean independent housing, and "assisted living" and
   "nursing facility" stay as they were; type "care home" for a care home (c034).
 - **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
-  an unrecognised type separated 14 December 2026; short words and the order of some texts changed 19 December 2026).**
+  an unrecognised type separated 14 December 2026; short words and the order of some texts changed 19 December 2026;
+  more solar, wind and hyperscale texts read 23 December 2026).**
   The class is the first one, in a fixed order, whose pattern matches the type text. An empty type is screened as an
   office and labelled "Office (assumed: no type given)". A text that matches none is screened as the same office, with the
   same figures, and labelled "Office (assumed: type not recognised)". Both have the class key `assumed_office`; only the
@@ -493,8 +494,12 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
   compounds are kept: "seaport", "airport", "heliport" and "freeport"; "megamall", "supermall" and "minimall". "Mining",
   "minerals" and "export processing" are new industrial words. "Storey" is no longer read as a store. "Factory outlet"
   and "Retail warehouse" are retail; solar farms and parks, wind farms and parks, and tank farms are industrial;
-  plantations and smallholdings are agricultural; and "hyperscale" on its own is a data centre (c075). This is AFC's
-  own rule, not a published one.
+  plantations and smallholdings are agricultural; and "hyperscale" on its own is a data centre (c075). Since
+  23 December 2026, "PV" and "photovoltaic" before "farm" or "park" read as "solar" does, a hyphen may stand between the
+  two words ("Solar-farm", "Wind-farm"), and "hyperscaler" reads as "hyperscale" does (c143). Solar and wind farms are
+  industrial by AFC's own word list; the industrial figures were not calibrated for them. An office named with one of
+  these words takes the same class ("Hyperscaler office" is a data centre, "Wind-farm office" industrial), so check the
+  class label in the result.
 
 ## 8. Reference: bands, impacts and limits, from the code
 
