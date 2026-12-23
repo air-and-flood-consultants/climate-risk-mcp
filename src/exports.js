@@ -191,7 +191,7 @@ export function xlsxSheets(r, footerUrl) {
     }
   }
   // 3. Impacts: asset x view x hazard. The 1-in-100 wind is the 1-minute wind, as the card and the hazard PDFs give it: STORM's
-  // 10-minute w100 divided by 0.88 (Bloemendaal et al. 2020). Drought's days_affected is its longest dry spell, not days a year,
+  // 10-minute w100 divided by 0.88 (Bloemendaal et al. 2020b). Drought's days_affected is its longest dry spell, not days a year,
   // so it has a column of its own (c036). A reader by position keeps columns A to M.
   const imp = [["Asset", "View", "Hazard", "Score", "What it means", "Expected annual damage %", "Damage % without defences", "Downtime days a year", "Days affected a year",
     "Working days lost to heat", "1-in-100 flood depth (m)", "Damage % in a 1-in-100 event after flood protection", "Protection (1 in N years)",
