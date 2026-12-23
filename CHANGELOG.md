@@ -18,6 +18,13 @@ is interpolated within its own scenario. No score, damage or money figure has ch
   P02, P03 and P11 (their replies differ only in the notes of the six SSP2-4.5 and SSP5-8.5 views), and the key list of a
   future cyclone score in `test/unit/c038-cyclone-cap.test.mjs`, which now ends in `notes`.
 
+### Documented: where the JRC flood curve points come from (c092)
+
+No number changes. The flood damage curves are the JRC database's (spreadsheet of 30 October 2017), read by AFC in
+December 2026 and checked against the CLIMADA and physrisk copies. They match the report's printed tables to
+rounding except at 0 m and for North America industry, where the report's Table 3-12 is up to 0.031 lower and the
+engine follows the database. The engine sets every curve to 0 at 0 m, leaving out the damage JRC gives North America
+at 0 m for basements. The code comments, METHODOLOGY section 5 and its references, and DATA-LICENCES now say so.
 ### Fixed: page 1 of the PDF says when its Most exposed assets list is cut (c127)
 
 The "Most exposed assets" list on page 1 of the portfolio PDF stops when the page runs out, and nothing said so: with a map

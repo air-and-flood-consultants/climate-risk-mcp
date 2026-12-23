@@ -287,6 +287,34 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   interruption. Some occupancies also reopen in part sooner, so the full time is an upper central estimate of operations
   lost. It also applies to frequent shallow floods, scaled down only for depths under 0.6 m: an office flooded to 0.3 m
   every 2 years loses 7 months each time. That is where a sceptical reader should look first.
+- **Flood damage curves** (documented December 2026; no number changed). The points are the JRC global flood
+  depth-damage database, the spreadsheet `copy_of_global_flood_depth-damage_functions__30102017.xlsx` in the JRC
+  repository (record JRC105688), which goes with the report by Huizinga et al. (2017). The record page does not list the
+  file; it is reached by its direct link in the References. AFC read the points from the spreadsheet's "Damage
+  functions" tab when building version 2 in December 2026; no copy of the file was kept. On 15 December 2026 they were
+  checked again against the copies in CLIMADA Petals (`river_flood.py`: all 16 continental curves equal, apart from
+  where North America's first point sits) and OS-Climate physrisk (North America, to 0.001). The report's printed
+  tables (3-1 to 3-13) agree with the engine to rounding, apart from the 0 m points given below and North America
+  industry: there Table 3-12 is lower than the database by 0.007 to 0.031 between 0.5 and 4 m (0.31, 0.48, 0.61, 0.71,
+  0.84, 0.93 against 0.323, 0.511, 0.637, 0.74, 0.86, 0.937). The engine follows the database. Europe has no printed
+  table: its curves are the database's October 2017 update, and they match the report's Figures F-3, F-5 and F-7 by
+  eye. The global commerce and industry curves (used for commerce in Africa, industry in Oceania and any continent the
+  lookup does not match) are the database's own; the report does not print them, and they equal the mean of the five
+  continental curves to 3 decimals. The database has no global residential curve, so the code takes the mean of the
+  six continents.
+  Apart from the x 0.6, which follows the report's advice (p. 62; section 8), the engine differs from JRC's curves in
+  one way: every curve is 0 at 0 m and rises in a straight line to its 0.5 m point. The database gives North America
+  some damage in its first row, labelled 0 m: 0.202 for homes, 0.018 for commerce and 0.026 for industry (to 3
+  decimals). The commerce and industry values come from Hazus functions (report, pp. 22 and 28); the homes value
+  averages Hazus functions with two Canadian ones (p. 16, Figure 3-8). The report puts the damage at 0 m down to houses
+  built with basements (footnote 5, p. 9; p. 16). CLIMADA places these values at 0.05 m and physrisk at 0.01 m. AFC
+  left these values out when building version 2 and did not say so until now. In shallow water the engine therefore
+  counts less damage for North American assets than JRC would. At 0.1 m, after the x 0.6, it gives 5.3% of value for
+  homes, 2.9% for commerce and 3.9% for industry, against 15.0%, 3.7% and 5.1% with JRC's first values at 0 m and a
+  straight line to 0.5 m. Whether to keep JRC's values is open (c093). The report's Table 3-3 also prints 0.04 at 0 m
+  for Oceania homes; the database has 0 there, and the engine follows it. Damage and downtime count any depth above 0,
+  but days affected count only depths above 0.1 m, so a stored depth of 0.1 m adds damage and downtime and no day
+  affected.
 - **Data centre recapture** (changed 14 December 2026). Hazus nets lost income and output by a recapture factor, the share
   of the loss it assumes is made up later (Flood Technical Manual 2.1, equation 14-7 and Table 14.16, an earthquake table
   the flood manual reuses). The engine applies it to flood, cyclone wind and wildfire downtime. Version 2.0 gave data
@@ -516,6 +544,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - HM Treasury (2026) Green Book Discount Rate Review: HM Treasury response, Box 1.A (updated 28 October 2026). https://www.gov.uk/government/publications/green-book-discount-rate-review-2026/green-book-discount-rate-review-hm-treasury-response. Crown copyright, Open Government Licence v3.0.
 - HM Treasury (2026) Green Book supplementary guidance: discounting. HM Treasury, October 2026, ISBN 978-1-918417-98-2. https://www.gov.uk/government/publications/green-book-supplementary-guidance-discounting. Chapter 3 (paragraphs 3.8, 3.9 and 3.12) and Annex A (Discount factors), the factors for years 0 to 125. Crown copyright, Open Government Licence v3.0.
 - Huizinga, J., de Moel, H. and Szewczyk, W. (2017) Global flood depth-damage functions. JRC Technical Report, European Commission. doi:10.2760/16510.
+- JRC (2017) Global flood depth-damage functions: database, `copy_of_global_flood_depth-damage_functions__30102017.xlsx`. JRC Publications Repository, record JRC105688. https://publications.jrc.ec.europa.eu/repository/bitstream/JRC105688/copy_of_global_flood_depth-damage_functions__30102017.xlsx. The source of the flood curve points; read by AFC in December 2026 and checked against the CLIMADA Petals and OS-Climate physrisk copies (section 5).
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629.
 - Knapp, K. R. et al. (2010) The International Best Track Archive for Climate Stewardship (IBTrACS). *Bulletin of the American Meteorological Society* 91, 363-376. Data: doi:10.25921/82ty-9e16.
 - Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
