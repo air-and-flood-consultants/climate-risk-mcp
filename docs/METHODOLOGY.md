@@ -25,9 +25,12 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    a country, a population figure or a drought index (SPEI-12) value (AFC's rule, code from 23 December 2026). The
    drought index is the grid's own mark of land: a climate tile is made only where it has a value. The country and
    drought layers each reach three cells out from the land they see (0.75 degree: up to about 80 km north to south,
-   and less east to west away from the equator), so a point in the sea within three cells of land as either layer sees
-   it is still scored, from the climate figures of its own cell. Offshore sites such as wind farms and platforms are
-   not covered. A few small islands have no climate tile and are refused too.
+   less east to west away from the equator, and further on the diagonal), so a point in the sea within three cells of
+   land as either layer sees it is still scored, from the climate figures of its own cell. The drought layer's own land
+   reaches past the real coast in places, so some points more than 100 km offshore are still scored. Offshore sites
+   such as wind farms and platforms are not covered: some are refused and some still get a score, which should not be
+   used. A few small islands are refused too, because they have no climate tile or none of the three signs. South
+   Tarawa and Majuro are among them.
 2. **Read the hazard tiles.** All hazard data were processed once into compact tiles that ship with the server, so a
    screening calls no outside data service. Climate tiles are on a 0.25 degree grid (about 25 km; 721 x 1,440 cells,
    206 layers, tiles of 40 x 40 cells); flood tiles are on a 30 arc-second grid (about 1 km; 21,600 x 43,200 cells,

@@ -21,9 +21,11 @@ latitude and longitude swapped falls in the Indian Ocean and got a score.
 - For API users: such an asset now has `problem` set and `location`, `overall`, `scores` and `risk` null, and is left out of
   the portfolio totals.
 - Still scored, with no warning: a point in the sea within three cells of land as the country or drought layer sees it
-  (0.75 degree, up to about 80 km north to south). Of six sample assets moved into the sea by flipping the sign of the
-  latitude, five are refused and one (in the South Pacific) is still scored, because the drought layer has a value there.
-  The map still colours squares in the open sea, though an asset there is not scored.
+  (0.75 degree, up to about 80 km north to south, and further on the diagonal). The drought layer's own land reaches
+  past the real coast in places, so some points more than 100 km offshore are still scored. Of six sample assets moved
+  into the sea by flipping the sign of the latitude, five are refused and one (in the South Pacific) is still scored,
+  because the drought layer has a value there. The map still colours squares in the open sea, though an asset there is
+  not scored.
 - The c133 entry below calls the scoring of 28.75 N, 154.75 W "a known fault, to be fixed separately". That point is no
   longer scored.
 
