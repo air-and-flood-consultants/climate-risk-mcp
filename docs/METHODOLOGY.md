@@ -193,9 +193,15 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   at 2100 under SSP5-8.5, 1.2 under SSP2-4.5), so STORM's change was stretched past the warming it simulates, and where
   STORM's winds fall, as in the Bay of Bengal (Bloemendaal et al. 2022), the stretched fall took the winds under the
   damage curve's threshold. The score stays IBTrACS, held at today's. The note on a future view with a score of 2 or more
-  says whether STORM's winds give higher, lower or about the same cyclone damage as today at the site (compared at 3
-  decimals of the percentage a year, the precision of the per-asset `expected_annual_damage_pct`); where STORM gives no
-  winds at the site, or no future winds, it says that instead.
+  says whether STORM's winds give higher, lower or about the same cyclone damage as today at the site (the rule is
+  below); where STORM gives no winds at the site, or no future winds, it says that instead. The note says higher or
+  lower only if two things hold (from 23 December 2026, c121). The two figures differ at 3 decimals of the percentage a
+  year, as printed. And the direction stays when STORM's change at every return period is moved 0.1 m/s against it. The
+  tiles store each wind to 0.1 m/s, so a stored change can be up to 0.1 m/s from the source's. Otherwise the note says
+  "about the same". This is a test of the stored data only. It is not a confidence test: the spread between STORM's four
+  climate models is wider, and the tiles hold only their median. For the highest wind within 100 km of a city, the four
+  give 53.0 to 59.0 m/s at Noumea at the 100-year return period, and 42.9 to 48.2 m/s at San Diego at the 1000-year one
+  (Bloemendaal et al. 2022).
 - **Wildfire.** The 25 km burned fraction is damped where people live densely (x 1 / (1 + people per km2 / 300)) and
   scaled in future by the change in fire weather days (capped at 3 times). That damping is for the damage only: the score
   bands the burned share as it is. The two figures are at two scales. The burned share is the mean of the four GFED5 0.25
