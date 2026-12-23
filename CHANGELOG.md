@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Removed: two dead test files (c098)
+
+Tests only. No file in `src/`, `public/` or `scripts/` changes, so no score, impact, card, route or tool definition moves,
+and the count of checks does not change.
+
+- `test/fixtures/scores-main.json` is deleted. It held the SHA-256 hashes of c002's snapshot test, which c072 retired, and
+  nothing has read it since.
+- `test/unit/zz-scratch.test.mjs` is deleted. It was empty (one comment line, no checks), a leftover of c096's build.
+- `test/fixtures/nominatim.json` stays: the tests use it.
+
 ### Documented: where the JRC flood curve points come from (c092)
 
 No number changes. The flood damage curves are the JRC database's (spreadsheet of 30 October 2017), read by AFC in
@@ -601,7 +611,7 @@ and no check is added or removed.
   entry: one block in it runs each of those files and adds their checks to its total, so `npm run test:unit` and GitHub's
   `test` check are unchanged. `test/unit/check.mjs` gives them `ok`, `eq` and the screened sample portfolio. Branches that
   add tests no longer edit the same lines of `test/unit.mjs`.
-- `test/unit/zz-scratch.test.mjs` is an empty leftover of the build and will be deleted in a later change (c098).
+
 ### Changed: industrial and agricultural total loss takes 18 months (science, c050)
 
 Flood downtime for an industrial or agricultural asset rises in the floods that reach total loss (a damage ratio of 0.5 or
@@ -716,7 +726,7 @@ Tests and documents only. No file in `src/`, `public/` or `scripts/` changes, so
 definition moves.
 
 - The snapshot test of the v3 maps 2 refactor is retired. Its fixture file of hashes, `test/fixtures/scores-main.json`,
-  stays in the tree for now, read by nothing, and will be deleted in a later change (c098). The test had done its job:
+  is deleted too (c098). The test had done its job:
   the hashes of the branch and of main matched when `climateScores` was split out of `scoreLocation`. Kept, it would
   send every later change that moves a sample output back for a new pin of a one-line fixture that a reviewer cannot
   read. The suite still pins four sample scores exactly (Phoenix and London heat today, Manila and London cyclone
