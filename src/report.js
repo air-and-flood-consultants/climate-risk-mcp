@@ -4,7 +4,7 @@
 import { PDFDocument, StandardFonts, rgb, PDFString } from "pdf-lib";
 import { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows } from "./charts.js";
 import { SWAP } from "./ascii.js";
-import { HAZARDS, viewOf } from "./hazards.js";
+import { HAZARDS, heatDays, toward0 } from "./hazards.js";
 import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT } from "./config.js";
 import { LIMIT_HAZARDS } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
@@ -143,7 +143,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
 
   // ---------- page 1: overview
   newPage(info.title);
-  para(`${S.assets} asset${S.assets === 1 ? "" : "s"} screened, ${S.located} located. Scores run from 1 (Very low) to 5 (Very high) for each hazard; an asset's overall score is its highest hazard score. Damage and disruption are expected annual figures from generic published curves. Indicative screening only, not a site-specific assessment or loss estimate.`, { width: image ? W * 0.5 : W, color: C.muted });
+  para(`${S.assets} asset${S.assets === 1 ? "" : "s"} screened, ${S.located} located. Scores run from 1 (Very low) to 5 (Very high) for each hazard; an asset's overall score is its highest hazard score, leaving out temperature rise (shown as an indicator). Damage and disruption are expected annual figures from generic published curves. Indicative screening only, not a site-specific assessment or loss estimate.`, { width: image ? W * 0.5 : W, color: C.muted });
   d.y -= 10;
   const topY = d.y;
   const tw = image ? W * 0.5 : W * 0.62;
@@ -189,9 +189,10 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     text(String(Math.round((b.downtime_days || 0) * 10) / 10), vcol[3] + 2, d.y + 3, { size: 8 });
   }
   d.y -= 14;
-  // Short on purpose: the list below stops when it runs out of page, so a longer line costs "Most exposed assets" rows. The discount
-  // is named in a few words (the method page has METHOD.var in full) and the climate change part follows each total in brackets.
-  // Without a map the line takes the page's width, as the opening paragraph does.
+  // Short on purpose: the list below stops when it runs out of page, so a longer line costs "Most exposed assets" rows (the list says
+  // how many rows it shows when it is cut, c127). The discount is named in a few words (the method page has METHOD.var in full) and
+  // the climate change part follows each total in brackets. Without a map the line takes the page's width, as the opening
+  // paragraph does.
   const pvLine = Object.entries(r.scenarios).flatMap(([f, sc]) => Object.entries(sc).map(([k, x]) => {
     const p = S.pv[`${f}${k}`];
     return `${x.label} ${num(p.value_2050)} (${num(p.climate_value_2050)})`;
@@ -201,13 +202,19 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
   text("Most exposed assets, 2050 under SSP5-8.5", M, d.y, { f: bold, size: 9.5, color: C.blueDark });
   d.y -= 4;
   const worst = r.assets.filter((a) => a.overall).sort((a, b) => b.overall[F].score - a.overall[F].score || (b.risk.per[F].ead_pct - a.risk.per[F].ead_pct)).slice(0, 8);
+  let shown = 0;
   for (const a of worst) {
     if (d.y < M + 40) break;
     d.y -= 14;
+    shown++;
     chip(M, d.y, a.overall[F].score, 16, 12);
     const drivers = a.overall[F].drivers.map((dr) => Z.find((z) => z.id === dr).label).join(", ");
     text(fit(`${a.name}${a.country ? ` (${a.country})` : ""}`, bold, 8.5, tw * 0.44), M + 22, d.y + 3, { f: bold, size: 8.5 });
     text(fit(`${drivers || "No hazard above Low"}; damage ${pc(a.risk.per[F].ead_pct)} a year`, font, 8, tw * 0.52), M + 22 + tw * 0.46, d.y + 3, { size: 8, color: C.muted });
+  }
+  if (shown < worst.length) {
+    d.y -= 9;
+    text(fit(`${shown} of the ${worst.length} most exposed shown; every asset is in the Assets and scores table`, font, 6.5, tw - 22), M + 22, d.y, { size: 6.5, color: C.muted });
   }
   if (image) {
     try {
@@ -354,8 +361,8 @@ export const FIGURES = {
     col("1-in-100 wind, 1-minute (m/s)", (s) => (s.impact?.w100 != null ? s.impact.w100 / 0.88 : null), whole), DAMAGE_PCT, DAMAGE_A_YEAR, DOWNTIME],
   wildfire: [col("Land burnt a year, 2001-2020 (%)", (s) => s.value ?? null, fix(2)), col("Fire weather days, x 1995-2014", impN("fwi_ratio"), fix(1)),
     col("Urban damping", impN("urban_factor"), fix(2)), DAMAGE_PCT, DAMAGE_A_YEAR, DOWNTIME],
-  extreme_heat: [col("Days above 35 C", imp0("hd35"), whole), col("Heat index 39 C+ days", imp0("hi39"), whole),
-    col("Days above 30 / 40 C", (s) => `${whole(s.impact?.hd30 ?? 0)} / ${whole(s.impact?.hd40 ?? 0)}`, String), col("Tropical nights", imp0("tr"), whole),
+  extreme_heat: [col("Days above 35 C", imp0("hd35"), (v) => String(heatDays(v))), col("Heat index 39 C+ days", imp0("hi39"), (v) => String(heatDays(v))),
+    col("Days above 30 / 40 C", (s) => `${toward0(s.impact?.hd30 ?? 0, 0)} / ${toward0(s.impact?.hd40 ?? 0, 0)}`, String), col("Tropical nights", imp0("tr"), (v) => String(toward0(v, 0))),
     col("Working days lost", imp0("lost_days"), fix(1)), col("Working hours lost (%)", imp0("hours_lost_pct"), fix(1))],
   temperature_rise: [col("Rise on 1995-2014 (C)", (s) => s.value ?? null, signed(1))],
   precipitation_change: [col("Annual rainfall (%)", (s) => s.value ?? null, signed(0)), col("Wetter or drier", (s) => s.direction ?? null, String)],
@@ -369,12 +376,10 @@ const GRID_ROWS = [{ label: "Today", views: ["today"] }, ...Object.entries(SCENA
   Object.entries(group).map(([k, sc]) => ({ label: sc.label, views: YEARS.map((y) => `${f}${k}_${y.id}`) })))];
 const FIGURE_VIEWS = ["today", "ssp126_2050", "ssp245_2050", "ssp585_2050", "ssp585_2100", "rcp45_2050", "rcp85_2050"];
 
-// The notes of one view of one hazard: the score's own and, for sea level rise only, the flood map's (it is scored from the coastal
-// flood map, whose borrowing its score does not carry until c018). Display only. The PDF's flags and the ZIP's maps/index.csv (c005) both read it.
+// The notes of one view of one hazard: the score's own, each once. Display only. The PDF's flags and the ZIP's maps/index.csv
+// (c005) both read it.
 export function hazardViewNotes(asset, hazard, view) {
-  const out = [...new Set(asset.scores?.[hazard]?.[view]?.notes ?? [])];
-  if (hazard === "sea_level_rise") for (const n of viewOf(HORIZON[view]).notes) if (!out.includes(n)) out.push(n);
-  return out;
+  return [...new Set(asset.scores?.[hazard]?.[view]?.notes ?? [])];
 }
 
 // Rule 2: everything the PDF prints except the maps, as plain data. Pure; no score object is changed.

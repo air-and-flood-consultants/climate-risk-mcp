@@ -94,7 +94,7 @@ export const KEY_HORIZONS = ["today", "ssp245_2050", "ssp585_2050", "ssp585_2100
 
 // Global warming from 1995-2014 (IPCC AR6 WG1 Table 4.5, central estimates for 2021-2040, 2041-2060 and 2081-2100).
 // Used only to scale the one future run some datasets have (STORM cyclone winds: high emissions, mid-century). RCPs
-// use the SSP with the same end-of-century forcing.
+// use the SSP with the same nominal forcing in 2100.
 export const WARMING = {
   "126": { "2030": 0.6, "2050": 0.9, "2100": 0.9 },
   "245": { "2030": 0.7, "2050": 1.1, "2100": 1.8 },

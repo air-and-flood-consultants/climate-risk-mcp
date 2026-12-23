@@ -1,8 +1,9 @@
 // Damage, disruption and value at risk for one asset (v2, 4 Dec 2026). Pure functions: every number the card and the
 // exports show comes from here, so the method page and the tests describe exactly this.
 //
-// Sources (see research/v2-damage-disruption-var.md for the tables, licences and checks):
-//   flood damage     JRC global flood depth-damage functions (Huizinga et al. 2017), x 0.6 for the damageable share
+// Sources (see docs/METHODOLOGY.md and DATA-LICENCES.md for the sources, licences and checks):
+//   flood damage     JRC global flood depth-damage database (spreadsheet of 30 October 2017, JRC105688); method and
+//                    tables in Huizinga et al. (2017); x 0.6 for the damageable share; 0 at 0 m for every curve
 //   flood downtime   FEMA Hazus Flood Technical Manual 2.1, Table 14.12 (restoration time), Table 14.16 (recapture);
 //                    data centres take no recapture (AFC judgement)
 //   wind damage      Emanuel (2011) impact function with Eberenz et al. (2021) regional v_half (TDR calibration)
@@ -30,20 +31,24 @@ export const DAMAGEABLE = 0.6;          // JRC: 40% of a building is treated as 
 // Hospitals (COM6): Hazus prints one physical figure per band (18 and 24 months) and no row above 8 ft, so
 // 2.4-3.7 m repeats the 4-8 ft figure; with the same add-ons that gives 24 and 30 months. Total loss is 24
 // months (Hazus 14.2.9), and the 24-month cap below applies. Clinics and medical offices (COM7) take the office row.
+// Care and nursing homes (RES6) take the Hazus RES5/RES6 row, which has the same months as offices and clinics, and RES6
+// recapture 0.6 (Table 14.16); their damage curve, wind multipliers and heat are residential's (AFC judgement, c034).
 const CLASSES = [
   { key: "hotel", re: /hotel|lodg|hospitality|resort/i, label: "Hotel", occ: "com", hazus: "RES4",
     months: [12.5, 16, 18, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: { intensity: "light", conditioned: 0.9 } },
-  { key: "data_centre", re: /data[- ]?cent|\bco-?lo(?:cation)?s?\b|\bservers?\b|\bdc\b.*\b(?:data|hosting|hyperscale)\b|\b(?:data|hosting|hyperscale)\b.*\bdc\b/i, label: "Data centre", occ: "ind", hazus: "IND5",
+  { key: "data_centre", re: /data[- ]?cent|\bco-?lo(?:cation)?s?\b|\bservers?\b|\bdc\b.*\b(?:data|hosting|hyperscale)\b|\b(?:data|hosting|hyperscale)\b.*\bdc\b|\bhyperscale\b/i, label: "Data centre", occ: "ind", hazus: "IND5",
     months: [18, 24, 33, 20], recapture: 0, wind: [0.5, 0.2, 0.2, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 }, cooling: true },
-  { key: "warehouse", re: /warehouse|logistic|distribution|depot|wholesale|storage|fulfil|cold store/i, label: "Warehouse and logistics", occ: "ind", hazus: "COM2",
+  { key: "warehouse", re: /(?<!retail )warehouse|logistic|distribution|depot|wholesale|storage|fulfil|cold store/i, label: "Warehouse and logistics", occ: "ind", hazus: "COM2",
     months: [16, 22, 31, 18], recapture: 0.87, wind: [0.5, 0.1, 0.2, 0.3, 0.4], heat: { intensity: "moderate", conditioned: 0.25 } },
-  { key: "residential", re: /resid|\bhomes?\b|\bhouses?\b|housing|\bflats?\b|apartment|dwelling|condo/i, label: "Residential", occ: "res", hazus: "RES3",
+  { key: "care_home", re: /\b(?:care|nursing)[- ]homes?\b|\bresidential care\b/i, label: "Care and nursing home", occ: "res", hazus: "RES6",
+    months: [14, 18.5, 25, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: null },
+  { key: "residential", re: /\bresid|\bhomes?\b|\bhouses?\b|housing|\bflats?\b|apartment|dwelling|condo/i, label: "Residential", occ: "res", hazus: "RES3",
     months: [12.5, 16, 18, 18], recapture: 0, wind: [0, 0, 0.5, 1, 1], heat: null },
-  { key: "industrial", re: /industr|factory|manufactur|plant|chemical|refiner|mill|works|foundry|mine|port|terminal|power|utility|substation|energy/i,
+  { key: "industrial", re: /industr|factory(?! outlet)|manufactur|\bplants?\b|chemical|refiner|mill(?:s|ing)?\b|works|foundry|\bmines?\b|\bmining\b|\bminerals?\b|\bports?\b|seaport|airport|heliport|freeport|\bexport processing\b|terminal|power|utility|substation|energy|\b(?:solar|wind) ?(?:farm|park)s?\b|\btank ?farms?\b/i,
     label: "Industrial", occ: "ind", hazus: "IND1", months: [6, 6, 6, 18], recapture: 0.98, wind: [0.5, 0.5, 1, 1, 1], heat: { intensity: "moderate", conditioned: 0.5 } },
-  { key: "agricultural", re: /agri|farm|winery|vineyard|crop|orchard|plantation|greenhouse/i, label: "Agricultural", occ: "ind", hazus: "AGR1",
+  { key: "agricultural", re: /agri|farm|winery|vineyard|crop|orchard|plantation|greenhouse|smallholding/i, label: "Agricultural", occ: "ind", hazus: "AGR1",
     months: [6.5, 6.5, 6.5, 18], recapture: 0.75, wind: [0, 0, 0.05, 0.1, 0.2], heat: { intensity: "heavy", conditioned: 0 } },
-  { key: "retail", re: /retail|shop|store|mall|supermarket|outlet/i, label: "Retail", occ: "com", hazus: "COM1",
+  { key: "retail", re: /retail|shop|store(?!y)|\b(?:mega|super|mini)?malls?\b|supermarket|outlet/i, label: "Retail", occ: "com", hazus: "COM1",
     months: [16, 22, 31, 18], recapture: 0.87, wind: [0.5, 0.1, 0.1, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 } },
   { key: "hospital", re: /hospital(?!ity)/i, label: "Hospital", occ: "com", hazus: "COM6",
     months: [24, 30, 30, 24], recapture: 0.6, wind: [0.5, 0.1, 0.5, 0.5, 0.5], heat: { intensity: "light", conditioned: 0.9 } },
@@ -64,6 +69,15 @@ export function assetClass(type) {
 export const CLASS_LIST = CLASSES.map(({ key, label, hazus, occ, recapture }) => ({ key, label, hazus, occ, recapture }));
 
 // ---------------------------------------------------------------- flood depth-damage (JRC, raw fractions)
+// Points: the JRC database (copy_of_global_flood_depth-damage_functions__30102017.xlsx, JRC repository record
+// JRC105688), tab "Damage functions", read by AFC in December 2026 (no copy kept) and checked on 15 December 2026
+// against the copies in CLIMADA Petals and OS-Climate physrisk. They match the report's Tables 3-1 to 3-13
+// (Huizinga et al. 2017) to rounding, apart from the 0 m points below and North America industry, where Table 3-12
+// is lower by up to 0.031 at 0.5 to 4 m; the engine follows the database. Europe (the database's October 2017
+// update) has no printed table (report Figures F-3, F-5, F-7). AFC departure: every curve is 0 at 0 m. The database
+// gives North America 0.202 (res), 0.018 (com) and 0.026 (ind) at "0 m", from Hazus functions, averaged for res with
+// two Canadian ones (report p. 16, Figure 3-8); the report puts it down to houses with basements (footnote 5, p. 9).
+// Table 3-3 prints 0.04 for Oceania res at 0 m; the database has 0. See docs/METHODOLOGY.md section 5.
 const DEPTHS = [0, 0.5, 1, 1.5, 2, 3, 4, 5, 6];
 const JRC = {
   res: {
@@ -80,7 +94,7 @@ const JRC = {
     CS: [0, 0.611, 0.84, 0.924, 0.992, 1, 1, 1, 1],
     AS: [0, 0.377, 0.538, 0.659, 0.763, 0.883, 0.942, 0.981, 1],
     OC: [0, 0.239, 0.481, 0.674, 0.865, 1, 1, 1, 1],
-    GL: [0, 0.323, 0.507, 0.635, 0.744, 0.864, 0.933, 0.978, 1],
+    GL: [0, 0.323, 0.507, 0.635, 0.744, 0.864, 0.933, 0.978, 1],   // the database's global curve (not printed in the report); equals the mean of the five curves above to 3 decimals
   },
   ind: {
     EU: [0, 0.15, 0.27, 0.4, 0.52, 0.7, 0.85, 1, 1],
@@ -88,7 +102,7 @@ const JRC = {
     CS: [0, 0.667, 0.889, 0.947, 1, 1, 1, 1, 1],
     AS: [0, 0.283, 0.482, 0.629, 0.717, 0.857, 0.909, 0.955, 1],
     AF: [0, 0.063, 0.247, 0.403, 0.494, 0.685, 0.919, 1, 1],
-    GL: [0, 0.297, 0.48, 0.603, 0.694, 0.82, 0.923, 0.987, 1],
+    GL: [0, 0.297, 0.48, 0.603, 0.694, 0.82, 0.923, 0.987, 1],   // the database's global curve (not printed in the report); equals the mean of the five curves above to 3 decimals
   },
 };
 export const CONTINENT_LABEL = { EU: "Europe", NA: "North America", CS: "Central and South America", AS: "Asia", AF: "Africa", OC: "Oceania", GL: "global" };

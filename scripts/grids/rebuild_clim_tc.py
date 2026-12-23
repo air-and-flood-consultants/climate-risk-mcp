@@ -6,6 +6,9 @@ build_clim.ibtracs(), unchanged, on a file whose SHA-256 it is given, and writes
 layers can differ from the tiles it reads: a tile with no changed value is copied byte for byte, and in a rewritten tile the other
 layers are read back and checked value for value. It never writes the manifest and never writes into the folder it reads.
 
+In the report, land is 1 where the cell has a population figure (popd): land or coast. tas_hist cannot tell the two apart, as it
+has a value over sea too.
+
 The file (NOAA NCEI, public domain; Gahtan et al. 2024, doi:10.25921/82ty-9e16):
   https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/netcdf/
 
@@ -25,7 +28,7 @@ import build_clim
 ROWS, COLS, TILE, RES = build_clim.ROWS, build_clim.COLS, build_clim.TILE, build_clim.RES
 NODATA = -32768
 NAMES = ["tc34", "tc64", "tc96", "tcmax"]
-SCALES = {"tas_hist": 100, "tc34": 1000, "tc64": 1000, "tc96": 1000, "tcmax": 1}
+SCALES = {"tas_hist": 100, "popd": 1, "tc34": 1000, "tc64": 1000, "tc96": 1000, "tcmax": 1}
 NC = os.path.join("ibtracs", "IBTrACS.since1980.v04r01.nc")
 TILE_FILE = re.compile(r"(\d+)-(\d+)\.bin")
 HEADER = ["lat", "lon", "r", "c", "layer", "shipped", "new", "tile", "land"] + [f"{n}_old" for n in NAMES] + [f"{n}_new" for n in NAMES]
@@ -187,7 +190,7 @@ def main():
                 touched.add(fn)
                 rows.append({
                     "layer": name, "r": r, "c": c, "shipped": int(old[i, j]), "new": int(new[name][r, c]), "tile": fn[:-4],
-                    "land": int(t[idx["tas_hist"], i, j] != NODATA),
+                    "land": int(t[idx["popd"], i, j] != NODATA),
                     "old": [int(t[idx[m], i, j]) for m in NAMES], "now": [int(new[m][r, c]) for m in NAMES]})
     if expect is not None and counts != expect:
         refuse(f"changed values per layer are {counts}, not the expected {expect}")

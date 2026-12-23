@@ -58,6 +58,9 @@ IFRS S2 (2023) and published physical risk methodologies from listed property co
 providers, which mostly report Low to High bands, a low, a middle and a high emissions pathway, and the share of assets or value
 at High or above. Expected annual damage as a share of value, and the present value of losses to a horizon, follow how
 commercial physical risk providers report damage and value at risk.</p>
+<p>Temperature rise is shown as an indicator and left out of the overall score. This is AFC's choice (December 2026), not
+taken from a published method: mean warming is a regional signal, and by 2100 under SSP5-8.5 it put all 12 sites of the
+sample portfolio in its top band.</p>
 <h2>Limits</h2>
 <ul>${METHOD.limits.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`),
   privacy: privacyPage(P, META,

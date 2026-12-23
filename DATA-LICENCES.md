@@ -8,7 +8,7 @@ export and report the software produces. If you redistribute the tiles or publis
 **Changes made by Air & Flood Consultants (AFC):** every dataset below was resampled or summarised onto the
 screener's 0.25 degree or 30 arc-second grid, converted to scaled integers, cut into tiles and, for model output,
 reduced to ensemble medians of 20-year window means. Damage curves were transcribed and, for the JRC flood curves,
-rescaled (x 0.6, treating 40% of a building as undamageable). The scores, bands, impacts and value at risk are AFC's
+rescaled (x 0.6, treating 40% of a building as undamageable) and set to 0 at zero depth for every continent (JRC gives North America some damage at 0 m, for basements; see docs/METHODOLOGY.md section 5). The scores, bands, impacts and value at risk are AFC's
 own derived results, not products of the data providers, who do not endorse them.
 
 ## Hazard data in the tiles
@@ -37,7 +37,7 @@ access, and the multiple funding agencies who support CMIP and ESGF.
 
 | Source | Used for | Terms |
 | --- | --- | --- |
-| Huizinga, J., de Moel, H. and Szewczyk, W. (2017) Global flood depth-damage functions, JRC, doi:10.2760/16510 | Flood damage by occupancy and continent | © European Union; reuse authorised under the European Commission's reuse policy (CC BY 4.0); rescaled by AFC |
+| JRC global flood depth-damage functions: the database (spreadsheet of 30 October 2017, JRC Publications Repository record JRC105688), the source of the curve points; method and tables in Huizinga, J., de Moel, H. and Szewczyk, W. (2017), doi:10.2760/16510 | Flood damage by occupancy and continent | © European Union. Report: reuse authorised under the European Commission's reuse policy (CC BY 4.0). Database: the spreadsheet and its record page state no licence, so AFC applies the same policy (CC BY 4.0; AFC chose this on 21 December 2026). On 20 December 2026 the record page also carried two notices that contradict each other: one bars distribution outside the European Commission, the other calls it a public document that may be shared. Rescaled by AFC |
 | FEMA Hazus Flood Model Technical Manual 2.1 and Hurricane Model Technical Manual 4.2.3 | Downtime, restoration times, recapture factors | US Government work, public domain |
 | Emanuel, K. (2011) *Weather, Climate, and Society* 3, 261-268; Eberenz, S. et al. (2021) *NHESS* 21, 393-415, doi:10.5194/nhess-21-393-2021 | Cyclone wind damage curve and regional calibration | Published method; Eberenz et al. CC BY 4.0 |
 | Foster, J. et al. (2021) *International Journal of Biometeorology*, doi:10.1007/s00484-021-02105-0 | Work capacity lost to heat | CC BY 4.0 |

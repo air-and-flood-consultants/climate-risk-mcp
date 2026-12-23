@@ -16,7 +16,7 @@ export function appHtml(origin, links = null) {
     origin, maplibre: MAPLIBRE_VERSION, appName: MAP.appName, version: APP.version, eyebrow: MAP.eyebrow,
     mapAttribution: MAP.attribution, maxAssets: LIMITS.maxAssets, maxGeocode: LIMITS.maxGeocode,
     horizons: HORIZONS, families: FAMILIES, scenarios: SCENARIOS, years: YEARS, var: VAR, bands: BANDS.slice(1),
-    hazards: HAZARDS.map(({ id, label, short, type }) => ({ id, label, short, type })),
+    hazards: HAZARDS.map(({ id, label, short, type, indicator }) => ({ id, label, short, type, indicator })),
     links: links || { quote: LINKS.quote, fra: LINKS.fra, home: LINKS.home }, template: `${origin}/template.csv`,
   };
   return APP_HTML.replace("__CONFIG__", () => JSON.stringify(cfg).replace(/</g, "\\u003c"));

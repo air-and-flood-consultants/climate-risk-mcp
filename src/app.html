@@ -383,7 +383,7 @@ window.__AFC__ = __CONFIG__;
   function summaryHtml() {
     var r = S.result, h = S.horizon, by = r.summary.by_horizon[h], c = by.counts, n = r.summary.located;
     var bar = [5, 4, 3, 2, 1].map(function (b) { return c[b] ? '<i style="width:' + (100 * c[b] / Math.max(1, n)) + '%;background:' + BANDS[b].colour + '" title="' + c[b] + ' ' + BANDS[b].label + '"></i>' : ''; }).join("");
-    var top = (by.top_hazards || []).filter(function (t) { return t.high; }).slice(0, 3).map(function (t) { return esc(hz(t.id).label) + ' (' + t.high + ')'; }).join(", ");
+    var top = (by.top_hazards || []).filter(function (t) { return t.high && !hz(t.id).indicator; }).slice(0, 3).map(function (t) { return esc(hz(t.id).label) + ' (' + t.high + ')'; }).join(", ");
     var hh = horizon(h);
     var line = '<strong>' + by.high_or_above + ' of ' + n + '</strong> located asset' + (n === 1 ? '' : 's') + ' High or Very high overall (' + esc(hh.label) + ')';
     if (by.high_value_share != null) line += ', ' + by.high_value_share + '% of the value given';
@@ -445,13 +445,14 @@ window.__AFC__ = __CONFIG__;
         if (hasMoney) out.push('<td class="num">' + (R.annual_loss != null ? fmtN(R.annual_loss) : '–') + '</td>');
       } else HZ.forEach(function (z) {
         var s = a.scores[z.id] && a.scores[z.id][h];
-        out.push('<td title="' + esc(s ? s.text : (z.type === "chronic" ? "Chronic hazards are changes from 1995-2014: pick 2030, 2050 or 2100" : "No data")) + '">' + chip(s && s.score) + (s && s.trend === "up" ? '<span class="trend">▲</span>' : '') + '</td>');
+        out.push('<td title="' + esc(s ? s.text + (z.indicator ? " (not counted in the overall score)" : "") : (z.type === "chronic" ? "Chronic hazards are changes from 1995-2014: pick 2030, 2050 or 2100" : "No data")) + '">' + chip(s && s.score) + (s && s.trend === "up" ? '<span class="trend">▲</span>' : '') + '</td>');
       });
       out.push('</tr>');
     });
     out.push('</tbody></table></div>');
     if (S.view === "impacts") out.push('<p class="hint" style="margin-top:6px">Expected annual damage as a share of value, downtime days a year and working days lost to heat, from generic published curves for each asset type. ' + (hasMoney ? 'Annual loss = damage x value, plus operations lost x annual revenue where given.' : 'Add a value column (and annual revenue) to see them in money.') + '</p>');
     else if (h === "today") out.push('<p class="hint" style="margin-top:6px">Chronic hazards are changes from 1995-2014, so they have scores for 2030, 2050 and 2100 only.</p>');
+    else if (HZ.some(function (z) { return z.indicator; })) out.push('<p class="hint" style="margin-top:6px">Overall is the highest hazard score, leaving out temperature rise (Warming), which is shown as an indicator of background warming.</p>');
     return out.join("");
   }
 
@@ -483,14 +484,14 @@ window.__AFC__ = __CONFIG__;
         ' aria-label="Download the ' + esc(z.label) + ' PDF for ' + esc(a.name) + '">' + (S.hp.busy === a.i + "-" + z.id ? "Making..." : "PDF") + '</button></td>' +
         cols.map(function (x) { var s = a.scores[z.id][x.id]; return '<td>' + chip(s && s.score) + '</td>'; }).join("") + '</tr>');
       var s = a.scores[z.id][cur];
-      var txt = s ? esc(s.text) + (s.note ? '. ' + esc(s.note) + '.' : '') : (z.type === "chronic" && cur === "today" ? "A change from 1995-2014: pick 2030, 2050 or 2100." : "No data at this location.");
+      var txt = s ? esc(s.text) + (z.indicator ? ' (not counted in the overall score)' : '') + (s.note ? '. ' + esc(s.note) + '.' : '') : (z.type === "chronic" && cur === "today" ? "A change from 1995-2014: pick 2030, 2050 or 2100." : "No data at this location.");
       var m = s && s.impact, il = [];
       if (m) {
         if (m.ead != null) il.push('damage ' + fmtP(m.ead * 100, 3) + ' of value a year' + (m.ead_unprotected > m.ead + 1e-9 ? ' (' + fmtP(m.ead_unprotected * 100, 3) + ' without the defences, which hold to 1 in ' + (z.id === "river_flood" ? a.region.river_protection : a.region.coastal_protection) + ' years)' : ''));
         if (m.downtime_days != null) il.push('downtime ' + fmtD(m.downtime_days) + ' days a year');
         if (m.days_affected != null && z.id !== "drought") il.push((z.id === "extreme_heat" ? 'hot days ' : 'affected ') + fmtD(m.days_affected) + ' days a year');
         if (m.lost_days != null) il.push(fmtD(m.lost_days) + ' working days lost (' + fmtP(m.hours_lost_pct, 1) + ' of hours)');
-        if (z.id === "extreme_heat" && m.hd30 != null) il.push('days above 30/35/40 C: ' + Math.round(m.hd30) + ' / ' + Math.round(m.hd35 || 0) + ' / ' + Math.round(m.hd40 || 0) + (m.tr != null ? '; tropical nights ' + Math.round(m.tr) : ''));
+        if (z.id === "extreme_heat" && m.hd30 != null) il.push('days above 30/35/40 C: ' + Math.floor(m.hd30 + 1e-9) + ' / ' + Math.floor((m.hd35 || 0) + 1e-9) + ' / ' + Math.floor((m.hd40 || 0) + 1e-9) + (m.tr != null ? '; tropical nights ' + Math.floor(m.tr + 1e-9) : ''));
         if (z.id === "tropical_cyclone" && m.w100) il.push('1-in-100-year wind ' + Math.round(m.w100 / 0.88) + ' m/s (1-minute)');
       }
       var notes = s && s.notes ? '<br><span class="hint">' + s.notes.map(esc).join("; ") + '</span>' : '';
