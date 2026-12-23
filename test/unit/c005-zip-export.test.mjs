@@ -237,10 +237,11 @@ const REPORT_ID = "TESTTESTTESTTEST";
 // ---------------------------------------------------------------- stage 2: hazardViewNotes
 {
   const p02 = A.P02;
-  eq([hazardViewNotes(p02, "sea_level_rise", "ssp585_2100"), hazardViewNotes(p02, "coastal_flood", "ssp585_2050"), hazardViewNotes(p02, "coastal_flood", "today")], [["Flood maps: 2080 shown for 2100"], [], []],
-    "hazardViewNotes: P02 sea level rise 2100 carries the flood map's note that its score does not, and P02 coastal flood 2050 and Today have none");
+  eq([hazardViewNotes(p02, "sea_level_rise", "ssp585_2100"), hazardViewNotes(p02, "coastal_flood", "ssp585_2050"), hazardViewNotes(p02, "coastal_flood", "today")],
+    [["SSP: flood maps from the matching RCP", "Flood maps: 2080 shown for 2100"], ["SSP: flood maps from the matching RCP"], []],
+    "hazardViewNotes: P02 sea level rise 2100 and coastal flood 2050 carry their flood map's flags, and Today has none");
   const rcp = hazardViewNotes(p02, "sea_level_rise", "rcp85_2100"), own = p02.scores.sea_level_rise.rcp85_2100.notes ?? [];
-  ok(own.length > 0 && own.every((n) => rcp.includes(n)) && new Set(rcp).size === rcp.length && rcp.length > own.length, `hazardViewNotes: sea level rise holds the score's own notes and the flood map's, no note twice (${JSON.stringify(rcp)})`);
+  ok(own.length > 1 && JSON.stringify(rcp) === JSON.stringify(own) && new Set(rcp).size === rcp.length, `hazardViewNotes: sea level rise gives the score's own notes, which hold the flood map's since c018, no note twice (${JSON.stringify(rcp)})`);
   eq(hazardViewNotes(p02, "coastal_flood", "rcp85_2100"), [...new Set(p02.scores.coastal_flood.rcp85_2100.notes ?? [])], "hazardViewNotes: the other hazards give the score's own notes, as they are");
   eq(hazardViewNotes({ scores: null }, "coastal_flood", "today"), [], "hazardViewNotes: an asset with no scores has no notes");
 }
@@ -345,7 +346,7 @@ let zip1, entries1, byName1;
   const viewsOf = (ref) => body.filter((r) => r.ref === ref).map((r) => `${r.hazard}/${r.view}`);
   eq(Object.keys(refs).every((ref) => JSON.stringify(viewsOf(ref)) === JSON.stringify(HAZARD_IDS.flatMap((h) => hazardPdfViews(h).map((v) => `${h}/${v}`)))), true, "index: the 18 views of each asset are those of hazardPdfViews, hazard by hazard");
   const row = (ref, hazard, view) => body.find((r) => r.ref === ref && r.hazard === hazard && r.view === view);
-  eq([row("P02", "sea_level_rise", "ssp585_2100").notes, row("P02", "coastal_flood", "ssp585_2050").notes], ["Flood maps: 2080 shown for 2100", ""], "index: P02 sea level rise 2100 carries the flood map's flag, and P02 coastal flood 2050 has none");
+  eq([row("P02", "sea_level_rise", "ssp585_2100").notes, row("P02", "coastal_flood", "ssp585_2050").notes], ["SSP: flood maps from the matching RCP; Flood maps: 2080 shown for 2100", "SSP: flood maps from the matching RCP"], "index: P02 sea level rise 2100 and coastal flood 2050 carry their flood map's flags");
   const p02 = row("P02", "coastal_flood", "ssp585_2050");
   eq([p02.asset, p02.view_label, p02.grid, p02.squares, p02.square_deg, p02.north, p02.west, p02.score, p02.basemap], ["Rotterdam port warehouse", "2050 SSP5-8.5", "flood", "41", "0.008333", "52.125", "3.875", String(A.P02.scores.coastal_flood.ssp585_2050.score), ""], "index: P02 coastal flood 2050's row is the worked example (north 52.125, west 3.875, 0.008333 degrees, 41 squares; no basemap until c099)");
   ok(/^\d+\.\d$|^sea or no data$/.test(p02.own_square), `index: a flood square's own depth is metres to 1 dp (${p02.own_square})`);
