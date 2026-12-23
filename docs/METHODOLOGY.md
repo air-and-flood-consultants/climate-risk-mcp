@@ -346,7 +346,8 @@ Sea level layers against the IPCC's global mean (December 2026): the area-weight
 shipped tiles more than three squares (0.75 degree) from land is 0.47, 0.59 and 0.80 m in 2100 under SSP1-2.6, SSP2-4.5
 and SSP5-8.5. AR6 gives a global mean of 0.44 (likely range 0.32 to 0.62), 0.56 (0.44 to 0.76) and 0.77 (0.63 to 1.01) m
 (Fox-Kemper et al. 2021, Table 9.9, as printed in Kopp et al. 2023, Table A2). The tiles leave out much of the open
-ocean, so the two are not the same quantity, and a global mean says nothing about one coast.
+ocean, so the two are not the same quantity, and a global mean says nothing about one coast. This was measured once, in
+the build of this change; the tests do not repeat it.
 
 Against known history:
 
@@ -428,11 +429,12 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
 - **No waves, and no subsidence today, on the coast.** The coastal maps leave out waves; today's map has no land subsidence and the future maps add modelled, not measured, subsidence.
 - **No extratropical windstorms.** Wind is tropical cyclones only (STORM and IBTrACS), so European winter storms are not covered.
 - **Sea level rise** is judged from the coastal maps, not a fine-scale elevation model. The local rise printed beside
-  the band is the AR6 median and does not set the band. Its land motion is one constant rate at each place: a model of
-  the land's slow adjustment since the last ice age, corrected by a statistical analysis of tide gauges, so that far
-  from a gauge the rate is mostly the model's (Kopp et al. 2023, pp. 7468 to 7469). The authors say a constant rate may
-  not suit places where pumping of fluids or loading makes the ground sink (p. 7478). The stored figures show both sides
-  of this: Houston's rise is 0.21 to 0.22 m above Miami's in 2100 in all three SSPs, while Jakarta's is 0.80 m under
+  the band is the AR6 median and does not set the band. Its long-term land motion is one constant rate at each place: a
+  model of the land's slow adjustment since the last ice age, corrected by a statistical analysis of tide gauges, so that
+  far from a gauge the rate is mostly the model's (Kopp et al. 2023, pp. 7468, 7469 and 7478). The land's response to
+  future ice loss and to water moving off the land is counted separately, with those parts of the projection (p. 7469).
+  The authors say a constant rate may not suit places where pumping of fluids or loading makes the ground sink (p. 7478).
+  The stored figures show both sides of this: Houston's rise is 0.21 to 0.22 m above Miami's in 2100 in all three SSPs, while Jakarta's is 0.80 m under
   SSP5-8.5, 0.03 m above the global mean of 0.77 m, although it is well documented to be sinking by several cm a year
   (section 6). AFC infers from these figures that the layers include land motion; the files' own attributes have not
   been read.
@@ -542,7 +544,7 @@ Value at risk: expected annual damage x asset value, plus operations lost x annu
 - River and coastal flood maps show depths without local defences, and the flood scores use those depths. FLOPROS protection standards lower only the flood damage, downtime, days affected and value at risk: for rivers, the recorded design or policy standard, else in most places one modelled from national income and flood risk; for coasts, a recorded design or policy standard, else one taken from a recorded area within 0.75 degree (about 80 km), else none (which can mean no record rather than no defences). Surface water (pluvial) flooding and groundwater are not included, so an asset outside the mapped flood areas can still flood. In every future view the protection standard stays at today's return period, which assumes defences are raised as floods grow; where floods grow, defences kept at today's height would give higher future damage than shown.
 - Small rivers and streams are not in the river flood maps. The 90 m map (JRC) models only rivers that drain more than 500 km2, and the 1 km map (WRI Aqueduct), used where the 90 m map is not, floods land only from rivers above a size threshold, so a Very low river flood score can mean the nearby river is not modelled, not that it cannot flood. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level flood mapping, for flat lowland rivers (the simplified method leaves out backwater) or for assessing the effect of bridges, levees and weirs. Where the 1 km river map has no value at a point (on water or at the shore) and no flood is mapped within about 1 km, the river score is Very low by default and its text says there is no river flood data.
 - Coastal flood maps use modelled extreme sea levels on a global 1 km terrain model and leave out waves. Today's coastal map includes no land subsidence; the 2030, 2050 and 2080 maps add subsidence modelled from groundwater extraction, not measured, so a coastal city sinking faster than modelled can flood sooner and deeper than shown.
-- The local sea level rise figure is the median of the IPCC AR6 projections. It includes land motion only as one constant long-term rate at each place, estimated from tide gauges, so fast local sinking, for example where groundwater is pumped, can be missing and the rise there can be greater than shown. The sea level rise score does not use this figure: it comes from the coastal flood maps, whose subsidence is modelled separately.
+- The local sea level rise figure is the median of the IPCC AR6 projections. It includes long-term land motion as one constant rate at each place, estimated from tide gauges, so fast local sinking, for example where groundwater is pumped, can be missing and the rise there can be greater than shown. The sea level rise score does not use this figure: it comes from the coastal flood maps, whose subsidence is modelled separately.
 - Wind covers tropical cyclones only. Extratropical windstorms, such as the European winter storms that are a major cause of insurance losses, are not modelled, so a Very low tropical cyclone score says nothing about wind risk in Europe or at other high latitudes.
 - Climate projections are the median of the model ensemble; individual models and years vary widely around it.
 - Damage and disruption use generic published curves for the asset type, not the building's own design, contents, defences or insurance. Treat them as indicative orders of magnitude for comparing assets, not loss estimates.

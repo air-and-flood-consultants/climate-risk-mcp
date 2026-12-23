@@ -2,7 +2,7 @@
 // band, depth, damage or money figure changes.
 //
 // Why: the authors of the IPCC AR6 sea level projections require Fox-Kemper et al. (2021), Garner et al. (2021) and Kopp et al.
-// (2023) to be cited, and the projections hold land motion at a constant rate, so fast local sinking can be missing.
+// (2023) to be cited, and the projections hold long-term land motion at a constant rate, so fast local sinking can be missing.
 import { readFileSync } from "node:fs";
 import { ATTRIBUTION } from "../../src/config.js";
 import { METHOD, LIMIT_HAZARDS } from "../../src/screen.js";
@@ -38,7 +38,7 @@ ok(md.includes("can miss fast local sinking"), "text client: the limits say fast
 
 // 4. The limit: its place, its tag and which hazard PDF prints it
 eq([METHOD.limits.length, LIMIT_HAZARDS.length], [10, 10], "ten limits and ten tags");
-const at = METHOD.limits.findIndex((t) => t.includes("one constant long-term rate"));
+const at = METHOD.limits.findIndex((t) => t.includes("long-term land motion as one constant rate"));
 ok(at > 0 && METHOD.limits[at - 1].includes("leave out waves"), "the land motion limit comes straight after the coastal maps limit");
 eq(LIMIT_HAZARDS[at], ["sea_level_rise"], "the land motion limit applies to sea level rise only");
 const asset = full.assets.find((x) => x.overall);
