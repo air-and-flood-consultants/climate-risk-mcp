@@ -15,7 +15,8 @@ each map names Natural Earth and is longer. No figure, score or table changes.
   56 m). It stops with exit code 2 and writes nothing when a file is missing, a geometry is not a line, a segment spans more than
   180 degrees of longitude, a stored coordinate leaves its range, the tiles pass 8,300,000 decoded bytes, or a gzip file passes
   5 MiB. `--self-test` runs the worked example and the clamps with no data.
-- `public/basemap/ne10m/<row>-<column>.bin` (new, in git, at most 648 files) and `src/basemap.generated.js`, which now lists the
+- `public/basemap/ne10m/<row>-<column>.bin` (new, in git: 417 files, 2,018,944 bytes decoded and 1,846,773 gzipped, the largest
+  29,673) and `src/basemap.generated.js`, which now lists the
   tiles with the SHA-256 of the two source files, the decoded `bytes` and `content_sha256` (the SHA-256 of every tile's decoded
   bytes, in order). A map whose tile cannot be read still draws neither coast nor borders and says so. The Worker does not hash
   tiles as it reads them; the tests do, so a damaged or edited tile fails `npm test`.
