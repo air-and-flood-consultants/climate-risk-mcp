@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Documented: North America flood damage at 0 m is 0 by choice (c093)
+
+No number changes. `docs/METHODOLOGY.md` section 5 now gives the reasons and the size, and says that for a North
+American home in shallow water the engine's damage is at the low end of what JRC's database allows.
+
 ### Changed: the cyclone score's four IBTrACS layers are rebuilt from one pinned file (c133)
 
 The tropical cyclone score's layers (`tc34`, `tc64`, `tc96`, `tcmax` of the climate tiles) are rebuilt with
