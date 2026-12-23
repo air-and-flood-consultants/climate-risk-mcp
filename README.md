@@ -255,7 +255,9 @@ local knowledge, and commission site assessments where the screening points to h
   defences are raised to keep today's standard.
 - Wind covers tropical cyclones only; extratropical windstorms such as the European winter storms are not modelled.
 - Projections are ensemble medians; individual models and years vary widely around them.
-- Damage and disruption use generic curves for the asset type. Treat them as orders of magnitude for comparing assets.
+- Damage and disruption use generic curves for the asset type. Flood damage assumes no raised floor, 40% of the value never
+  damaged, and defences that hold to their standard; METHODOLOGY section 5 shows how much each matters. Treat results as
+  orders of magnitude for comparing assets.
 - Known weak spots, such as built-up coastal cities on the 1 km coastal maps and landscape fire near cities, are listed
   in [the methodology](docs/METHODOLOGY.md#7-known-weak-spots). Help fixing them is very welcome.
 

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Documented: what the damage figures assume about the building (c095)
+
+No number changes. METHODOLOGY section 5 lists the assumptions, with a table of what the main ones do to flood damage at
+the sample assets, and the limit on generic curves names three of them.
+
 ### Changed: the cyclone score's four IBTrACS layers are rebuilt from one pinned file (c133)
 
 The tropical cyclone score's layers (`tc34`, `tc64`, `tc96`, `tcmax` of the climate tiles) are rebuilt with
