@@ -1,7 +1,7 @@
 """Rewrites the four tropical cyclone layers (tc34, tc64, tc96, tcmax) of a folder of climate tiles from one named IBTrACS file. c133.
 
 The cyclone score reads these four layers of public/grids/clim. build_clim.py makes them from IBTrACS.since1980.v04r01.nc, a file
-NCEI replaces three times a week, so the tiles of one build cannot be rebuilt from "the" file later. This script runs
+NCEI replaces often, so the tiles of one build cannot be rebuilt from "the" file later. This script runs
 build_clim.ibtracs(), unchanged, on a file whose SHA-256 it is given, and writes a new folder of tiles in which only those four
 layers can differ from the tiles it reads: a tile with no changed value is copied byte for byte, and in a rewritten tile the other
 layers are read back and checked value for value. It never writes the manifest and never writes into the folder it reads.

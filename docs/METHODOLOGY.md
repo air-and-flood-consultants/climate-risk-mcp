@@ -209,8 +209,9 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
 - **Rebuilding the tiles.** `scripts/grids/` has a builder per dataset with download and usage notes in each file:
   `build_flood_rp.py` (Aqueduct return periods), `build_flood_jrc.py` (the JRC/CEMS 90 m river tiles, with the
   JRC folder to download in its docstring), `build_clim.py` (the 0.25 degree grid), `build_cmip5.py` (AR6 Atlas
-  CMIP5 deltas), `build_flopros.py`, `build_storm.py` and `build_fwi.py`. `build_flood.py` and `build_clim_v1.py` are
-  the version 1 builders, kept for reference.
+  CMIP5 deltas), `build_flopros.py`, `build_storm.py` and `build_fwi.py`. `rebuild_clim_tc.py` rewrites only the four
+  cyclone score layers of an existing tile folder from one named IBTrACS file (section 6). `build_flood.py` and
+  `build_clim_v1.py` are the version 1 builders, kept for reference.
 
 ## 5. Choices, and how they compare with published practice
 

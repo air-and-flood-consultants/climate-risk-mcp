@@ -13,21 +13,22 @@ from has been replaced by NCEI, and its hash was not recorded.
   Baja California, and north and south of Hawaii. Each storm rate moves by one storm in 45 years (0.022 a year). The
   highest wind recorded within 100 km is lower at 40 cells and higher at 1, by 1 or 2 kt at 32 of them.
 - Expected damage, downtime and value at risk do not change anywhere: they come from STORM winds. The cyclone text
-  changes at 63 of the 112 cells. Days affected (twice the tropical storm rate) moves with the rate.
+  changes at all 112 cells. The cyclone `value` (hurricane-force passes a year) changes at 14 cells, none with a
+  population figure. Days affected (twice the tropical storm rate) moves with the rate.
 - One cell changes score, at open sea: 28.75 N, 154.75 W, north of Hawaii. The newer file has no tropical storm within
-  100 km of it (before: 1 in 45 years, strongest 35 kt), so its cyclone score goes from 2 to 1, and so does its overall
-  score. The engine scores points at sea as well as on land.
+  100 km of it (before: 0.02 a year, strongest 35 kt), so its cyclone score goes from 2 to 1, and so does its overall
+  score today. The engine scores this point although it is at sea: a known fault, to be fixed separately.
 - 13 of the cells are on land or coast (those with a population figure), all in north-west Mexico. None changes score.
-  Place names are read from the map.
+  Place names are read from the map. Storm rates in the table are as the text prints them, cut to two decimals.
 
 | Cell (N, W) | Place | Before and after | Cyclone score |
 | --- | --- | --- | --- |
-| 24.5, 105.25 | Durango | tropical storms 1 in 15 to 1 in 23 years; days affected 0.134 to 0.088 | 2 |
-| 24.25, 106.75 | inland Sinaloa | tropical storms 1 in 6 to 1 in 5 years; days affected 0.356 to 0.400 | 4 |
-| 24.25, 105.0 | Durango | tropical storms 1 in 11 to 1 in 15 years; days affected 0.178 to 0.134 | 2 |
-| 23.25, 105.0 | Durango and Sinaloa border | tropical storms 1 in 9 to 1 in 11 years; days affected 0.222 to 0.178 | 3 |
-| 23.25, 109.5 | east cape, Baja California Sur | tropical storms 1 in 2 years, as before; days affected 1.422 to 1.466 | 5 |
-| 22.75, 110.0 | off Cabo San Lucas | tropical storms 1 in 2 years, as before; days affected 1.422 to 1.466 | 5 |
+| 24.5, 105.25 | Durango | tropical storms 0.06 to 0.04 a year; days affected 0.134 to 0.088 | 2 |
+| 24.25, 106.75 | inland Sinaloa | tropical storms 0.17 to 0.20 a year; days affected 0.356 to 0.400 | 4 |
+| 24.25, 105.0 | Durango | tropical storms 0.08 to 0.06 a year; days affected 0.178 to 0.134 | 2 |
+| 23.25, 105.0 | Durango and Sinaloa border | tropical storms 0.11 to 0.08 a year; days affected 0.222 to 0.178 | 3 |
+| 23.25, 109.5 | east cape, Baja California Sur | tropical storms 0.71 to 0.73 a year; days affected 1.422 to 1.466 | 5 |
+| 22.75, 110.0 | off Cabo San Lucas | tropical storms 0.71 to 0.73 a year; days affected 1.422 to 1.466 | 5 |
 | 26.25, 112.75 | coast, Baja California Sur | strongest recorded 84 to 83 kt | 4 |
 | 26.25, 112.5 | San Juanico | strongest recorded 85 to 84 kt | 3 |
 | 26.25, 112.25 | towards La Purisima | strongest recorded 85 to 84 kt | 3 |
@@ -43,6 +44,7 @@ from has been replaced by NCEI, and its hash was not recorded.
 - **Tests.** `test/unit/c133-clim-tc-layers.test.mjs`: the manifest has 206 layers and 383 tiles, `tas_hist` is layer 0
   (scale 100), `popd` has scale 1, and the four cyclone layers are 164 to 167 with scales 1,000, 1,000, 1,000 and 1.
   No existing test changes.
+
 ### Changed: the wildfire text says the burning is for the land within about 25 km, and dense squares say the score is not lowered for density (c040)
 
 No score, damage or money figure moves. The words of the wildfire result change, and the map's popup gains one figure.
