@@ -25,13 +25,17 @@ own derived results, not products of the data providers, who do not endorse them
 | GFED5 burned area | Wildfire, 2001-2020 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Chen, Y. et al. (2023) *Earth System Science Data* 15; Zenodo record 7668424 |
 | CMIP6 fire weather index (Quilcaille et al.) | Change in fire weather days | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Quilcaille, Y. et al. (2023) *ESSD* 15, 2153-2177, doi:10.5194/essd-15-2153-2023; data doi:10.3929/ethz-b-000583391 |
 | GPW v4 rev 11 (CIESIN), via CCKP | Population density, to damp wildfire in dense urban areas | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Center for International Earth Science Information Network (CIESIN), Columbia University (2018), NASA SEDAC |
-| NASA Sea Level Projection Tool / IPCC AR6 WG1, via CCKP | Local sea level rise | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Garner, G. G. et al. (2021) IPCC AR6 Sea Level Projections, doi:10.5281/zenodo.5914709; Fox-Kemper, B. et al. (2021) IPCC AR6 WG1 Chapter 9 |
+| NASA Sea Level Projection Tool / IPCC AR6 WG1, via CCKP | Local sea level rise | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Fox-Kemper, B. et al. (2021) Ocean, Cryosphere and Sea Level Change, IPCC AR6 WG1 Chapter 9, doi:10.1017/9781009157896.011; Garner, G. G. et al. (2021) IPCC AR6 Sea Level Projections, version 20210809, doi:10.5281/zenodo.5914709; Kopp, R. E. et al. (2023) *Geoscientific Model Development* 16, 7461-7489, doi:10.5194/gmd-16-7461-2023. The authors require all three to be cited. Zenodo holds two deposits under this DOI (January and March 2022), both labelled version 20210809 (checked 23 December 2026); AFC took the layers from CCKP and has not confirmed which one CCKP used |
 | Natural Earth 1:50m admin 0 | Country of each asset | Public domain | naturalearthdata.com |
 
 **CMIP acknowledgement.** We acknowledge the World Climate Research Programme, which, through its Working Group on
 Coupled Modelling, coordinated and promoted CMIP5 and CMIP6. We thank the climate modelling groups for producing and
 making available their model output, the Earth System Grid Federation (ESGF) for archiving the data and providing
 access, and the multiple funding agencies who support CMIP and ESGF.
+
+**Sea level acknowledgement.** We thank the projection authors for developing and making the sea-level rise projections
+available, multiple funding agencies for supporting the development of the projections, and the NASA Sea Level Change
+Team for developing and hosting the IPCC AR6 Sea Level Projection Tool.
 
 ## Methods and curves in the code
 
