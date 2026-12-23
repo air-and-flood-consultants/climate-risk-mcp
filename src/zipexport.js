@@ -79,7 +79,7 @@ function readme({ result, plan, rows, missing, leftOut, links }) {
     "What is inside",
     "report/   The PDF summary, the Excel workbook and the CSV: the same files as the card's downloads. The PDF summary has the portfolio map as it was in the card, when the card sent it (base map (c) OpenStreetMap contributors, OpenFreeMap).",
     "charts/   The seven charts of the PDF summary as pictures, at Today and 2050 under SSP5-8.5 (very high emissions).",
-    "maps/index.csv   One row per map: asset, hazard, view, file, whether it was drawn, the grid, the asset's own square, its score and flags.",
+    `maps/index.csv   One row per map: asset, hazard, view, file, status, the grid, the asset's own square, its score and flags. Status is drawn (the picture is in maps/), not drawn (no picture of this map in this ZIP; when the map was drawn but its picture could not be made, the asset's hazard PDF, if it is in this ZIP, still shows it) or left out (to keep the ZIP under ${ZIP_BUDGET / 1048576} MiB).`,
     "maps/NN-asset/   Hazard maps round each asset: the five acute hazards today and in 2050 under SSP5-8.5, the four chronic hazards in 2050 and 2100 under SSP5-8.5.",
     "assets/NN-asset/   One PDF per hazard: the score in every view, the reasons, the figures, the flags, two maps and the limits that apply.",
     "",

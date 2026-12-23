@@ -11,7 +11,7 @@ import { mapHeaders, cleanAssets } from "../src/input.js";
 import { parseCoords, coordsOf, countryCode, locateAll, choosePlace, searchText, NOMINATIM } from "../src/geocode.js";
 import { screenPortfolio, buildResult, METHOD, riskOf } from "../src/screen.js";
 import { PAGES } from "../src/pages.js";
-import { HAZARDS, viewOf, scoreLocation, climateOf, climateScores, bandMeasures, toward0, printed, BAND_CUTS, BAND_MEASURES, CLIMATE_IDS,
+import { HAZARDS, viewOf, scoreLocation, climateOf, climateScores, bandMeasures, toward0, printed, heatDays, BAND_CUTS, BAND_MEASURES, CLIMATE_IDS,
   FLOOD_DEPTH_BANDS_M, FLOOD_RINGS, SEA_LEVEL_DEPTH_BAND_M } from "../src/hazards.js";
 import { Reader, GRIDS, floodWindowGeometry, climWindowGeometry } from "../src/grids.js";
 import { floodSquare, floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill, cellTip } from "../src/charts.js";
@@ -121,7 +121,7 @@ console.log(`ok   input parsing (${passed} checks)`);
   console.log("ok   place names: Manila in the Philippines, ambiguous names refused, centres named");
 }
 
-// ---------------------------------------------------------------- impact functions (reference values from research/v2-damage-disruption-var.md)
+// ---------------------------------------------------------------- impact functions (reference values from AFC's v2 research note of 4 December 2026, not in this repository; sources in src/impacts.js)
 const pc = (x) => Math.round(x * 1000) / 10;
 eq([30, 40, 50, 60, 70, 80].map((v) => pc(I.windDamageRatio(v, 62.95))), [0.2, 5.4, 21.7, 43.8, 62.7, 75.6], "Emanuel wind curve, NA1 mid v_half");
 eq([40, 50, 60, 70, 80].map((v) => pc(I.windDamageRatio(v, 87.6))), [1.2, 5.7, 14.5, 26.8, 40.3], "Emanuel wind curve, NA2 mid v_half");
@@ -158,9 +158,9 @@ eq(classFields(I.assetClass("School"), ["label"]), classFields(I.assetClass(""),
 eq(classFields(I.assetClass(""), ["key", "label"]), classFields(I.assetClass("Office"), ["key", "label"]), "the fallback is still the office class (c074)");
 // Hospitals (Hazus COM6) are their own class; clinics and medical offices (COM7) keep the office months
 eq(["City Hospital", "Hospitals", "Hospitality suite", "Medical centre", "Clinic", "Healthcare", "Care home"].map((t) => I.assetClass(t).key),
-  ["hospital", "hospital", "hotel", "healthcare", "healthcare", "healthcare", "residential"], "hospital and clinic asset type classes");
+  ["hospital", "hospital", "hotel", "healthcare", "healthcare", "healthcare", "care_home"], "hospital and clinic asset type classes");
 eq([I.assetClass("Hospital").hazus, I.assetClass("Clinic").hazus, I.assetClass("Clinic").label], ["COM6", "COM7", "Clinic and medical office"], "hospital COM6, clinic COM7 and its label");
-eq(I.CLASS_LIST.length, 10, "ten asset classes");
+eq(I.CLASS_LIST.length, 11, "eleven asset classes");
 const fi = I.floodImpact([0.3, 0.6, 0.9, 1.2, 1.8, 2.6], { cls: I.assetClass("Office"), region: "AS" });
 const fp = I.floodImpact([0.3, 0.6, 0.9, 1.2, 1.8, 2.6], { cls: I.assetClass("Office"), region: "AS", protection: 100 });
 ok(fi.ead > fp.ead && fp.ead > 0 && fp.downtime_days < fi.downtime_days, "flood protection lowers damage and downtime");
@@ -250,7 +250,7 @@ ok(near(I.windDamageRatio(40 / 0.88, 70.8), 0.077522, 1e-6), "1-in-100 cyclone d
   // a total loss never takes less than the repair at the same depth (AFC assumption), so downtime does not fall as water deepens
   near(I.floodDowntimeDays(1.9, I.assetClass("Retail"), I.floodDamageRatio(1.9, "com", "OC")), 668.8, 1e-9, "retail, Oceania, 1.9 m: repair, 22 months");
   near(I.floodDowntimeDays(2.0, I.assetClass("Retail"), I.floodDamageRatio(2.0, "com", "OC")), 668.8, 1e-9, "retail, Oceania, 2.0 m: total loss, still 22 months");
-  const typeOf = { hotel: "Hotel", data_centre: "Data centre", warehouse: "Warehouse", residential: "Block of flats", industrial: "Chemical plant",
+  const typeOf = { hotel: "Hotel", data_centre: "Data centre", warehouse: "Warehouse", care_home: "Care home", residential: "Block of flats", industrial: "Chemical plant",
     agricultural: "Winery", retail: "Retail park", healthcare: "Clinic", hospital: "Hospital", office: "Office" };
   eq(I.CLASS_LIST.map((c) => c.key).filter((k) => !typeOf[k]), [], "downtime sweep names a type for every asset class (add the new class here)");
   let dips = 0, swept = 0;
@@ -271,7 +271,7 @@ ok(near(I.windDamageRatio(40 / 0.88, 70.8), 0.077522, 1e-6), "1-in-100 cyclone d
 }
 // Output recapture (c049): Hazus nets lost output by a share made up later; data centres take none (AFC judgement, 5 Dec 2026),
 // every other class keeps its Hazus figure
-eq(I.CLASS_LIST.map((c) => [c.key, c.recapture]), [["hotel", 0.6], ["data_centre", 0], ["warehouse", 0.87], ["residential", 0], ["industrial", 0.98],
+eq(I.CLASS_LIST.map((c) => [c.key, c.recapture]), [["hotel", 0.6], ["data_centre", 0], ["warehouse", 0.87], ["care_home", 0.6], ["residential", 0], ["industrial", 0.98],
   ["agricultural", 0.75], ["retail", 0.87], ["hospital", 0.6], ["healthcare", 0.6], ["office", 0.9]], "recapture per class: only the data centre changed (0.98 to 0)");
 {
   const near = (a, b, tol, msg) => ok(Math.abs(a - b) < tol, `${msg}: got ${a}, want ${b}`);
@@ -328,9 +328,16 @@ for (const a of res.full.assets) {
   ok(a.risk.pv.ssp585.damage_pct_2100 >= a.risk.pv.ssp585.damage_pct_2050, `${a.name}: PV to 2100 at least PV to 2050`);
   const k = a.risk.per.ssp585_2050;
   ok(Math.abs((k.annual_loss ?? 0) - ((k.eal ?? 0) + (k.disruption ?? 0))) <= 2, `${a.name}: annual loss = damage + disruption`);
+  // The overall score counts every hazard except the indicator (temperature rise, c042): its maxima, drivers and High count
   for (const h of HORIZONS) {
-    const max = Math.max(...HAZARDS.map((z) => a.scores[z.id][h.id]?.score || 0));
-    eq(a.overall[h.id].score, max, `${a.name}: overall ${h.id} is the highest hazard score`);
+    const o = a.overall[h.id], counted = HAZARDS.filter((z) => !z.indicator);
+    const top = (zs) => { const v = zs.map((z) => a.scores[z.id][h.id]?.score).filter((s) => s != null); return v.length ? Math.max(...v) : null; };
+    eq(o.score, top(counted), `${a.name}: overall ${h.id} is the highest score of the hazards that count`);
+    eq(o.chronic, top(counted.filter((z) => z.type === "chronic")), `${a.name}: chronic maximum ${h.id} leaves out the indicator`);
+    eq(o.acute, top(counted.filter((z) => z.type === "acute")), `${a.name}: acute maximum ${h.id}`);
+    eq(o.score, Math.max(o.acute ?? 0, o.chronic ?? 0), `${a.name}: overall ${h.id} is the higher of the acute and chronic maxima`);
+    ok(!o.drivers.includes("temperature_rise"), `${a.name}: temperature rise is never a driver of the overall score (${h.id})`);
+    eq(o.high_count, counted.filter((z) => (a.scores[z.id][h.id]?.score || 0) >= 4).length, `${a.name}: High count ${h.id} counts only the hazards that count`);
   }
 }
 const R = (ref, h) => A[ref].risk.per[h];
@@ -458,6 +465,122 @@ const rel = (x, y, tol) => Math.abs(x - y) <= tol * Math.max(1, Math.abs(y));
   eq([riskOf(hand(null)).pv.ssp585.value_2050, riskOf(hand(null)).pv.ssp585.climate_value_2050, riskOf(hand(null)).pv.ssp585.undiscounted_value_2100], [null, null, null], "no value and no revenue: value, climate change and undiscounted values are null");
 }
 console.log(`ok   value at risk: climate change part, undiscounted sums and 1-in-100 event damage`);
+
+// ---------------------------------------------------------------- the overall score leaves out temperature rise (c042)
+// Temperature rise is an indicator: scored and shown, not counted in the overall score (AFC's choice, decided on 8 December
+// 2026). No hazard score or impact changes, so "before" is the overall() of main before c042 (copied here) run on the same scores.
+const { summarise } = await import("../src/screen.js");
+const { overall } = await import("../src/hazards.js");
+const overallBefore = (scores) => {
+  const res = {};
+  const maxOf = (h, type) => {
+    let best = null; const drivers = [];
+    for (const hz of HAZARDS) {
+      if (type && hz.type !== type) continue;
+      const s = scores[hz.id]?.[h.id]?.score;
+      if (s == null) continue;
+      if (best == null || s > best) { best = s; drivers.length = 0; }
+      if (s === best) drivers.push(hz.id);
+    }
+    return { best, drivers };
+  };
+  for (const h of HORIZONS) {
+    const all = maxOf(h), acute = maxOf(h, "acute"), chronic = maxOf(h, "chronic");
+    res[h.id] = { score: all.best, drivers: all.best >= 3 ? all.drivers : [], acute: acute.best, chronic: chronic.best,
+      high_count: HAZARDS.filter((hz) => (scores[hz.id]?.[h.id]?.score || 0) >= 4).length };
+  }
+  for (const h of HORIZONS) if (h.family) res[h.id].worse_than_today = (res[h.id].acute || 0) > (res.today.acute || 0);
+  return res;
+};
+{
+  const t0 = passed, V = "ssp585_2100";
+  // 1. overall() on hand-built scores: one view, a hazard not given has no score unless `rest` is set
+  const mk = (given, rest = null) => Object.fromEntries(HAZARDS.map((z) => { const s = given[z.id] ?? rest; return [z.id, s == null ? {} : { [V]: { score: s } }]; }));
+  const shape = (o) => [o.score, o.drivers, o.acute, o.chronic, o.high_count];
+  eq(shape(overall(mk({ temperature_rise: 5, river_flood: 2, extreme_heat: 3, drought: 4 }))[V]), [4, ["drought"], 3, 4, 1], "overall: temperature rise 5 does not set the score");
+  eq(shape(overall(mk({ temperature_rise: 5, extreme_heat: 2, drought: 2 }, 1))[V]), [2, [], 2, 2, 0], "overall: temperature rise 5 over a Low asset leaves it Low, with no drivers");
+  eq(shape(overall(mk({ temperature_rise: 5, extreme_heat: 5 }))[V]), [5, ["extreme_heat"], 5, null, 1], "overall: heat 5 sets the score and the drivers, temperature rise is neither");
+  eq(shape(overall(mk({ temperature_rise: 4, extreme_heat: 4, drought: 1 }))[V]), [4, ["extreme_heat"], 4, 1, 1], "overall: temperature rise 4 beside heat 4 is not a driver and not in the High count");
+  for (const given of [{}, { river_flood: 1 }, { extreme_heat: 3, drought: 3, wildfire: 2 }, { river_flood: 5, coastal_flood: 4, drought: 4, sea_level_rise: 4, precipitation_change: 2 }]) {
+    eq(overall(mk(given)), overallBefore(mk(given)), `overall: with no temperature rise score the result is as before (${JSON.stringify(given)})`);
+  }
+
+  // 3. exactly one indicator, in the full result and in the card's own hazard list
+  eq(HAZARDS.filter((z) => z.indicator).map((z) => z.id), ["temperature_rise"], "exactly one indicator hazard: temperature rise");
+  ok(res.full.hazards.find((z) => z.id === "temperature_rise").indicator === true, "the full result carries indicator on temperature rise");
+  const cfgText = appHtml("https://x").match(/window\.__AFC__ = (\{[^\n]*\});/);
+  ok(cfgText, "the card's config is on one line");
+  const cardHazards = cfgText ? JSON.parse(cfgText[1]).hazards : [];
+  eq(cardHazards.filter((z) => z.indicator).map((z) => z.id), ["temperature_rise"], "the card's hazard list carries indicator on temperature rise only");
+  ok(cardHazards.length === HAZARDS.length && cardHazards.every((z) => z.indicator === undefined || z.indicator === true), "the card's hazard list: indicator is true or absent");
+
+  // 4. nothing else moves: the acute maximum, "worse than today" and today's overall are as before, and the score
+  // changes only where temperature rise is strictly above every other hazard
+  const flat = HAZARDS.filter((z) => !z.indicator);
+  const moved = [], kept = { only: 0, views: 0 };
+  for (const a of run.assets.filter((x) => x.location)) {
+    const b = overallBefore(a.scores);
+    for (const h of HORIZONS) {
+      const o = a.overall[h.id], p = b[h.id], tr = a.scores.temperature_rise[h.id]?.score ?? null;
+      const rest = Math.max(...flat.map((z) => a.scores[z.id][h.id]?.score || 0));
+      kept.views++;
+      if (h.id === "today") eq(o, p, `${a.ref}: today's overall is as before`);
+      else eq([o.acute, o.worse_than_today], [p.acute, p.worse_than_today], `${a.ref}: ${h.id} acute maximum and "worse than today" are as before`);
+      if (tr != null && tr > rest) { kept.only++; ok(o.score === rest && o.score < p.score, `${a.ref}: ${h.id} temperature rise is the only top score, so the overall falls to ${rest}`); }
+      else ok(o.score === p.score, `${a.ref}: ${h.id} temperature rise is not the only top score, so the overall is as before`);
+      if (o.score !== p.score) moved.push({ ref: a.ref, h: h.id, from: p.score, to: o.score, drivers: o.drivers.map((d) => HAZARDS.find((z) => z.id === d).short) });
+    }
+  }
+  eq(moved.length, kept.only, "every site-view where temperature rise is the only top score moves, and no other");
+
+  // 4b. the public sentence (pages.js, METHODOLOGY section 5, CHANGELOG): at 2100 under SSP5-8.5 warming put all 12 sample sites in
+  // its top band (the score is 5 from 2.5 C), and ran from 3.1 to 5.1 C. `value` is rounded to 0.1 C (hazards.js r1).
+  const located = run.assets.filter((x) => x.location);
+  const warm2100 = located.map((a) => ({ ref: a.ref, score: a.scores.temperature_rise[V]?.score ?? null, dT: a.scores.temperature_rise[V]?.value ?? null }));
+  eq(warm2100.map((x) => x.score), Array(12).fill(5), "temperature rise scores 5 at every one of the 12 sample sites at 2100 SSP5-8.5");
+  const byDT = [...warm2100].sort((x, y) => x.dT - y.dT);
+  eq([byDT[0].dT, byDT.at(-1).dT], [3.1, 5.1], "temperature rise at 2100 SSP5-8.5 runs from +3.1 C to +5.1 C over the 12 sample sites, as METHODOLOGY section 5 and the CHANGELOG say");
+  console.log(`     c042 temperature rise at 2100 SSP5-8.5: lowest +${byDT[0].dT} C (${byDT[0].ref}), highest +${byDT.at(-1).dT} C (${byDT.at(-1).ref}); score 5 at ${warm2100.filter((x) => x.score === 5).length} of ${warm2100.length} sites`);
+  // Where warming scores 4 or 5: the highest score of the hazards other than river flood and temperature rise, at its lowest. River
+  // flood is left out because the 90 m river maps (not in the test tiles) can change a site's river flood score.
+  const floor = { n: 0, lowest: null, under3: [] }, worst = { fall: 0, at: "none" };
+  for (const a of located) {
+    for (const h of HORIZONS) {
+      const tr = a.scores.temperature_rise[h.id]?.score ?? null;
+      if (tr == null) continue;
+      const other = Math.max(...flat.filter((z) => z.id !== "river_flood").map((z) => a.scores[z.id][h.id]?.score || 0));
+      // the largest fall a site-view could make if its river flood score were 1: only where temperature rise tops the other hazards
+      if (tr > other && (tr - other) / tr > worst.fall) { worst.fall = (tr - other) / tr; worst.at = `${a.ref} ${h.id}, ${tr} to ${other}`; }
+      if (tr < 4) continue;
+      floor.n++;
+      if (floor.lowest == null || other < floor.lowest.score) floor.lowest = { score: other, ref: a.ref, h: h.id };
+      if (other < 3) floor.under3.push(`${a.ref} ${h.id} ${other}`);
+    }
+  }
+  console.log(`     c042 over the ${floor.n} site-views where temperature rise scores 4 or 5, the lowest "highest score other than river flood and temperature rise" is ${floor.lowest.score} (first at ${floor.lowest.ref} ${floor.lowest.h}); under 3: ${floor.under3.join(", ") || "none"}`);
+  console.log(`     c042 if river flood scored 1 everywhere, the largest fall of any site-view where temperature rise tops the other hazards would be ${Math.round(100 * worst.fall)}% (${worst.at})`);
+
+  // 5. the table for Nick: every overall score before and after, and the portfolio
+  const group = (s) => `${s[0]} ${s.slice(1, 4)} ${s.slice(4, 7)} ${s.slice(7, 10)} ${s.slice(10, 13)} ${s.slice(13, 16)} ${s.slice(16, 19)}`;
+  const largest = moved.reduce((m, x) => ((x.from - x.to) / x.from > (m.from - m.to) / m.from ? x : m), { ref: "none", h: "-", from: 1, to: 1 });
+  console.log(`     c042 overall score, before -> after: today, then 2030 2050 2100 for SSP1-2.6, SSP2-4.5, SSP5-8.5, RCP2.6, RCP4.5, RCP8.5`);
+  for (const a of run.assets.filter((x) => x.location)) {
+    const digits = (o) => HORIZONS.map((h) => o[h.id].score).join("");
+    console.log(`     c042 ${a.ref} ${group(digits(overallBefore(a.scores)))} -> ${group(digits(a.overall))}`);
+  }
+  console.log(`     c042 ${moved.length} of ${kept.views} site-views move; the largest move is ${largest.ref} ${largest.h}, ${largest.from} to ${largest.to} (${Math.round(100 * (largest.from - largest.to) / largest.from)}%)`);
+  for (const ref of [...new Set(moved.map((x) => x.ref))]) {
+    console.log(`     c042 ${ref} after: ` + moved.filter((x) => x.ref === ref).map((x) => `${x.h} ${x.from}>${x.to} [${x.drivers.join(", ") || "none above Low"}]`).join("; "));
+  }
+  const sBefore = summarise(run.assets.map((a) => (a.location ? { ...a, overall: overallBefore(a.scores) } : a))), sAfter = summarise(run.assets);
+  for (const h of HORIZONS) {
+    const x = sBefore.by_horizon[h.id], y = sAfter.by_horizon[h.id];
+    ok(y.high_or_above <= x.high_or_above && y.counts.reduce((s, n) => s + n, 0) === x.counts.reduce((s, n) => s + n, 0), `portfolio ${h.id}: High or above can only fall and every asset is still counted`);
+    console.log(`     c042 ${h.id}: Very high to Very low ${x.counts.slice(1).reverse().join("-")} -> ${y.counts.slice(1).reverse().join("-")}; value at High or above ${x.high_value_share}% -> ${y.high_value_share}%`);
+  }
+  console.log(`ok   overall score leaves out temperature rise (c042): ${passed - t0} checks, ${moved.length} of ${kept.views} site-views move`);
+}
+
 // an asset at sea, and one with nothing to locate (no network used: both fail before any address search)
 const odd = await screenPortfolio([{ name: "Mid-Atlantic", latitude: 30, longitude: -40 }, { name: "Nowhere" }], env, {});
 eq(odd.assets.map((a) => !!a.problem), [true, true], "assets at sea or without a location are reported, not scored");
@@ -543,8 +666,8 @@ ok(xf["[Content_Types].xml"] && ["Summary", "Scores", "Impacts", "Value at risk"
 ok((xf["xl/worksheets/sheet2.xml"].match(/<row /g) || []).length === 1 + 12 * HORIZONS.length, "xlsx Scores sheet: header + a row per asset and view");
 ok((xf["xl/worksheets/sheet4.xml"].match(/<row /g) || []).length === 13, "xlsx Value at risk sheet: header + 12 rows");
 ok(!/<c [^>]*t="inlineStr"[^>]*><is><t[^>]*>[^<]*[<&][^<]*<\/t>/.test(xf["xl/worksheets/sheet3.xml"]), "xlsx text escaped");
-ok(["Hospital", "COM6", "Clinic and medical office", "COM7"].every((t) => new RegExp(`<t[^>]*>${t}</t>`).test(xf["xl/worksheets/sheet5.xml"])) && !/<t[^>]*>Healthcare<\/t>/.test(xf["xl/worksheets/sheet5.xml"]),
-  "xlsx Method sheet lists Hospital (COM6) and Clinic and medical office (COM7)");
+ok(["Hospital", "COM6", "Clinic and medical office", "COM7", "Care and nursing home", "RES6"].every((t) => new RegExp(`<t[^>]*>${t}</t>`).test(xf["xl/worksheets/sheet5.xml"])) && !/<t[^>]*>Healthcare<\/t>/.test(xf["xl/worksheets/sheet5.xml"]),
+  "xlsx Method sheet lists Hospital (COM6), Clinic and medical office (COM7) and Care and nursing home (RES6)");
 {
   // residential also prints 0%, so the four cells must sit in the one row (c049)
   const rowOf = (label) => (xf["xl/worksheets/sheet5.xml"].match(/<row [^>]*>[\s\S]*?<\/row>/g) || []).find((r) => new RegExp(`<t[^>]*>${label}</t>`).test(r)) || "";
@@ -656,9 +779,9 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
     eq(LIMIT_HAZARDS.length, METHOD.limits.length, "LIMIT_HAZARDS has one entry for each of METHOD.limits");
     ok(LIMIT_HAZARDS.every((x) => x === "all" || (Array.isArray(x) && x.length > 0 && x.every((h) => IDS.includes(h)))), "LIMIT_HAZARDS: each entry is \"all\" or a list of hazard ids");
     const limitRows = (h) => METHOD.limits.map((t, i) => (LIMIT_HAZARDS[i] === "all" || LIMIT_HAZARDS[i].includes(h) ? i : -1)).filter((i) => i >= 0);
-    eq([limitRows("coastal_flood"), limitRows("sea_level_rise"), limitRows("temperature_rise")], [[0, 1, 2, 3, 5, 6], [0, 1, 2, 3, 5, 7], [0, 1, 5, 7]], "limits that apply: coastal flood, sea level rise and temperature rise");
+    eq([limitRows("coastal_flood"), limitRows("sea_level_rise"), limitRows("temperature_rise")], [[0, 1, 2, 4, 6, 7], [0, 1, 2, 4, 6, 8], [0, 1, 6, 8]], "limits that apply: coastal flood, sea level rise and temperature rise");
     eq(IDS.map((h) => R.hazardPdfModel(full, assets[0], h).limits), IDS.map((h) => limitRows(h).map((i) => METHOD.limits[i])), "the model's limits are the tagged rows of METHOD.limits");
-    eq(METHOD.limits.length, 8, "METHOD.limits is unchanged (8 limits)");
+    eq(METHOD.limits.length, 9, "METHOD.limits has 9 limits (c064)");
   }
 
   // 3. The model equals the table
@@ -676,7 +799,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
         if (c.view === "today" && chronic) { if (c.score !== null || c.why !== "No Today score: changes are measured from 1995-2014") wrongToday++; continue; }
         views19.add(c.view); cells++;
         if (c.score !== (s?.score ?? null)) wrongScore++;
-        const want = (s?.notes?.length ?? 0) > 0 || (h === "sea_level_rise" && viewOf(HORIZON[c.view]).notes.length > 0);
+        const want = (s?.notes?.length ?? 0) > 0;
         if (c.star !== want) wrongStar++;
       }
       for (const line of m.flags) if (line.startsWith("*") && /, /.test(line.slice(line.lastIndexOf(": ") + 2))) badJoin++;
@@ -685,11 +808,13 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
     lines4.push(`model: ${Object.keys(models).length} models, ${cells} cells checked`);
     const coast = models["P02/coastal_flood"], sea = models["P02/sea_level_rise"];
     const starred = (m) => m.grid.flatMap((r) => r.cells).filter((c) => c.star);
-    eq([starred(coast).length, coast.flags.length], [10, 2], "P02 coastal flood: 10 starred cells and two flag lines");
+    eq([starred(coast).length, coast.flags.length], [14, 3], "P02 coastal flood: 14 starred cells and three flag lines");   // c018: the SSP2-4.5 and SSP5-8.5 views are flagged too
     eq(coast.flags[1], "* Flood maps: 2080 shown for 2100: 2100 SSP1-2.6; 2100 SSP2-4.5; 2100 SSP5-8.5; 2100 RCP2.6; 2100 RCP4.5; 2100 RCP8.5", "P02 coastal flood: the second flag line");
-    eq([starred(sea).length, sea.flags.length], [14, 3], "P02 sea level rise: 14 starred cells and three flag lines");
+    eq([starred(sea).length, sea.flags.length], [18, 4], "P02 sea level rise: 18 starred cells and four flag lines");   // c018
     ok(HORIZONS.filter((h) => h.year === "2100" || h.scenario === "126" || h.scenario === "26").filter((h) => h.family).every((h) => sea.grid.flatMap((r) => r.cells).find((c) => c.view === h.id).star), "P02 sea level rise: every 2100 cell and every SSP1-2.6 and RCP2.6 cell is starred");
-    eq(sea.flags.map((l) => l.split(": ")[0] + ": " + l.split(": ")[1]), ["* Flood maps: no low-emissions run, RCP4.5 shown", "* Flood maps: 2080 shown for 2100", "* RCP: local sea level from the matching SSP"], "P02 sea level rise: the three flag lines in the order of first sight");
+    eq(sea.flags.map((l) => l.split(": ")[0] + ": " + l.split(": ")[1]), ["* Flood maps: no low-emissions run, RCP4.5 shown", "* Flood maps: 2080 shown for 2100", "* SSP: flood maps from the matching RCP", "* RCP: local sea level from the matching SSP"], "P02 sea level rise: the four flag lines in the order of first sight");
+    const cyc = models["P03/tropical_cyclone"];
+    eq([starred(cyc).length, cyc.flags.map((l) => l.split(": ")[0] + ": " + l.split(": ")[1])], [18, ["* SSP: cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by warming, up to that run's own change", "* RCP: cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by the matching SSP's warming, up to that run's own change"]], "P03 cyclones: 18 starred cells and two flag lines, SSP then RCP (c018)");
     eq(models["P05/temperature_rise"].flags, ["No view of this hazard uses data borrowed from another scenario or year."], "P05 temperature rise: no flags");
     // the figures, recomputed from the scores
     const fig = (m, v) => m.figures.rows.find((r) => r.view === v).cells;
@@ -703,7 +828,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
       s = A.P03.scores.tropical_cyclone[v]; x = s.impact;
       same(fig(models["P03/tropical_cyclone"], v), [s.value.toFixed(2), x.w100 != null ? String(Math.round(x.w100 / 0.88)) : "-", (x.ead * 100).toFixed(3), Math.round(x.ead * A.P03.value).toLocaleString("en-GB"), (x.downtime_days ?? 0).toFixed(1)], `P03 cyclone ${v}`);
       s = A.P05.scores.extreme_heat[v]; x = s.impact;
-      same(fig(models["P05/extreme_heat"], v), [String(Math.round(x.hd35 ?? 0)), String(Math.round(x.hi39 ?? 0)), `${Math.round(x.hd30 ?? 0)} / ${Math.round(x.hd40 ?? 0)}`, String(Math.round(x.tr ?? 0)), (x.lost_days ?? 0).toFixed(1), (x.hours_lost_pct ?? 0).toFixed(1)], `P05 heat ${v}`);
+      same(fig(models["P05/extreme_heat"], v), [String(heatDays(x.hd35 ?? 0)), String(heatDays(x.hi39 ?? 0)), `${toward0(x.hd30 ?? 0, 0)} / ${toward0(x.hd40 ?? 0, 0)}`, String(toward0(x.tr ?? 0, 0)), (x.lost_days ?? 0).toFixed(1), (x.hours_lost_pct ?? 0).toFixed(1)], `P05 heat ${v}`);
       s = A.P11.scores.wildfire[v]; x = s.impact;
       same(fig(models["P11/wildfire"], v), [s.value.toFixed(2), x.fwi_ratio != null ? x.fwi_ratio.toFixed(1) : "-", x.urban_factor != null ? x.urban_factor.toFixed(2) : "-", (x.ead * 100).toFixed(3), Math.round(x.ead * A.P11.value).toLocaleString("en-GB"), (x.downtime_days ?? 0).toFixed(1)], `P11 wildfire ${v}`);
       s = A.P06.scores.drought[v];
@@ -976,13 +1101,13 @@ console.log("ok   MCP text clients: full Markdown report, interactive report, fi
 
 // ---------------------------------------------------------------- what the method and limits texts say (flood maps, protection, coast, wind)
 const EM_DASH = String.fromCharCode(0x2014);
-const [, , limFlood, limCoast, limWind] = METHOD.limits;
-ok(METHOD.limits.length === 8, "method limits: eight items");
+const [, , limFlood, limRiver, limCoast, limWind] = METHOD.limits;
+ok(METHOD.limits.length === 9, "method limits: nine items");
 ok(METHOD.limits.every((l) => !l.includes("implicit in the global model")), "method limits: no claim that the coastal maps assume no defences");
 ok(["the flood scores use those depths", "lower only the flood damage", "FLOPROS", "0.75 degree", "else none"].every((s) => limFlood.includes(s)),
   "method limits: item 3 says the scores use unprotected depths and what FLOPROS lowers, with the 0.75 degree spread");
-ok(limCoast.includes("waves") && limCoast.includes("subsidence"), "method limits: item 4 says the coastal maps leave out waves and have no subsidence today");
-ok(limWind.includes("tropical cyclones only") && limWind.includes("Extratropical windstorms"), "method limits: item 5 says wind is tropical cyclones only");
+ok(limCoast.includes("waves") && limCoast.includes("subsidence"), "method limits: item 5 says the coastal maps leave out waves and have no subsidence today");
+ok(limWind.includes("tropical cyclones only") && limWind.includes("Extratropical windstorms"), "method limits: item 6 says wind is tropical cyclones only");
 ok(METHOD.impacts.includes("loss given fire. Disruption:") && !METHOD.impacts.includes('" +'), "method impacts: no stray quote and plus sign between fire and disruption");
 ok(METHOD.impacts.includes("x 40% (a typical labour share") && !METHOD.impacts.includes("${"), "method impacts: labour share still filled in from config");
 ok(METHOD.impacts.includes("within 0.75 degree"), "method impacts: coastal standard can come from within 0.75 degree");
@@ -994,6 +1119,36 @@ ok(HAZARDS.find((h) => h.id === "coastal_flood").impact.includes("within 0.75 de
 ok(![...METHOD.limits, METHOD.impacts, md].some((s) => s.includes(EM_DASH)), "method texts and text client report: no em dash");
 ok(md.includes("not the flood scores") && md.includes("Wind is tropical cyclones only"), "text client: protection does not change scores; wind is tropical cyclones only");
 console.log("ok   method and limits wording");
+
+// ---------------------------------------------------------------- the texts say temperature rise is not counted (c042)
+{
+  const t0 = passed;
+  // the PDF's text: inflate each stream, take the hex strings the text operators show, and drop the spaces (lines wrap)
+  const pdfBytes = Buffer.from(pdf), pdfLatin = pdfBytes.toString("latin1");
+  let pdfText = "";
+  for (const m of pdfLatin.matchAll(/stream\r?\n/g)) {
+    const end = pdfLatin.indexOf("endstream", m.index + m[0].length);
+    let raw; try { raw = inflateSync(pdfBytes.subarray(m.index + m[0].length, end)); } catch { continue; }
+    for (const s of raw.toString("latin1").matchAll(/<([0-9A-Fa-f]+)>\s*Tj/g)) pdfText += Buffer.from(s[1], "hex").toString("latin1");
+  }
+  pdfText = pdfText.replace(/\s+/g, "");
+  ok(METHOD.scale.includes("leaving out temperature rise") && METHOD.scale.includes("not counted"), "method scale: temperature rise is left out of the overall score");
+  ok(md.includes("overall score is its worst hazard, leaving out temperature rise (shown as an indicator)"), "text report: the opening says temperature rise is left out");
+  const why = (md.split("## Why the High and Very high scores")[1] || "").split("\n## ")[0];
+  ok(why.includes("Heat 5 Very high") && !why.includes("Warming"), "text report: the Why list names heat and has no Warming entry");
+  ok(/\| Asset \|[^\n]*\| Warming \|/.test(md), "text report: the hazard score table keeps its Warming column");
+  ok(A.P05.scores.temperature_rise.ssp585_2050.score >= 4, "Phoenix: Warming is High or above in 2050 SSP5-8.5, so the lists leave out a real High score");
+  const phoenix = res.compact.assets.find((a) => a.name === "Phoenix logistics hub").high_hazards_2050_ssp585;
+  ok(phoenix.includes("Extreme heat") && res.compact.assets.every((a) => !(a.high_hazards_2050_ssp585 || []).includes("Temperature rise")), "compact result: high_hazards_2050_ssp585 has no Temperature rise");
+  ok(res.compact.note.includes("Temperature rise is shown in the card but not counted in the overall score or in high_hazards_2050_ssp585"), "compact result: the note says temperature rise is not counted");
+  ok(csv.includes("leaving out temperature rise (Warming), which is shown but not counted"), "CSV footer: temperature rise is left out of the overall score");
+  ok(pdfText.includes("leavingouttemperaturerise(shownasanindicator)"), "PDF opening paragraph: temperature rise is left out of the overall score");
+  const method = PAGES.method.replace(/\s+/g, " ");
+  ok(method.includes("The five-band scale, the use of the highest hazard as the overall score, the split into acute and chronic hazards and the scenario set"), "methodology page: the line about the highest hazard is as before");
+  ok(method.includes("Temperature rise is shown as an indicator and left out of the overall score. This is AFC's choice (December 2026), not taken from a published method"), "methodology page: says the exclusion is AFC's choice");
+  ok(method.includes("leaving out temperature rise, which is shown as an indicator of background warming but not counted"), "methodology page: the scale sentence says temperature rise is left out");
+  console.log(`ok   temperature rise is not counted: ${passed - t0} text checks`);
+}
 // ---------------------------------------------------------------- demo page for the website
 const demo = await serveDemo(new Request("https://x/demo"), env, "https://x");
 const demoHtml = await demo.text();
@@ -1471,10 +1626,10 @@ console.log("ok   demo page: sample portfolio in the card");
   eq(printed(20 - 1e-12, 0, (v) => bandOf(v, [5, 10, 20, 30])), 19, "figures: a value just under a cut, which would round onto the cut, steps one print step toward zero (20 - 1e-12 prints 19)");
   const synth = (more) => ({ tas_hist: 10, ...more });
   const H = (id) => HORIZONS.find((x) => x.id === id);
-  const spei = synth({ spei_hist: 0.7, spei_245_2050: 0.4 });                                 // 0.4 - 0.7 = -0.29999999999999993, which the score puts in band 2
-  eq([climateScores(spei, H("ssp245_2050"), ["drought"]).drought.score, bandMeasures(spei, H("ssp245_2050"), "drought").spei], [2, -0.29], "figures: SPEI 0.40 less 0.70 is band 2 and prints -0.29, not -0.30");
-  const rcpHeat = synth({ hd35_hist: 2.3, hd35_d_r85_2050: -0.3 });                           // 2.3 - 0.3 = 1.9999999999999998, band 1
-  eq([climateScores(rcpHeat, H("rcp85_2050"), ["extreme_heat"]).extreme_heat.score, bandMeasures(rcpHeat, H("rcp85_2050"), "extreme_heat").days], [1, 1], "figures: RCP heat days 2.3 less 0.3 is band 1 and prints 1, not 2");
+  const spei = synth({ spei_hist: 0.7, spei_245_2050: 0.4 });                                 // 0.4 - 0.7 = -0.29999999999999993, put back on the 0.01 grid (c137): -0.3, band 3
+  eq([climateScores(spei, H("ssp245_2050"), ["drought"]).drought.score, bandMeasures(spei, H("ssp245_2050"), "drought").spei], [3, -0.3], "figures: SPEI 0.40 less 0.70 is a fall of exactly 0.30: band 3, prints -0.30");
+  const rcpHeat = synth({ hd35_hist: 2.3, hd35_d_r85_2050: -0.3 });                           // 2.3 - 0.3 = 1.9999999999999998, put back on the 0.1 day grid (c137): 2, band 2
+  eq([climateScores(rcpHeat, H("rcp85_2050"), ["extreme_heat"]).extreme_heat.score, bandMeasures(rcpHeat, H("rcp85_2050"), "extreme_heat").days], [2, 2], "figures: RCP heat days 2.3 less 0.3 is exactly 2: band 2, prints 2");
   eq(climateScores(null, H("today")), Object.fromEntries(IDS.map((id) => [id, null])), "climateScores: a sea cell scores nothing");
   eq(IDS.map((id) => climateScores(synth({}), H("today"), [id])[id]), IDS.map(() => null), "climateScores: a land cell with no data scores nothing, and a chronic hazard at Today is null");
 
@@ -1573,7 +1728,7 @@ console.log("ok   demo page: sample portfolio in the card");
   eq([c7s, sl.filter((x, i) => i >= 3 && i % 2 === 1)], [256, [0.5, 9.5, 254.5]], "seaLevelFill: all 256 bytes get the colour of the sea level score band (0 and 255 clear), stops at 0.5, 9.5 and 254.5");
   const labels = { bands: [null, "Very low", "Low", "Medium", "High", "Very high"], view: "2050, SSP5-8.5" };
   const wfLegend = hz("wildfire").bands, wfReply = { measures: BAND_MEASURES.wildfire, legend: wfLegend, fixed: { burnt: [1.2], fire_years: [14] }, views: { ssp585_2050: { bands: "4", raised: "1" } } };
-  eq(cellTip(wfReply, 0, "ssp585_2050", labels), "High: 1.5% to 5% a year. 1.2% of the surrounding land burnt in an average year; fires in 14 of 20 years. Raised one band from Medium (0.5% to 1.5% a year) because fire weather days rise by half or more. 2050, SSP5-8.5.",
+  eq(cellTip(wfReply, 0, "ssp585_2050", labels), "High: 1.5% to 5% a year. 1.2% of the land within about 25 km burnt in an average year; fires in 14 of 20 years. Raised one band from Medium (0.5% to 1.5% a year) because fire weather days rise by half or more. 2050, SSP5-8.5.",
     "cellTip: the wildfire worked example");
   eq(cellTip({ ...wfReply, views: { v: { bands: "4", raised: "2" } } }, 0, "v", labels).includes("because it gets at least 1.0 C warmer and drier (SPEI-12 down 0.3 or more). 2050"), true, "cellTip: a band raised by the warmer-and-drier rule says so");
   // The warmer-and-drier raise (c072): no square of the 12 windows takes it, so one synthetic cell does. This mirrors
@@ -1588,7 +1743,7 @@ console.log("ok   demo page: sample portfolio in the card");
     [4, "2", 0.6, 4, "Raised one band: +1.2 C warmer and drier (SPEI-12 -0.40)"],
     "wildfire warmer and drier: burnt 0.6% (band 3), 1.2 C warmer, SPEI-12 -0.40 and no fire weather is band 4, raised 2, and the printed figures give 4");
   eq(cellTip(wd.reply, 0, "ssp245_2050", { ...labels, view: "2050, SSP2-4.5" }),
-    "High: 1.5% to 5% a year. 0.6% of the surrounding land burnt in an average year; fires in 14 of 20 years. Raised one band from Medium (0.5% to 1.5% a year) because it gets at least 1.0 C warmer and drier (SPEI-12 down 0.3 or more). 2050, SSP2-4.5.",
+    "High: 1.5% to 5% a year. 0.6% of the land within about 25 km burnt in an average year; fires in 14 of 20 years. Raised one band from Medium (0.5% to 1.5% a year) because it gets at least 1.0 C warmer and drier (SPEI-12 down 0.3 or more). 2050, SSP2-4.5.",
     "cellTip: the warmer-and-drier worked example");
   const wf12 = wdView(wdCell({ fwi_245_2050: 1.2 }));
   eq([wf12.s.score, wf12.reply.views.ssp245_2050.raised], [3, "0"], "wildfire: where there is fire weather data it decides (x1.2, no raise), not the warmer-and-drier rule");
@@ -1770,12 +1925,22 @@ console.log("ok   demo page: sample portfolio in the card");
 
 // ---------------------------------------------------------------- c003: static maps (tests 1 and 9: the moved code and the card are unchanged)
 // Recorded on the base commit, main at 1e8e5f5 (15 Dec 2026), before window.js and ascii.js existed: by running that commit's own
-// routes on the sample portfolio's P02, P03 and P11. Every number is rounded to 12 significant figures before hashing, as the
-// scores-main fixture is (Node 22 and Node 26 differ in the last binary digit of `**`).
+// routes on the sample portfolio's P02, P03 and P11. Every number is rounded to 12 significant figures before hashing, as c002's
+// scores-main fixture was until c098 deleted it (Node 22 and Node 26 differ in the last binary digit of `**`).
+// The three tropical_cyclone entries were recorded again on 17 Dec 2026 (c038): the reply's `source` text changed, nothing else.
+// Five entries were recorded again on 19 Dec 2026 (c137, on main d5e9302218): drought and precipitation_change of P02 and P03, and
+// drought of P11. Each differs from the base commit's reply only at 83 square-views (28, 6, 24, 1 and 24), where the band digit is one
+// higher and the popup figure that follows moves: a figure made from two stored values is exactly on a cut there.
+// The three flood entries were recorded again on 23 Dec 2026 (c018, on main 5d6c17e): the six SSP2-4.5 and SSP5-8.5 views gained the
+// note "SSP: flood maps from the matching RCP" in views[...].notes, nothing else (with that note removed the old hashes come back).
+// The three wildfire entries were recorded again on 23 Dec 2026 (c040, on main 5d6c17e): the `measure` text and the `burnt` label say
+// "the land within about 25 km", the measures gain `people` (the square's people per km2, in `fixed`), and P03's notes at SSP5-8.5
+// 2100 and RCP8.5 2100 gain the density sentence. No band or `raised` digit changes: with those four things undone, each reply
+// hashes to the value recorded before.
 const BASE_SHA = {
-  P02: { flood: "186df0cb0a0a8a602dd7831024a3cd328ac6ee7b9662f34ed40ee812a00cf217", tropical_cyclone: "ba83bcd603ad21e063f0f804a290ce24f766dc4d9c4b8443e6665540e4f7814d", wildfire: "204af5477b22cc35b5ee605d7c7cd5874aca6394e1071469bc0dd804cc6a9e7f", extreme_heat: "05522a731eb9cc0cab841e70e6bb8e4506d2cfb7a46485737597b1a10cbd95b8", temperature_rise: "156031834b4787dbefca44a43f306b2491e33f460584ed3c35f2c0c32defc820", precipitation_change: "8884257f4b3038ab259c72c2b258271ebfbd89b9408f35b8394fc2f949cb6c44", drought: "cbd811d0e367b0eeabe6ceeb8cf7b0d3cb76d5d54887af03be23d1c28de115c4" },
-  P03: { flood: "2c28d3df8a310a6e7ef984feb3ff0caec917b23d2688381537af4b131f7c4165", tropical_cyclone: "d36fb492a00f079bbaf844031227aff41f7f0c5bf5993628165bb5939922ef41", wildfire: "7dc35517e3844da35829bc8451ce50c1d70bbee660afc7ceac6abb3855396e0a", extreme_heat: "846922047d3764b39b59cb19ee1564e45f6aef40d1c79dcddf7616a8fee45727", temperature_rise: "d266c2a7c893be7a371768eeff70e1bf47cbfee112ce0e7ba32ba354562cfeea", precipitation_change: "42b7ad85b935a3538b0fcad3ad78a08ca016fac7bbf469ee543365a0dc082602", drought: "d37e8b080f8807bea227eec5073e64dc7996cd52b686e89e94a02e8bcc90081b" },
-  P11: { flood: "f7ea1bbc25724090e7e94e0038da9e20168f7202605cf60d21f6870a97b94e81", tropical_cyclone: "812f643e48c45e708012aa8c1db38a77d5e4c12abee5e54755d303391a7bde9d", wildfire: "a30debeec464ac43e7353cf7af65c3f430320cbbcab425bd56b30b2c3fb21ae7", extreme_heat: "133e231b3c53a468be65fa880b5a8efedc975361545cd24d0e3e91d4eca29450", temperature_rise: "a924f878e768ac6a4f49c50a20f4cf418e3878d8993f90cf63380b2d702f4db8", precipitation_change: "49b42d3b5ba83704b6c1909ed355960fc9a9b7101d2d46b8ae1b90ad4ba921f3", drought: "73fe8914452b961e0f7cefc4c2dbdef83f459b621e8c7216f421800bb92c69fa" },
+  P02: { flood: "3917ffcaf7ca00a2cafdae20015bba2032be4b2b6ef84f1a8ed006e87cdca0d1", tropical_cyclone: "e3be6c27b944ad603310b045e2704505d4bf6912c6d79434d8d0a096c7aad17d", wildfire: "f5e21da4db511d515426e5aa6a39fb217ed54cc4bcfa0314524ea757e1b58963", extreme_heat: "05522a731eb9cc0cab841e70e6bb8e4506d2cfb7a46485737597b1a10cbd95b8", temperature_rise: "156031834b4787dbefca44a43f306b2491e33f460584ed3c35f2c0c32defc820", precipitation_change: "0761c76047c125206ff8178f1541bd14f5ed0956ffba7e245ad1ef1efbfa11e7", drought: "bcb34b60bd934c794519a7dc441305bc9e6db98e5e610ee3d57d61ccafc5b2fe" },
+  P03: { flood: "73ded730108a971b007ad2e7549ffab43b741f2847ddbc4b39c5e5a2d172712a", tropical_cyclone: "8d00288e33012582c49f062948b80559742c5a890e90c1aafe843b57041ea752", wildfire: "c30854e57480b5fdc546920f15102bd6b3d51b220413e54cf77ad55d3ec5b9f2", extreme_heat: "846922047d3764b39b59cb19ee1564e45f6aef40d1c79dcddf7616a8fee45727", temperature_rise: "d266c2a7c893be7a371768eeff70e1bf47cbfee112ce0e7ba32ba354562cfeea", precipitation_change: "5e0ba9e24cfb0bb58058d189570f2959b0ac075520efaf4dbfebef3d3ad85f8a", drought: "be7c8d54344ab8e0c9d04d20e57b29b817c9df830d6c2b22d1982168b7cc1f6b" },
+  P11: { flood: "ee3cc132a56fc17cce132053bcc5b16c8bd47c601de3f9d6da8618ff2569b2b8", tropical_cyclone: "366e6a071f43b3bf676dad7b1480063b47f69c8a6dc3e40e1e4ae9fc61a75b52", wildfire: "bf1c90f1c9a1b6366ea2f36802956b280755c8e02f804d2bc7c44ef3861fb60d", extreme_heat: "133e231b3c53a468be65fa880b5a8efedc975361545cd24d0e3e91d4eca29450", temperature_rise: "a924f878e768ac6a4f49c50a20f4cf418e3878d8993f90cf63380b2d702f4db8", precipitation_change: "49b42d3b5ba83704b6c1909ed355960fc9a9b7101d2d46b8ae1b90ad4ba921f3", drought: "defd3946c35434fd0bbd5e432962e5aa93833e4c06f757fa583ac4470179bc25" },
 };
 // report.js's SWAP, as code points, in order (13 entries): it moved to ascii.js unchanged.
 const BASE_SWAP = [["2265", ">="], ["2264", "<="], ["2212", "-"], ["2192", "->"], ["2013", "-"], ["2014", "-"], ["2019", "'"], ["2018", "'"], ["201c", '"'], ["201d", '"'], ["a0", " "], ["2009", " "], ["202f", " "]];
@@ -1789,7 +1954,7 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
     for (const id of CLIMATE_IDS) got[id] = shaRound(await (await post("/api/hazard-window", { lat, lon, hazard: id })).json());
     for (const [k, v] of Object.entries(BASE_SHA[ref])) { if (got[k] === v) same++; else console.log(`     reply differs from the base commit: ${ref} ${k}`); }
   }
-  eq(same, 21, "moved code: /api/flood-window and /api/hazard-window (6 hazards) for P02, P03 and P11 reply as the base commit did (21 hashes)");
+  eq(same, 21, "moved code: /api/flood-window and /api/hazard-window (6 hazards) for P02, P03 and P11 reply as the base commit did (21 hashes; c038 recorded 3 and c137 recorded 5 again, see the comments above)");
   const reader = new Reader(env), P03 = A.P03.location;
   const full = await hazardWindow(reader, P03.latitude, P03.longitude, "extreme_heat"), one = await hazardWindow(reader, P03.latitude, P03.longitude, "extreme_heat", ["ssp585_2050"]);
   eq([Object.keys(one.views), Object.keys(one.notes)], [["ssp585_2050"], ["ssp585_2050"]], "hazardWindow with one view id scores that view only");

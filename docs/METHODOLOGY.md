@@ -29,6 +29,18 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    the same tiles and coloured with the depth bands the flood score uses; it changes no score. For the six climate
    hazards it shows a 17 x 17 window of 0.25 degree squares (from 9 December 2026), each square scored by the same code
    that scores an asset standing at its centre, with the figures that set the band; this changes no score either.
+   The printed figures of temperature rise, changing rainfall and drought, in the table, the downloads and the map, are
+   cut toward zero to the precision shown, not rounded to the nearest (AFC's own print rule, code from 18 December 2026),
+   so a figure always agrees with its band and a printed change is never larger than the stored one. From 20 December 2026
+   the same rule prints extreme heat's whole-day counts (in the table, the downloads, the hazard PDF and the card) and the
+   cyclone storm rates a year (to two decimals).
+   Where a score is set by a change, a sum or a ratio of two stored figures (SPEI-12 under SSPs and RCPs; the days above 35 C
+   and 40 C and the longest dry spell under RCPs; the dry spell change and the wettest 5 days under SSPs), that figure is
+   first put back on its grid (0.01 for SPEI-12, 0.1 day for the day counts, a millionth of a point for the wettest 5 days
+   ratio), so a change that is exactly a band edge reads as that band (AFC's rule, code from 19 December 2026). This makes a
+   score follow the stored figure, its printed value and the band words. It does not bring a score closer to the source
+   data: the tiles round each value to its step, so the change behind a stored difference lies within about one step either
+   side of it.
    A Compare divider shows two views side by side (code from 16 December 2026); it changes no score.
    The server can also draw the same squares as still maps, for the PDF and ZIP downloads to use (code from 15 December
    2026): one hazard in one view round one asset, in the card's band colours, on an equirectangular frame
@@ -41,9 +53,7 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    stay Aqueduct's 1 km map, so its square can show a different band, and the map says so. Drawing a map changes no
    score.
    A PDF for one asset and one hazard (code from 17 December 2026, made when a user asks for it) holds the same scores,
-   figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score. For sea
-   level rise it also carries the flood-map flags (no low-emissions run, 2080 shown for 2100), which the table does not
-   show for that hazard yet.
+   figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score.
    A ZIP of the downloads (code from 18 December 2026, made when a user asks for it) holds the PDF summary, the Excel
    workbook and the CSV, the seven charts of the PDF summary as pictures, and, for up to 12 assets (the most exposed in 2050
    under SSP5-8.5, when there are more), the 18 hazard maps and the nine PDFs described above. Every file is made by the
@@ -60,7 +70,8 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    print the hazard's source line instead, which names the 90 m map "where the 90 m map is used, else WRI Aqueduct Floods
    v2"; with no tiles at all they print that line and nothing more per asset.
 3. **Score.** Each of nine hazards gets a band from 1 (Very low) to 5 (Very high) for each of 19 views: today, and
-   2030, 2050 and 2100 under three SSP and three RCP scenarios. The overall score is the worst hazard.
+   2030, 2050 and 2100 under three SSP and three RCP scenarios. The overall score is the worst hazard, leaving out
+   temperature rise.
 4. **Impacts.** Flood, cyclone wind and wildfire are turned into expected annual damage (share of value) and downtime;
    heat into working days lost.
 5. **Value at risk.** Where values (and optionally revenue) are given: expected annual losses and their present value
@@ -80,10 +91,10 @@ A screening of 250 assets takes well under a second once the tiles are read.
 | Coastal flooding | WRI Aqueduct Floods v2 coastal maps, with subsidence in the 2030, 2050 and 2080 maps, 50th percentile sea level rise | about 1 km | present sea level; 2030, 2050, 2080 under RCP4.5 and RCP8.5 | CC BY 4.0 |
 | Flood protection | FLOPROS (Scussolini et al. 2016): river from the merged layer, coastal from the larger of the design and policy layers; for both layers, empty cells take the highest value among the nearest recorded cells up to 3 cells (0.75 degree) away | sub-national units, gridded to 0.25 degree | present | CC BY 3.0 |
 | Tropical cyclones (score) | NOAA NCEI IBTrACS v04r01 best tracks (Knapp et al. 2010), passages within 100 km | 0.25 degree | 1980-2024 | Public domain (NOAA) |
-| Tropical cyclones (damage) | STORM 10-minute wind speed return periods (Bloemendaal et al. 2020, 2022), present and the median of four future HighResMIP models | 10 km, regridded | present; future scaled by global warming (IPCC AR6 WG1 Table 4.5) | CC0 |
-| Wildfire | GFED5 burned area (Chen et al. 2023), non-crop fires | 0.25 degree | 2001-2020 | CC BY 4.0 |
+| Tropical cyclones (damage) | STORM 10-minute wind speed return periods (Bloemendaal et al. 2020, 2022), present and the median of four future HighResMIP models | 10 km, regridded | present; future scaled by global warming (IPCC AR6 WG1 Table 4.5) up to STORM's own change (SSP5-8.5, 2015-2050) and held there | CC0 |
+| Wildfire | GFED5 burned area (Chen et al. 2023), non-crop fires | 0.25 degree cells, averaged 2 x 2 round each square (about 0.5 degree) | 2001-2020 | CC BY 4.0 |
 | Fire weather | Canadian Fire Weather Index extremes in 14 to 16 CMIP6 models (Quilcaille et al. 2023), as a ratio to 1995-2014, capped at 3 | 0.25 degree | SSP1-2.6, SSP2-4.5, SSP5-8.5 | CC BY 4.0 |
-| Population density | GPW v4 rev 11 (CIESIN) via the World Bank CCKP, to damp the 25 km burned fraction in dense urban areas | 0.25 degree | 2020 | CC BY 4.0 |
+| Population density | GPW v4 rev 11 (CIESIN) via the World Bank CCKP, to damp the 25 km burned fraction in dense urban areas and to say in the wildfire note where a square is dense | 0.25 degree | 1995-2014 | CC BY 4.0 |
 | Heat, temperature, rainfall, drought (SSP) | World Bank Climate Change Knowledge Portal, CMIP6 downscaled ensemble medians: tas, hd30, hd35, hd40, heat index days, tropical nights, pr, Rx5day, SPEI-12, longest dry spell | 0.25 degree | 1995-2014; SSP1-2.6, SSP2-4.5, SSP5-8.5 for 2020-2039, 2040-2059, 2080-2099 | CC BY 4.0 |
 | Same indicators (RCP) | IPCC AR6 Interactive Atlas CMIP5 dataset (Iturbide et al. 2022): median of 21 to 29 models' change on 1995-2014, added to the CCKP baseline | 2 degree, interpolated | RCP2.6, RCP4.5, RCP8.5, same windows | CC BY 4.0 |
 | Sea level rise | NASA Sea Level Projection Tool / IPCC AR6 WG1 regional projections (Garner et al. 2021) via the World Bank CCKP, with the Aqueduct coastal maps | 0.25 degree | SSP scenarios to 2100 | CC BY 4.0 |
@@ -111,13 +122,36 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
 - **Ensemble statistics.** Future climate indicators are ensemble medians for 20-year windows. RCP views add the median
   of each CMIP5 model's change (2020-2039, 2040-2059, 2080-2099 against 1995-2014) to the same CCKP 1995-2014 baseline
   as the SSP views, so the two families line up.
-- **Stand-ins, flagged in every output.** CMIP5 has no open SPEI, days above 30 C, heat index days, tropical nights,
-  sea level or fire weather, so RCP views use the SSP with the same end-of-century forcing for those. Aqueduct flood
-  maps exist only for RCP4.5 and RCP8.5 to 2080, so SSP1-2.6 and RCP2.6 use RCP4.5 and 2100 uses 2080.
+- **Stand-ins, flagged on the score (changed 23 December 2026, c018).** The CMIP5 dataset used here has no SPEI, days
+  above 30 C, heat index days, tropical nights, sea level or fire weather, so RCP views use the matching SSP for those.
+  The match is by nominal forcing in 2100; IPCC AR6 finds the forcing in the SSPs somewhat higher (medium confidence; Lee
+  et al. 2021, page 555). Aqueduct's future flood maps exist only for RCP4.5 and RCP8.5, to 2080. So SSP2-4.5 and
+  SSP5-8.5 use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080; sea level rise is scored from the
+  same coastal maps. Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to
+  that run's own change and no further; RCP views use the matching SSP's warming ("Cyclone winds", below). Where a site
+  has no fire weather data, wildfire damage keeps today's burn chance. Each such view carries a flag in the card, the
+  CSV, the Excel workbook, the hazard PDFs, the ZIP index and the JSON. The text summary and the portfolio PDF do not
+  print flags. One figure is filled in without a flag: local sea level in 2030 is interpolated between 2020 and 2050 of
+  the same scenario. The cyclone score is the 1980 to 2024 storm count in every view, as its text says.
+- **Which way the stand-ins err (c018).** The flags give no direction. For coasts one can be argued. AR5's likely range
+  for global sea level rise in 2081-2100 is 0.26 to 0.55 m under RCP2.6 and 0.32 to 0.63 m under RCP4.5, on 1986-2005
+  (Lee et al. 2021, pages 575 and 576), so RCP4.5 maps lean high for a low-emissions view, though the ranges overlap.
+  Global sea level keeps rising through the century in every scenario (page 557), so a 2080 map leans low for 2100
+  wherever the local sea level rises too; it can fall where the land is rising. In a low-emissions view of 2100 the two
+  pull opposite ways, and we do not know which is larger. For rivers there is no direction: in the engine's own maps the
+  higher scenario is shallower at some sites, and 2080 can be shallower than 2050.
+- **Printed heat and cyclone figures (changed 20 December 2026).** Extreme heat's text prints the two counts that set its
+  band, days above 35 C and days with a heat index of 39 C or more, and its value is the higher of the two, which is the
+  figure the map's popup prints (it was days above 35 C alone, and the text gave days with a heat index of 35 C or more).
+  The cyclone text prints the three storm rates a year within 100 km (tropical storms, hurricane-force and major) in
+  place of "about 1 in N years", and its value is the hurricane-force rate. The print rule is the one in section 2.
+  No score, band, damage or downtime changes.
 - **Flood depth near the asset.** River and coastal scores look at the 1-in-100-year depth at the asset and within
   about 1 km; damage integrates the depth at the asset over return periods of 2 to 1000 years (trapezoid rule) above
   the FLOPROS protection standard. The figure without protection is kept alongside. Rivers use the 90 m map where the
-  next item allows it; coasts use Aqueduct's 1 km maps.
+  next item allows it; coasts use Aqueduct's 1 km maps. The protection standard is held at the same return period in
+  every future view, which assumes defences are raised as the hazard grows; with defences kept at today's height
+  (Tiggeloven et al. 2020's no-adaptation case) future damage would be higher where floods grow (c062).
 - **River flood at 90 m** (JRC/CEMS v2.1.2 today, Aqueduct for the change; applies from the release that binds the tiles
   to the Worker). The rules, in order:
   0. *Reading the source.* The builder writes a depth that is missing or not a number as 0. In v2.1.2 dry land and the sea
@@ -152,9 +186,29 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   could not be read) the asset gets Aqueduct's river depths exactly as before, with the reason in `region.river_map_reason`
   and a note on its river flood score.
 - **Cyclone winds.** STORM's present winds and the median of its four future models are interpolated to the asset;
-  futures are scaled by the global warming of each scenario and horizon.
+  futures are scaled by the global warming of each scenario and horizon, up to STORM's own change and no further
+  (changed 17 December 2026, c038). STORM's one future run is SSP5-8.5 for 2015-2050, which the engine takes as 1.5 C of
+  warming, the SSP5-8.5 central estimate for 2041-2060 in IPCC AR6 WG1 Table 4.5 (the paper states no warming level; c080
+  holds that question), so the wind at each return period is the present wind plus STORM's change times
+  k = the view's warming / 1.5 C, with k kept between 0 and 1. The 2030 and 2050 views are unchanged; 2100 under SSP2-4.5
+  and SSP5-8.5 (and RCP4.5 and RCP8.5, which take the paired SSP's warming) now use STORM's 2015-2050 change unscaled, so
+  those four views give the same cyclone damage as 2050 under SSP5-8.5. Before this change k had no upper limit (2.33
+  at 2100 under SSP5-8.5, 1.2 under SSP2-4.5), so STORM's change was stretched past the warming it simulates, and where
+  STORM's winds fall, as in the Bay of Bengal (Bloemendaal et al. 2022), the stretched fall took the winds under the
+  damage curve's threshold. The score stays IBTrACS, held at today's. The note on a future view with a score of 2 or more
+  says whether STORM's winds give higher, lower or about the same cyclone damage as today at the site (compared at 3
+  decimals of the percentage a year, the precision of the per-asset `expected_annual_damage_pct`); where STORM gives no
+  winds at the site, or no future winds, it says that instead.
 - **Wildfire.** The 25 km burned fraction is damped where people live densely (x 1 / (1 + people per km2 / 300)) and
-  scaled in future by the change in fire weather days (capped at 3 times).
+  scaled in future by the change in fire weather days (capped at 3 times). That damping is for the damage only: the score
+  bands the burned share as it is. The two figures are at two scales. The burned share is the mean of the four GFED5 0.25
+  degree cells round the square, a box about 55 km across (so "the land within about 25 km"); the population density is
+  the 0.25 degree square's own mean. From 23 December 2026 (c040) the map's popup gives the square's people per km2, and
+  where the square averages 1,500 people per km2 or more and the view's band is High or Very high, the asset's note says
+  that much of the burning may be outside the built-up area, that the damage is lowered for this and the score is not, and
+  that a site at the edge of the built-up area can face more. 1,500 per km2 is the urban centre density that the Degree of
+  Urbanisation sets for 1 km2 cells (Dijkstra et al. 2021); applying it to a 0.25 degree square mean is stricter than the
+  definition, and is AFC's own choice. No band, damage or downtime figure changes with this.
 - **Rebuilding the tiles.** `scripts/grids/` has a builder per dataset with download and usage notes in each file:
   `build_flood_rp.py` (Aqueduct return periods), `build_flood_jrc.py` (the JRC/CEMS 90 m river tiles, with the
   JRC folder to download in its docstring), `build_clim.py` (the 0.25 degree grid), `build_cmip5.py` (AR6 Atlas
@@ -171,9 +225,21 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
 - **Five bands, Very low to Very high**, set from physical thresholds wherever a recognised one exists. Most providers
   publish three or four classes; five keep a class at each end.
 - **Overall = the worst hazard**, never an average, so one severe hazard is not averaged away (as the ECB keeps hazards
-  separate and S&P rescales). Acute and chronic maxima and the driving hazards are kept too.
+  separate and S&P rescales). Acute and chronic maxima and the driving hazards are kept too. Temperature rise is scored
+  and shown but not counted (AFC's choice, decided on 8 December 2026). Mean warming is a regional signal on a 25 km
+  grid (the RCP change on a 2 degree grid). At 2100 under SSP5-8.5 it was 3.1 to 5.1 C at the 12 sample sites, so every
+  sample site scored Very high for warming, and three (Rotterdam, Sydney and Santa Rosa) were Very high only because of
+  it. That count is the sample portfolio read on the maps that ship with the server, without the 90 m river maps, whose
+  river flood scores can differ at a site. The acute and chronic maxima leave it out too. Warming still acts on the
+  overall through the heat, wildfire and drought scores. No published method was found either for or against counting
+  mean warming in a composite score.
 - **Scenarios and horizons.** A low, a middle and a high pathway (SSP1-2.6, SSP2-4.5, SSP5-8.5, or the RCP
   equivalents) at 2030, 2050 and 2100. Scenarios barely separate by 2030, as Moody's notes; all are shown anyway.
+  The SSP temperature is the CMIP6 model median at the asset's location, not the IPCC's assessed global warming. For the
+  world as a whole the CMIP6 average for 2081-2100 under SSP5-8.5 is 4.0 C above 1995-2014, against an assessed 3.5 C
+  (Lee et al. 2021, Tables 4.2 and 4.5). The same average over land is 5.3 C (Table 4.2), so an asset's figure should not
+  be read as a global one. The CMIP7 scenario set has a High scenario that is expected to give less forcing than SSP5-8.5
+  (van Vuuren et al. 2026, page 2633). No CMIP7 output is used here.
 - **Portfolio metric.** Count and share of value at High or above, the IFRS S2 paragraph 29(c) style metric ("the
   amount and percentage of assets or business activities vulnerable to climate-related physical risks").
 - **Thresholds.** Flooding uses the 1% annual chance (1-in-100-year) map, the line used by British Land, Moody's and
@@ -232,6 +298,34 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   interruption. Some occupancies also reopen in part sooner, so the full time is an upper central estimate of operations
   lost. It also applies to frequent shallow floods, scaled down only for depths under 0.6 m: an office flooded to 0.3 m
   every 2 years loses 7 months each time. That is where a sceptical reader should look first.
+- **Flood damage curves** (documented December 2026; no number changed). The points are the JRC global flood
+  depth-damage database, the spreadsheet `copy_of_global_flood_depth-damage_functions__30102017.xlsx` in the JRC
+  repository (record JRC105688), which goes with the report by Huizinga et al. (2017). The record page does not list the
+  file; it is reached by its direct link in the References. AFC read the points from the spreadsheet's "Damage
+  functions" tab when building version 2 in December 2026; no copy of the file was kept. On 15 December 2026 they were
+  checked again against the copies in CLIMADA Petals (`river_flood.py`: all 16 continental curves equal, apart from
+  where North America's first point sits) and OS-Climate physrisk (North America, to 0.001). The report's printed
+  tables (3-1 to 3-13) agree with the engine to rounding, apart from the 0 m points given below and North America
+  industry: there Table 3-12 is lower than the database by 0.007 to 0.031 between 0.5 and 4 m (0.31, 0.48, 0.61, 0.71,
+  0.84, 0.93 against 0.323, 0.511, 0.637, 0.74, 0.86, 0.937). The engine follows the database. Europe has no printed
+  table: its curves are the database's October 2017 update, and they match the report's Figures F-3, F-5 and F-7 by
+  eye. The global commerce and industry curves (used for commerce in Africa, industry in Oceania and any continent the
+  lookup does not match) are the database's own; the report does not print them, and they equal the mean of the five
+  continental curves to 3 decimals. The database has no global residential curve, so the code takes the mean of the
+  six continents.
+  Apart from the x 0.6, which follows the report's advice (p. 62; section 8), the engine differs from JRC's curves in
+  one way: every curve is 0 at 0 m and rises in a straight line to its 0.5 m point. The database gives North America
+  some damage in its first row, labelled 0 m: 0.202 for homes, 0.018 for commerce and 0.026 for industry (to 3
+  decimals). The commerce and industry values come from Hazus functions (report, pp. 22 and 28); the homes value
+  averages Hazus functions with two Canadian ones (p. 16, Figure 3-8). The report puts the damage at 0 m down to houses
+  built with basements (footnote 5, p. 9; p. 16). CLIMADA places these values at 0.05 m and physrisk at 0.01 m. AFC
+  left these values out when building version 2 and did not say so until now. In shallow water the engine therefore
+  counts less damage for North American assets than JRC would. At 0.1 m, after the x 0.6, it gives 5.3% of value for
+  homes, 2.9% for commerce and 3.9% for industry, against 15.0%, 3.7% and 5.1% with JRC's first values at 0 m and a
+  straight line to 0.5 m. Whether to keep JRC's values is open (c093). The report's Table 3-3 also prints 0.04 at 0 m
+  for Oceania homes; the database has 0 there, and the engine follows it. Damage and downtime count any depth above 0,
+  but days affected count only depths above 0.1 m, so a stored depth of 0.1 m adds damage and downtime and no day
+  affected.
 - **Data centre recapture** (changed 14 December 2026). Hazus nets lost income and output by a recapture factor, the share
   of the loss it assumes is made up later (Flood Technical Manual 2.1, equation 14-7 and Table 14.16, an earthquake table
   the flood manual reuses). The engine applies it to flood, cyclone wind and wildfire downtime. Version 2.0 gave data
@@ -256,16 +350,16 @@ Against known history:
 | Asset | Screener | Check | Verdict |
 | --- | --- | --- | --- |
 | Miami (Brickell) | Hurricane-force winds within 100 km 0.11 a year (5 storms 1980-2024): High | IBTrACS: Floyd 1987, Andrew 1992, Irene 1999, Katrina 2005, Wilma 2005 | Consistent |
-| Houston (Ship Channel) | 0.16 a year (7 storms): High | Alicia 1983 to Beryl 2024; Harvey 2017 correctly out (its hurricane-force winds stayed near Rockport) | Consistent |
-| Manila (Makati) | Hurricane-force 0.36 a year, major 0.11: Very high | 15 typhoons at 64 kt or more within 100 km 1980-2024, including Xangsane 2006, Rammasun 2014 and Goni 2020 | Consistent |
-| Phoenix | 142 days above 35 C today, 169 by 2050 (SSP5-8.5): Very high heat | Phoenix averages over 100 days a year at 100 F (37.8 C) or more | Consistent |
+| Houston (Ship Channel) | 0.15 a year (7 storms): High | Alicia 1983 to Beryl 2024; Harvey 2017 correctly out (its hurricane-force winds stayed near Rockport) | Consistent |
+| Manila (Makati) | Hurricane-force 0.35 a year, major 0.11: Very high | 15 typhoons at 64 kt or more within 100 km 1980-2024, including Xangsane 2006, Rammasun 2014 and Goni 2020 | Consistent |
+| Phoenix | 141 days above 35 C today, 169 by 2050 (SSP5-8.5): Very high heat | Phoenix averages over 100 days a year at 100 F (37.8 C) or more | Consistent |
 | Jakarta (Tanjung Priok) | Coastal 1.3 m today, 2.0 m by 2050 (SSP5-8.5); damage 0.44% a year once protection applies (16-21% without) | Tidal flooding and subsidence of several cm a year are well documented | Consistent |
 | Santa Rosa (Fountaingrove) | 1% of the land burns a year: Medium | Tubbs fire 2017 and Glass fire 2020 burnt Fountaingrove | Consistent, arguably low |
 
 The test suite (`test/unit.mjs`) pins a few scores of the 12-asset sample portfolio on six continents exactly, holds a few
-more to lower bounds, and checks rules that every asset must meet (for example, the overall score is the highest hazard
-score). It does not pin every score. The benchmark scorecard compares every change with main, so a change that moves a
-benchmark result shows up in review.
+more to lower bounds, and checks rules that every asset must meet (for example, the overall score is the highest score of
+the hazards that count). It does not pin every score. The benchmark scorecard compares every change with main, so a change
+that moves a benchmark result shows up in review.
 
 The 90 m river tiles are checked before they are used, by running the builder on the source files of the 12 sample
 assets and comparing, at each asset, what the Worker reads from the built tiles with what the source GeoTIFFs' own tags
@@ -287,18 +381,39 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
 - **Built-up coastal cities can be under-rated.** The 1 km SRTM-based coastal maps miss built-up low ground (Miami
   scores Very low for coastal flooding). Candidate fixes: Deltares Global Flood Maps (90 m), a Low Elevation Coastal
   Zone from Copernicus GLO-90, AR6 regional sea level medians.
-- **Landscape fire near cities.** Wildfire measures fire over about 25 km, so an office near savanna can score High
-  (Lagos, Victoria Island) even after density damping; GFED5's small-fire estimates also count some farmland burning
-  (Zurich). A built-up mask (GHSL or ESA WorldCover) would help.
+- **Landscape fire near cities (23 December 2026).** The wildfire score is not lowered for population density; only the
+  damage is. Lagos scores High from burning in a box about 55 km across, and the engine cannot say where in it the burning
+  was. A hold of the band at Medium in squares of 1,500 people per km2 or more was tested over the whole grid and not
+  used, because homes burnt in two of the dense squares it would have lowered, Sylmar in 2008 and Tierrasanta in 2003
+  (LAist, 17 November 2008; City of San Diego Fire-Rescue). At such an edge the damage may also be too low, because the density damping
+  cannot tell an edge from a core. Land cover near the site is needed (for example GHSL or ESA WorldCover). GFED5's
+  small-fire estimates also count some farmland burning (Zurich).
 - **River flood at 90 m: what the maps are** (from the release that binds the tiles). The JRC/CEMS maps are a model on a 90 m elevation model, not a survey, and
   JRC itself warns that very high depths can come from the hydraulic model at this resolution, from sinks in the elevation
   model or from the edges between tiles. At 90 m a geocoding error of 100 m matters where at 1 km it did not. The maps leave
   out defences (FLOPROS still applies), surface water and groundwater.
-- **River flood at 90 m: small rivers** (from the release that binds the tiles). JRC maps rivers with a basin over 500 km2 only, and leaves out small islands.
-  Where JRC shows no water of any kind and no flood within about 1 km of an asset in a wet Aqueduct cell, the screener
-  keeps Aqueduct. This guard is AFC's own. JRC's permanent water mask holds rivers, lakes and some coastal and harbour
-  water (the open sea is no data), so near a lake or the coast a small river JRC did not model reads dry at 90 m. The mask
-  does not separate channels from other water.
+- **River flood: small rivers are in neither map.** The 90 m map (from the release that binds the tiles) models only
+  rivers with an upstream area over 500 km2 (CEMS wiki, "Flood Inundation Simulation"). It also leaves out small islands.
+  Aqueduct's 1 km river maps come from the GLOFRIS framework (a conference abstract, EGU 2017 EGU2017-9669, seen as a
+  search result only; WRI's technical note not read), which floods land only from river cells above a stream order or catchment threshold: Winsemius et al. (2013,
+  p. 1877) define the threshold, and Scussolini et al. (2016, p. 1052) state that GLOFRIS simulates floods only on rivers
+  of Strahler order 6 and higher. WRI's technical note for v2 has not been read to confirm the v2 threshold. A stream or
+  modest river through a town is therefore in neither map, and a Very low river score can mean "not modelled". Where JRC
+  shows no water of any kind and no flood within about 1 km of an asset in a wet Aqueduct cell, the screener keeps
+  Aqueduct. This guard is AFC's own. JRC's permanent water mask holds rivers, lakes and some coastal and harbour water
+  (the open sea is no data), so near a lake or the coast a small river JRC did not model reads dry at 90 m. The mask does
+  not separate channels from other water.
+- **River flood at 1 km: advised unsuitable uses, and cells with no data.** The Earth Engine data catalogue entry for
+  Aqueduct Floods v2 (Google Earth Engine Data Catalog 2026; WRI is named as the producer) advises, under "Google Earth
+  Engine team recommendation", that the maps should not be used for detailed, property-specific inundation mapping, for
+  flat lowland rivers (the simplified equations leave out backwater effects) or for assessing the impact of structures
+  such as bridges, levees or weirs. This is the catalogue team's advice; WRI's technical note has not been read for its
+  own statement. It applies wherever the 1 km river map is used. The CEMS wiki gives no such list for the 90 m map, and
+  says its simulation domains were enlarged to account for backwater. Where Aqueduct's river tile holds no value at the
+  asset's cell at 100 years (255, "sea / no data" in `build_flood_rp.py`) and no flood is mapped within about 1 km, the
+  river score is Very low by default and its text says there is no river flood data; with flood within about 1 km the
+  score is Low, as for a dry cell. Damage counts each return period with no value as 0, so it is 0 only where all six
+  have none. JRC's no data is written as 0 (section 4, rule 0), so the 90 m map never gives this text.
 - **River flood at 90 m: the future** (from the release that binds the tiles). The return-period shift is AFC's own rule. JRC does not state the years behind its
   maps (the GloFAS reanalysis starts in 1979) while Aqueduct's change runs from 1980, so part of the change to 2030 may be
   counted twice. The 1000-year depth is the 500-year one, so the rarest tail is understated where it still grows. The
@@ -310,7 +425,12 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
 - **No waves, and no subsidence today, on the coast.** The coastal maps leave out waves; today's map has no land subsidence and the future maps add modelled, not measured, subsidence.
 - **No extratropical windstorms.** Wind is tropical cyclones only (STORM and IBTrACS), so European winter storms are not covered.
 - **Sea level rise** is judged from the coastal maps plus local projected rise, not a fine-scale elevation model.
-- **Cyclone futures** in the score are held at today's frequency; only the damage uses future winds.
+- **Cyclone futures** in the score are held at today's frequency; only the damage uses future winds. Beyond STORM's
+  mid-century run the wind change is held, not projected: no open dataset gives local cyclone winds for 2100, so 2100
+  cyclone damage under SSP2-4.5 and SSP5-8.5 is STORM's 2015-2050 result. Where STORM's winds rise, that makes 2100
+  damage probably an underestimate, not a forecast: all four STORM models agree that mean maximum winds rise by 2050
+  (Bloemendaal et al. 2022), and holding the change there does not carry the rise further. The paper gives no basis for
+  scaling either its rises or its falls past its own run.
 - **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself.
 - **The climate change part and the 1-in-100 event damage are not validated.** No source checks the size of the climate
   change part: it inherits every assumption of the expected annual damage, and its baseline is not the same period for
@@ -329,20 +449,44 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
   restoration, so a hospital's operations loss is an upper-side figure. Reading Table 14.12 another way (18 and 24
   months as all-in times) would give about 1.3 times the office figure at shallow depth (18 months against 14)
   instead of 1.7 times.
+- **Care and nursing homes (changed 19 December 2026).** Care and nursing homes have their own class, Hazus RES6 (nursing
+  home), labelled "Care and nursing home". A type holding "care home", "nursing home" or "residential care" takes it.
+  Until 19 December 2026 these types matched the residential class through "home" or "residential", and so took the
+  restoration months of a block of flats (Hazus RES3) and no output recapture. Hazus Table 14.12 gives RES5 and RES6 the
+  same flood restoration time as offices and clinics (14 and 18.5 months for the first two depth bands, 25 for the third,
+  capped at 24, and 18 at total loss), and Table 14.16 a recapture of 60%. So a care home's flood downtime is 3% to 33%
+  longer an event than before, and its operations lost about half as large after a flood, and 40% of before after wind or
+  fire; damage does not change. The damage curve (JRC residential), the wind multipliers (residential's, by AFC's
+  judgement: the RES6 row of Hazus Hurricane Table 8-15 has not been read) and the absence of a heat setting are kept
+  from the residential class, AFC's judgement: JRC has no curve for care buildings, and no source gives a care home's
+  work intensity. "Retirement home" stays residential, as it can mean independent housing, and "assisted living" and
+  "nursing facility" stay as they were; type "care home" for a care home (c034).
 - **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
-  an unrecognised type separated 14 December 2026).** The class is the first one, in a fixed order, whose pattern matches
-  the type text. An empty type is screened as an office and labelled "Office (assumed: no type given)". A text that
-  matches none is screened as the same office, with the same figures, and labelled "Office (assumed: type not
-  recognised)". Both have the class key `assumed_office`; only the label differs (c074). This is AFC's own rule, not a
-  published one. Until 13 December 2026 the data
-  centre pattern, which comes before warehouse, industrial and office, also matched "DC" on its own (the usual short form of
+  an unrecognised type separated 14 December 2026; short words and the order of some texts changed 19 December 2026;
+  more solar, wind and hyperscale texts read 23 December 2026).**
+  The class is the first one, in a fixed order, whose pattern matches the type text. An empty type is screened as an
+  office and labelled "Office (assumed: no type given)". A text that matches none is screened as the same office, with the
+  same figures, and labelled "Office (assumed: type not recognised)". Both have the class key `assumed_office`; only the
+  label differs (c074). This is AFC's own rule, not a published one. Until 13 December 2026 the data centre pattern, which
+  comes before warehouse, industrial and office, also matched "DC" on its own (the usual short form of
   distribution centre) and "colo" or "server" inside longer words, so assets typed "Grocery DC", "Washington DC office",
   "Colorado office", "Cologne office", "Colombo port", "Colour works", "Ecology centre" or "Observer station" were screened
   as data centres, with the data centre damage curve, flood restoration months, wind multipliers, heat setting and output
   recapture. A data centre now needs "data centre" (also "data-centre"), "colo" or "co-location", "server" or "servers" as
   whole words, or "DC" together with "data", "hosting" or "hyperscale" in the same text. A bare "DC" is screened as the
   assumed office. A real data centre typed only "DC" therefore gets the office figures until its type is written as "data
-  centre", so check the class label in the result. The changelog lists the type texts that changed class (c068).
+  centre", so check the class label in the result. The changelog lists the type texts that changed class (c068). Since
+  19 December 2026, short words that matched inside longer words by accident match only as whole words ("port", "plant",
+  "mall", "mine"), at the end of a word ("mill", "mills", "milling") or at the start of a word ("resid"). The meant
+  compounds are kept: "seaport", "airport", "heliport" and "freeport"; "megamall", "supermall" and "minimall". "Mining",
+  "minerals" and "export processing" are new industrial words. "Storey" is no longer read as a store. "Factory outlet"
+  and "Retail warehouse" are retail; solar farms and parks, wind farms and parks, and tank farms are industrial;
+  plantations and smallholdings are agricultural; and "hyperscale" on its own is a data centre (c075). Since
+  23 December 2026, "PV" and "photovoltaic" before "farm" or "park" read as "solar" does, a hyphen may stand between the
+  two words ("Solar-farm", "Wind-farm"), and "hyperscaler" reads as "hyperscale" does (c143). Solar and wind farms are
+  industrial by AFC's own word list; the industrial figures were not calibrated for them. An office named with one of
+  these words takes the same class ("Hyperscaler office" is a data centre, "Wind-farm office" industrial), so check the
+  class label in the result.
 
 ## 8. Reference: bands, impacts and limits, from the code
 
@@ -352,11 +496,11 @@ _Generated from the code of version 2.0.0. Edit src/hazards.js, src/screen.js or
 
 ### Scoring
 
-Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon.
+Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon, leaving out temperature rise, which is shown as an indicator of background warming but not counted.
 
 ### Scenarios and horizons
 
-Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models) added to the same 1995-2014 baseline. Flood maps exist for RCP4.5 and RCP8.5 to 2080, so SSP1-2.6 and RCP2.6 use RCP4.5 and 2100 uses 2080; the card flags these. Where CMIP5 has no open data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level), RCP views use the SSP with the same forcing and say so.
+Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models, on a 2 degree grid) added to the same 1995-2014 baseline. Future flood maps exist only for RCP4.5 and RCP8.5, to 2080: SSP2-4.5 and SSP5-8.5 views use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080, for flooding and sea level rise alike. Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100). Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming. Where a site has no fire weather data, wildfire damage keeps today's burn chance. All of these are stand-ins: the card flags these. Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole. The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026).
 
 | Family | Scenarios | Horizons |
 | --- | --- | --- |
@@ -367,10 +511,10 @@ Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 r
 
 | Hazard | Type | What is measured | 1 Very low | 2 Low | 3 Medium | 4 High | 5 Very high | Impact | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **River flooding** | acute | Depth of a 1-in-100-year (1% a year) river flood at the asset, 90 m grid (1 km where the 90 m map is not used) | Not in the mapped flood area and none within about 1 km | Flood area within about 1 km | Up to 0.5 m deep | 0.5 to 1.5 m deep | 1.5 m or deeper | Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the local flood protection standard (FLOPROS); downtime from FEMA Hazus restoration times | JRC/CEMS global river flood hazard maps v2.1.2 (90 m, present climate) where the 90 m map is used, else WRI Aqueduct Floods v2 (1980 baseline); change to 2030, 2050 and 2080 under RCP4.5 and RCP8.5 from WRI Aqueduct Floods v2, median of five climate models |
+| **River flooding** | acute | Depth of a 1-in-100-year (1% a year) river flood at the asset, 90 m grid (1 km where the 90 m map is not used) | Not in the mapped flood area and none within about 1 km (smaller rivers and streams are not mapped) | Flood area within about 1 km | Up to 0.5 m deep | 0.5 to 1.5 m deep | 1.5 m or deeper | Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the local flood protection standard (FLOPROS); downtime from FEMA Hazus restoration times | JRC/CEMS global river flood hazard maps v2.1.2 (90 m, present climate) where the 90 m map is used, else WRI Aqueduct Floods v2 (1980 baseline); change to 2030, 2050 and 2080 under RCP4.5 and RCP8.5 from WRI Aqueduct Floods v2, median of five climate models |
 | **Coastal flooding** | acute | Depth of a 1-in-100-year (1% a year) coastal flood at the asset, 1 km grid | Not in the mapped flood area and none within about 1 km | Flood area within about 1 km | Up to 0.5 m deep | 0.5 to 1.5 m deep | 1.5 m or deeper | Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the coastal protection standard where FLOPROS gives one (design or policy layers, for the area or within 0.75 degree; otherwise none); the figure without defences is in the detail and the downloads; downtime from FEMA Hazus restoration times | WRI Aqueduct Floods v2: present-day sea level; 2030, 2050 and 2080 under RCP4.5 and RCP8.5 with median sea level rise and land subsidence |
-| **Tropical cyclones** | acute | How often tropical cyclones passed within 100 km, 1980 to 2024 | Less than 1 tropical storm in 50 years | Tropical storms (34 kt+) at least once in 50 years | Hurricane-force (64 kt+) once in 33 years or more, or tropical storms every 5 years | Hurricane-force once in 10 years or more, or a major storm (96 kt+) once in 50 | Hurricane-force once in 4 years or more, or a major storm once in 20 | Expected annual damage from STORM wind speeds at return periods of 10 to 1000 years and the Emanuel wind damage curve with Eberenz et al. regional calibration; downtime from FEMA Hazus hurricane recovery times | NOAA IBTrACS v04r01 best tracks, 1980 to 2024 (score); STORM synthetic cyclone winds (damage), future winds scaled from STORM's high-emissions mid-century run by global warming |
-| **Wildfire** | acute | Average share of the surrounding land (about 25 km grid) burnt each year by non-agricultural fires, 2001 to 2020 | Almost no fire recorded | 0.05% to 0.5% a year, or fires in 8 of 20 years | 0.5% to 1.5% a year | 1.5% to 5% a year | 5% a year or more | Expected annual damage = chance of burning a year x 11% loss given fire (USDA Forest Service response function, built-up share). The chance is the 25 km burned fraction, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve | GFED5 burned area (Chen et al. 2023); fire weather days from the Canadian Fire Weather Index in 14-16 CMIP6 models (Quilcaille et al. 2023). Future scores go up one band where fire weather days rise by half or more |
+| **Tropical cyclones** | acute | How often tropical cyclones passed within 100 km, 1980 to 2024 | Less than 1 tropical storm in 50 years | Tropical storms (34 kt+) at least once in 50 years | Hurricane-force (64 kt+) once in 33 years or more, or tropical storms every 5 years | Hurricane-force once in 10 years or more, or a major storm (96 kt+) once in 50 | Hurricane-force once in 4 years or more, or a major storm once in 20 | Expected annual damage from STORM wind speeds at return periods of 10 to 1000 years and the Emanuel wind damage curve with Eberenz et al. regional calibration; downtime from FEMA Hazus hurricane recovery times | NOAA IBTrACS v04r01 best tracks, 1980 to 2024 (score); STORM synthetic cyclone winds (damage), future winds scaled from STORM's high-emissions 2015-2050 run by global warming, up to STORM's own change and held there |
+| **Wildfire** | acute | Average share of the land within about 25 km (the 2 x 2 GFED5 0.25 degree cells round the square, about 0.5 degree) burnt each year by non-agricultural fires, 2001 to 2020 | Almost no fire recorded | 0.05% to 0.5% a year, or fires in 8 of 20 years | 0.5% to 1.5% a year | 1.5% to 5% a year | 5% a year or more | Expected annual damage = chance of burning a year x 11% loss given fire (USDA Forest Service response function, built-up share). The chance is the 25 km burned fraction, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve | GFED5 burned area (Chen et al. 2023); fire weather days from the Canadian Fire Weather Index in 14-16 CMIP6 models (Quilcaille et al. 2023). Future scores go up one band where fire weather days rise by half or more |
 | **Extreme heat** | acute | Days a year above 35 C, or with a heat index of 39 C or more (humid heat), whichever is higher | Fewer than 2 days | 2 to 9 days | 10 to 29 days | 30 to 59 days | 60 days or more | Working days lost a year from the Foster et al. (2021) work capacity curve, by work intensity and air conditioning | World Bank Climate Change Knowledge Portal, CMIP6 ensemble median (0.25 degree); CMIP5 days above 35 and 40 C from the IPCC AR6 Atlas for RCPs |
 | **Temperature rise** | chronic | Rise in mean annual temperature from 1995-2014 | Under 1.0 C | 1.0 to 1.4 C | 1.5 to 1.9 C | 2.0 to 2.4 C | 2.5 C or more | Shown as a change; not converted to money | World Bank CCKP CMIP6 ensemble median (SSP); IPCC AR6 Atlas CMIP5 median of 21 to 29 models (RCP) |
 | **Changing rainfall** | chronic | Change in annual rainfall (wetter or drier) or in the wettest 5 days of the year, from 1995-2014; the larger counts | Under 5% | 5% to 9% | 10% to 19% | 20% to 29% | 30% or more | Shown as a change; not converted to money | World Bank CCKP CMIP6 ensemble median (SSP); IPCC AR6 Atlas CMIP5 (RCP): annual precipitation and Rx5day |
@@ -389,7 +533,8 @@ Value at risk: expected annual damage x asset value, plus operations lost x annu
 
 - Indicative screening for portfolio prioritisation, of the kind used in TCFD and ISSB (IFRS S2) disclosures. It is not a site-specific risk assessment, a flood risk assessment or a valuation.
 - Each asset is a single point. Flood maps are on a 90 m grid for rivers (1 km where it is not used) and a 1 km grid for coasts, and climate indicators on a 25 km grid, so local features (defences, drainage, ground levels, building design) are not represented.
-- River and coastal flood maps show depths without local defences, and the flood scores use those depths. FLOPROS protection standards lower only the flood damage, downtime, days affected and value at risk: for rivers, the recorded design or policy standard, else in most places one modelled from national income and flood risk; for coasts, a recorded design or policy standard, else one taken from a recorded area within 0.75 degree (about 80 km), else none (which can mean no record rather than no defences). Surface water (pluvial) flooding and groundwater are not included, so an asset outside the mapped flood areas can still flood.
+- River and coastal flood maps show depths without local defences, and the flood scores use those depths. FLOPROS protection standards lower only the flood damage, downtime, days affected and value at risk: for rivers, the recorded design or policy standard, else in most places one modelled from national income and flood risk; for coasts, a recorded design or policy standard, else one taken from a recorded area within 0.75 degree (about 80 km), else none (which can mean no record rather than no defences). Surface water (pluvial) flooding and groundwater are not included, so an asset outside the mapped flood areas can still flood. In every future view the protection standard stays at today's return period, which assumes defences are raised as floods grow; where floods grow, defences kept at today's height would give higher future damage than shown.
+- Small rivers and streams are not in the river flood maps. The 90 m map (JRC) models only rivers that drain more than 500 km2, and the 1 km map (WRI Aqueduct), used where the 90 m map is not, floods land only from rivers above a size threshold, so a Very low river flood score can mean the nearby river is not modelled, not that it cannot flood. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level flood mapping, for flat lowland rivers (the simplified method leaves out backwater) or for assessing the effect of bridges, levees and weirs. Where the 1 km river map has no value at a point (on water or at the shore) and no flood is mapped within about 1 km, the river score is Very low by default and its text says there is no river flood data.
 - Coastal flood maps use modelled extreme sea levels on a global 1 km terrain model and leave out waves. Today's coastal map includes no land subsidence; the 2030, 2050 and 2080 maps add subsidence modelled from groundwater extraction, not measured, so a coastal city sinking faster than modelled can flood sooner and deeper than shown.
 - Wind covers tropical cyclones only. Extratropical windstorms, such as the European winter storms that are a major cause of insurance losses, are not modelled, so a Very low tropical cyclone score says nothing about wind risk in Europe or at other high latitudes.
 - Climate projections are the median of the model ensemble; individual models and years vary widely around it.
@@ -406,22 +551,30 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 
 - Baugh, C., Colonese, J., D'Angelo, C., Dottori, F., Neal, J., Prudhomme, C. and Salamon, P. (2024) Global river flood hazard maps, version 2.1.2. European Commission, Joint Research Centre. http://data.europa.eu/89h/jrc-floods-floodmapgl_rp50y-tif (CC BY 4.0). The v2 method is described in the dataset's README, CHANGELOG and the CEMS wiki (https://confluence.ecmwf.int/display/CEMS/CEMS-Flood+flood+inundation+maps).
 - Bloemendaal, N. et al. (2020) Generation of a global synthetic tropical cyclone hazard dataset using STORM. *Scientific Data* 7, 40. doi:10.1038/s41597-020-0381-2. Data: doi:10.4121/12705164 and doi:10.4121/14510817.v3 (CC0).
+- Bloemendaal, N. et al. (2022) A globally consistent local-scale assessment of future tropical cyclone risk. *Science Advances* 8, eabm8438. doi:10.1126/sciadv.abm8438.
 - Chen, Y. et al. (2023) Multi-decadal trends and variability in burned area from the fifth version of the Global Fire Emissions Database (GFED5). *Earth System Science Data* 15. Data: Zenodo record 7668424 (CC BY 4.0).
 - CIESIN (2018) Gridded Population of the World, Version 4 (GPW v4), Population Density, Revision 11. NASA SEDAC.
+- Dijkstra, L. et al. (2021) Applying the Degree of Urbanisation to the globe: A new harmonised definition reveals a different picture of global urbanisation. *Journal of Urban Economics* 125, 103312. doi:10.1016/j.jue.2020.103312.
 - Dottori, F., Salamon, P., Bianchi, A., Alfieri, L., Hirpa, F. A. and Feyen, L. (2016) Development and evaluation of a framework for global flood hazard mapping. *Advances in Water Resources* 94, 87-102. doi:10.1016/j.advwatres.2016.05.002. The method paper of version 1 of the JRC maps; version 2 is not yet published (its paper is "under preparation", README R01).
 - Eberenz, S., Lüthi, S. and Bresch, D. N. (2021) Regional tropical cyclone impact functions for globally consistent risk assessments. *Natural Hazards and Earth System Sciences* 21, 393-415. doi:10.5194/nhess-21-393-2021.
 - Emanuel, K. (2011) Global warming effects on U.S. hurricane damage. *Weather, Climate, and Society* 3, 261-268.
 - FEMA, Hazus Flood Model Technical Manual 2.1 and Hazus Hurricane Model Technical Manual 4.2.3.
 - Foster, J. et al. (2021) Advances and gaps in the science and practice of work capacity loss due to heat. *International Journal of Biometeorology*. doi:10.1007/s00484-021-02105-0.
 - Garner, G. G. et al. (2021) IPCC AR6 Sea Level Projections. Zenodo. doi:10.5281/zenodo.5914709.
+- Google Earth Engine Data Catalog (2026) WRI Aqueduct Floods Hazard Maps Version 2, "Google Earth Engine team recommendation" (accessed 17 December 2026). https://developers.google.com/earth-engine/datasets/catalog/WRI_Aqueduct_Flood_Hazard_Maps_V2.
 - HM Treasury (2026) Green Book Discount Rate Review: HM Treasury response, Box 1.A (updated 28 October 2026). https://www.gov.uk/government/publications/green-book-discount-rate-review-2026/green-book-discount-rate-review-hm-treasury-response. Crown copyright, Open Government Licence v3.0.
 - HM Treasury (2026) Green Book supplementary guidance: discounting. HM Treasury, October 2026, ISBN 978-1-918417-98-2. https://www.gov.uk/government/publications/green-book-supplementary-guidance-discounting. Chapter 3 (paragraphs 3.8, 3.9 and 3.12) and Annex A (Discount factors), the factors for years 0 to 125. Crown copyright, Open Government Licence v3.0.
 - Huizinga, J., de Moel, H. and Szewczyk, W. (2017) Global flood depth-damage functions. JRC Technical Report, European Commission. doi:10.2760/16510.
+- JRC (2017) Global flood depth-damage functions: database, `copy_of_global_flood_depth-damage_functions__30102017.xlsx`. JRC Publications Repository, record JRC105688. https://publications.jrc.ec.europa.eu/repository/bitstream/JRC105688/copy_of_global_flood_depth-damage_functions__30102017.xlsx. The source of the flood curve points; read by AFC in December 2026 and checked against the CLIMADA Petals and OS-Climate physrisk copies (section 5).
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629.
 - Knapp, K. R. et al. (2010) The International Best Track Archive for Climate Stewardship (IBTrACS). *Bulletin of the American Meteorological Society* 91, 363-376. Data: doi:10.25921/82ty-9e16.
+- Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
 - Quilcaille, Y. et al. (2023) Fire weather index data under historical and shared socioeconomic pathway projections in CMIP6 from 1850 to 2100. *Earth System Science Data* 15, 2153-2177. doi:10.5194/essd-15-2153-2023. Data: doi:10.3929/ethz-b-000583391.
 - Scott, J. H. et al. (2020) Wildfire Risk to Communities. USDA Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2.
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.
+- Tiggeloven, T. et al. (2020) Global-scale benefit-cost analysis of coastal flood adaptation to different flood risk drivers using structural measures. *Natural Hazards and Earth System Sciences* 20, 1025-1044. doi:10.5194/nhess-20-1025-2020.
+- van Vuuren, D. P. et al. (2026) The Scenario Model Intercomparison Project for CMIP7 (ScenarioMIP-CMIP7). *Geoscientific Model Development* 19, 2627-2656. doi:10.5194/gmd-19-2627-2026.
 - Ward, P. J. et al. (2020) Aqueduct Floods Methodology. World Resources Institute technical note.
+- Winsemius, H. C. et al. (2013) A framework for global river flood risk assessments. *Hydrology and Earth System Sciences* 17, 1871-1892. doi:10.5194/hess-17-1871-2013.
 - World Bank Group, Climate Change Knowledge Portal: CMIP6 0.25 degree downscaled data, https://climateknowledgeportal.worldbank.org.
 - IFRS Foundation (2023) IFRS S2 Climate-related Disclosures. TCFD (2017, 2021) Recommendations and Implementing Guidance.
