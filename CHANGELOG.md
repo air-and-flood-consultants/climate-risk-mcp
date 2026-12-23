@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Changed: the flood limits give published sizes for small rivers and European protection, and say what is counted beyond the standard (wording only, c103, carrying c116)
+
+No score, band, damage, downtime, value at risk or present value changes. No limits item is added.
+
+- The protection limit says damage counts nothing up to the FLOPROS standard and the full mapped depth beyond it, so an
+  overtopped defence that still holds back water is counted as absent, which overstates flooding (Lasch et al. 2026, a
+  preprint). It also says FLOPROS can be optimistic for rivers in Europe: 100 years for England outside London, where the
+  Environment Agency's own standards average 30 (Paprotny et al. 2025). Neither effect has been sized for the engine.
+- The small-rivers limit gives a finer global model's published hit rate, on average 42% in basins under 50 km2 against
+  62% at 1,000 km2 or more (Sadana et al. 2026), and says the engine's maps are likely to find less.
+- `docs/METHODOLOGY.md` section 7 and the generated section 8 follow, with five references.
+- Tests: `test/unit/c103-flood-limits-numbers.test.mjs`.
+
 ### Removed: two dead test files (c098)
 
 Tests only. No file in `src/`, `public/` or `scripts/` changes, so no score, impact, card, route or tool definition moves,
