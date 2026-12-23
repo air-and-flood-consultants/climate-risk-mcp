@@ -9,6 +9,8 @@ added. Two downloads look different: the maps in the per-hazard PDFs (`POST /api
 ZIP (`"format": "zip"`) now draw the coast and the land borders, where c003's maps said "Coast and borders not drawn". The note under
 each map names Natural Earth and is longer. No figure, score or table changes.
 
+- The map pages' right column in the per-hazard PDFs is set a point closer at each of its four gaps so that the coast note
+  fits; no wording changes.
 - `scripts/grids/build_basemap.py` (new, Python standard library only) cuts Natural Earth 1:10m coastline and admin 0 boundary lines
   (land), version 5.1.2 (public domain), into the ten-degree tiles of c003's format. A segment longer than 1 degree is split into
   parts of at most 1 degree, each part goes into every tile its two ends span, and every vertex is rounded to 1/2000 degree (about
