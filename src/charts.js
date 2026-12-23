@@ -368,7 +368,10 @@ function figureText(m, x) {
 function cellTip(reply, k, viewId, labels) {
   const v = reply.views[viewId], b = v ? Number(v.bands[k]) : 0;
   if (!(b >= 1 && b <= 5)) return null;
-  const figs = reply.measures.map((m) => m.label.replace("_", figureText(m, (m.where === "fixed" ? reply.fixed : v)[m.key]?.[k]))).join("");
+  const figs = reply.measures.map((m) => {
+    const x = (m.where === "fixed" ? reply.fixed : v)[m.key]?.[k];
+    return m.omitNull && x == null ? "" : m.label.replace("_", figureText(m, x));
+  }).join("");
   let tip = `${labels.bands[b]}: ${reply.legend[b - 1]}. ${figs.charAt(0).toUpperCase() + figs.slice(1)}.`;
   const r = v.raised ? Number(v.raised[k]) : 0;
   if (r === 1) tip += ` Raised one band from ${labels.bands[b - 1]} (${reply.legend[b - 2]}) because fire weather days rise by half or more.`;
