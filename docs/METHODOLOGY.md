@@ -93,7 +93,7 @@ A screening of 250 assets takes well under a second once the tiles are read.
 | Tropical cyclones (damage) | STORM 10-minute wind speed return periods (Bloemendaal et al. 2020, 2022), present and the median of four future HighResMIP models | 10 km, regridded | present; future scaled by global warming (IPCC AR6 WG1 Table 4.5) up to STORM's own change (SSP5-8.5, 2015-2050) and held there | CC0 |
 | Wildfire | GFED5 burned area (Chen et al. 2023), non-crop fires | 0.25 degree cells, averaged 2 x 2 round each square (about 0.5 degree) | 2001-2020 | CC BY 4.0 |
 | Fire weather | Canadian Fire Weather Index extremes in 14 to 16 CMIP6 models (Quilcaille et al. 2023), as a ratio to 1995-2014, capped at 3 | 0.25 degree | SSP1-2.6, SSP2-4.5, SSP5-8.5 | CC BY 4.0 |
-| Population density | GPW v4 rev 11 (CIESIN) via the World Bank CCKP, to damp the 25 km burned fraction in dense urban areas | 0.25 degree | 1995-2014 | CC BY 4.0 |
+| Population density | GPW v4 rev 11 (CIESIN) via the World Bank CCKP, to damp the 25 km burned fraction in dense urban areas and to say in the wildfire note where a square is dense | 0.25 degree | 1995-2014 | CC BY 4.0 |
 | Heat, temperature, rainfall, drought (SSP) | World Bank Climate Change Knowledge Portal, CMIP6 downscaled ensemble medians: tas, hd30, hd35, hd40, heat index days, tropical nights, pr, Rx5day, SPEI-12, longest dry spell | 0.25 degree | 1995-2014; SSP1-2.6, SSP2-4.5, SSP5-8.5 for 2020-2039, 2040-2059, 2080-2099 | CC BY 4.0 |
 | Same indicators (RCP) | IPCC AR6 Interactive Atlas CMIP5 dataset (Iturbide et al. 2022): median of 21 to 29 models' change on 1995-2014, added to the CCKP baseline | 2 degree, interpolated | RCP2.6, RCP4.5, RCP8.5, same windows | CC BY 4.0 |
 | Sea level rise | NASA Sea Level Projection Tool / IPCC AR6 WG1 regional projections (Garner et al. 2021) via the World Bank CCKP, with the Aqueduct coastal maps | 0.25 degree | SSP scenarios to 2100 | CC BY 4.0 |
@@ -364,7 +364,7 @@ tests do not read the real tiles: they use synthetic tiles in an in-memory stand
   damage is. Lagos scores High from burning in a box about 55 km across, and the engine cannot say where in it the burning
   was. A hold of the band at Medium in squares of 1,500 people per km2 or more was tested over the whole grid and not
   used, because homes burnt in two of the dense squares it would have lowered, Sylmar in 2008 and Tierrasanta in 2003
-  (CAL FIRE; City of San Diego Fire-Rescue). At such an edge the damage may also be too low, because the density damping
+  (LAist, 17 November 2008; City of San Diego Fire-Rescue). At such an edge the damage may also be too low, because the density damping
   cannot tell an edge from a core. Land cover near the site is needed (for example GHSL or ESA WorldCover). GFED5's
   small-fire estimates also count some farmland burning (Zurich).
 - **River flood at 90 m: what the maps are** (from the release that binds the tiles). The JRC/CEMS maps are a model on a 90 m elevation model, not a survey, and
