@@ -250,9 +250,10 @@ function wildfireOf(c, h, cl) {
 }
 
 // The score objects of the climate hazards `ids` (CLIMATE_IDS) for one 0.25 degree cell `c` (as Reader.at gives it) and one
-// horizon `h`, without impacts: scoreLocation adds those. `cl` is climateOf(c, h) (worked out here if not given). A sea cell
-// gives null, and so does a chronic hazard at Today. Pure: the card's map squares are scored by this same function, so
-// the square an asset sits on always has the asset's own score.
+// horizon `h`, without impacts: scoreLocation adds those. `cl` is climateOf(c, h) (worked out here if not given). A cell
+// with no tile gives null; a sea cell inside a tile is scored here, though screenPortfolio refuses an asset there. So does a
+// chronic hazard at Today. Pure: the card's map squares are scored by this same function, so the square an asset sits on
+// always has the asset's own score.
 export function climateScores(c, h, ids = CLIMATE_IDS, cl) {
   const out = {};
   if (!(c && c.tas_hist != null)) { for (const id of ids) out[id] = null; return out; }

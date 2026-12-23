@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Fixed: points in the open sea are refused, as the documents say (c168)
+
+The documents said that a point at sea is reported, not scored, but the engine refused one only where there is no climate
+tile. Half the cells inside the tiles have no country, and a point there was scored with no warning: London with its
+latitude and longitude swapped falls in the Indian Ocean and got a score.
+
+- A point now counts as at sea where there is no climate tile, or where its 0.25 degree cell holds none of three signs of
+  land: a country, a population figure or a drought index (SPEI-12) value. All three layers are already in the tiles, so no
+  data changes. Of the 612,800 cells in the tiles, 264,884 are now refused (before: none). Of the 304,462 with no country,
+  39,578 are still scored.
+- Checked by name: 29 small islands (Hanga Roa on Easter Island among them), harbours, estuaries, reclaimed land, the 12
+  sample assets and 9 test points are scored; seven points in the open sea are refused. No inhabited island that was
+  checked and has a climate tile is refused. A few small islands have no tile and are refused, as before.
+- A point that is still scored gets exactly the figures it had before.
+- The reason now reads: "Check the coordinates (swapped, or a minus sign missing?): this point is at sea, or on an island
+  too small for the climate data, so it couldn't be scored."
+- For API users: such an asset now has `problem` set and `location`, `overall`, `scores` and `risk` null, and is left out of
+  the portfolio totals.
+- Still scored, with no warning: a point in the sea within three cells of land as the country or drought layer sees it
+  (0.75 degree, up to about 80 km north to south). The drought layer also holds values at some points further from any
+  coast: of six sample assets moved into the sea by flipping the sign of the latitude, five are refused and one (in the
+  South Pacific) is still scored. The map still colours squares in the open sea, though an asset there is not scored.
+- The c133 entry below calls the scoring of 28.75 N, 154.75 W "a known fault, to be fixed separately". That point is no
+  longer scored.
+
 ### Changed: the cyclone score's four IBTrACS layers are rebuilt from one pinned file (c133)
 
 The tropical cyclone score's layers (`tc34`, `tc64`, `tc96`, `tcmax` of the climate tiles) are rebuilt with

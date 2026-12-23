@@ -20,7 +20,14 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
 1. **Locate.** Coordinates win. Otherwise the address is looked up on OpenStreetMap Nominatim (at most 25 a screening,
    one a second, cached 24 hours). A town or city name is placed at its centre and the report says so; a name that
    fits two places about equally well (Cambridge: England or Massachusetts) is not guessed, and the user is asked for
-   the country or state. Results coarser than a town are refused, and points at sea are reported, not scored.
+   the country or state. Results coarser than a town are refused, and points at sea are reported, not scored. A point
+   counts as at sea where there is no climate tile, or where its 0.25 degree cell holds none of three signs of land:
+   a country, a population figure or a drought index (SPEI-12) value (AFC's rule, code from 23 December 2026). The
+   drought index is the grid's own mark of land: a climate tile is made only where it has a value. The country and
+   drought layers each reach three cells out from the land they see (0.75 degree: up to about 80 km north to south,
+   and less east to west away from the equator), so a point in the sea within three cells of land as either layer sees
+   it is still scored, from the climate figures of its own cell. Offshore sites such as wind farms and platforms are
+   not covered. A few small islands have no climate tile and are refused too.
 2. **Read the hazard tiles.** All hazard data were processed once into compact tiles that ship with the server, so a
    screening calls no outside data service. Climate tiles are on a 0.25 degree grid (about 25 km; 721 x 1,440 cells,
    206 layers, tiles of 40 x 40 cells); flood tiles are on a 30 arc-second grid (about 1 km; 21,600 x 43,200 cells,
@@ -28,7 +35,8 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    also show the flood squares around a selected asset (a 41 x 41 window of 1 km cells, from 7 December 2026), read from
    the same tiles and coloured with the depth bands the flood score uses; it changes no score. For the six climate
    hazards it shows a 17 x 17 window of 0.25 degree squares (from 9 December 2026), each square scored by the same code
-   that scores an asset standing at its centre, with the figures that set the band; this changes no score either.
+   that scores an asset standing at its centre (squares in the open sea are coloured too, though an asset there is not
+   scored), with the figures that set the band; this changes no score either.
    The printed figures of temperature rise, changing rainfall and drought, in the table, the downloads and the map, are
    cut toward zero to the precision shown, not rounded to the nearest (AFC's own print rule, code from 18 December 2026),
    so a figure always agrees with its band and a printed change is never larger than the stored one. From 20 December 2026
