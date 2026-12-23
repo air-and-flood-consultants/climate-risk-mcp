@@ -12,6 +12,8 @@ be missing, and that the figure does not set the score. The layers' area mean wa
 (METHODOLOGY section 6).
 
 - Tests: `test/unit/c033-sea-level-credit.test.mjs`.
+- Pinned values that changed, because the list of limits grew from nine to ten: the counts and the lists of which limits
+  apply to each hazard, in `test/unit.mjs` and `test/unit/c064-river-limits.test.mjs`.
 
 ### Fixed: missing flags on values borrowed from another scenario or year (c018)
 
