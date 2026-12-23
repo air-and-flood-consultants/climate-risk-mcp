@@ -189,9 +189,10 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     text(String(Math.round((b.downtime_days || 0) * 10) / 10), vcol[3] + 2, d.y + 3, { size: 8 });
   }
   d.y -= 14;
-  // Short on purpose: the list below stops when it runs out of page, so a longer line costs "Most exposed assets" rows. The discount
-  // is named in a few words (the method page has METHOD.var in full) and the climate change part follows each total in brackets.
-  // Without a map the line takes the page's width, as the opening paragraph does.
+  // Short on purpose: the list below stops when it runs out of page, so a longer line costs "Most exposed assets" rows (the list says
+  // how many rows it shows when it is cut, c127). The discount is named in a few words (the method page has METHOD.var in full) and
+  // the climate change part follows each total in brackets. Without a map the line takes the page's width, as the opening
+  // paragraph does.
   const pvLine = Object.entries(r.scenarios).flatMap(([f, sc]) => Object.entries(sc).map(([k, x]) => {
     const p = S.pv[`${f}${k}`];
     return `${x.label} ${num(p.value_2050)} (${num(p.climate_value_2050)})`;
@@ -201,13 +202,19 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
   text("Most exposed assets, 2050 under SSP5-8.5", M, d.y, { f: bold, size: 9.5, color: C.blueDark });
   d.y -= 4;
   const worst = r.assets.filter((a) => a.overall).sort((a, b) => b.overall[F].score - a.overall[F].score || (b.risk.per[F].ead_pct - a.risk.per[F].ead_pct)).slice(0, 8);
+  let shown = 0;
   for (const a of worst) {
     if (d.y < M + 40) break;
     d.y -= 14;
+    shown++;
     chip(M, d.y, a.overall[F].score, 16, 12);
     const drivers = a.overall[F].drivers.map((dr) => Z.find((z) => z.id === dr).label).join(", ");
     text(fit(`${a.name}${a.country ? ` (${a.country})` : ""}`, bold, 8.5, tw * 0.44), M + 22, d.y + 3, { f: bold, size: 8.5 });
     text(fit(`${drivers || "No hazard above Low"}; damage ${pc(a.risk.per[F].ead_pct)} a year`, font, 8, tw * 0.52), M + 22 + tw * 0.46, d.y + 3, { size: 8, color: C.muted });
+  }
+  if (shown < worst.length) {
+    d.y -= 9;
+    text(fit(`${shown} of the ${worst.length} most exposed shown; every asset is in the Assets and scores table`, font, 6.5, tw - 22), M + 22, d.y, { size: 6.5, color: C.muted });
   }
   if (image) {
     try {

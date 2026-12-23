@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Fixed: page 1 of the PDF says when its Most exposed assets list is cut (c127)
+
+The "Most exposed assets" list on page 1 of the portfolio PDF stops when the page runs out, and nothing said so: with a map
+image the 12 sample assets give 6 of the 8 rows. A grey line under the list now gives the rows shown and says that every
+asset is in the table, for example "6 of the 8 most exposed shown; every asset is in the Assets and scores table". Nothing is
+printed when every row fits, as all 8 do for the sample assets without a map image. The summary PDF in the ZIP download is
+made by the same code, so it carries the line too when its list is cut. No row, number or other page changes.
+
+- Tests: `test/unit/c127-pdf-page1-cut-line.test.mjs`.
+- Not in this change: the hazard PDF's map pages, which already mark a cut with "...".
+
 ### Changed: heat and cyclone table text print the figures that set the band, and heat's value is the band figure (c120)
 
 Extreme heat's text prints the two counts that set its band, days above 35 C and days with a heat index of 39 C or more, and
