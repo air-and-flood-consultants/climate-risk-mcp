@@ -13,6 +13,21 @@ be missing, and that the figure does not set the score. The layers' area mean wa
 
 - Tests: `test/unit/c033-sea-level-credit.test.mjs`.
 
+### Fixed: missing flags on values borrowed from another scenario or year (c018)
+
+Some views use data from another scenario or year because their own does not exist. Most said so; some did not. Now sea
+level rise carries the flood-map flags, SSP2-4.5 and SSP5-8.5 flood views say their maps come from the matching RCP, future
+cyclone damage says it scales STORM's one future run (SSP5-8.5, 2015-2050), up to that run's own change, and wildfire says
+when it has no fire weather data (in RCP views, also when its SPEI-12 is then the matching SSP's). The scenario text says the
+same. It adds that temperature rise is a model median at the asset's location, not the IPCC's assessed global warming, and
+that the newest scenario set is expected to top out below SSP5-8.5. One figure still has no flag: 2030 local sea level, which
+is interpolated within its own scenario. No score, damage or money figure has changed.
+
+- Tests: `test/unit/c018-scenario-flags.test.mjs`.
+- Pinned values that changed, because flags were added: the star and flag-line counts of P02's coastal flood and sea level
+  rise PDFs (`test/unit.mjs`), the flag lists of `test/unit/c005-zip-export.test.mjs`, the `/api/flood-window` hashes of
+  P02, P03 and P11 (their replies differ only in the notes of the six SSP2-4.5 and SSP5-8.5 views), and the key list of a
+  future cyclone score in `test/unit/c038-cyclone-cap.test.mjs`, which now ends in `notes`.
 ### Removed: two dead test files (c098)
 
 Tests only. No file in `src/`, `public/` or `scripts/` changes, so no score, impact, card, route or tool definition moves,

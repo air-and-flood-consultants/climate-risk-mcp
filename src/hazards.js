@@ -94,7 +94,8 @@ export const SEA_LEVEL_DEPTH_BAND_M = 1.0;
 export const FLOOD_RINGS = { near: 1, far: 12 };
 
 // ---------------------------------------------------------------- which data each view reads
-// Flood maps exist for RCP4.5 and RCP8.5 to 2080: SSP1-2.6 / RCP2.6 use RCP4.5, and 2100 uses 2080 (both flagged).
+// Flood maps exist for RCP4.5 and RCP8.5 to 2080: SSP1-2.6 / RCP2.6 use RCP4.5, the other SSPs use the matching RCP,
+// and 2100 uses 2080 (all flagged).
 export function viewOf(h) {
   if (!h.family) return { today: true, flood: "hist", notes: [] };
   const sspS = h.family === "ssp" ? h.scenario : SCENARIOS.rcp[h.scenario].pair;
@@ -103,6 +104,7 @@ export function viewOf(h) {
   const fy = h.year === "2100" ? "2080" : h.year;
   const notes = [];
   if (rcpS === "26") notes.push("Flood maps: no low-emissions run, RCP4.5 shown");
+  else if (h.family === "ssp") notes.push("SSP: flood maps from the matching RCP");
   if (h.year === "2100") notes.push("Flood maps: 2080 shown for 2100");
   return { today: false, family: h.family, ssp: sspS, rcp: rcpS, year: h.year, flood: `${fs}_${fy}`, notes };
 }
@@ -225,7 +227,16 @@ function wildfireOf(c, h, cl) {
       wf = { ...wf, score: wf.score + 1, trend: "up", note: `Raised one band: ${signed(dTP)} C warmer and drier (SPEI-12 ${signed(dSP, 2)})` }; raised = 2;
     }
   }
-  return { score: { ...wf, ...(h.family === "rcp" && ratio != null ? { notes: ["RCP: fire weather from the matching SSP (no open CMIP5 fire weather)"] } : {}) }, raised };
+  // the values borrowed or stood in for (c018). With no fire weather data, the warmer-and-drier rule reads SPEI-12, which in
+  // RCP views is the matching SSP's: flagged where the SPEI decides the band, raised or not.
+  const notes = [];
+  if (ratio != null) {
+    if (h.family === "rcp") notes.push("RCP: fire weather from the matching SSP (no open CMIP5 fire weather)");
+  } else if (h.family) {
+    notes.push("Wildfire: no fire weather data here, so damage uses today's burn chance");
+    if (h.family === "rcp" && wf0.score >= 2 && wf0.score <= 4 && cl.dT >= 1.0 && cl.spei_d != null) notes.push("RCP: SPEI-12 in the warmer-and-drier rule from the matching SSP");
+  }
+  return { score: { ...wf, ...(notes.length ? { notes } : {}) }, raised };
 }
 
 // The score objects of the climate hazards `ids` (CLIMATE_IDS) for one 0.25 degree cell `c` (as Reader.at gives it) and one
@@ -404,9 +415,14 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
     const tc = cs.tropical_cyclone;
     if (!h.family) tcToday = wimp.ead;
     const tcNote = tc && h.family && tc.score >= 2 ? cycloneNote(c, winds, wimp.ead, tcToday) : null;
+    // every future view with STORM winds borrows its one future run, at any score (c018)
+    const scaled = h.family && winds && STORM_RPS.some((rp) => c[`storm_${rp}_fut`] != null);
     out.tropical_cyclone[h.id] = tc ? {
       score: tc.score, value: tc.value, text: tc.text, impact: { ...money(wimp), w100: wimp.w100 != null ? r1(wimp.w100) : null, dr100: wimp.dr100 },
       ...(tcNote?.trend ? { trend: tcNote.trend } : {}), ...(tcNote ? { note: tcNote.note } : {}),
+      ...(scaled ? { notes: [h.family === "rcp"
+        ? "RCP: cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by the matching SSP's warming, up to that run's own change"
+        : "SSP: cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by warming, up to that run's own change"] } : {}),
     } : null;
     // ---- wildfire
     if (cs.wildfire) {
@@ -447,8 +463,10 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
     else if (c10 > 0) sl = { score: 2, text: "Coastal flood area within about 10 km" };
     else sl = { score: 1, text: "No coastal flooding mapped within about 10 km" };
     if (sl.score >= 2 && ltext) sl.text += `; ${ltext}`;
+    // scored from the coastal flood map, so it carries that map's flags; a copy, as the two flood hazards share `notes` (c018)
+    const slNotes = h.family === "rcp" ? [...notes, "RCP: local sea level from the matching SSP"] : [...notes];
     out.sea_level_rise[h.id] = { ...sl, value: cf > 0 ? r1(cf) : 0, msl_m: cl.msl != null ? r2(cl.msl) : null,
-      ...(h.family === "rcp" ? { notes: ["RCP: local sea level from the matching SSP"] } : {}) };
+      ...(slNotes.length ? { notes: slNotes } : {}) };
   }
   return out;
 }
