@@ -16,6 +16,7 @@ const table = (head, rows) => [row(head), row(head.map(() => "---")), ...rows.ma
 const SHORT_SOURCES =
   "WRI Aqueduct Floods v2 (CC BY 4.0), FLOPROS (CC BY 3.0), World Bank CCKP CMIP6 (CC BY 4.0), IPCC AR6 Interactive Atlas CMIP5 " +
   "(CC BY 4.0), NOAA IBTrACS, STORM (CC0), GFED5 (CC BY 4.0), Quilcaille et al. 2023 fire weather (CC BY 4.0), GPW v4 (CC BY 4.0), " +
+  "IPCC AR6 sea level projections (Fox-Kemper et al. 2021, Garner et al. 2021, Kopp et al. 2023; CC BY 4.0), " +
   "JRC depth-damage functions (CC BY 4.0), FEMA Hazus, Emanuel 2011 and Eberenz et al. 2021, Foster et al. 2021; addresses © OpenStreetMap contributors (ODbL)";
 
 // full: buildResult(...).full. files: [{ label, where }] (download links or saved file paths), or null.
@@ -119,7 +120,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   out.push(`\n## Method and limits`);
   out.push("Indicative, desk-based screening at single points (90 m river flood grids, or 1 km where the 90 m map is not used, 1 km coastal flood grids and 25 km climate grids) with generic damage curves: " +
     "not a site-specific assessment, flood risk assessment, valuation or loss estimate, and not investment advice. " +
-    "No surface water, groundwater or local flood defences beyond the FLOPROS protection standards, which lower flood damage and downtime but not the flood scores (on the coast, only where FLOPROS records a standard within 0.75 degree). Future flood damage assumes defences are raised to keep today's standard. Small rivers and streams are not in the river maps (the 90 m map models rivers that drain more than 500 km2), and Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for flat lowland rivers (no backwater) or for assessing bridges, levees and weirs. Coastal maps leave out waves, and today's has no subsidence. Wind is tropical cyclones only: extratropical windstorms are not modelled. Future views are ensemble medians. " +
+    "No surface water, groundwater or local flood defences beyond the FLOPROS protection standards, which lower flood damage and downtime but not the flood scores (on the coast, only where FLOPROS records a standard within 0.75 degree). Future flood damage assumes defences are raised to keep today's standard. Small rivers and streams are not in the river maps (the 90 m map models rivers that drain more than 500 km2), and Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for flat lowland rivers (no backwater) or for assessing bridges, levees and weirs. Coastal maps leave out waves, and today's has no subsidence. The local sea level figure can miss fast local sinking. Wind is tropical cyclones only: extratropical windstorms are not modelled. Future views are ensemble medians. " +
     `Other views (2030 and the SSP1-2.6, RCP2.6, RCP4.5 and RCP8.5 scenarios) are in the portfolio table above and in the files. Method, code and data licences: ${REPO}.`);
   out.push(`Data: ${SHORT_SOURCES}.`);
   out.push(`For a site-specific flood or climate risk assessment, Air & Flood Consultants: ${MCP_LINKS.quote}`);

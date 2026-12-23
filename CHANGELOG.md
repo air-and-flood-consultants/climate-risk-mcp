@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Changed: the sea level data's three required citations, and a limit on land motion (c033)
+
+No score, band, depth, damage or money figure changes. The credit for the sea level data now names Fox-Kemper et al.
+(2021), Garner et al. (2021) and Kopp et al. (2023), as its authors require, in every output that carries the sources, and
+the text report names the dataset for the first time. The authors' thanks are on the method page and in DATA-LICENCES. A
+tenth limit says that the local sea level figure holds long-term land motion at a constant rate, so fast local sinking can
+be missing, and that the figure does not set the score. The layers' area mean was checked against AR6's global mean
+(METHODOLOGY section 6).
+
+- Tests: `test/unit/c033-sea-level-credit.test.mjs`.
+- Pinned values that changed, because the list of limits grew from nine to ten: the counts and the lists of which limits
+  apply to each hazard, in `test/unit.mjs` and `test/unit/c064-river-limits.test.mjs`.
 ### Fixed: PV farms, hyphenated solar and wind farms, and "Hyperscaler" reach the class they name (c143)
 
 "Solar farm" was industrial and "Solar PV farm" agricultural; "Hyperscale" was a data centre and "Hyperscaler" the assumed
