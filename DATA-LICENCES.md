@@ -20,12 +20,12 @@ own derived results, not products of the data providers, who do not endorse them
 | FLOPROS | River and coastal flood protection standards | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Scussolini, P. et al. (2016) *NHESS* 16, 1049-1061, doi:10.5194/nhess-16-1049-2016 |
 | World Bank Climate Change Knowledge Portal (CCKP), CMIP6 0.25 degree | Temperature, heat days, heat index days, tropical nights, rainfall, Rx5day, SPEI-12, dry spells, sea level (NASA / IPCC AR6), population density (GPW v4) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (World Bank dataset terms) | World Bank Group, Climate Change Knowledge Portal, climateknowledgeportal.worldbank.org |
 | IPCC AR6 Interactive Atlas dataset, CMIP5 | RCP2.6, RCP4.5 and RCP8.5 change signals | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); CMIP5 unrestricted terms of use | Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset v2, doi:10.20350/digitalCSIC/15490; Iturbide, M. et al. (2022) *Scientific Data* 9, 629. CMIP acknowledgement below |
-| NOAA NCEI IBTrACS v04r01 | Tropical cyclone passages within 100 km, 1980-2024 (derived counts only) | Public domain (NOAA); WMO Resolution 40 for commercial use of agency data | Knapp, K. R. et al. (2010) *BAMS* 91, 363-376; data doi:10.25921/82ty-9e16 |
+| NOAA NCEI IBTrACS v04r01 | Tropical cyclone passages within 100 km, 1980-2024 (derived counts only) | Public domain (NOAA); WMO Resolution 40 for commercial use of agency data | Knapp, K. R. et al. (2010) *BAMS* 91, 363-376; data doi:10.25921/82ty-9e16. File `IBTrACS.since1980.v04r01.nc` of 13 December 2026 (10,936,948 bytes, SHA-256 `5ac8e5fe90a84396e0cee89745ae7c5dda2e51bded49c3ab7862609d27de168e`), www.ncei.noaa.gov, accessed 18 December 2026; NCEI replaces the file in place, so the hash identifies the copy AFC keeps. Dataset Gahtan, J. et al. (2024) IBTrACS Project, Version 4r01 |
 | STORM tropical cyclone wind speed return periods (present and climate change) | Cyclone damage | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Bloemendaal, N. et al. (2020) *Scientific Data* 7, 40; data doi:10.4121/12705164 and doi:10.4121/14510817.v3 |
 | GFED5 burned area | Wildfire, 2001-2020 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Chen, Y. et al. (2023) *Earth System Science Data* 15; Zenodo record 7668424 |
 | CMIP6 fire weather index (Quilcaille et al.) | Change in fire weather days | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Quilcaille, Y. et al. (2023) *ESSD* 15, 2153-2177, doi:10.5194/essd-15-2153-2023; data doi:10.3929/ethz-b-000583391 |
 | GPW v4 rev 11 (CIESIN), via CCKP | Population density, to damp wildfire in dense urban areas | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Center for International Earth Science Information Network (CIESIN), Columbia University (2018), NASA SEDAC |
-| NASA Sea Level Projection Tool / IPCC AR6 WG1, via CCKP | Local sea level rise | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Garner, G. G. et al. (2021) IPCC AR6 Sea Level Projections, doi:10.5281/zenodo.5914709; Fox-Kemper, B. et al. (2021) IPCC AR6 WG1 Chapter 9 |
+| NASA Sea Level Projection Tool / IPCC AR6 WG1, via CCKP | Local sea level rise | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Fox-Kemper, B. et al. (2021) Ocean, Cryosphere and Sea Level Change, IPCC AR6 WG1 Chapter 9, doi:10.1017/9781009157896.011; Garner, G. G. et al. (2021) IPCC AR6 Sea Level Projections, version 20210809, doi:10.5281/zenodo.5914709; Kopp, R. E. et al. (2023) *Geoscientific Model Development* 16, 7461-7489, doi:10.5194/gmd-16-7461-2023. The authors require all three to be cited. Zenodo holds two deposits under this DOI (January and March 2022), both labelled version 20210809 (checked 23 December 2026); AFC took the layers from CCKP and has not confirmed which one CCKP used |
 | Natural Earth 1:50m admin 0 | Country of each asset | Public domain | naturalearthdata.com |
 | Natural Earth 1:10m coastline and admin 0 boundary lines (land), v5.1.2 | Coast and borders on the static maps | Public domain | www.naturalearthdata.com; cut into ten-degree tiles under public/basemap/ne10m/, coordinates rounded to 1/2000 degree (about 56 m) |
 
@@ -33,6 +33,10 @@ own derived results, not products of the data providers, who do not endorse them
 Coupled Modelling, coordinated and promoted CMIP5 and CMIP6. We thank the climate modelling groups for producing and
 making available their model output, the Earth System Grid Federation (ESGF) for archiving the data and providing
 access, and the multiple funding agencies who support CMIP and ESGF.
+
+**Sea level acknowledgement.** We thank the projection authors for developing and making the sea-level rise projections
+available, multiple funding agencies for supporting the development of the projections, and the NASA Sea Level Change
+Team for developing and hosting the IPCC AR6 Sea Level Projection Tool.
 
 ## Methods and curves in the code
 

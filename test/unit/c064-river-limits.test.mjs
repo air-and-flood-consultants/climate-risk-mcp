@@ -27,7 +27,7 @@ const full = res.full;
 
 // 1. The wording
 const [, , limProtect, limRiver] = METHOD.limits;
-eq(METHOD.limits.length, 9, "METHOD.limits has nine items");
+eq(METHOD.limits.length, 10, "METHOD.limits has ten items");
 ok(["500 km2", "a Very low river flood score can mean", "Earth Engine data catalogue advises", "not suitable for", "backwater", "bridges, levees and weirs",
   "no flood is mapped within about 1 km", "no river flood data"].every((s) => limRiver.includes(s)), "limits item 4 says small rivers are not modelled, the catalogue's advice, and the no-data rule");
 ok(!limRiver.includes("WRI says") && !limRiver.includes("The data provider"), "limits item 4 does not credit the advice to WRI or to the data provider");
@@ -107,10 +107,10 @@ ok(PAGES.method.includes("Small rivers and streams are not in the river flood ma
 const md = reportText(full);
 ok(["500 km2", "90 m river flood grids", "Earth Engine data catalogue advises"].every((s) => md.includes(s)), "text client: the limits mention the 90 m river grids, the 500 km2 limit and the catalogue's advice");
 const dashed = [...HAZARDS.flatMap((h) => h.bands), ...METHOD.limits, a.text, b.text].filter((s) => s.includes(EM_DASH));
-eq(dashed, [], "no em dash in any hazard band label, the nine limits items or the two new river band 1 texts");
+eq(dashed, [], "no em dash in any hazard band label, the ten limits items or the two new river band 1 texts");
 
 // 6. The hazard PDFs print the limits that apply to their hazard (LIMIT_HAZARDS, c004's tags by position), so a new limit has to be tagged
-eq(LIMIT_HAZARDS.length, METHOD.limits.length, "LIMIT_HAZARDS has a tag for each of the nine limits");
+eq(LIMIT_HAZARDS.length, METHOD.limits.length, "LIMIT_HAZARDS has a tag for each of the ten limits");
 eq(LIMIT_HAZARDS[3], ["river_flood"], "LIMIT_HAZARDS: the small rivers item applies to river flooding only");
 const assets = full.assets.filter((x) => x.overall), pdfLimits = (h) => R.hazardPdfModel(full, assets[0], h).limits;
 eq(HAZARD_IDS.filter((h) => pdfLimits(h).includes(limRiver)), ["river_flood"], "the small rivers item is printed by the river flood PDF and by no other hazard's");
