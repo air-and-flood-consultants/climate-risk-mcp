@@ -36,7 +36,7 @@ export const HAZARDS = [
   },
   {
     id: "wildfire", label: "Wildfire", short: "Wildfire", type: "acute",
-    measure: "Average share of the surrounding land (about 25 km grid) burnt each year by non-agricultural fires, 2001 to 2020",
+    measure: "Average share of the land within about 25 km (the 2 x 2 GFED5 0.25 degree cells round the square, about 0.5 degree) burnt each year by non-agricultural fires, 2001 to 2020",
     bands: ["Almost no fire recorded", "0.05% to 0.5% a year, or fires in 8 of 20 years", "0.5% to 1.5% a year", "1.5% to 5% a year", "5% a year or more"],
     impact: "Expected annual damage = chance of burning a year x 11% loss given fire (USDA Forest Service response function, built-up share). The chance is the 25 km burned fraction, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve",
     source: "GFED5 burned area (Chen et al. 2023); fire weather days from the Canadian Fire Weather Index in 14-16 CMIP6 models (Quilcaille et al. 2023). Future scores go up one band where fire weather days rise by half or more",
@@ -194,6 +194,12 @@ function cyclone(c) {
   return { score: s, value: toward0(tc64 ?? 0, 2), text };       // the rates are cut toward zero as the popup prints them, so none reads into the band above (c120)
 }
 
+// People per km2, the mean of the 0.25 degree square, from which a wildfire band of High or Very high says that density
+// lowers the damage and not the score. Degree of Urbanisation urban-centre density for 1 km2 cells (Dijkstra et al. 2021,
+// doi 10.1016/j.jue.2020.103312), applied by AFC to the 0.25 degree square mean: stricter than the definition, AFC's choice
+// (c040).
+export const WILDFIRE_DENSE_POPD = 1500;
+
 function wildfireToday(c) {
   const { fire_bf: bf, fire_yrs: yrs } = c;
   if (bf == null) return null;
@@ -202,7 +208,7 @@ function wildfireToday(c) {
   const s = bf >= 0.05 ? 5 : bf >= 0.015 ? 4 : bf >= 0.005 ? 3 : bf >= 0.0005 || yrs >= 8 ? 2 : 1;
   const share = bf * 100;
   const text = bf > 0
-    ? `${share >= 1 ? r1(share) : share >= 0.1 ? r2(share) : "Under 0.1"}% of the surrounding land burns in an average year; fires in ${Math.round(yrs)} of 20 years`
+    ? `${share >= 1 ? r1(share) : share >= 0.1 ? r2(share) : "Under 0.1"}% of the land within about 25 km burns in an average year; fires in ${Math.round(yrs)} of 20 years`
     : "No non-agricultural fire recorded nearby in 2001 to 2020";
   return { score: s, value: r2(share), text };
 }
@@ -224,6 +230,10 @@ function wildfireOf(c, h, cl) {
       const dTP = printed(cl.dT, 1, (v) => band(v, BAND_CUTS.temperature_rise)), dSP = printed(dS, 2, (v) => band(-v, BAND_CUTS.drought));
       wf = { ...wf, score: wf.score + 1, trend: "up", note: `Raised one band: ${signed(dTP)} C warmer and drier (SPEI-12 ${signed(dSP, 2)})` }; raised = 2;
     }
+  }
+  if (wf.score >= 4 && c.popd != null && c.popd >= WILDFIRE_DENSE_POPD) {          // words only: no band depends on density (c040)
+    const dense = `The square averages ${toward0(c.popd, 0)} people per km2, so much of this burning may be outside the built-up area: the damage is lowered for this, the score is not; a site at the edge of the built-up area can face more`;
+    wf = { ...wf, note: wf.note ? `${wf.note}. ${dense}` : dense };
   }
   return { score: { ...wf, ...(h.family === "rcp" && ratio != null ? { notes: ["RCP: fire weather from the matching SSP (no open CMIP5 fire weather)"] } : {}) }, raised };
 }
@@ -307,7 +317,9 @@ export function heatDays(x) { return printed(x ?? 0, 0, (v) => band(v, BAND_CUTS
 
 // What each climate hazard's popup prints, in order: `label` has the figure at "_" (its `unit` follows it, `one` is the
 // unit for 1), `d` is the decimals printed (`trim` drops trailing zeros: 1.2, not 1.20), `signed` puts a + on a rise,
-// `under` prints "under <it>" for a figure above zero but below it. `where`: "fixed" figures are the same in every view, "view" figures change with year and scenario.
+// `under` prints "under <it>" for a figure above zero but below it, `omitNull` leaves the whole label out where there is no
+// figure. `where`: "fixed" figures are the same in every view, "view" figures change with year and scenario. Wildfire's
+// `people` does not set the band: it is the square's density, which the damage uses and the score does not (c040).
 export const BAND_MEASURES = {
   tropical_cyclone: [
     { key: "tc34", label: "Storms a year within 100 km, 1980 to 2024: tropical storms (34 kt+) _", unit: "", where: "fixed", d: 2, under: 0.01 },
@@ -315,8 +327,9 @@ export const BAND_MEASURES = {
     { key: "tc96", label: ", major (96 kt+) _", unit: "", where: "fixed", d: 2, under: 0.01 },
   ],
   wildfire: [
-    { key: "burnt", label: "_ of the surrounding land burnt in an average year", unit: "%", where: "fixed", d: 2, trim: true },
+    { key: "burnt", label: "_ of the land within about 25 km burnt in an average year", unit: "%", where: "fixed", d: 2, trim: true },
     { key: "fire_years", label: "; fires in _ of 20 years", unit: "", where: "fixed", d: 0 },
+    { key: "people", label: "; _ people per km2 on average in the square", unit: "", where: "fixed", d: 0, omitNull: true },
   ],
   extreme_heat: [
     { key: "days", label: "_ a year above 35 C or with a heat index of 39 C or more, whichever is higher", unit: " days", one: " day", where: "view", d: 0 },
@@ -343,7 +356,7 @@ export function bandMeasures(c, h, id, cl) {
   if (!climateScores(c, h, [id], cl)[id]) return null;
   const at = (x, d) => (x == null ? null : toward0(x, d));
   if (id === "tropical_cyclone") return { tc34: at(c.tc34, 3), tc64: at(c.tc64, 3), tc96: at(c.tc96, 3) };
-  if (id === "wildfire") return { burnt: at(c.fire_bf * 100, 2), fire_years: at(c.fire_yrs, 0) };
+  if (id === "wildfire") return { burnt: at(c.fire_bf * 100, 2), fire_years: at(c.fire_yrs, 0), people: at(c.popd, 0) };
   if (id === "extreme_heat") return { days: printed(Math.max(cl.hd35 ?? 0, cl.hi39 ?? 0), 0, (v) => band(v, BAND_CUTS.extreme_heat)) };
   if (id === "temperature_rise") return { dT: printed(cl.dT, 1, (v) => band(v, BAND_CUTS.temperature_rise)) };
   if (id === "precipitation_change") {
