@@ -14,6 +14,31 @@ be missing, and that the figure does not set the score. The layers' area mean wa
 - Tests: `test/unit/c033-sea-level-credit.test.mjs`.
 - Pinned values that changed, because the list of limits grew from nine to ten: the counts and the lists of which limits
   apply to each hazard, in `test/unit.mjs` and `test/unit/c064-river-limits.test.mjs`.
+### Changed: the wildfire text says the burning is for the land within about 25 km, and dense squares say the score is not lowered for density (c040)
+
+No score, damage or money figure moves. The words of the wildfire result change, and the map's popup gains one figure.
+
+- **What the share is of.** "The surrounding land" was wrong: the burned share is the mean of the four GFED5 0.25 degree
+  cells round the square, a box about 55 km across. The asset's text, the hazard's measure and the popup now say "the land
+  within about 25 km".
+- **People per km2.** The popup gives the square's mean population density, for example "2859 people per km2 on average in
+  the square". It sets no band. It is left out where there is no population figure.
+- **A new sentence** where the square averages 1,500 people per km2 or more and the view is High or Very high: "The square
+  averages 2859 people per km2, so much of this burning may be outside the built-up area: the damage is lowered for this,
+  the score is not; a site at the edge of the built-up area can face more". It follows the fire weather note where there is
+  one. It prints in the asset's wildfire note (card, Excel and PDF) and, for the asset's own square, under the card's map
+  and the still maps. At the sample assets, Lagos carries it in all 19 views and Miami at 2100 under SSP5-8.5 and RCP8.5.
+- **Why the score is not lowered.** 86 dense squares read High or Very high today, and the engine cannot tell a city core
+  from a built-up edge among them. A hold of the band at Medium in dense squares was tested over the whole grid and not
+  used, because homes burnt in two of the squares it would have lowered (Sylmar, Los Angeles, 2008; Tierrasanta, San
+  Diego, 2003). A score from the land near the site is planned.
+- **What was checked.** With the new words and the new sentence taken out, every wildfire band, trend, value, note and
+  raised mark of all 612,800 squares with climate data in 19 views is as before, and so are the full results for the 12
+  sample assets and for the public benchmark case points.
+- **Tests.** A new file, `test/unit/c040-dense-wildfire.test.mjs`. The text pattern of c046's wildfire guard and the two
+  popup strings in `test/unit.mjs` take the new words. The three wildfire hashes in `BASE_SHA` (P02, P03, P11) are recorded
+  again for the new words, the `people` figure and Miami's sentence; with those undone each hashes to its old value.
+- **Removed.** `test/unit/zz-c120-step0.test.mjs`, a temporary script left behind by c120.
 
 ### Fixed: missing flags on values borrowed from another scenario or year (c018)
 
@@ -94,6 +119,7 @@ figure always agrees with its band. No score, band, damage, downtime or value at
   Today and RCP sums; every stored cyclone rate from 0 to 60 storms in 45 seasons; the 12 sample sites in all 19 views; and
   the Miami, Dhaka and 11-storm worked examples. One existing assertion changes, c004's figures test for Phoenix heat in
   `test/unit.mjs`, which now expects the hazard PDF's heat figures cut toward zero. `BASE_SHA` and `BASE_SWAP` pass unchanged.
+
 ### Fixed: type patterns no longer match short words inside longer ones, and some texts reach the class they name (c075)
 
 The asset class is the first class, in a fixed order, whose pattern matches the free-text `type`. After the data centre pattern

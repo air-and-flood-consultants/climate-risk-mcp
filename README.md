@@ -198,7 +198,7 @@ One read-only tool, `screen_climate_risk`. Pass up to 60 assets a call (the Chat
 | River flooding | Depth of a 1-in-100-year flood at the asset (90 m grid, 1 km where the 90 m map is not used); damage over return periods 2 to 1000 years above local protection | JRC/CEMS river flood maps v2.1.2, WRI Aqueduct Floods v2, FLOPROS |
 | Coastal flooding | Depth of a 1-in-100-year coastal flood at the asset (about 1 km grid), with sea level rise and subsidence; damage over return periods 2 to 1000 years above local protection | WRI Aqueduct Floods v2, FLOPROS |
 | Tropical cyclones | Hurricane and typhoon-force passages within 100 km, 1980-2024; damage from wind return periods | NOAA IBTrACS, STORM |
-| Wildfire | Share of the surrounding land burnt each year, damped in dense urban areas, scaled by fire weather | GFED5, Quilcaille et al. 2023, GPW v4 |
+| Wildfire | Share of the land within about 25 km burnt each year; damage damped where people live densely and scaled by fire weather | GFED5, Quilcaille et al. 2023, GPW v4 |
 | Extreme heat | Days above 35 C or with a heat index of 39 C or more; working days lost | World Bank CCKP CMIP6, IPCC AR6 Atlas CMIP5 |
 | Temperature rise | Change in mean annual temperature from 1995-2014 | CCKP CMIP6, AR6 Atlas CMIP5 |
 | Changing rainfall | Change in annual rainfall or in the wettest 5 days | CCKP CMIP6, AR6 Atlas CMIP5 |
