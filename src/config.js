@@ -133,7 +133,7 @@ export const ATTRIBUTION =
   "Climate indicators: World Bank Climate Change Knowledge Portal, CMIP6 0.25 degree ensemble (CC BY 4.0), and the IPCC AR6 Interactive Atlas CMIP5 dataset (Iturbide et al. 2022), CC BY 4.0. " +
   "Tropical cyclones: NOAA NCEI IBTrACS v04r01 (Knapp et al. 2010), public domain; STORM wind speed return periods (Bloemendaal et al. 2020, 2022), CC0. " +
   "Wildfire: GFED5 burned area (Chen et al. 2023), CC BY 4.0; fire weather days from Quilcaille et al. (2023), CC BY 4.0; population density from GPW v4 rev 11 (CIESIN) via World Bank CCKP, CC BY 4.0. " +
-  "Sea level: NASA Sea Level Projection Tool / IPCC AR6 WG1 regional projections via World Bank CCKP, CC BY 4.0. " +
+  "Sea level: IPCC AR6 sea level projections (Fox-Kemper et al. 2021, doi:10.1017/9781009157896.011; Garner et al. 2021, doi:10.5281/zenodo.5914709; Kopp et al. 2023, doi:10.5194/gmd-16-7461-2023), via the NASA Sea Level Projection Tool and World Bank CCKP, CC BY 4.0. " +
   "Damage and disruption: JRC global flood depth-damage functions (Huizinga et al. 2017, European Commission, CC BY 4.0, rescaled by AFC); FEMA Hazus flood and hurricane technical manuals; Emanuel (2011) and Eberenz et al. (2021) wind impact functions (CC BY 4.0); Foster et al. (2021) work capacity function (CC BY 4.0); USDA Forest Service Wildfire Risk to Communities. " +
   "Address search © OpenStreetMap contributors (ODbL), via Nominatim. Country boundaries: Natural Earth (public domain).";
 
