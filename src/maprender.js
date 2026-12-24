@@ -362,9 +362,77 @@ function checkView(hazard, view) {
 }
 
 // The window of squares round one asset: floodWindowReply for the flood hazards (every view comes with it), hazardWindow for
-// the six climate hazards (scoring only the `views` asked for, if any).
+// the six climate hazards (scoring only the `views` asked for, if any). A flood window also says which of its 2 degree squares
+// lack a tile (`missing`, c182), for the maps only: the route's reply is floodWindowReply's own.
 export async function mapWindow(reader, { lat, lon, hazard, views }) {
-  return gridOf(hazard) === "clim" ? hazardWindow(reader, lat, lon, hazard, views) : floodWindowReply(reader, lat, lon);
+  if (gridOf(hazard) === "clim") return hazardWindow(reader, lat, lon, hazard, views);
+  const win = await floodWindowReply(reader, lat, lon);
+  return { ...win, missing: await missingSquares(reader, win) };
+}
+
+// ---------------------------------------------------------------- flood squares with no tile (c182)
+// A flood tile is one 2 degree square, and it is shipped only where a cell holds a depth, so a missing one can be open sea, dry
+// land or both. The window's bytes there are 0, which says dry (as the score reads it); the maps draw open sea grey-blue.
+const SQUARE_DEG = Math.round(GRIDS.flood.tile * GRIDS.flood.res);
+
+// The 2 degree squares under a flood window that lack a river tile, a coastal tile or both (four at most; rows past the poles are
+// left out). `ty` counts rows of squares from the north pole and `col` columns from 180 degrees west, not wrapped, as the
+// window's own (the tile's column is col modulo 180). `river` and `coastal` say whether the tile exists. Where neither does,
+// squareSigns adds what the climate tile says of the square.
+async function missingSquares(reader, win) {
+  const g = GRIDS.flood, around = g.cols / g.tile, rows = new Set(), cols = new Set(), out = [];
+  for (let k = 0; k < win.n; k++) {
+    if (win.r0 + k >= 0 && win.r0 + k < g.rows) rows.add(Math.floor((win.r0 + k) / g.tile));
+    cols.add(Math.floor((win.c0 + k) / g.tile));
+  }
+  for (const ty of rows) {
+    for (const col of cols) {
+      const tx = ((col % around) + around) % around;
+      const [river, coastal] = await Promise.all([reader.floodTile("r", ty, tx), reader.floodTile("c", ty, tx)]);
+      if (river && coastal) continue;
+      out.push({ ty, col, river: !!river, coastal: !!coastal, ...(river || coastal ? {} : await squareSigns(reader, ty, tx)) });
+    }
+  }
+  return out;
+}
+
+// The signs of land the climate grid holds for one 2 degree square: `tas` (tas_hist) and `country` at its middle, and `peopled`,
+// how many of the 49 climate cells wholly inside it have a population figure (any figure, 0 included; a cell on the edge can
+// hold people who live outside). The middle is 1 degree from each edge and the country layer reaches 0.75 degree out from land,
+// so a country there means land inside the square. All these cells lie in one climate tile. `tas` null means not told: there
+// is no climate tile, or it could not be read (the map still draws).
+async function squareSigns(reader, ty, tx) {
+  const g = GRIDS.clim, span = Math.round(SQUARE_DEG / g.res), row = ty * span, col = tx * span;
+  let tile = null;
+  try { tile = await reader.tile("clim", Math.floor(row / g.tile), Math.floor(col / g.tile)); } catch { /* not told */ }
+  if (!tile) return { tas: null, country: null, peopled: 0 };
+  const layer = (name) => g.layers.findIndex((l) => l.name === name) * g.tile * g.tile;
+  const value = (start, r, c) => { const v = tile[start + (r % g.tile) * g.tile + (c % g.tile)]; return v === g.nodata ? null : v; };
+  const popd = layer("popd");
+  let peopled = 0;
+  for (let dr = 1; dr < span; dr++) for (let dc = 1; dc < span; dc++) if (value(popd, row + dr, col + dc) !== null) peopled++;
+  return { tas: value(layer("tas_hist"), row + span / 2, col + span / 2), country: value(layer("country"), row + span / 2, col + span / 2), peopled };
+}
+
+// Whether a coast line touches the 2 degree square, edges included. basemapFor's lines hold the whole of it: the square lies in
+// one ten degree tile, which the map's box touches, and both use longitudes that are not wrapped.
+function coastEnters(coast, { ty, col }) {
+  const west = col * SQUARE_DEG - 180, south = 90 - (ty + 1) * SQUARE_DEG;
+  return coast.some((ln) => ln.some((p, i) => i > 0 && clipSegment(ln[i - 1][0] - west, ln[i - 1][1] - south, p[0] - west, p[1] - south, SQUARE_DEG, SQUARE_DEG) !== null));
+}
+
+// What a flood map draws in the squares where its own tile is missing, settled once a square, keyed "ty,col". "sea": grey-blue,
+// the whole square is open sea (neither tile; the coast was read and none of it enters; a climate tile with no country at the
+// middle and no population figure inside). "coastal": the river map, where a coast enters a square that has a coastal tile,
+// is grey-blue where the coastal byte is 255 (sea or no data). A square left out stays white.
+function missingAnswers(missing, lines, river) {
+  const out = new Map();
+  for (const s of missing || []) {
+    if (river ? s.river : s.coastal) continue;                                        // this map has its tile
+    if (river && s.coastal) { if (coastEnters(lines.coast, s)) out.set(`${s.ty},${s.col}`, "coastal"); }
+    else if (!s.river && !s.coastal && lines.drawn && s.tas !== null && s.country === null && s.peopled === 0 && !coastEnters(lines.coast, s)) out.set(`${s.ty},${s.col}`, "sea");
+  }
+  return out;
 }
 
 // Rule 1: the projection, equirectangular and true at the window's middle latitude. The window fills the box's height; its width is
@@ -483,9 +551,16 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
   } else {
     const bytes = hazard === "river_flood" ? win.river : win.coastal, base = win.layers.indexOf(win.views[view].layer) * n * n;
     const cut = sea ? win.slr_bands_dm : win.bands_dm;
+    const answers = missingAnswers(win.missing, lines, hazard === "river_flood");   // c182
+    // A byte of 0 where the map's tile is missing. The asset's own square is always drawn from its byte, as the score reads it.
+    const noDepth = (i, j) => {
+      if (!answers.size || (i === half && j === half)) return WHITE;
+      const how = answers.get(`${Math.floor((win.r0 + i) / GRIDS.flood.tile)},${Math.floor((win.c0 + j) / GRIDS.flood.tile)}`);
+      return how === "sea" || (how === "coastal" && win.coastal[base + i * n + j] === GRIDS.flood.nodata) ? GREY_BLUE : WHITE;
+    };
     colourOf = (i, j) => {
       const v = bytes[base + i * n + j];
-      if (v === 0) return WHITE;
+      if (v === 0) return noDepth(i, j);
       if (v === 255) return GREY_BLUE;
       return sea ? BANDS[v >= cut[1] ? 5 : 4].colour : BANDS[v >= cut[2] ? 5 : v >= cut[1] ? 4 : 3].colour;
     };

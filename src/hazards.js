@@ -207,6 +207,11 @@ function cyclone(c) {
 // (c040).
 export const WILDFIRE_DENSE_POPD = 1500;
 
+// The count of days above 35 C can read low against a weather station in the 25 km square (c209). The heat text says so where
+// today's count is under `days35` (the engine's first heat cut), the square has at least `days30` days a year above 30 C today
+// and the view's heat score is Very low or Low. `days30` is AFC's choice, not a published figure: it leaves out cool places.
+export const HEAT_STATION_WORDS = { days35: BAND_CUTS.extreme_heat[0], days30: 1 };
+
 function wildfireToday(c) {
   const { fire_bf: bf, fire_yrs: yrs } = c;
   if (bf == null) return null;
@@ -276,7 +281,11 @@ export function climateScores(c, h, ids = CLIMATE_IDS, cl) {
       let text = `${hdP} ${hdP === 1 ? "day" : "days"} a year above 35 C`;
       if (hi != null) text += `; ${heatDays(hi)} with a heat index of 39 C or more`;
       if (h.family && c.hd35_hist != null) text += ` (${heatDays(c.hd35_hist)} above 35 C in 1995-2014)`;
-      out[id] = { score: Math.max(band(hd ?? 0, cuts), band(hi ?? 0, cuts)), value: heatDays(Math.max(hd ?? 0, hi ?? 0)), text,
+      const score = Math.max(band(hd ?? 0, cuts), band(hi ?? 0, cuts));
+      // words only, about today's stored counts in every view (c209): not in `notes`, which stars a view as borrowed data
+      if (score <= 2 && c.hd35_hist != null && c.hd30_hist != null && c.hd35_hist < HEAT_STATION_WORDS.days35 && c.hd30_hist >= HEAT_STATION_WORDS.days30)
+        text += "; today's count above 35 C is for a 25 km square and can be lower than at a weather station there: check the national weather service's record";
+      out[id] = { score, value: heatDays(Math.max(hd ?? 0, hi ?? 0)), text,
         ...(cl.paired.length ? { notes: [`RCP: ${["days above 30 C", "heat index days", "tropical nights"].join(", ")} from the matching SSP (no open CMIP5 data)`] } : {}) };
     } else if (!h.family) {
       out[id] = null;                                          // changes from 1995-2014: none for today

@@ -16,7 +16,7 @@ const [, , limProtect, limRiver] = METHOD.limits;
 const missing = (text, parts) => parts.filter((s) => !text.includes(s));
 
 // 1. No item is added by this change (the tenth is c033's, on the local sea level figure)
-eq([METHOD.limits.length, LIMIT_HAZARDS.length], [10, 10], "ten limits items and ten tags, as before");
+eq([METHOD.limits.length, LIMIT_HAZARDS.length], [11, 11], "eleven limits items and eleven tags (the eleventh is c209's, on today's hot days)");
 
 // 2. The protection item: beyond the standard (river and coast), then European rivers
 eq(missing(limProtect, ["counted as absent", "against a hydraulic model", "just above the design level", "not damage", "Lasch et al. 2026",
