@@ -85,12 +85,16 @@ farm, shop, hospital, clinic or office no longer sets the class. No class, class
     agricultural, and "Office and electricity distribution site" from industrial to office.
   - "Energy storages" moves from industrial to the assumed office: "energy" before "storage" is now read only where the
     two words end as written, as "battery" and "electricity" already were.
+  - "Battery farm and BESS" moves from industrial to agricultural, through `farm`. "Power transmission and distribution
+    equipment", which can be a supplier's store, becomes industrial.
 - **Left alone.**
   - Still warehouses: "Power supply and distribution" (a power supply is also a product), "Transmission and distribution",
     "Electrical distribution", "Electrical distribution company", "Electrical distribution centre", "Energy distribution",
     "Energy distribution company" and "Energy distribution centre" (each can be a wholesaler or a store of goods), "Solar
-    farm with large-scale storage" (any other word before "storage"), "Power plant with storage" (a plant can store goods)
-    and the texts c167 lists under "Left alone".
+    farm with large-scale storage" and "Solar thermal plant with storage" (any other word before "storage"), "Solar power
+    generation plant site with storage" (more than two of the listed words), "Power plant with storage" (a plant can store
+    goods) and the texts c167 lists under "Left alone".
+  - "Electricity transmission" on its own matches nothing and stays the assumed office.
   - Still industrial, where the battery rule does not reach: "Office tower and BESS", "Hospital wing and BESS",
     "Office/BESS", "Office, BESS", "Bank and BESS", "Drugstore and battery storage", "Supermall and BESS" and "Minimall and
     BESS". The list is matched from the start of a word, as matching inside words would also move "Small site and BESS"

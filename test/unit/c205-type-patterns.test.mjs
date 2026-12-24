@@ -65,7 +65,7 @@ const kept = [
   // The battery rule does not reach these.
   ...rows("industrial", "industrial", ["Office tower and BESS", "Hospital wing and BESS", "Office/BESS", "Office, BESS",
     "Bank and BESS"]),
-  // "small" ends in "mall", so the word list is matched from the start of a word.
+  // The word list is matched from the start of a word: matched inside words, "mall" would take the first two ("small").
   ...rows("industrial", "industrial", ["Small site and BESS", "Small unit and BESS", "Workshop and BESS"]),
   ...rows("assumed_office", "assumed_office", ["Solar array", "Renewables"]),
 ];
@@ -115,63 +115,3 @@ const quoted = [["EU", 1.000, 1.667], ["NA", 0.740, 1.372], ["CS", 0.916, 0.736]
 const ratio = (occ, region) => floodDamageRatio(0.5, occ, region) / floodDamageRatio(0.5, "ind", region);
 eq(quoted.filter(([r, com, res]) => !(Math.abs(ratio("com", r) - com) < 0.001 && Math.abs(ratio("res", r) - res) < 0.001)),
   [], "c205: commercial and residential over industrial at 0.5 m, by region");
-
-// ---- TEMPORARY, after the change: a record for the build notes. Removed before the build is submitted. ----
-{
-  const L = { hotel: "H", data_centre: "D", warehouse: "W", care_home: "C", residential: "R", industrial: "I",
-    agricultural: "A", retail: "S", hospital: "P", healthcare: "L", office: "O", assumed_office: "U" };
-  const code = (t) => L[assetClass(t).key];
-  const blocks = (l) => l.map(code).join("").match(/.{1,10}/g).map((b, i) => `${i * 10 + 1}:${b}`).join(" ");
-  const probes = `
-Solar (PV) array with storage|Solar (PV) panels with storage|Solar (PV) plant with storage|Solar (PV) system with storage
-Solar (PV) array with battery storage|Solar (PV) power plant with storage|Solar (photovoltaic) plant with storage
-Solar (PV) farm with storage|Solar photovoltaics with storage|Photovoltaics and storage|Solar photovoltaic plant with storage
-Solar PV power plant with storage|Solar energy generation facility with storage|Solar power generation facility with storage
-Solar power generation plant site with storage|Renewable energy park with storage|Renewable energy facility with storage
-Renewables site and storage|Wind energy project with storage|Solar-plus-storage|Solar+storage|Solar panels & storage
-Solar panels plus battery storage|Solar panels and a battery|Solar farm with onsite storage|Solar farm with colocated storage
-Solar farm with on-site battery storage|Solar farm with an on-site storage unit|Solar thermal plant with storage
-Concentrated solar power plant with storage|Offshore wind farm with storage|Solar and wind farm with storage
-Solar plant and tool storage|Solar panel installation and storage|Solar installation and van storage
-Solar panel and tool storage|Solar panel system storage|Wind turbine and storage|Wind turbine blade storage
-Solar system distribution|Renewable goods storage|Solar storage warehouse|Solar storage depot|Renewables distribution centre
-Agrivoltaics and storage|AgriPV plant with storage|AgriPV farm with storage|AgriPV system and storage|AgriPV energy storage
-Agri-PV system with storage|Agrivoltaic system with BESS|AgriPV with BESS|Energy transmission and distribution
-Energy generation and distribution|Energy distribution system|Energy distribution site|Energy distribution
-Energy distribution company|Electrical distribution system|Electrical distribution substations
-Electrical transmission & distribution|Electricity transmission, distribution
-Electricity generation, transmission and distribution|Power generation + distribution
-Power transmission and distribution equipment|Electrical goods transmission and distribution
-Office with electrical distribution site|Office and electrical distribution site|Superstore and BESS|Bookshop and BESS
-Megamall and BESS|Polyclinic and BESS|Drugstore and battery storage|Superstore and battery storage|Superstore with BESS
-Bank branch and BESS|Headquarters and BESS|Offices and battery storage|Medical centre and BESS
-Health centre and battery storage|Hospital campus and BESS|Greenhouse and BESS|Greenhouses and BESS|Dairy farm and BESS
-Battery farm and BESS|Farm and solar panels with storage|Farm shop and BESS|Office and solar farm|Office and solar storage
-Office and wind farm with storage|Office and power station|Energy storages|Office and energy company
-Commercial and industrial battery storage|Commercial & industrial BESS|Commercial and utility-scale solar with storage
-Retail and commercial solar with storage|Campus and BESS|Office and BESS site|Shop & battery storage|Home and BESS
-Hotel and battery storage|Care home and BESS|Data centre and BESS|Warehouse and battery storage|Cold store and BESS
-Factory and battery storage`.trim().split(/\||\n/);
-  const extra = ["Photovoltaics with storage", "Small site and BESS", "Small unit and BESS", "Workshop and BESS",
-    "Supermall and BESS", "Minimall and BESS", "Agri-PV energy storage", "Office and electricity distribution site",
-    "Hospital solar storage", "Office solar storage", "Electricity transmission", "Office with power storage",
-    "Office with solar power and battery storage", "Office with solar energy and battery storage", "Agro-PV farm"];
-  ok(false, `AFTER probes(${probes.length}) ${blocks(probes)}`);
-  ok(false, `AFTER extra(${extra.length}) ${blocks(extra)}`);
-  // Condition 5: the reviewer's fix (no word boundary before the list), tried and not taken.
-  const lineOf = (key) => source.split("\n").find((l) => l.includes(`key: "${key}", re: /`));
-  const literal = (key) => lineOf(key).slice(lineOf(key).indexOf("re: /") + 5, lineOf(key).indexOf("/i,"));
-  const fix = new RegExp(literal("industrial").replace("\\b(?:agri|farm|", "(?:agri|farm|"), "i");
-  ok(false, `AFTER reviewer fix, still matched by industrial: ${["Small site and BESS", "Small unit and BESS",
-    "Workshop and BESS", "Superstore and BESS", "Bookshop and BESS", "Megamall and BESS", "Polyclinic and BESS"]
-    .map((t) => `${t}=${fix.test(t)}`).join("; ")}`);
-  // The CHANGELOG quotes the patterns as they are in the source.
-  const log = readFileSync(new URL("../../CHANGELOG.md", import.meta.url), "utf8");
-  const last = literal("industrial").slice(literal("industrial").indexOf("(?<!\\b(?:with|"));
-  ok(false, `AFTER CHANGELOG quotes warehouse=${log.includes(`\`/${literal("warehouse")}/i\``)} industrial_last_part=${log.includes(`\`${last}\``)}`);
-  // Every row of the spec's type-texts.txt (247) is in c167's test or above, with the 15 rows of the conditions on top.
-  const c167 = readFileSync(new URL("./c167-type-patterns.test.mjs", import.meta.url), "utf8");
-  const [a, b] = new Function(`${c167.slice(c167.indexOf("const rows ="), c167.indexOf("const table ="))}; return [changed, kept];`)();
-  const texts = [...a, ...b, ...table].map(([t]) => t);
-  ok(false, `AFTER coverage c167=${a.length}+${b.length} c205=${changed.length}+${kept.length} rows=${texts.length} distinct=${new Set(texts).size}`);
-}
