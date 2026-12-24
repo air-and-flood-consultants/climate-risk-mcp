@@ -22,6 +22,11 @@ export const tally = { passed: 0, failures: 0 };
 export const ok = (cond, msg) => { if (cond) { tally.passed++; } else { tally.failures++; console.log("FAIL", msg); } };
 export const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
 
+// The page counts the PDFs of the 12 sample assets may have, kept in one place (c166): a change of page count is made here.
+export const HAZARD_PDF_PAGES = [4, 5];          // one hazard's PDF (report.js buildHazardPdf)
+// 7 or 8 (c036): the method pages grow with their wording (c036, c033, c103), and an exact count sent each back a round
+export const PORTFOLIO_PAGES = [7, 8];           // the portfolio PDF (report.js buildPdf)
+
 // The 12 sample assets, screened once and kept: { env, rows, run, res, A }, the same as the variables of test/unit.mjs under
 // "screening the sample portfolio" (A is keyed by ref). Nothing is screened until a file calls it.
 let screened = null;
