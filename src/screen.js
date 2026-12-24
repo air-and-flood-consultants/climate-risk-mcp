@@ -5,6 +5,7 @@ import { HAZARDS, MONEY_HAZARDS, FLOOD_RINGS, scoreLocation, overall } from "./h
 import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRIBUTION, APP, LIMITS, VAR, partsText } from "./config.js";
 import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL, FLOOD_RPS, JRC_RPS, jrcDepthAt, jrcRiverDepths } from "./impacts.js";
 import { cleanAssets } from "./input.js";
+import { unreadNote } from "./sums.js";
 import { locateAll, countryCode, centreNote } from "./geocode.js";
 import { BASIS_NOTE } from "./exports.js";
 
@@ -186,7 +187,7 @@ export function noteOrder(a) {
 export const atSea = (c) => c.tas_hist == null || (c.country == null && c.popd == null && c.spei_hist == null);
 
 export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAssets } = {}) {
-  const { assets, dropped } = cleanAssets(list, { max });
+  const { assets, dropped, unread } = cleanAssets(list, { max });
   if (!assets.length) {
     return { error: { code: "NO_ASSETS", message: "No assets to screen. Give each asset a name and an address, or a latitude and longitude." } };
   }
@@ -224,7 +225,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
   };
   for (let k = 0; k < order.length; k += 6) await Promise.all(order.slice(k, k + 6).map(one));
   const located = assets.filter((a) => a.location);
-  return { assets, located, dropped, geocoded };
+  return { assets, located, dropped, unread, geocoded };
 }
 
 const YEAR_AT = { today: VAR.startYear, "2030": 2030, "2050": 2050, "2100": 2090 };
@@ -407,6 +408,7 @@ export function buildResult(run, today) {
     var: VAR,
     summary: slim(summary),
     dropped,
+    ...(run.unread ? { unread: run.unread } : {}),     // value and revenue figures not read (c214), only when there are some
     geocoded,
     assets: assets.map((a) => ({
       i: a.i, ref: a.ref, name: a.name, address: a.address, city: a.city, type: a.type, value: a.value, revenue: a.revenue ?? null,
@@ -455,6 +457,7 @@ function modelText(r) {
   const L = (k) => BANDS[k].label;
   const fmt = (v) => (v == null ? null : Math.round(v).toLocaleString("en-GB"));
   const lines = [`Screened ${s.assets} asset${s.assets === 1 ? "" : "s"} for physical climate risk (${s.located} located).`];
+  if (r.unread) lines.push(unreadNote(r.unread));
   for (const k of KEY_HORIZONS) {
     const h = r.horizons.find((x) => x.id === k);
     const c = s.by_horizon[k].counts;
