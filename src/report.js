@@ -513,7 +513,7 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
     }
   });
   gy -= 9.5;
-  if (starred) text("* uses data borrowed from another scenario or year; see Flags.", M + 4, gy + 2, { size: 6.5, color: C.muted });
+  if (starred) text("* see Flags: borrowed data, the map used, or a score lower than under a lower scenario.", M + 4, gy + 2, { size: 6.5, color: C.muted });
   // right: why
   const rx = M + W * 0.5 + 18, rw = W * 0.5 - 18;
   let ry = top;

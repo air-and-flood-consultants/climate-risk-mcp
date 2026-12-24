@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added: a note where a hazard scores lower under a higher scenario (c041)
+
+Scores follow the climate data for each scenario, and the data are not always in order. In Mumbai in 2050 rainfall rises
+by 26% under SSP2-4.5 but by 19% under SSP5-8.5, so the site is High overall under the first and Medium under the second.
+That is what the data give, not a calculation error. A view like this now carries a line that says so and names the band
+under the lower scenario. The hazard PDF's star footnote is reworded to cover every kind of flag. No score, figure or
+order has changed.
+
+- Tests: `test/unit/c041-scenario-order.test.mjs`. The filter in `test/unit/c018-scenario-flags.test.mjs` that leaves out
+  the river map's note now leaves out this note too, as neither is borrowed data.
 ### Added: coast and borders on the static maps (c099)
 
 No score, impact, value at risk, route, card or tool definition changes, and no library, origin or Content Security Policy entry is
@@ -54,6 +64,7 @@ the sample assets, and the limit on generic curves names three of them.
 
 No number changes. `docs/METHODOLOGY.md` section 5 now gives the reasons and the size, and says that for a North
 American home in shallow water the engine's damage is at the low end of what JRC's database allows.
+
 ### Fixed: points in the open sea are refused, as the documents say (c168)
 
 The documents said that a point at sea is reported, not scored, but the engine refused one only where there is no climate
