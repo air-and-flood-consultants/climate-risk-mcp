@@ -15,6 +15,10 @@ Documents only: no score, impact, value at risk or text that the tool returns ch
 - **References.** Six are added: Brimicombe et al. (2023), Kong and Huber (2024), Lancet Countdown (2026), K. Parsons
   (2013), L. A. Parsons et al. (2021) and Vanos et al. (2020).
 - **c132's entry** now names the phrase it meant: the one about c004's `notes` in c005's entry.
+### Documented: what the damage figures assume about the building (c095)
+
+No number changes. METHODOLOGY section 5 lists the assumptions, with a table of what the main ones do to flood damage at
+the sample assets, and the limit on generic curves names three of them.
 ### Documented: North America flood damage at 0 m is 0 by choice (c093)
 
 No number changes. `docs/METHODOLOGY.md` section 5 now gives the reasons and the size, and says that for a North

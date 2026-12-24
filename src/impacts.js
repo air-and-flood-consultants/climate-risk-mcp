@@ -15,7 +15,7 @@ import { VAR } from "./config.js";
 
 export const FLOOD_RPS = [2, 5, 10, 25, 100, 1000];
 export const STORM_RPS = [10, 20, 50, 100, 200, 500, 1000];
-export const DAMAGEABLE = 0.6;          // JRC: 40% of a building is treated as never damaged by a flood
+export const DAMAGEABLE = 0.6;          // assumption, after JRC's advice (report p. 62): 40% of the value is never damaged by a flood (METHODOLOGY section 5)
 
 // ---------------------------------------------------------------- asset classes
 // type text -> class. occ picks the JRC curve; months are Hazus Table 14.12 full restoration months (physical mid-point
