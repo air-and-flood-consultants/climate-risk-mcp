@@ -15,6 +15,10 @@ Documents only: no score, impact, value at risk or text that the tool returns ch
 - **References.** Six are added: Brimicombe et al. (2023), Kong and Huber (2024), Lancet Countdown (2026), K. Parsons
   (2013), L. A. Parsons et al. (2021) and Vanos et al. (2020).
 - **c132's entry** now names the phrase it meant: the one about c004's `notes` in c005's entry.
+### Documented: North America flood damage at 0 m is 0 by choice (c093)
+
+No number changes. `docs/METHODOLOGY.md` section 5 now gives the reasons and the size, and says that for a North
+American home in shallow water the engine's damage is at the low end of what JRC's database allows.
 ### Fixed: points in the open sea are refused, as the documents say (c168)
 
 The documents said that a point at sea is reported, not scored, but the engine refused one only where there is no climate

@@ -343,15 +343,27 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   one way: every curve is 0 at 0 m and rises in a straight line to its 0.5 m point. The database gives North America
   some damage in its first row, labelled 0 m: 0.202 for homes, 0.018 for commerce and 0.026 for industry (to 3
   decimals). The commerce and industry values come from Hazus functions (report, pp. 22 and 28); the homes value
-  averages Hazus functions with two Canadian ones (p. 16, Figure 3-8). The report puts the damage at 0 m down to houses
+  averages Hazus functions with two Canadian ones (p. 16, Figure 3-8; the text on that page calls all the data Hazus,
+  but Table 3-4 fits only an average that includes the Canadian ones). The report puts the damage at 0 m down to houses
   built with basements (footnote 5, p. 9; p. 16). CLIMADA places these values at 0.05 m and physrisk at 0.01 m. AFC
   left these values out when building version 2 and did not say so until now. In shallow water the engine therefore
   counts less damage for North American assets than JRC would. At 0.1 m, after the x 0.6, it gives 5.3% of value for
   homes, 2.9% for commerce and 3.9% for industry, against 15.0%, 3.7% and 5.1% with JRC's first values at 0 m and a
-  straight line to 0.5 m. Whether to keep JRC's values is open (c093). The report's Table 3-3 also prints 0.04 at 0 m
-  for Oceania homes; the database has 0 there, and the engine follows it. Damage and downtime count any depth above 0,
-  but days affected count only depths above 0.1 m, so a stored depth of 0.1 m adds damage and downtime and no day
-  affected.
+  straight line to 0.5 m. AFC keeps 0 at 0 m for North America too, by choice (c093, December 2026). JRC's report
+  gives the first value as the exception for the USA, where houses are often built with basements (footnote 5, p. 9;
+  p. 16), though even JRC's Canadian house without a basement starts above 0 (report Figure 3-8). A screen of one
+  point cannot know whether a building has a basement or how high its floor sits. Where the 90 m river map is used,
+  depths between the mapped return periods are interpolated and can be a few centimetres, and JRC does not say how far
+  above 0 m its first value applies, so that choice alone would set much of a shallow-flood result. No observation can
+  yet tell the two forms apart. US insurance claims for one-storey homes without basements give mean structural damage
+  of 16% to 24% of building value at 1 ft above the first floor, in the four Corps districts the paper reports; the
+  national median is 11% (Wing et al. 2020). At 0.3 m above the ground the engine gives 15.9% for structure and
+  contents of a North American home with 0 at 0 m, and 20.7% with JRC's value kept from 0.01 m. The two depths are not
+  the same: where the floor is raised, 0.3 m above the ground is less than 0.3 m above the floor. For a North American
+  home in shallow water the engine's damage is at the low end of what JRC's database allows (the 0.1 m figures above).
+  The report's Table 3-3 also prints 0.04 at 0 m for Oceania homes; the database has 0 there, and the engine follows
+  it. Damage and downtime count any depth above 0, but days affected count only depths above 0.1 m, so a stored depth
+  of 0.1 m adds damage and downtime and no day affected.
 - **Data centre recapture** (changed 14 December 2026). Hazus nets lost income and output by a recapture factor, the share
   of the loss it assumes is made up later (Flood Technical Manual 2.1, equation 14-7 and Table 14.16, an earthquake table
   the flood manual reuses). The engine applies it to flood, cyclone wind and wildfire downtime. Version 2.0 gave data
@@ -681,6 +693,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Vanos, J. K. et al. (2020) Simplicity lacks robustness when projecting heat-health outcomes in a changing climate. *Nature Communications* 11, 6079. doi:10.1038/s41467-020-19994-1.
 - van Vuuren, D. P. et al. (2026) The Scenario Model Intercomparison Project for CMIP7 (ScenarioMIP-CMIP7). *Geoscientific Model Development* 19, 2627-2656. doi:10.5194/gmd-19-2627-2026.
 - Ward, P. J. et al. (2020) Aqueduct Floods Methodology. World Resources Institute technical note.
+- Wing, O. E. J., Pinter, N., Bates, P. D. and Kousky, C. (2020) New insights into US flood vulnerability revealed from flood insurance big data. Nature Communications 11, 1444. doi:10.1038/s41467-020-15264-2.
 - Winsemius, H. C. et al. (2013) A framework for global river flood risk assessments. *Hydrology and Earth System Sciences* 17, 1871-1892. doi:10.5194/hess-17-1871-2013.
 - World Bank Group, Climate Change Knowledge Portal: CMIP6 0.25 degree downscaled data, https://climateknowledgeportal.worldbank.org.
 - IFRS Foundation (2023) IFRS S2 Climate-related Disclosures. TCFD (2017, 2021) Recommendations and Implementing Guidance.
