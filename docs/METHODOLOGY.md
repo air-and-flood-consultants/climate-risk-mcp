@@ -370,6 +370,86 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   figure for data centres was found. An operator that fails over to another site keeps some revenue through an outage, so
   for such a portfolio the figure is an upper bound. Every other class keeps its Hazus figure.
 
+### What the damage figures assume about the building
+
+The engine is told at most four things about a building: where it is, its type, its value and its revenue. The rest is
+assumed, for every asset alike or by type. AFC has not tested any of these assumptions against observed losses.
+
+- **Depth is measured from the ground, with no floor height.** The flood curve is read at the mapped depth, as if the floor
+  were level with the ground. The curves were probably meant for depth inside the building. The JRC report's glossary says
+  that depth-damage curves for housing and other structures typically take the depth of the water inside (p. 97). That is a
+  general definition: the report does not say how depth was measured for each national curve it averages. The Hazus damage
+  curves, on which JRC's North America curves mostly rest, measure from the top of the first finished floor (Flood Technical
+  Manual 2.1, p. 5-2). If depth inside is right, the engine's damage is too high where the floor is raised. The engine is
+  not told the floor height, so it makes no correction.
+- **Flood downtime has the same gap.** (1) Hazus Table 14.12 does not print what its depths are measured from, but the manual
+  points to the first finished floor (pp. 5-2 and 14-25). (2) The engine reads the table at depth above the ground. (3) Below
+  0.6 m the engine scales the time down, an AFC assumption. Averaged over depths of 0 to 0.9 m, each depth counted equally,
+  that gives 67% of the first band's time, and a floor 1 ft (0.3 m) up with no scaling gives 66%. So on average the scaling
+  already allows for a floor of about 1 ft. It does not move the steps at 1.2, 2.4 and 3.7 m. This does not hold for
+  hospitals: Hazus assumes that they have a basement, and gives months of repair for water below the floor (p. 14-30).
+- **40% of the value is never damaged by a flood.** JRC's curves run from 0 to 1 and the engine multiplies them by 0.6. This
+  is an assumption taken from the report's advice, not a measured share. The report says that there seems to be a
+  substantial part of the cost of buildings of water-resistant material, such as concrete and brick, that is never damaged
+  (p. 55), and advises "a non-damageable portion of around 40% as a basis for urban settings around the globe" (p. 62). It
+  also says that there may be no such part where buildings are of less resistant material (p. 62), and that there is none in
+  informal areas (p. 71). It says that wooden-frame houses need their walls stripped after a flood (p. 61) but gives no share
+  for them. The engine uses 0.6 for every asset, on the whole value the user gives, so stock or machinery in that value is
+  reduced as well. The report derives the 40% from construction costs (p. 55), but its own check for New York takes it off
+  contents too. For homes, 921 euros per m2 for the building (p. 60), plus half as much for contents, times 0.6 is the 829 it
+  uses (p. 65); its commerce and industry values fit the same reading to within 1%, by AFC's arithmetic. With the 40% taken
+  out, the report still finds that the curves overestimate damage in New York (p. 66): 99.2 million euros a year (range 69.8
+  to 142.7) against 44.4 million from a detailed model built on Hazus, and 12.5 billion for Hurricane Sandy (range 8.8 to
+  18.1) against 9.3 billion recorded. Its other check, the 2007 flood in Jakarta, came closer (415 million euros against 433
+  million, p. 67), but it does not say whether the 40% was taken out there, and two thirds of the 415 million is on land of
+  unknown use, which the report says makes a direct comparison by type of use difficult (pp. 67 and 68). Neither check tests
+  the 40% by itself, and both also rest on JRC's own building values, which the engine does not use (the report says its
+  construction costs for US homes are about 30% too high, p. 66). OS-Climate physrisk's copies of the curves also level off
+  at 0.6; CLIMADA Petals uses them unscaled.
+- **One curve for each use and continent.** Homes, commerce or industry, by continent. Storeys, age, material and basements
+  are not read. JRC gives North America some damage at 0 m, which its report puts down to basements; the engine leaves it
+  out (see "Flood damage curves", above).
+- **Defences hold up to their standard and do nothing beyond it.** The standard is FLOPROS's for the area, not a survey of
+  the site. The figure without defences is shown beside it.
+- **Wind: one curve for each region, for every type of building.** The curves were fitted to damage reported by country, on
+  a 10 km grid of asset value that does not resolve single buildings (Eberenz et al. 2021, sections 2.2.2 to 2.2.4). Roof,
+  height and construction are not read. Only the downtime differs by type.
+- **Wildfire and heat.** A fire at the asset costs 11% of value whatever the building. Heat uses a work intensity and a share
+  of air-conditioned space set by type (section 8).
+- **The type comes from the text the user gives** (section 7). An empty or unrecognised type is treated as an office.
+
+How much the flood assumptions matter, at the sample assets with flooding in the flood maps the engine uses. Each column
+changes one thing and gives the new figure as a multiple of the engine's own. Futures are 2050 under SSP5-8.5.
+
+| Asset, flood and map | Defences hold to | View | Damage, % of value a year | Floor 0.3 m up | Floor 0.6 m up | Nothing undamageable | No defences |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Houston plant, river, 1 km | 1 in 500 | today | 0.047 | 0.63 | 0.13 | 1.67 | 50 |
+| | | 2050 | 0.030 | 0.24 | 0 | 1.67 | 57 |
+| Phoenix warehouse, river, 1 km | 1 in 500 | today | 0.071 | 0.86 | 0.68 | 1.67 | 4.99 |
+| | | 2050 | 0.100 | 0.96 | 0.91 | 1.67 | 13 |
+| Jakarta warehouse, coast, 1 km | 1 in 100 | today | 0.352 | 0.85 | 0.66 | 1.67 | 46 |
+| | | 2050 | 0.435 | 0.93 | 0.85 | 1.67 | 47 |
+| Mumbai office, river, 90 m | 1 in 100 | today and 2050 | 0.425 | 0.92 | 0.81 | 1.67 | 3.11 |
+| Jakarta warehouse, river, 90 m | 1 in 100 | today and 2050 | 0.452 | 0.94 | 0.87 | 1.67 | 24 |
+
+- **What it shows.** Whether defences are there matters most. A raised floor matters most where the water is shallow. The
+  largest effects of both are Houston's, where the 1 km map's water is shallowest. At Jakarta and Mumbai a floor 0.3 m up
+  takes off 6% to 15%. The two floor heights are Hazus's defaults for a slab (1 ft) and for fill (2 ft), which it credits to
+  expert opinion (Table 3.11, p. 3-20), rounded.
+- **What it does not show.** It is not an error range: it says what the figure does when one assumption changes, not how
+  likely the change is. No observed loss at these sites says which column is nearer the truth. The floor columns are not a
+  correction, because the engine does not know these buildings' floor heights and the report does not say how depth was
+  measured curve by curve. The five floods are at four sites AFC chose; none is a home, a shop or a hospital. The other eight
+  sample assets have no flood damage in these views, so there is nothing to compare. Houston and Phoenix are dry on the 90 m
+  river map, so where that map is used their river damage is 0.
+- **Measured once,** in December 2026, in the build of this text; the tests do not repeat it. Two effects were sized
+  elsewhere, with no observed loss to judge them either. (1) In a study of flood insurance claims for Florida homes, each
+  extra storey goes with about 9 to 10 points of the building's value less damage, with depth measured from the building's
+  floor (Avanzi et al. 2026, Table C.1; a preprint, not peer reviewed, which calls these coefficients illustrative). Taking 9
+  points off would cut today's figures, with defences, by 23% to 30% at the Houston and Phoenix rivers and the Jakarta coast,
+  if those buildings were homes and the engine's curve stood for one storey. (2) Keeping JRC's North America damage at 0 m
+  would not change Houston's or Phoenix's figure today, with defences.
+
 ## 6. Checks
 
 Pipeline check, tile value against the source file at the same cell (3 December 2026):
@@ -480,19 +560,20 @@ STORM winds, not from these layers.
   the band is the AR6 median and does not set the band. Its long-term land motion is one constant rate at each place: a
   model of the land's slow adjustment since the last ice age, corrected by a statistical analysis of tide gauges, so that
   far from a gauge the rate is mostly the model's (Kopp et al. 2023, pp. 7468, 7469 and 7478). The land's response to
-  future ice loss and to water moving off the land is counted separately, with those parts of the projection (p. 7469).
-  The authors say a constant rate may not suit places where pumping of fluids or loading makes the ground sink (p. 7478).
-  The stored figures show both sides of this: Houston's rise is 0.21 to 0.22 m above Miami's in 2100 in all three SSPs, while Jakarta's is 0.80 m under
-  SSP5-8.5, 0.03 m above the global mean of 0.77 m, although it is well documented to be sinking by several cm a year
-  (section 6). AFC infers from these figures that the layers include land motion; the files' own attributes have not
-  been read.
+  future ice loss and to changes in the water stored on land is counted separately, with those parts of the projection
+  (p. 7469). The authors say a constant rate may not suit places where pumping of fluids or loading makes the ground sink
+  (p. 7478). The stored figures show both sides of this: Houston's rise is 0.21 to 0.22 m above Miami's in 2100 in all
+  three SSPs, while Jakarta's is 0.80 m under SSP5-8.5, 0.03 m above the global mean of 0.77 m, although it is well
+  documented to be sinking by several cm a year (section 6). AFC infers from these figures that the layers include land
+  motion; the files' own attributes have not been read.
 - **Cyclone futures** in the score are held at today's frequency; only the damage uses future winds. Beyond STORM's
   mid-century run the wind change is held, not projected: no open dataset gives local cyclone winds for 2100, so 2100
   cyclone damage under SSP2-4.5 and SSP5-8.5 is STORM's 2015-2050 result. Where STORM's winds rise, that makes 2100
   damage probably an underestimate, not a forecast: all four STORM models agree that mean maximum winds rise by 2050
   (Bloemendaal et al. 2022), and holding the change there does not carry the rise further. The paper gives no basis for
   scaling either its rises or its falls past its own run.
-- **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself.
+- **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself. Section 5 ("What
+  the damage figures assume about the building") lists the assumptions and what the main ones do to flood damage.
 - **The climate change part and the 1-in-100 event damage are not validated.** No source checks the size of the climate
   change part: it inherits every assumption of the expected annual damage, and its baseline is not the same period for
   every hazard (see section 5). The 1-in-100 event damage is per asset and per view, at one return period, from generic
@@ -600,7 +681,7 @@ Value at risk: expected annual damage x asset value, plus operations lost x annu
 - The local sea level rise figure is the median of the IPCC AR6 projections. It includes long-term land motion as one constant rate at each place, estimated from tide gauges, so fast local sinking, for example where groundwater is pumped, can be missing and the rise there can be greater than shown. The sea level rise score does not use this figure: it comes from the coastal flood maps, whose subsidence is modelled separately.
 - Wind covers tropical cyclones only. Extratropical windstorms, such as the European winter storms that are a major cause of insurance losses, are not modelled, so a Very low tropical cyclone score says nothing about wind risk in Europe or at other high latitudes.
 - Climate projections are the median of the model ensemble; individual models and years vary widely around it.
-- Damage and disruption use generic published curves for the asset type, not the building's own design, contents, defences or insurance. Treat them as indicative orders of magnitude for comparing assets, not loss estimates.
+- Damage and disruption use generic published curves for the asset type, not the building's own design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (AFC's methodology, section 5, sizes each). Treat results as orders of magnitude for comparing assets, not loss estimates.
 - Chronic hazards (temperature rise, rainfall change, drought, sea level rise) are shown as changes and scores and are not converted into money, apart from their effect on flooding and heat.
 
 ### Attribution
@@ -611,6 +692,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 
 ## References
 
+- Avanzi, B., Li, Z., Taylor, G. and Wong, B. (2026) Refining vulnerability assessment in flood catastrophe models with deep distributional regression. Preprint, not peer reviewed. arXiv:2612.36566.
 - Baugh, C., Colonese, J., D'Angelo, C., Dottori, F., Neal, J., Prudhomme, C. and Salamon, P. (2024) Global river flood hazard maps, version 2.1.2. European Commission, Joint Research Centre. http://data.europa.eu/89h/jrc-floods-floodmapgl_rp50y-tif (CC BY 4.0). The v2 method is described in the dataset's README, CHANGELOG and the CEMS wiki (https://confluence.ecmwf.int/display/CEMS/CEMS-Flood+flood+inundation+maps).
 - Bloemendaal, N. et al. (2020a) Generation of a global synthetic tropical cyclone hazard dataset using STORM. *Scientific Data* 7, 40. doi:10.1038/s41597-020-0381-2. Data: doi:10.4121/12705164 and doi:10.4121/14510817.v3 (CC0).
 - Bloemendaal, N., de Moel, H., Muis, S., Haigh, I. D. and Aerts, J. C. J. H. (2020b) Estimation of global tropical cyclone wind speed probabilities using the STORM dataset. *Scientific Data* 7, 377. doi:10.1038/s41597-020-00720-x (CC BY 4.0).
