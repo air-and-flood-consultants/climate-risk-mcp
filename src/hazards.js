@@ -22,7 +22,7 @@ export const HAZARDS = [
   {
     id: "coastal_flood", label: "Coastal flooding", short: "Coastal flood", type: "acute",
     measure: "Depth of a 1-in-100-year (1% a year) coastal flood at the asset, 1 km grid",
-    bands: ["Not in the mapped flood area and none within about 1 km", "Flood area within about 1 km", "Up to 0.5 m deep", "0.5 to 1.5 m deep", "1.5 m or deeper"],
+    bands: ["Not in the mapped flood area and none within about 1 km (the 1 km map can miss low built-up coasts)", "Flood area within about 1 km", "Up to 0.5 m deep", "0.5 to 1.5 m deep", "1.5 m or deeper"],
     impact: "Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the coastal protection standard where FLOPROS gives one (design or policy layers, for the area or within 0.75 degree; otherwise none); the figure without defences is in the detail and the downloads; downtime from FEMA Hazus restoration times",
     source: "WRI Aqueduct Floods v2: present-day sea level; 2030, 2050 and 2080 under RCP4.5 and RCP8.5 with median sea level rise and land subsidence",
   },
@@ -183,7 +183,8 @@ function floodScore(d, near, what) {
     return none ? { score: 1, value: 0, text: "No river flood data at this point (the 1 km river flood map has no value here, as on water or at the shore); scored Very low by default" }
       : { score: 1, value: 0, text: "Not in the mapped 1-in-100-year river flood area (smaller rivers and streams are not mapped)" };
   }
-  return { score: 1, value: 0, text: `Not in the mapped 1-in-100-year ${what} flood area` };
+  // Coastal only from here. A dry square is not a safe site: the 1 km map reads dry on some low built-up coasts (c149).
+  return { score: 1, value: 0, text: `Not in the mapped 1-in-100-year ${what} flood area (the 1 km map can miss low built-up coasts; check the national or local flood map)` };
 }
 
 function cyclone(c) {
