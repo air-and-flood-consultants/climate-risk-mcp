@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Changed: the heat text and limits say that today's hot day count can read low (wording only, c209)
+
+No score, band, count, damage or money figure changes, and no field is added.
+
+- Where today's count of days above 35 C is under 2, the square has at least 1 day a year above 30 C, and the heat score is Very low
+  or Low, the score's text says that the count is for a 25 km square and can be lower than at a weather station there, and to check
+  the national weather service's record.
+- A new limit, printed in the extreme heat PDF, says the same with its evidence. METHODOLOGY section 7 has the ten United States
+  stations AFC has compared. The text report and the README say it in a sentence.
+- Tests: `test/unit/c209-heat-station-words.test.mjs`.
+
 ### Fixed: the text report says what the damage figures are and marks borrowed data (c162)
 
 Clients with no result card read the screening as a Markdown report. It did not say that damage is before insurance and

@@ -784,7 +784,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
     const limitRows = (h) => METHOD.limits.map((t, i) => (LIMIT_HAZARDS[i] === "all" || LIMIT_HAZARDS[i].includes(h) ? i : -1)).filter((i) => i >= 0);
     eq([limitRows("coastal_flood"), limitRows("sea_level_rise"), limitRows("temperature_rise")], [[0, 1, 2, 4, 7, 8], [0, 1, 2, 4, 5, 7, 9], [0, 1, 7, 9]], "limits that apply: coastal flood, sea level rise and temperature rise");
     eq(IDS.map((h) => R.hazardPdfModel(full, assets[0], h).limits), IDS.map((h) => limitRows(h).map((i) => METHOD.limits[i])), "the model's limits are the tagged rows of METHOD.limits");
-    eq(METHOD.limits.length, 10, "METHOD.limits has 10 limits (c064, c033)");
+    eq(METHOD.limits.length, 11, "METHOD.limits has 11 limits (c064, c033, c209)");
   }
 
   // 3. The model equals the table
@@ -1105,7 +1105,7 @@ console.log("ok   MCP text clients: full Markdown report, interactive report, fi
 // ---------------------------------------------------------------- what the method and limits texts say (flood maps, protection, coast, wind)
 const EM_DASH = String.fromCharCode(0x2014);
 const [, , limFlood, limRiver, limCoast, , limWind] = METHOD.limits;
-ok(METHOD.limits.length === 10, "method limits: ten items");
+ok(METHOD.limits.length === 11, "method limits: eleven items");
 ok(METHOD.limits.every((l) => !l.includes("implicit in the global model")), "method limits: no claim that the coastal maps assume no defences");
 ok(["the flood scores use those depths", "lower only the flood damage", "FLOPROS", "0.75 degree", "else none"].every((s) => limFlood.includes(s)),
   "method limits: item 3 says the scores use unprotected depths and what FLOPROS lowers, with the 0.75 degree spread");
