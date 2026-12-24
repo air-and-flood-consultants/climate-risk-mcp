@@ -19,6 +19,10 @@ any measures at the site, and it marked no view that uses data borrowed from ano
   damage curves, not a site-specific assessment or loss estimate".
 - No score, band, damage or money figure changes. The JSON results, the card and the downloads are unchanged.
 
+### Documented: North America flood damage at 0 m is 0 by choice (c093)
+
+No number changes. `docs/METHODOLOGY.md` section 5 now gives the reasons and the size, and says that for a North
+American home in shallow water the engine's damage is at the low end of what JRC's database allows.
 ### Fixed: points in the open sea are refused, as the documents say (c168)
 
 The documents said that a point at sea is reported, not scored, but the engine refused one only where there is no climate
