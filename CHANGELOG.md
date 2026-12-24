@@ -13,6 +13,7 @@ note says "about the same". No score, band, damage, downtime or money figure cha
   from "lower" to "about the same"; the other 72 views with a note (Miami, Mumbai, Dhaka and Manila) keep their word, and
   no arrow changes.
 - Tests: `test/unit/c121-cyclone-note.test.mjs`. No existing test and no pinned value changes.
+
 ### Changed: the flood limits give published sizes for small rivers and European protection, and say what is counted beyond the standard (wording only, c103, carrying c116)
 
 No score, band, damage, downtime, value at risk or present value changes. No limits item is added.
