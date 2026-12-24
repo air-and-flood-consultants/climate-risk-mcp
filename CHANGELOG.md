@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Changed: the 90 m river map is not relied on where its depth rises 6 m or more between the 10-year and 100-year flood (c219)
+
+Nothing changes until the 90 m tiles are bound to the Worker. Until then every result is as before.
+
+- **The rule.** Where the 90 m depth at an asset's cell rises 6.0 m or more (60 decimetres in the tile, after the depths
+  are made non-decreasing) from the 10-year to the 100-year flood, the asset keeps the 1 km Aqueduct map.
+  `region.river_map_reason` is `depth_jump`, and a note on its river flood score says that the 90 m map reads deep water
+  there, that it may be real, and that the national or local flood map should be checked.
+- **An asset on water.** Neighbouring cells with such a rise are left out. If any was left out and none of the others is
+  wet, the asset keeps the 1 km map with the same note.
+- **Near the asset.** Such a cell still counts as flooding within about 1 km (score 2), because that test uses no depth.
+- **Whose rule.** The rule and the 6.0 m are AFC's own. Neither is published anywhere.
+- **What they rest on.** One cell in Kinshasa (-4.32, 15.31) reads 0.7 m at 10 years and 8.8 m at 100, with neither of
+  JRC's flags. JRC warns that very high depths may come from limits of its modelling. JRC's spurious-depth mask covers
+  only channels under 3,000 km2.
+- **What the rule does not show.** It does not show that a caught depth is wrong. A rise that large may be real in some
+  valleys, AFC has not tested the rule against gauges in confined reaches, and the 1 km map may read too low, or dry, at
+  such a cell. A cell that is very deep at both floods, or that jumps only at 200 or 500 years, is not caught, and its
+  deeper figures still enter the damage and can set a future score.
+- **Gauges.** At eleven river gauges on rivers over 500 km2 the level rises 0.43 to 2.59 m between the two floods
+  (Flynn 2008, Tables 1 and 5). All are in New Hampshire and none is described as a confined reach.
+- **How many cells.** In a sample of 72 of JRC's 271 source files, 0.54% of flooded land cells with no flag rise 6 m or
+  more (48,748 of 9,091,147).
+- **Where the note does not appear.** The text report, the short summary and the portfolio PDF do not carry it. For an
+  asset on water where another neighbouring cell is wet, no note says that a caught one was left out.
+- Tests: `test/unit/c219-depth-jump.test.mjs`. No existing test or pinned value changed.
+
 ### Fixed: an asset that was not scored shows the point that was read, and a download from the card no longer scores it (c175)
 
 No asset that the card scores changes by any figure. A file downloaded from the card can change for an asset that the card
