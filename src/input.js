@@ -53,7 +53,7 @@ export function oedType(raw) {
   return clip(text, 60);
 }
 
-const norm =(h) => String(h || "").toLowerCase().replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim();
+const norm = (h) =>String(h || "").toLowerCase().replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim();
 
 // Header row -> field for each column (unknown columns ignored). Exported for the tests and the card.
 export function mapHeaders(headers) {
