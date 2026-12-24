@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+### Fixed: open sea with no flood tile is no longer drawn as dry on the still maps (c182)
+
+A flood tile is shipped for a 2 degree square only where a cell in it holds a depth, so a square with no tile can be open
+sea, dry land or both. The still maps of river flooding, coastal flooding and sea level rise (in the hazard PDFs and the
+ZIP) drew all of them white, which the legend calls "dry in this map". No score, band, depth, damage, route reply, card
+or tool definition changes: `/api/flood-window` replies as before, and only the drawing differs.
+
+- A square with neither a river nor a coastal tile is now grey-blue ("sea, or no flood data") where the whole of it is
+  open sea: no Natural Earth coast in it, a climate tile that gives no country at its middle, and no population figure in
+  the 49 climate cells wholly inside it.
+- On the river map, where a coast crosses a square that has a coastal tile and no river tile, the squares of about 1 km
+  that the coastal map marks as sea are grey-blue.
+- The asset's own square is drawn as before, as the score reads it. At the Rotterdam sample asset, 225 squares of each of
+  its three flood maps go from white to grey-blue. The flood maps of the other 11 sample assets do not change.
+- Counted on the shipped tiles before the change, of 16,200 squares of 2 degrees: the river map has no tile in 11,485 and
+  the coastal map in 13,931, and 11,057 have neither. Of those, 4,169 are open sea by this rule. Of the 5,143 squares that
+  have a tile, and so hold land, its signs would call 37 (0.72%) open sea. Where a coast crosses a square that has both
+  tiles, the river map marks as sea 99.6% of the cells that the coastal map marks as sea, and 87.8% of those beside a cell
+  that is not sea.
+- What can still show white over sea: a square with neither tile that a coast crosses (561) or that has no climate tile
+  (6,184: open ocean away from land, and inland Antarctica); on the coastal and sea level maps, a square with a river tile
+  and no coastal tile (a coast crosses 144 of them); on the river map, a square with a coastal tile and no river tile that
+  no coast crosses.
+- What can wrongly show grey-blue: an island that is not in Natural Earth's 1:10m coast and has no population figure and
+  no country near, in a square with neither tile; a 2 degree square wholly inside the Caspian; on the river map, a shore
+  square on land where the coastal map has no value. The squares centred at 13 N, 71 E and 13 N, 73 E (Arabian Sea) are
+  drawn as sea although a cell on their edge has a population figure and no coast line is in any square touching that
+  cell.
+- Tests: `test/unit/c182-missing-flood-tiles.test.mjs`. No other test or expected value changes.
+
 ### Fixed: battery, energy storage and power distribution sites are no longer screened as warehouses (c167)
 
 "Storage" and "distribution" are warehouse words, and warehouse comes before industrial in the class order, so "Battery
@@ -164,6 +194,7 @@ order has changed.
 
 - Tests: `test/unit/c041-scenario-order.test.mjs`. The filter in `test/unit/c018-scenario-flags.test.mjs` that leaves out
   the river map's note now leaves out this note too, as neither is borrowed data.
+
 ### Added: coast and borders on the static maps (c099)
 
 No score, impact, value at risk, route, card or tool definition changes, and no library, origin or Content Security Policy entry is
@@ -173,9 +204,9 @@ each map names Natural Earth and is longer. No figure, score or table changes.
 
 - The map pages' right column in the per-hazard PDFs is set a point closer at each of its four gaps so that the coast note
   fits; no wording changes.
-- The ZIP of the 12 sample assets is about 8.3 MB with the coast and borders drawn. On 23 December 2026 it was about 6.3 MB
-  without them, on another branch (c133), so it grows by about 2.0 MB (32%). It stays well under its 24 MiB limit, so
-  nothing is left out.
+- On 23 December 2026 the ZIP of the 12 sample assets was about 8.3 MB with the coast and borders drawn, and about 6.3 MB
+  without them on another branch (c133), so they add about 2.0 MB (32%). It stays well under its 24 MiB limit, so nothing
+  is left out.
 - `scripts/grids/build_basemap.py` (new, Python standard library only) cuts Natural Earth 1:10m coastline and admin 0 boundary lines
   (land), version 5.1.2 (public domain), into the ten-degree tiles of c003's format. A segment longer than 1 degree is split into
   parts of at most 1 degree, each part goes into every tile its two ends span, and every vertex is rounded to 1/2000 degree (about
@@ -1131,9 +1162,9 @@ ZIP (c005) to call: no route draws a map, and no download uses one yet.
 
 - `src/maprender.js` draws one hazard in one view round one asset from the squares the card draws: the 41 x 41 flood squares
   of about 1 km (river flood, coastal flood, sea level) and the 17 x 17 climate squares of 0.25 degree (the other six hazards),
-  each in the band colour the card gives it, so the map and the table agree for river and coastal flooding in bands 3 to 5, for
-  sea level rise in bands 4 and 5, for the six climate hazards in every band (corrected by c183), except for river flood where an
-  asset's score reads the 90 m map (third bullet). The frame is equirectangular and true at the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
+  each in the band colour the card gives it, so the map and the table agree for river and coastal flooding in bands 3 to 5,
+  except for river flood where an asset's score reads the 90 m map (third bullet), for sea level rise in bands 4 and 5, and for
+  the six climate hazards in every band (corrected by c183). The frame is equirectangular and true at the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
   are drawn with it. One draw list (`hazardMap`, or `mapWindow`, `basemapFor` and `hazardMapDraw` apart) comes out as
   `charts.js` primitives for the PDF to draw as vectors, and as a paletted PNG from the module's own encoder (`mapPng`):
   a 5 x 7 pixel font, no anti-aliasing, `CompressionStream` for the zlib stream. A chronic hazard or sea level at Today has

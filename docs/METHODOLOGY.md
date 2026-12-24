@@ -63,7 +63,14 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    asset's, which the dashed outline marks. The one exception is river flood for an asset that uses the 90 m map: the
    squares stay Aqueduct's 1 km map, so its square can show a different band, and the map says so. For sea level rise
    they agree for bands 4 and 5; band 3 comes from the squares within about 1 km (dashed) and bands 1 and 2 from those
-   within about 10 km (dotted). For the six climate hazards they agree in every band. Drawing a map changes no score.
+   within about 10 km (dotted). For the six climate hazards they agree in every band. On the river, coastal and sea level
+   maps, white means dry in the map and grey-blue means sea or no flood data (AFC's drawing rule, code from 24 December
+   2026). A 2 degree square with no flood tile is read as dry for the score. A square with neither a river nor a coastal
+   tile is drawn grey-blue where the whole of it is open sea (no Natural Earth coast in it, no country near its middle and
+   no population figure inside it). Where a coast crosses a square that has a coastal tile and no river tile, the river
+   map is grey-blue where the coastal map marks sea. Otherwise a square with no tile for the map is white, so the sea off
+   some islands and steep coasts can still show white. The asset's own square is always drawn as the score reads it.
+   Drawing a map changes no score.
    A PDF for one asset and one hazard (code from 17 December 2026, made when a user asks for it) holds the same scores,
    figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score.
    From 24 December 2026, its method pages print the scenario text and the data credits that bear on that hazard; the
