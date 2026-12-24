@@ -50,6 +50,10 @@ export const METHOD = {
     "That total includes the loss the asset already faces at today's climate. The climate change part is the total minus what today's annual loss would add up to over the same years; the files also give the sums undiscounted. " +
     "The climate change part is measured from each dataset's baseline (1980 for the flood maps), so it includes change that has already happened, and for coastal flooding it also includes the land subsidence in the future maps. " +
     "The 1-in-100 event damage is the damage at the 1-in-100-year river or coastal flood depth, or cyclone wind, at the asset (after flood protection), for the worst of those hazards: a single severe event, not an annual average; it leaves out wildfire and heat, and it is not added across hazards or assets. " +
+    "The 1-in-200 event damage is the same figure at 1 in 200 years, given in the files to two significant figures and never below the 1-in-100 figure beside it. The 1 km flood maps have no 200-year map, so there the depth is read between the 100 and 1000-year maps and is less certain. " +
+    "A flood damage of 0 in either figure can mean that the map is dry at the asset, or that the protection standard is that return period or higher; it does not mean the asset cannot flood. " +
+    "A flood event rarer than the protection standard is counted as if the defences were not there, and the standard is one figure for a region. " +
+    "Each is one event at one asset, not a forecast, and not a portfolio's 1-in-100 or 1-in-200 loss. " +
     "Portfolio figures are simple sums; they do not allow for one event hitting several assets.",
   limits: [
     "Indicative screening for portfolio prioritisation, of the kind used in TCFD and ISSB (IFRS S2) disclosures. It is not a site-specific risk assessment, a flood risk assessment or a valuation.",
@@ -121,7 +125,7 @@ export function jrcPick(win, hist100) {
 }
 
 // Gives one asset its river depths: the 90 m map where rules 4 and 5 allow it (f.r and f1.riv_<layer> are replaced for
-// every layer), else Aqueduct's as read. covered: the asset lies in a source tile's box; win: its window, null if the read failed.
+// every layer, and f.r200 holds each layer's 200-year depth), else Aqueduct's as read. covered: the asset lies in a source tile's box; win: its window, null if the read failed.
 function riverMap(f, f1, binding, covered, win) {
   if (!binding) return { map: "aqueduct1km", reason: "no_tiles" };
   if (!covered) return { map: "aqueduct1km", reason: "outside" };
@@ -130,9 +134,11 @@ function riverMap(f, f1, binding, covered, win) {
   const pick = jrcPick(win, hist[I100] || 0);
   if (pick.reason) return { map: "aqueduct1km", reason: pick.reason };
   const cells = pick.clear.map((x) => x.d.map((b) => b / 10));
+  f.r200 = {};
   for (const layer of GRIDS.flood.layers) {
-    const { depths, rho } = jrcRiverDepths(pick.J, hist, f.r[layer] || []);
+    const { depths, rho, d200 } = jrcRiverDepths(pick.J, hist, f.r[layer] || []);
     f.r[layer] = depths;
+    f.r200[layer] = d200;
     f1[`riv_${layer}`] = cells.reduce((m, J) => Math.max(m, jrcDepthAt(rho[I100], J)), 0);
   }
   return { map: "jrc90", flat: !hist.some((x) => x > 0) };
@@ -232,14 +238,14 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
 
 const YEAR_AT = { today: VAR.startYear, "2030": 2030, "2050": 2050, "2100": 2090 };
 const HEAT_LABOUR_SHARE = VAR.heatLabourShare;   // lost working time valued at a typical labour share of revenue
-const TAIL_HAZARDS = ["river_flood", "coastal_flood", "tropical_cyclone"];   // the hazards with a 1-in-100 damage ratio (dr100)
+const TAIL_HAZARDS = ["river_flood", "coastal_flood", "tropical_cyclone"];   // the hazards with event damage ratios (dr100, dr200)
 
 // Annual damage, disruption and value at risk for each view, and present values for each scenario.
 export function riskOf(a) {
   const V = a.value || null, R = a.revenue || null, cls = a.ctx.cls;
   const per = {};
   for (const h of HORIZONS) {
-    let ead = 0, down = 0, net = 0, tail = 0, tailHazard = null;
+    let ead = 0, down = 0, net = 0, tail = 0, tailHazard = null, tail200 = 0;
     const by = {};
     for (const id of MONEY_HAZARDS) {
       const im = a.scores[id]?.[h.id]?.impact;
@@ -248,7 +254,9 @@ export function riskOf(a) {
       by[id] = { ead_pct: (im.ead || 0) * 100, downtime_days: im.downtime_days || 0, days_affected: im.days_affected || 0 };
       if (TAIL_HAZARDS.includes(id)) {
         by[id].dr100_pct = (im.dr100 || 0) * 100;
+        by[id].dr200_pct = (im.dr200 || 0) * 100;
         if ((im.dr100 || 0) > tail) { tail = im.dr100; tailHazard = id; }   // the worst hazard, never a sum
+        tail200 = Math.max(tail200, im.dr200 || 0);                        // the same at 1 in 200 (c085)
       }
     }
     const heat = a.scores.extreme_heat?.[h.id]?.impact?.lost_days || 0;
@@ -258,7 +266,7 @@ export function riskOf(a) {
     per[h.id] = {
       ead_pct: ead * 100, downtime_days: down, heat_lost_days: heat, ops_loss_pct: ops * 100,
       eal, disruption: dis, annual_loss: V != null || R != null ? (eal || 0) + (dis || 0) : null,
-      tail_100_pct: tail * 100, tail_100_hazard: tailHazard, tail_100_loss: V != null ? V * tail : null, by,
+      tail_100_pct: tail * 100, tail_100_hazard: tailHazard, tail_100_loss: V != null ? V * tail : null, tail_200_pct: tail200 * 100, by,
     };
   }
   const pv = {};
@@ -367,7 +375,7 @@ function slimScores(scores) {
       if (t.impact) {
         const m = {};
         for (const [k, v] of Object.entries(t.impact)) {
-          if (k === "dr100" || k === "protection") continue;
+          if (k === "dr100" || k === "dr200" || k === "protection") continue;
           if (k === "ead" || (v != null && v !== 0 && !(k === "ead_unprotected" && v === t.impact.ead))) m[k] = v;
         }
         t.impact = m;
@@ -381,7 +389,7 @@ function slimRisk(risk) {
   const per = {};
   for (const [h, k] of Object.entries(risk.per)) {
     const by = {};
-    for (const [id, b] of Object.entries(k.by)) if (b.ead_pct || b.downtime_days) by[id] = slim({ ead_pct: b.ead_pct, downtime_days: b.downtime_days, ...(b.dr100_pct != null && { dr100_pct: b.dr100_pct }) });
+    for (const [id, b] of Object.entries(k.by)) if (b.ead_pct || b.downtime_days) by[id] = slim({ ead_pct: b.ead_pct, downtime_days: b.downtime_days, ...(b.dr100_pct != null && { dr100_pct: b.dr100_pct }), ...(b.dr200_pct != null && { dr200_pct: b.dr200_pct }) });
     per[h] = slim({ ...k, by });
   }
   return { per, pv: slim(risk.pv) };

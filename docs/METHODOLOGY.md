@@ -98,8 +98,8 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
 4. **Impacts.** Flood, cyclone wind and wildfire are turned into expected annual damage (share of value) and downtime;
    heat into working days lost.
 5. **Value at risk.** Where values (and optionally revenue) are given: expected annual losses and their present value
-   to 2050 and 2100, with the climate change part of each present value, the undiscounted sums and a 1-in-100 event
-   damage for each asset and view.
+   to 2050 and 2100, with the climate change part of each present value, the undiscounted sums and a 1-in-100 and a
+   1-in-200 event damage for each asset and view.
 6. **Portfolio.** Counts by band, share of value at High or above (the IFRS S2 paragraph 29(c) style metric; the Excel
    Summary gives the amount too), expected annual damage and present values, summed across assets.
 
@@ -338,6 +338,37 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   assume the three 1-in-100 events happen in the same year, which nothing supports. Wildfire and heat have no such
   return-period damage in the engine and are left out. The portfolio figure names the one asset with the largest event
   damage today and is never summed across assets. The files and text report carry it; the card does not.
+- **1-in-200 event damage (24 December 2026, c085).** The same figure at 1 in 200 years, for each asset and view, beside
+  the 1-in-100. It is indicative. No other figure changes: 200 years is not added to the return periods of the expected
+  annual damage.
+  - *1 km maps, river and coast.* They have no 200-year map, so the depth D(200) is read between the 100 and 1000-year
+    depths in the logarithm of the return period, as a protection standard is: D(200) = D(100) + w x (D(1000) - D(100)),
+    with w = ln 2 / ln 10 = 0.30103. Where the map is shallower at 1000 years than at 100, D(200) is D(100): a rarer flood
+    can't be the shallower one, so a fall is a fault of the maps. The expected annual damage reads the maps as they are.
+  - *90 m river map.* Today, and where there is no 1 km change to carry, D(200) is the mapped 200-year depth. In a future
+    view it is read at the return period that 200 years shifts to, by the rule every other return period takes (section
+    4).
+  - *After protection.* The flood figure is 0 where the standard is 200 years or more, else the damage ratio at the
+    greater of D(100) and D(200). So a standard under 100 years, or none, gives both figures; one from 100 to under 200
+    years gives only the 1-in-200; one of 200 years or more gives neither. An event rarer than the standard is counted as
+    if the defences were not there, and the standard is one figure for a region.
+  - *Cyclone.* STORM has a 200-year wind. The figure is the greater of the damage ratios at the 100 and 200-year winds.
+  - *Worst of three,* never their sum, as at 1 in 100. There is no money figure, no total and no "largest" line.
+  - *How it is printed.* Two significant figures, at most 3 decimals of a percentage. Where that rounding would take it
+    below the 1-in-100 printed in the same row, the 1-in-100's printed value is shown, so some cells have more than two
+    figures. The CSV, the Excel workbook and the text report carry it (`dr200_pct` and `tail_200_pct` in the full
+    result); the card and the PDFs do not.
+  - *Why 200 years.* The CFRF benchmark of 13 vendors compares damage ratios property by property, after defences, at
+    1 in 200 years (GARP Risk Institute 2025); the article gives no reason for the choice and does not define its ratio.
+    The Federal Reserve's pilot exercise used 200 years for a region's loss from one event (Board of Governors 2024),
+    which is not this figure. One asset's damage at its own 1-in-200 depth is not a bank's or a portfolio's 1-in-200
+    loss.
+  - *How far the reading can be out.* Where depths do not fall as floods get rarer, the true depth lies between the 100
+    and 1000-year maps, and the reading sits 30.1% of the way up. The only mapped 200-year depths the engine has are in
+    the 90 m river maps. Read the 1 km way, between the 100-year depth and the 500-year map (which the engine puts at 1000
+    years), two sample cells were low: by 0.23 m at Mumbai (1.8 m mapped, 1.57 m read) and by 0.11 m at Jakarta (2.3 m
+    mapped, 2.19 m read), or 2.9 and 0.9 points of value. Two river cells are all the check there is, and the coast is
+    untested.
 - **Flood downtime** (changed 9 and 14 December 2026) uses Hazus's full restoration time (Flood Technical Manual 2.1, Table 14.12:
   the middle of the physical restoration range plus every add-on the table prints for the class), the definition Hazus
   uses for loss of income (section 14.2.9 and equation 14-7), not the time to a first partial reopening. The add-ons are
@@ -725,11 +756,11 @@ STORM winds, not from these layers.
   or PCM). Anything else, such as "1.2m", a decimal comma or brackets, is not read. An asset with no value read has no
   damage in money, and one with no revenue read has no disruption in money. Until then the other characters were dropped,
   so 1.2e+07 was read as 1.207. A point is always read as the decimal point, so "850.000" is 850 (c214).
-- **The climate change part and the 1-in-100 event damage are not validated.** No source checks the size of the climate
-  change part: it inherits every assumption of the expected annual damage, and its baseline is not the same period for
-  every hazard (see section 5). The 1-in-100 event damage is per asset and per view, at one return period, from generic
-  curves. It is not a probable maximum loss, and the portfolio figure names one asset rather than modelling one event
-  across many.
+- **The climate change part and the 1-in-100 and 1-in-200 event damages are not validated.** No source checks the size of
+  the climate change part: it inherits every assumption of the expected annual damage, and its baseline is not the same
+  period for every hazard (see section 5). The event damages are per asset and per view, at two return periods, from
+  generic curves. Neither is a probable maximum loss, and the portfolio figure names one asset rather than modelling one
+  event across many.
 - **Hospital restoration times (changed 8 December 2026; rebuilt on the full restoration times, 11 December).**
   Hospitals (Hazus COM6) have their own flood restoration months: 24 for 0 to 1.2 m and 30 for 1.2 to 3.7 m, and 24
   for total loss, all under the 24-month cap, so a hospital reaches the cap from 0.6 m. They are Hazus Table 14.12's
@@ -840,7 +871,7 @@ Impacts are expected annual figures. Damage: flood depths at return periods of 2
 
 ### Value at risk
 
-Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. Present value to 2050 and to 2100 sums the expected annual losses from 2026, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at the HM Treasury Green Book declining rate (3% a year for years 1 to 30, 2.5% for years 31 to 75); damage over a horizon is capped at the asset's value. That total includes the loss the asset already faces at today's climate. The climate change part is the total minus what today's annual loss would add up to over the same years; the files also give the sums undiscounted. The climate change part is measured from each dataset's baseline (1980 for the flood maps), so it includes change that has already happened, and for coastal flooding it also includes the land subsidence in the future maps. The 1-in-100 event damage is the damage at the 1-in-100-year river or coastal flood depth, or cyclone wind, at the asset (after flood protection), for the worst of those hazards: a single severe event, not an annual average; it leaves out wildfire and heat, and it is not added across hazards or assets. Portfolio figures are simple sums; they do not allow for one event hitting several assets.
+Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. Present value to 2050 and to 2100 sums the expected annual losses from 2026, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at the HM Treasury Green Book declining rate (3% a year for years 1 to 30, 2.5% for years 31 to 75); damage over a horizon is capped at the asset's value. That total includes the loss the asset already faces at today's climate. The climate change part is the total minus what today's annual loss would add up to over the same years; the files also give the sums undiscounted. The climate change part is measured from each dataset's baseline (1980 for the flood maps), so it includes change that has already happened, and for coastal flooding it also includes the land subsidence in the future maps. The 1-in-100 event damage is the damage at the 1-in-100-year river or coastal flood depth, or cyclone wind, at the asset (after flood protection), for the worst of those hazards: a single severe event, not an annual average; it leaves out wildfire and heat, and it is not added across hazards or assets. The 1-in-200 event damage is the same figure at 1 in 200 years, given in the files to two significant figures and never below the 1-in-100 figure beside it. The 1 km flood maps have no 200-year map, so there the depth is read between the 100 and 1000-year maps and is less certain. A flood damage of 0 in either figure can mean that the map is dry at the asset, or that the protection standard is that return period or higher; it does not mean the asset cannot flood. A flood event rarer than the protection standard is counted as if the defences were not there, and the standard is one figure for a region. Each is one event at one asset, not a forecast, and not a portfolio's 1-in-100 or 1-in-200 loss. Portfolio figures are simple sums; they do not allow for one event hitting several assets.
 
 ### Limits
 
@@ -870,6 +901,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Bloemendaal, N. et al. (2020a) Generation of a global synthetic tropical cyclone hazard dataset using STORM. *Scientific Data* 7, 40. doi:10.1038/s41597-020-0381-2. Data: doi:10.4121/12705164 and doi:10.4121/14510817.v3 (CC0).
 - Bloemendaal, N., de Moel, H., Muis, S., Haigh, I. D. and Aerts, J. C. J. H. (2020b) Estimation of global tropical cyclone wind speed probabilities using the STORM dataset. *Scientific Data* 7, 377. doi:10.1038/s41597-020-00720-x (CC BY 4.0).
 - Bloemendaal, N. et al. (2022) A globally consistent local-scale assessment of future tropical cyclone risk. *Science Advances* 8, eabm8438. doi:10.1126/sciadv.abm8438.
+- Board of Governors of the Federal Reserve System (2024) Pilot Climate Scenario Analysis Exercise, physical risk module. https://www.federalreserve.gov/publications/2024-may-pilot-climate-scenario-analysis-physical-risk-module.htm.
 - Chen, Y. et al. (2023) Multi-decadal trends and variability in burned area from the fifth version of the Global Fire Emissions Database (GFED5). *Earth System Science Data* 15. Data: Zenodo record 7668424 (CC BY 4.0).
 - CIESIN (2018) Gridded Population of the World, Version 4 (GPW v4), Population Density, Revision 11. NASA SEDAC.
 - CLIMADA Petals, `climada_petals/hazard/rf_glofas/transform_ops.py`, function `apply_flopros` (main branch, read 20 December 2026). https://github.com/CLIMADA-project/climada_petals/blob/main/climada_petals/hazard/rf_glofas/transform_ops.py.
@@ -883,6 +915,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Foster, J. et al. (2021) Advances and gaps in the science and practice of work capacity loss due to heat. *International Journal of Biometeorology*. doi:10.1007/s00484-021-02105-0.
 - Fox-Kemper, B. et al. (2021) Ocean, Cryosphere and Sea Level Change. In: *Climate Change 2021: The Physical Science Basis* (IPCC AR6 WG1), Chapter 9, 1211-1362. Cambridge University Press. doi:10.1017/9781009157896.011.
 - Garner, G. G. et al. (2021) IPCC AR6 Sea Level Projections, version 20210809. Zenodo. doi:10.5281/zenodo.5914709.
+- GARP Risk Institute (2025) Comparing climate risk, on the CFRF benchmark of 13 vendors. https://www.garp.org/risk-intelligence/sustainability-climate/comparing-climate-risk-251023.
 - Google Earth Engine Data Catalog (2026) WRI Aqueduct Floods Hazard Maps Version 2, "Google Earth Engine team recommendation" (accessed 17 December 2026). https://developers.google.com/earth-engine/datasets/catalog/WRI_Aqueduct_Flood_Hazard_Maps_V2.
 - HM Treasury (2026) Green Book Discount Rate Review: HM Treasury response, Box 1.A (updated 28 October 2026). https://www.gov.uk/government/publications/green-book-discount-rate-review-2026/green-book-discount-rate-review-hm-treasury-response. Crown copyright, Open Government Licence v3.0.
 - HM Treasury (2026) Green Book supplementary guidance: discounting. HM Treasury, October 2026, ISBN 978-1-918417-98-2. https://www.gov.uk/government/publications/green-book-supplementary-guidance-discounting. Chapter 3 (paragraphs 3.8, 3.9 and 3.12) and Annex A (Discount factors), the factors for years 0 to 125. Crown copyright, Open Government Licence v3.0.

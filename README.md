@@ -41,8 +41,8 @@ on the Air & Flood Consultants website.
   affected and working days lost to heat, from published damage and disruption curves for the asset type.
 - **Value at risk.** With asset values (and optionally revenue): annual losses and the present value of losses to
   2050 and 2100 for each scenario, discounted at the HM Treasury Green Book declining rate. The card shows the
-  climate change part beside each total; the files and text report also give the sums undiscounted and a 1-in-100
-  event damage for each asset.
+  climate change part beside each total; the files and text report also give the sums undiscounted and a 1-in-100 and a
+  1-in-200 event damage for each asset.
 - **Portfolio summary.** Assets and share of value at High or above for every view, the physical risk metric asked
   for by IFRS S2 paragraph 29(c).
 - **Interactive report and files.** The result card as a web page you can open from Claude Code, Codex or any client:
@@ -220,7 +220,7 @@ over the same years. It is measured from each dataset's baseline (1980 for the f
 has already happened, and for coastal flooding the land subsidence in the future maps. The undiscounted sum has no
 discount rate. The 1-in-100 event damage is the damage from the worst of the 1-in-100-year river flood, coastal flood and
 cyclone wind at the asset (after flood protection), a single severe event rather than an annual average, and is not
-added across hazards or assets. Portfolio figures are simple
+added across hazards or assets; the files give the same figure at 1 in 200 years beside it. Portfolio figures are simple
 sums and do not model one event hitting several assets.
 
 ## Using it for TCFD, ISSB IFRS S2, CSRD ESRS E1 and ESG reporting
