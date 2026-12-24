@@ -716,13 +716,19 @@ STORM winds, not from these layers.
   scaling either its rises or its falls past its own run.
 - **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself. Section 5 ("What
   the damage figures assume about the building") lists the assumptions and what the main ones do to flood damage.
-- **How a value or revenue is read (changed 24 December 2026).** A sum given as text is read only when the whole text is
-  one number: digits, with commas, spaces, apostrophes or underscores between thousands if wanted, a point for decimals, a
-  currency mark, "about" or "approx", "a year", or scientific notation (1.2e+07). Three letters that the reader does not
-  know are taken as a currency code, unless they are on its short list of multiples, units and periods (such as MIO, SQM
-  or PCM). Anything else, such as "1.2m", a decimal comma or brackets, is not read. An asset with no value read has no
-  damage in money, and one with no revenue read has no disruption in money. Until then the other characters were dropped,
-  so 1.2e+07 was read as 1.207. A point is always read as the decimal point, so "850.000" is 850 (c214).
+- **How a value or revenue is read (changed 24 December 2026, and again the same day).** A sum given as text is read only
+  when the whole text is one number above zero: digits, with commas, spaces, apostrophes or underscores between thousands
+  if wanted, a point for decimals, a currency mark, "about" or "approx", "a year", or scientific notation (1.2e+07). Three
+  letters are taken as a currency code only if they are on the list of ISO 4217 codes that the JavaScript runtime holds
+  (`Intl.supportedValuesOf`). That list holds only some withdrawn codes: on Node 26 it holds HRK and BGN but not DEM or
+  FRF, so a sum in a currency that is not on it is not read. Other currency names and marks come from a short list of AFC's
+  own in `src/sums.js`.
+  Anything else, such as "1.2m", "12 mdr kr", a decimal comma, brackets or a negative sum, is not read, and the answer and
+  the portfolio downloads (CSV, Excel, PDF and ZIP) say how many figures were not. A negative number given as a number is
+  not read either. An asset with no value read has no damage in money, and one with no revenue read has no disruption in
+  money. A point is always read as the decimal point, so "850.000" is 850. The first change was on 24 December 2026 (c214).
+  Until then the other characters were dropped, so 1.2e+07 was read as 1.207. The second, on 24 December 2026 (c216),
+  limited the codes to that list and stopped reading negative sums: before it "12 mdr kr" was read as 12.
 - **The climate change part and the 1-in-100 event damage are not validated.** No source checks the size of the climate
   change part: it inherits every assumption of the expected annual damage, and its baseline is not the same period for
   every hazard (see section 5). The 1-in-100 event damage is per asset and per view, at one return period, from generic
