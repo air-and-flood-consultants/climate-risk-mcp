@@ -32,6 +32,10 @@ each map names Natural Earth and is longer. No figure, score or table changes.
   c003's block of `test/unit.mjs` that assumed an empty manifest (open sea, the two empty-manifest reads, and the pixel check of
   test 5, which now also keeps clear of coast and border lines), and one in c005's test (P02's `basemap` column in `maps/index.csv`
   is "ne10m", where it was blank). No other test or expected value changes.
+### Documented: what the damage figures assume about the building (c095)
+
+No number changes. METHODOLOGY section 5 lists the assumptions, with a table of what the main ones do to flood damage at
+the sample assets, and the limit on generic curves names three of them.
 ### Documented: North America flood damage at 0 m is 0 by choice (c093)
 
 No number changes. `docs/METHODOLOGY.md` section 5 now gives the reasons and the size, and says that for a North
