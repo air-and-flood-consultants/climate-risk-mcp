@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Changed: a Very low coastal flood score says what it means (wording only, c149)
+
+No score, band, depth, damage or money figure changes, and no field is added.
+
+- The text of a Very low coastal score, and the label of coastal band 1, say that the 1 km map can miss low built-up coasts. The
+  text also says to check the national or local flood map.
+- The coastal limit says that a Very low score means no 1-in-100-year flood on the 1 km map, that the map is dry at all ten United
+  States points listed in METHODOLOGY section 7, and that FEMA's flood map puts four of them, in Miami, Galveston, Annapolis and
+  Norfolk, in its 1% a year flood area. Why the map misses them is not known.
+- The text report, the README and METHODOLOGY section 7 say the same. The Deltares maps, a Low Elevation Coastal Zone and the AR6
+  sea level medians are no longer named as candidate fixes; METHODOLOGY says why.
+- Tests: `test/unit/c149-coastal-very-low.test.mjs`.
+
 ### Changed: the flood limits give published sizes for small rivers and European protection, and say what is counted beyond the standard (wording only, c103, carrying c116)
 
 No score, band, damage, downtime, value at risk or present value changes. No limits item is added.
