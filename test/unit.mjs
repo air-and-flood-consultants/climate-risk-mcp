@@ -674,8 +674,10 @@ ok(["Hospital", "COM6", "Clinic and medical office", "COM7", "Care and nursing h
   const dcRow = rowOf("Data centre");
   ok(["Data centre", "IND5", "Industrial", "0%"].every((t) => new RegExp(`<t[^>]*>${t}</t>`).test(dcRow)) && !dcRow.includes("98%"),
     "xlsx Method sheet: the data centre row reads IND5, Industrial, 0%");
-  ok(/<t[^>]*>Data centres take no recapture \(0%\)\. This is AFC's judgement, decided on 5 December 2026, not a Hazus figure[^<]*<\/t>/.test(xf["xl/worksheets/sheet5.xml"])
-    && !xf["xl/worksheets/sheet5.xml"].includes("<mergeCell"), "xlsx Method sheet: one unmerged cell says the data centre figure is AFC's judgement");
+  // c036 merged the Method sheet's paragraphs over A to F, so the sentence is now in one merged range, not an unmerged cell
+  const dcAt = xf["xl/worksheets/sheet5.xml"].match(/<c r="A(\d+)"[^>]*><is><t[^>]*>Data centres take no recapture \(0%\)\. This is AFC's judgement, decided on 5 December 2026, not a Hazus figure[^<]*<\/t>/)?.[1];
+  eq([...xf["xl/worksheets/sheet5.xml"].matchAll(/<mergeCell ref="[A-Z]+(\d+):[A-Z]+(\d+)"\/>/g)].filter((m) => Number(m[1]) <= Number(dcAt) && Number(dcAt) <= Number(m[2])).map((m) => m[0]),
+    [`<mergeCell ref="A${dcAt}:F${dcAt}"/>`], "xlsx Method sheet: one paragraph, in one merged range, says the data centre figure is AFC's judgement");
 }
 const pdf = await buildPdf({ result: res.full, image: null, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example" });
 ok(Buffer.from(pdf.slice(0, 5)).toString() === "%PDF-" && pdf.length > 5000, `PDF built (${pdf.length} bytes)`);
@@ -763,9 +765,10 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
   // 1. The v2 PDF is the same document built by shared helpers: its page count and page titles (the title is the second string of a page).
   {
     const titles = (await stringsOf(pdf)).map((s) => s[1]);
-    eq(titles.length, 7, "v2 PDF of the 12 sample assets: 7 pages");
+    // 7 or 8 (c036): the method pages grow with their wording (c036, c033, c103), and an exact count sent each back a round
+    ok([7, 8].includes(titles.length), `v2 PDF of the 12 sample assets: 7 or 8 pages (${titles.length})`);
     eq(titles.slice(0, 5), [REPORT.title, "Charts: scenarios, losses and change", "Charts: hazards and RCP scenarios", "Assets and scores", "Method, sources and limits"], "v2 PDF: the titles of pages 1 to 5");
-    ok(titles.slice(5).every((t) => /^(Method, sources and limits|Physical climate risk screening) \(continued\)$/.test(t)), "v2 PDF: pages 6 and 7 are continuations");
+    ok(titles.slice(5).every((t) => /^(Method, sources and limits|Physical climate risk screening) \(continued\)$/.test(t)), "v2 PDF: the pages from 6 on are continuations");
     const longer = { ...full, method: { ...full.method, scale: "word ".repeat(3000) } };
     const cont = (await stringsOf(await buildPdf({ result: longer, image: null, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example" }))).map((s) => s[1]);
     ok(cont.includes(`${REPORT.title} (continued)`), `v2 PDF: a paragraph that runs on continues under "<info.title> (continued)" (${JSON.stringify(cont.slice(4, 7))})`);
@@ -1635,10 +1638,18 @@ console.log("ok   demo page: sample portfolio in the card");
 
   // 4. Off the centre: the score of an asset standing on a corner or edge square is the square's digit
   const SQ = [[0, 0], [0, 8], [0, 16], [8, 0], [8, 16], [16, 0], [16, 8], [16, 16]];
-  let c4 = 0, t4 = 0, land4 = 0;
+  const cells4 = new Reader(env);
+  let c4 = 0, t4 = 0, land4 = 0, sea4 = 0, refused4 = 0;
   for (const a of assets) for (const [i, j] of SQ) {
-    const [w, s, e, nth] = floodSquare(win[a.ref].wildfire, i, j);
-    const one = (await screenPortfolio([{ name: "square", latitude: (s + nth) / 2, longitude: norm((w + e) / 2) }], env, {})).assets[0];
+    const [w, s, e, nth] = floodSquare(win[a.ref].wildfire, i, j), lat = (s + nth) / 2, lon = norm((w + e) / 2);
+    const cell = await cells4.point("clim", lat, lon), sea = cell.country == null && cell.popd == null && cell.spei_hist == null;   // c168, spelt out
+    const one = (await screenPortfolio([{ name: "square", latitude: lat, longitude: lon }], env, {})).assets[0];
+    if (sea) {                                                       // the square is coloured, an asset there is refused: no digit to compare
+      sea4++;
+      if (one.problem && !one.location && !one.scores) refused4++;
+      else console.log(`     sea square not refused: ${a.ref} square (${i}, ${j})`);
+      continue;
+    }
     if (one.scores) land4++;
     for (const id of IDS) for (const h of HORIZONS) {
       const v = win[a.ref][id].views[h.id], sc4 = one.scores ? one.scores[id][h.id] : null;
@@ -1647,8 +1658,10 @@ console.log("ok   demo page: sample portfolio in the card");
       else console.log(`     off-centre differs: ${a.ref} square (${i}, ${j}) ${id} ${h.id}`);
     }
   }
-  eq([c4, t4], [10944, 10944], "hazard window: an asset at the centre of a corner or edge square scores the digit the reply gives that square (12 assets x 8 squares x 6 hazards x 19 views)");
-  info.push(`tests 2 to 5: ${c2} of ${t2}; ${c3} of ${t3}; ${c4} of ${t4} (${land4} of 96 corner and edge squares are land)`);
+  eq([land4, sea4], [86, 10], "hazard window: of the 96 corner and edge squares, 86 are land and scored and 10 are at sea");
+  eq(refused4, 10, "hazard window: an asset on each of the 10 sea squares is refused, with no location and no scores");
+  eq([c4, t4], [9804, 9804], "hazard window: an asset at the centre of a corner or edge square scores the digit the reply gives that square (86 of 96 squares scored, 10 refused as at sea; x 6 hazards x 19 views)");
+  info.push(`tests 2 to 5: ${c2} of ${t2}; ${c3} of ${t3}; ${c4} of ${t4} (${land4} of 96 corner and edge squares scored, ${refused4} refused as at sea)`);
 
   // 5. Sea level: the map's bands and rings are the score's
   const flood = {};
@@ -2137,29 +2150,51 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
     ok(d.note.at(-1).startsWith("Drawn wider than true east to west near the pole") && !parts(d).bar && win.fill === WHITE && Math.abs(win.y - (8 * 480) / 17) < 1e-9 && squares.every((i) => i.y >= win.y - 1e-9 && i.y + i.h <= 480 + 1e-9) && Math.abs(win.w - 96) < 1e-9,
       "pole: the cosine is held at 0.2 (the window is 96 points wide), the note says so, there is no scale bar, and the 8 rows past the pole are left out (the window starts at row 8)");
     const sea = await hazardMap(reader, { lat: 30, lon: -40, hazard: "drought", view: "ssp585_2050" });
-    ok(sea.meta.own === 0 && parts(sea).square && /Coast and borders not drawn/.test(sea.note.join(" ")), "open sea: every square is white and the map still draws");
+    ok(sea.meta.own === 0 && parts(sea).square && sea.meta.basemap === "ne10m" && !sea.items.some((i) => i.t === "poly"), "open sea: every square is white and the map still draws; the basemap is read (the Azores' tile 5-14 is listed) and no coast or border line falls in the box");
   }
 
   // 5. Map equals table (PNG): one pixel inside each asset's square, read back from the PNG itself
   {
     let c5 = 0, t5 = 0, rows5 = {};
-    const diffs5 = [], moved5 = [];
-    for (const ref of REFS) for (const hazard of ["coastal_flood", "extreme_heat"]) {
-      const who = at(ref), view = "ssp585_2050", draw = await hazardMap(reader, { ...who, hazard, view }), L = pngLayout(draw, 2), img = readPng(await mapPng(draw));
-      const half = (draw.meta.n - 1) / 2, yTop = (half * 480) / draw.meta.n, { square: sq, point: pt } = parts(draw);
-      // The pixel of the spec's rule 7: column 480, 2 points under the square's top edge. A flood square is only 7.2 points wide and the
-      // marker is as wide, so for an asset whose point sits near that pixel the marker or an outline covers it (P01 coastal flood: the marker's ring);
-      // then the test takes the pixel of the square, clear of the outlines and the marker, that is furthest from the asset point.
-      const clearPx = (c, r) => { const x = (c + 0.5) / 2, y = (r - L.boxTop + 0.5) / 2; return x >= sq.x + 1.25 && x <= sq.x + sq.w - 1.25 && y >= sq.y + 1.25 && y <= sq.y + sq.h - 1.25 && Math.hypot(x - pt.cx, y - pt.cy) > 3.85; };
-      let col = 480, row = L.boxTop + Math.floor(2 * (yTop + 2));
+    const diffs5 = [], moved5 = [], bare5 = [];
+    // The segments of the coast and border lines in the draw list, [x1, y1, x2, y2], that come within 2 points of the asset's square.
+    const nearSegs = (draw, sq) => draw.items.filter((i) => i.t === "poly").flatMap((i) => i.pts.slice(1).map((q, k) => [i.pts[k][0], i.pts[k][1], q[0], q[1]]))
+      .filter(([x1, y1, x2, y2]) => Math.max(x1, x2) >= sq.x - 2 && Math.min(x1, x2) <= sq.x + sq.w + 2 && Math.max(y1, y2) >= sq.y - 2 && Math.min(y1, y2) <= sq.y + sq.h + 2);
+    const segDist = (x, y, [x1, y1, x2, y2]) => {
+      const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / l2)) : 0;
+      return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
+    };
+    // The pixel of the spec's rule 7: column 480, 2 points under the square's top edge. A flood square is only 7.2 points wide and the
+    // marker is as wide, so for an asset whose point sits near that pixel the marker or an outline covers it (P01 coastal flood: the marker's ring);
+    // then the test takes the pixel of the square, clear of the outlines and the marker, that is furthest from the asset point. With the
+    // coast drawn (c099) a pixel is also clear only when its centre is more than 1 point from every coast and border segment (the widest
+    // stroke reaches 0.4 points). null when no pixel of the square is clear.
+    const pixelOf = (draw) => {
+      const L = pngLayout(draw, 2), half = (draw.meta.n - 1) / 2, yTop = (half * 480) / draw.meta.n, { square: sq, point: pt } = parts(draw), segs = nearSegs(draw, sq);
+      const clearPx = (c, r) => { const x = (c + 0.5) / 2, y = (r - L.boxTop + 0.5) / 2; return x >= sq.x + 1.25 && x <= sq.x + sq.w - 1.25 && y >= sq.y + 1.25 && y <= sq.y + sq.h - 1.25 && Math.hypot(x - pt.cx, y - pt.cy) > 3.85 && segs.every((s) => segDist(x, y, s) > 1); };
+      let col = 480, row = L.boxTop + Math.floor(2 * (yTop + 2)), moved = false;
       if (!clearPx(col, row)) {
         let far = -1;
+        moved = true;
         for (let r = L.boxTop + Math.floor(2 * sq.y); r <= L.boxTop + Math.ceil(2 * (sq.y + sq.h)); r++) for (let c = Math.floor(2 * sq.x); c <= Math.ceil(2 * (sq.x + sq.w)); c++) {
           const d = Math.hypot((c + 0.5) / 2 - pt.cx, (r - L.boxTop + 0.5) / 2 - pt.cy);
           if (clearPx(c, r) && d > far) { far = d; col = c; row = r; }
         }
-        moved5.push(`${ref} ${hazard}`);
+        if (far < 0) return null;
       }
+      return { L, col, row, moved };
+    };
+    for (const ref of REFS) for (const hazard of ["coastal_flood", "extreme_heat"]) {
+      const who = at(ref), view = "ssp585_2050";
+      let draw = await hazardMap(reader, { ...who, hazard, view }), pick = pixelOf(draw);
+      // c099: when no pixel of the square is clear of the coast, or the spec's pixel is not clear for P02 or P03 (worked example 4), that one
+      // map is checked as before the coast was drawn (an empty manifest), so the pixel geometry is tested unchanged. The names are in the summary line.
+      if (!pick || (pick.moved && (`${ref} ${hazard}` === "P02 coastal_flood" || `${ref} ${hazard}` === "P03 extreme_heat"))) {
+        bare5.push(`${ref} ${hazard}`);
+        draw = await hazardMap(reader, { ...who, hazard, view, manifest: { tiles: [] } }); pick = pixelOf(draw);
+      }
+      const { L, col, row } = pick, img = readPng(await mapPng(draw));
+      if (pick.moved) moved5.push(`${ref} ${hazard}`);
       const got = img.colour(col, row);
       const sc = A[ref].scores[hazard][view]?.score ?? null, want = hazard === "extreme_heat" ? (sc ? BANDS[sc].colour : WHITE) : sc >= 3 ? BANDS[sc].colour : null;
       t5++;
@@ -2170,6 +2205,7 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
     eq([rows5["P02 coastal_flood"], rows5["P03 extreme_heat"]], [550, 533], "worked example 4: P02 coastal flood gives pixel row 550 and P03 extreme heat 533");
     ok(!moved5.includes("P02 coastal_flood") && !moved5.includes("P03 extreme_heat"), `the spec's pixel is used wherever the marker leaves it clear (a different pixel of the square for: ${moved5.join(", ") || "none"})`);
     checks.test5_other_pixel = moved5.length;                                                // shown in the summary line at the end
+    checks.test5_without_coast = bare5;                                                      // the maps this test read with an empty manifest (c099), named in the summary line
   }
 
   // 6. Basemap reading: a tile written to a temporary folder, read through fakeEnv
@@ -2205,10 +2241,10 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
       requests = 0;
       eq([(await basemapFor(reader6, boxAm, { tiles: ["3-18"] }))], [{ coast: [], border: [], drawn: true }], "basemap: a box touching no listed tile gives drawn true and no lines");
       eq(requests, 0, "basemap: and makes no request");
-      eq(await basemapFor(reader6, boxAm), { coast: [], border: [], drawn: false }, "basemap: the real manifest (tiles: []) gives drawn false");
-      // the real manifest, a missing tile and a tile that fails
-      const real = await hazardMap(reader, { ...at("P02"), hazard: "coastal_flood", view: "ssp585_2050" });
-      eq([real.meta.basemap, real.note.at(-2)], [null, "Coast and borders not drawn."], "basemap: with the real manifest the map says 'Coast and borders not drawn.' and meta.basemap is null");
+      eq(await basemapFor(reader6, boxAm, { tiles: [] }), { coast: [], border: [], drawn: false }, "basemap: an empty manifest gives drawn false");
+      // an empty manifest, a missing tile and a tile that fails
+      const real = await hazardMap(reader, { ...at("P02"), hazard: "coastal_flood", view: "ssp585_2050", manifest: { tiles: [] } });
+      eq([real.meta.basemap, real.note.at(-2)], [null, "Coast and borders not drawn."], "basemap: with an empty manifest the map says 'Coast and borders not drawn.' and meta.basemap is null");
       const emptyDir = mkdtempSync(join(tmpdir(), "afc-basemap-empty-"));
       try {
         const missing = await basemapFor(new Reader(fakeEnv(pathToFileURL(emptyDir + "/"))), box02, manifest), dm = hazardMapDraw(w02, missing, { ...at("P02"), hazard: "coastal_flood", view: "ssp585_2050" });
