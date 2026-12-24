@@ -16,7 +16,8 @@ export const METHOD = {
   scale: "Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon, leaving out temperature rise, which is shown as an indicator of background warming but not counted.",
   scenarios: "Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). " +
     "Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models, on a 2 degree grid) added to the same 1995-2014 baseline. " +
-    "Future flood maps exist only for RCP4.5 and RCP8.5, to 2080: SSP2-4.5 and SSP5-8.5 views use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080, for flooding and sea level rise alike. Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100). Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming. Where a site has no fire weather data, wildfire damage keeps today's burn chance. All of these are stand-ins: the card flags these. Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole. The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026).",
+    "Future flood maps exist only for RCP4.5 and RCP8.5, to 2080: SSP2-4.5 and SSP5-8.5 views use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080, for flooding and sea level rise alike. Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100). Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming. Where a site has no fire weather data, wildfire damage keeps today's burn chance. All of these are stand-ins: the card flags these. Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole. The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026). " +
+    "A hazard can score lower under a higher scenario than under the next lower one for the same year: scores follow the data and are not put in order. Where that happens, a note says so in the asset's detail in the card, the Notes columns of the CSV and Excel files, and the hazard PDFs. IPCC AR6 projects \"no discernible differences\" in precipitation changes between SSPs in 2021-2040 (Working Group I, Chapter 4, page 556).",
   impacts: `Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. ` +
     `Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x ${VAR.heatLabourShare * 100}% (a typical labour share of revenue).`,
   var: `Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. Present value to 2050 and to 2100 sums the expected annual losses from ${VAR.startYear}, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at the ${VAR.discountText}; damage over a horizon is capped at the asset's value. ` +
@@ -131,6 +132,29 @@ function noteRiver(a) {
   }
 }
 
+// Scenario order (c041). Each view is scored from the figures it reads (some are borrowed), and scenarios are not put in
+// order. A hazard that scores lower than under the next lower scenario of the same family for the same year gets one note,
+// last in that view's notes; no score changes. The note goes on to say that the overall score is lower too where this hazard
+// counts towards it, the overall is lower, and this hazard's score under the lower scenario was the overall there. Reads
+// a.overall.
+export function noteOrder(a) {
+  for (const h of HORIZONS) {
+    if (!h.family) continue;
+    const ids = Object.keys(SCENARIOS[h.family]);                // in rising order of forcing
+    const below = ids[ids.indexOf(h.scenario) - 1];
+    if (!below) continue;                                        // the lowest scenario of a family
+    const under = `${h.family}${below}_${h.year}`;
+    for (const z of HAZARDS) {
+      const s = a.scores[z.id]?.[h.id], was = a.scores[z.id]?.[under]?.score;
+      if (s?.score == null || was == null || s.score >= was) continue;
+      const overallToo = !z.indicator && a.overall[h.id].score < a.overall[under].score && was === a.overall[under].score;
+      // The words ": scored lower than under " are fixed: c036 and c162 tell this note from borrowed data by them.
+      // A new array, as in noteRiver: the river and coastal scores share one.
+      s.notes = [...(s.notes || []), `${z.label}: scored lower than under ${SCENARIOS[h.family][below].label} for the same year (${BANDS[was].label} there)${overallToo ? ", and the overall score is lower too" : ""}`];
+    }
+  }
+}
+
 // At sea: no climate tile, or no sign of land at the point's 0.25 degree cell: no country, no population figure and no drought
 // index (SPEI-12, the layer build_clim.py takes as its mask of land). Null, not 0: a thinly peopled cell stores a population
 // of 0, and 0 is a drought index value.
@@ -170,6 +194,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
     a.scores = scoreLocation(c, f, f1, f10, a.ctx);
     noteRiver(a);
     a.overall = overall(a.scores);
+    noteOrder(a);
     a.risk = riskOf(a);
   };
   for (let k = 0; k < order.length; k += 6) await Promise.all(order.slice(k, k + 6).map(one));

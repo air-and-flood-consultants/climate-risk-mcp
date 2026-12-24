@@ -209,13 +209,19 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   at 2100 under SSP5-8.5, 1.2 under SSP2-4.5), so STORM's change was stretched past the warming it simulates, and where
   STORM's winds fall, as in the Bay of Bengal (Bloemendaal et al. 2022), the stretched fall took the winds under the
   damage curve's threshold. The score stays IBTrACS, held at today's. The note on a future view with a score of 2 or more
-  says whether STORM's winds give higher, lower or about the same cyclone damage as today at the site (compared at 3
-  decimals of the percentage a year, the precision of the per-asset `expected_annual_damage_pct`); where STORM gives no
-  winds at the site, or no future winds, it says that instead. STORM's winds are 10-minute averages at 10 m, and the
-  JSON's `impact.w100` is one of them. The damage curve, the card, the hazard PDFs and the Excel workbook use the
-  1-minute wind, which is the 10-minute wind divided by 0.88, the factor STORM's authors used to go the other way
-  (Bloemendaal et al. 2020b). The Excel workbook has shown the 1-minute wind since 23 December 2026 (c036); before,
-  it showed the 10-minute wind with no averaging time.
+  says whether STORM's winds give higher, lower or about the same cyclone damage as today at the site (the rule is
+  below); where STORM gives no winds at the site, or no future winds, it says that instead. The note says higher or
+  lower only if two things hold (from 23 December 2026, c121). The two figures differ at 3 decimals of the percentage a
+  year, as printed. And the direction stays when STORM's change at every return period is moved 0.1 m/s (10-minute wind)
+  against it. The tiles store each wind to 0.1 m/s, so a stored change can be up to 0.1 m/s from the source's. Otherwise
+  the note says "about the same". This is a test of the stored data only. It is not a confidence test: the spread between
+  STORM's four climate models is wider, and the tiles hold only their median. For the highest wind within 100 km of a
+  city, the four give 53.0 to 59.0 m/s at Noumea at the 100-year return period, and 42.9 to 48.2 m/s at San Diego at the
+  1000-year one (Bloemendaal et al. 2022). STORM's winds are 10-minute averages at 10 m, and the JSON's `impact.w100` is
+  one of them. The damage curve, the card, the hazard PDFs and the Excel workbook use the 1-minute wind, which is the
+  10-minute wind divided by 0.88, the factor STORM's authors used to go the other way (Bloemendaal et al. 2020b). The
+  Excel workbook has shown the 1-minute wind since 23 December 2026 (c036); before, it showed the 10-minute wind with no
+  averaging time.
 - **Wildfire.** The 25 km burned fraction is damped where people live densely (x 1 / (1 + people per km2 / 300)) and
   scaled in future by the change in fire weather days (capped at 3 times). That damping is for the damage only: the score
   bands the burned share as it is. The two figures are at two scales. The burned share is the mean of the four GFED5 0.25
@@ -258,6 +264,17 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   (Lee et al. 2021, Tables 4.2 and 4.5). The same average over land is 5.3 C (Table 4.2), so an asset's figure should not
   be read as a global one. The CMIP7 scenario set has a High scenario that is expected to give less forcing than SSP5-8.5
   (van Vuuren et al. 2026, page 2633). No CMIP7 output is used here.
+- **A higher scenario can score lower (c041).** Each view is scored from the figures it reads (some are borrowed: see
+  section 4), and scenarios are not put in order. At Mumbai in 2050 annual rainfall changes by +26% under SSP2-4.5 and
+  +19% under SSP5-8.5, so changing rainfall and the overall score are High under the first and Medium under the second.
+  Where a hazard scores lower than under the next lower scenario of the same family for the same year, the view carries a
+  note; no score changes. If a hazard has no score in one of the two views, there is no note. The text summary and the
+  portfolio PDF do not carry this note. IPCC AR6 projects no discernible differences in precipitation changes between
+  SSPs in the near term, 2021-2040 (high confidence; Lee et al. 2021, page 556). It also says that the response of many
+  other climate quantities to strong mitigation, as in SSP1-1.9 (a scenario not used here), would be largely masked by
+  internal variability in that period, especially regionally, with the benefits emerging only later in the century (high
+  confidence; page 557). That period is close to the 2030 views, not the 2050 ones. The engine holds only the median of
+  the models, so it cannot say why the order is reversed at a site. It can happen at 2100 too.
 - **Portfolio metric.** Count and share of value at High or above, the IFRS S2 paragraph 29(c) style metric ("the
   amount and percentage of assets or business activities vulnerable to climate-related physical risks"). The Excel
   Summary gives the amount beside the share (added 23 December 2026, c036). It is the full value of the assets with an
@@ -718,7 +735,7 @@ Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Ver
 
 ### Scenarios and horizons
 
-Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models, on a 2 degree grid) added to the same 1995-2014 baseline. Future flood maps exist only for RCP4.5 and RCP8.5, to 2080: SSP2-4.5 and SSP5-8.5 views use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080, for flooding and sea level rise alike. Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100). Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming. Where a site has no fire weather data, wildfire damage keeps today's burn chance. All of these are stand-ins: the card flags these. Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole. The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026).
+Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models, on a 2 degree grid) added to the same 1995-2014 baseline. Future flood maps exist only for RCP4.5 and RCP8.5, to 2080: SSP2-4.5 and SSP5-8.5 views use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080, for flooding and sea level rise alike. Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100). Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming. Where a site has no fire weather data, wildfire damage keeps today's burn chance. All of these are stand-ins: the card flags these. Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole. The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026). A hazard can score lower under a higher scenario than under the next lower one for the same year: scores follow the data and are not put in order. Where that happens, a note says so in the asset's detail in the card, the Notes columns of the CSV and Excel files, and the hazard PDFs. IPCC AR6 projects "no discernible differences" in precipitation changes between SSPs in 2021-2040 (Working Group I, Chapter 4, page 556).
 
 | Family | Scenarios | Horizons |
 | --- | --- | --- |
