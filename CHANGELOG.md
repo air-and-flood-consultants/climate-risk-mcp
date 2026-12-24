@@ -13,6 +13,19 @@ No score, band, count, damage or money figure changes, and no field is added.
   stations AFC has compared. The text report and the README say it in a sentence.
 - Tests: `test/unit/c209-heat-station-words.test.mjs`.
 
+### Changed: each hazard PDF prints only its own hazard's scenario text and data credits (c166)
+
+The method pages of the PDF for one asset and one hazard now print the sentences of the scenario text, and the data
+credits, that bear on that hazard. Before, every one of them ended with both texts in full: a heat PDF credited cyclone
+winds and explained flood maps. No sentence is reworded, and no score, figure or flag changes.
+
+- The portfolio PDF, the Excel workbook, the card and the public pages keep both texts in full. The CSV and the ZIP's
+  README keep the credits in full.
+- A temperature rise or rainfall PDF no longer says that borrowed data is starred, as those hazards borrow none. Only
+  the temperature rise PDF prints the two sentences about how that figure is measured.
+- The "Data and licences" block of a hazard PDF is no longer split between two pages.
+- For the 12 sample assets, the hazard PDFs with five pages fall from 72 to 24 of 108 (river and coastal flooding).
+  The tightest can take 31 more lines of limits before a sixth page, against 20 before.
 ### Fixed: the text report says what the damage figures are and marks borrowed data (c162)
 
 Clients with no result card read the screening as a Markdown report. It did not say that damage is before insurance and

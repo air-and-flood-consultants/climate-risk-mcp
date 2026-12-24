@@ -5,8 +5,8 @@ import { PDFDocument, StandardFonts, rgb, PDFString } from "pdf-lib";
 import { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows } from "./charts.js";
 import { SWAP } from "./ascii.js";
 import { HAZARDS, heatDays, toward0 } from "./hazards.js";
-import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT } from "./config.js";
-import { LIMIT_HAZARDS } from "./screen.js";
+import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT, attributionFor } from "./config.js";
+import { LIMIT_HAZARDS, scenariosFor } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
 import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
 
@@ -349,7 +349,9 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
 // =====================================================================================================================
 // The hazard PDF (c004): one located asset and one hazard. Page 1 the summary (the band of all 19 views, the reasons, the figures,
 // the flags), pages 2 and 3 one map each (c003's draw lists, as vectors), page 4 (and 5 when the text runs on) the method, the
-// sources and the limits that apply to the hazard. It changes no score: everything printed is a field of the result the card shows.
+// sources and the limits that apply to the hazard. It changes no score: the scores, figures, flags and limits are fields of the
+// result the card shows; the scenario text and the credits are the parts of METHOD.scenarios (screen.js) and ATTRIBUTION (config.js)
+// that bear on the hazard.
 // Spec: Climate/specs/c004 (Formula, rules 1 to 5).
 // =====================================================================================================================
 export const HAZARD_PDF_SUBJECT = "Indicative physical climate risk screening of one asset for one hazard, today and in 2030, 2050 and 2100 under SSP and RCP scenarios";
@@ -448,8 +450,8 @@ export function hazardPdfModel(result, asset, hazard) {
     method: {
       scale: result.method.scale, hazard: `${z.label} (${z.type})`,
       hazardText: `${z.measure}. Bands 1 to 5: ${z.bands.join("; ")}.${z.impact ? ` Impact: ${z.impact}.` : ""} Source: ${z.source}.`,
-      scenarios: result.method.scenarios.replace("the card flags these", "this PDF stars them; see Flags"),
-      impacts: z.impact ? result.method.impacts : null, attribution: result.attribution,
+      scenarios: scenariosFor(hazard).replace("the card flags these", "this PDF stars them; see Flags"),
+      impacts: z.impact ? result.method.impacts : null, attribution: attributionFor(hazard),
     },
   };
 }
@@ -480,7 +482,8 @@ function swatch(d, e, x, yy) {
 }
 
 // The hazard PDF as bytes. `maps` is hazardPdfMaps' pair (null for a map that could not be drawn). If `stats` is an object it is
-// filled for the tests: { pages, titles, lowest: [y1, y2, y3], flagsMoved, dropped: [p2, p3] }.
+// filled for the tests: { pages, titles, lowest: [y1, y2, y3], flagsMoved, dropped: [p2, p3], end }, `end` being where the
+// method text stops on the last page.
 export async function buildHazardPdf({ result, asset, hazard, maps, reportId, info, footerUrl, stats }) {
   const m = hazardPdfModel(result, asset, hazard), z = hazardOf(hazard), views = hazardPdfViews(hazard);
   const d = await makeDoc({ result, reportId, info });
@@ -620,10 +623,14 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
   para(`Limits that apply to ${z.label}`, HEAD);
   for (const t of m.limits) para(`- ${t}`, { size: 8.2 });
   d.y -= 4;
+  // The credits block, a 12-point heading and lines of 11, stays on one page: where para would break inside it, it starts the
+  // next page instead. That page is added in any case, so this never adds one (c166).
+  const credits = wrap(m.method.attribution, font, 8, W).length;
+  if (d.y - 12 - 11 * (credits - 1) < M + 30) newPage(d.cont);
   para("Data and licences", HEAD);
   para(m.method.attribution, { size: 8 });
 
   finish(d, footerUrl);
-  if (stats && typeof stats === "object") Object.assign(stats, { ...st, pages: d.pages.length, titles: d.titles.slice() });
+  if (stats && typeof stats === "object") Object.assign(stats, { ...st, pages: d.pages.length, titles: d.titles.slice(), end: d.y });
   return pdf.save();
 }
