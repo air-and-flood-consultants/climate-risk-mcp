@@ -247,7 +247,8 @@ local knowledge, and commission site assessments where the screening points to h
 - River and coastal flood maps exclude surface water (pluvial) flooding, groundwater and waves, and today's coastal map
   has no land subsidence. The flood scores use the mapped depths. FLOPROS protection standards, not the defences at a
   site, lower only the damage, downtime and days affected; on the coast they apply only where FLOPROS records a standard
-  within 0.75 degree.
+  within 0.75 degree. A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or
+  within about 1 km. It can miss low built-up coasts, so check the national or local flood map.
 - Small rivers and streams are not in the river flood maps: the 90 m map (JRC) models rivers that drain more than
   500 km2, and the 1 km map (WRI Aqueduct) only rivers above a size threshold. A Very low river score can mean the river
   is not modelled. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level
@@ -255,7 +256,9 @@ local knowledge, and commission site assessments where the screening points to h
   defences are raised to keep today's standard.
 - Wind covers tropical cyclones only; extratropical windstorms such as the European winter storms are not modelled.
 - Projections are ensemble medians; individual models and years vary widely around them.
-- Damage and disruption use generic curves for the asset type. Treat them as orders of magnitude for comparing assets.
+- Damage and disruption use generic curves for the asset type. Flood damage assumes no raised floor, 40% of the value never
+  damaged, and defences that hold to their standard; METHODOLOGY section 5 shows how much each matters. Treat results as
+  orders of magnitude for comparing assets.
 - Known weak spots, such as built-up coastal cities on the 1 km coastal maps and landscape fire near cities, are listed
   in [the methodology](docs/METHODOLOGY.md#7-known-weak-spots). Help fixing them is very welcome.
 
@@ -284,7 +287,7 @@ node bin/climate-risk-mcp.mjs
 
 ### Hazard data (tiles)
 
-The tiles (about 7,400 files, 520 MB) are not in git. Three ways to get them:
+The hazard tiles (about 7,400 files, 520 MB) are not in git; the coast and border tiles for the static maps (`public/basemap/ne10m/`, 417 files, about 1.8 MB) are. Three ways to get the hazard tiles:
 
 1. **Do nothing**: the stdio build fetches the tiles it needs from the hosted endpoint and caches them.
 2. **Download the release**: `grids-clim.tar` and `grids-flood.tar` from the
@@ -349,9 +352,10 @@ Send exactly one located asset and one of the nine hazard ids (`river_flood`, `c
 (see METHODOLOGY, section 2) answers 422 with the reason. The reply has the same three fields, and the file is named
 `AFC-climate-risk-screening-<date>-<asset name>-<hazard>.pdf`, where `<asset name>` is the name in lower case, in plain letters
 and digits with "-" between words, cut to 40 characters (`rotterdam-port-warehouse`). The PDF has four or five A4 landscape pages: the band for all 19
-views with the reasons, figures and flags for data borrowed from another scenario or year, two maps (today and 2050 under
-SSP5-8.5 for the five acute hazards; 2050 and 2100 under SSP5-8.5 for the four chronic ones), and the method, sources and
-limits that apply to that hazard. The server draws it when asked and keeps it for 24 hours.
+views with the reasons, figures and flags for data borrowed from another scenario or year or for a score lower than under a
+lower scenario, two maps (today and 2050 under SSP5-8.5 for the five acute hazards; 2050 and 2100 under SSP5-8.5 for the
+four chronic ones), and the method, sources and limits that apply to that hazard. The server draws it when asked and keeps
+it for 24 hours.
 
 With `"format": "zip"` the reply is the same three fields and the file is `AFC-climate-risk-screening-<date>.zip`, kept for 24
 hours. It holds the PDF summary, the Excel workbook and the CSV; the seven charts of the PDF summary as PNGs; for each of the 12
@@ -393,7 +397,7 @@ This repository is the source of the hosted endpoint and the ChatGPT app, so an 
 - Zoomed hazard maps for each asset, with toggles for asset, hazard, year and scenario.
 - Maps in the PDF reports, giving a report per asset and hazard.
 - A ZIP export with every chart and map as PNG, the PDF reports and the Excel workbook.
-- Better coastal flooding for built-up low ground (Deltares Global Flood Maps, a Low Elevation Coastal Zone).
+- Better coastal flooding for built-up low ground (corrected terrain with new storm tide levels).
 - Water stress (WRI Aqueduct 4.0) as a tenth hazard.
 
 ## About Air & Flood Consultants

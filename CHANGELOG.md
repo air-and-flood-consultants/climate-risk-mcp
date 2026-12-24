@@ -2,10 +2,226 @@
 
 ## Unreleased
 
+### Fixed: battery, energy storage and power distribution sites are no longer screened as warehouses (c167)
+
+"Storage" and "distribution" are warehouse words, and warehouse comes before industrial in the class order, so "Battery
+storage", "Energy storage", "Solar farm with battery storage" and "Power distribution substation" were screened as
+warehouses. The two words are narrowed, a few industrial words are added, and the solar, wind and agri-PV texts that c143
+left are settled. No class, class order or constant changes.
+
+- Warehouse, old: `/(?<!retail )warehouse|logistic|distribution|depot|wholesale|storage|fulfil|cold store/i`.
+- Warehouse, new: `/(?<!retail )warehouse|logistic|(?<!\b(?:electricity|power)[- ])distribution(?! substation)|depot|wholesale|(?<!\b(?:battery|batteries|energy|electricity|power|pumped|hydro)[- ]|\b(?:solar|wind|pv|photovoltaic)(?:[- ]?(?:farm|park)s?)?[- ]?(?:and|with|plus|&|\+)[- ]?)storage|fulfil|cold store/i`.
+- Industrial, three edits, the rest of the pattern unchanged:
+  - `energy` becomes `energy(?![- ]storage)|(?<!\bwith\b.*)energy`;
+  - `\b(?:solar|wind|pv|photovoltaic)[- ]?(?:farm|park)s?\b` becomes
+    `(?<!\bagri(?:pv|voltaics?)?\b.*)\b(?:solar|wind|pv|photovoltaic)(?:[- ](?:panel|turbine)s?)?\)?[- ]?(?:farm|park)s?\b`;
+  - added at the end:
+    `(?<!\b(?:with|agri(?:pv|voltaics?)?)\b.*)\b(?:(?:battery|batteries|electricity|pumped|hydro)[- ]storage|electricity[- ]distribution|bess|(?:solar|wind|pv|photovoltaic)(?:[- ](?:panel|turbine|array|site|project)s?)?\)?[- ]?(?:and|with|plus|&|\+).*\b(?:storage|bess))\b`.
+- **Type texts that change class** (the class `key`; "assumed_office" is shown as "Office (assumed: type not
+  recognised)"). 86 texts, each pinned by the unit test against all eleven patterns in order:
+
+  | Type text | Before | After | Pair |
+  |---|---|---|---|
+  | Battery storage, Battery-storage site, Battery storage facility, Grid-scale battery storage, Battery energy storage system, Energy storage, Energy storage facility, Thermal energy storage, Electricity storage, Power storage, Pumped storage, Pumped hydro storage, Pumped storage power station | `warehouse` | `industrial` | P |
+  | Solar farm with battery storage, Solar farm and battery storage, Solar farm with storage, Solar PV farm and storage, Wind farm and storage, Solar and storage, Solar plus storage, Solar + storage, Solar with storage, Solar and battery storage, Solar with battery storage, Solar PV with battery storage, Wind with battery storage, Solar with a battery storage system, Solar with battery energy storage | `warehouse` | `industrial` | P |
+  | Solar array with battery storage, Solar site with battery storage, Solar project with battery storage, Solar panels with battery storage, Solar PV site with battery storage, Solar (PV) with battery storage, Wind turbine with battery storage, Wind turbines with battery storage | `warehouse` | `industrial` | P |
+  | Factory with battery storage, Energy storage company office, Office and battery storage | `warehouse` | `industrial` | P |
+  | Power distribution substation, Electricity distribution substation, Distribution substation, Electricity distribution site, Power distribution centre, Electricity distribution centre | `warehouse` | `industrial` | P |
+  | Office with battery storage, Office with solar and battery storage, Office with solar and storage, Office with solar panels and battery storage, Office with a battery storage system, Office with on-site battery storage, Office with battery energy storage, Office with energy storage | `warehouse` | `office` | Q |
+  | Site with battery storage | `warehouse` | `assumed_office` | Q |
+  | Supermarket with battery storage, Supermarket with battery energy storage system, Shopping centre with solar and battery storage | `warehouse` | `retail` | I |
+  | Farm with battery storage, Farm with solar and battery storage, Farm with battery energy storage, Agri-PV farm with battery storage, Agri-PV with storage | `warehouse` | `agricultural` | S |
+  | Home battery storage | `warehouse` | `residential` | T |
+  | Hospital with battery storage | `warehouse` | `hospital` | U |
+  | Care home with battery storage | `warehouse` | `care_home` | V |
+  | Clinic with battery storage | `warehouse` | `healthcare` | W |
+  | BESS, BESS site, Solar with BESS, Solar and BESS, Solar panel park, Wind turbine park, Solar (PV) park | `assumed_office` | `industrial` | C |
+  | Solar (PV) farm, Solar photovoltaic (PV) farm, Solar panel farm, Wind turbine farm, Farm and BESS | `agricultural` | `industrial` | B |
+  | Agri-PV farm, Agri-PV park, Agri-solar farm, Agri solar park, Agri-photovoltaic farm, Agri-PV solar farm, Agrivoltaic solar farm, Agrivoltaic PV farm | `industrial` | `agricultural` | A |
+
+  A (industrial to agricultural), B (agricultural to industrial), C (assumed office to industrial) and I (warehouse to
+  retail) are as in c075's entry below. New: P warehouse to industrial, Q warehouse to office or assumed office, S to
+  agricultural, T to residential, U to hospital, V to care and nursing home and W to clinic, all from warehouse.
+- **For API users.** For an asset whose type text is in the table above, or any other text that the changed patterns read
+  differently, `class.key`, `class.label`, `class.hazus` and `class.recapture` change to those of the new class, and so do
+  the figures that class sets. No benchmark case, sample asset or demo asset changes class.
+- **Effect at Phoenix** (sample asset P05's site today, value 18,000,000, revenue 1,100,000, as if typed "Battery
+  storage"; flood on the 1 km Aqueduct map; on the 90 m map the site is dry and every flood figure is 0):
+
+  | Phoenix, today | Warehouse (before) | Industrial (after) | Change |
+  |---|---|---|---|
+  | Expected annual damage (flood and wildfire) | 0.0720% | 0.0720% | 0% |
+  | Flood downtime, days a year | 1.2464 | 0.3648 | -70.7% |
+  | Flood part of operations lost | 0.04439% | 0.00200% | -95.5% |
+  | Wildfire downtime, days a year | 0.002995 | 0.014792 | +394% |
+  | Heat days lost | 35.13 | 23.42 | -33.3% |
+  | Operations lost | 5.665% | 3.749% | -33.8% |
+  | Operations lost, money a year | 62,318 | 41,242 | -33.8% |
+
+  Typed "Site with battery storage" (assumed office), the same site takes the commercial curve: flood damage is 0.051718%
+  instead of 0.070685%, -26.8%.
+- **Effect in a cyclone** (a fixed 10-minute wind of 40 m/s at every return period, v_half 70.8 m/s), warehouse to
+  industrial: expected annual damage is 2.326% for both; downtime goes from 4.522 to 22.611 days a year (x 5); operations
+  lost from 0.1611% to 0.1239% (-23.1%).
+- **Largest moves.**
+  - P, flood, where damage is under 50%: downtime -62.5%, -72.7% and -75% in the three depth bands, and -25% at 3.7 m or
+    deeper; its operations part -94.2% to -96.2% in the bands.
+  - P, flood, where damage is 50% or more: downtime 0%, -18.2% and -25% in the three bands (18 months against 18, 22 and
+    24), and its operations part -84.6%, -87.4% and -88.5%.
+  - P, other hazards: cyclone downtime x 5 from a 2% to a 10% loss, x 3.33 at 50%, x 2.5 at 100%; its operations part
+    x 0.77, x 0.51 and x 0.38. Wildfire downtime x 4.94. Heat days lost -33.3%.
+  - T, the largest finite move: the cyclone part of operations lost is x 19.2 at a 10% loss, x 25.6 at 50% and x 19.2 at
+    100%, as residential takes no recapture. Heat days fall to none.
+  - U: the cyclone part of operations lost is x 7.69 at a 10% loss, x 5.13 at 50% and x 3.85 at 100%; the flood part is
+    x 4.62 under 1.2 m where damage is under 50%. Heat days as I.
+  - V: the cyclone part of operations lost is x 10.26 at a 50% loss. Heat days fall to none.
+  - W: the cyclone part of operations lost is x 7.69 at a 10% loss, x 5.13 at 50% and x 3.85 at 100%. Heat days as I.
+  - A, B, C and I: as in c075's entry. B's cyclone downtime is x 20 at a 10% loss, more below that, with no upper limit
+    near 2%. Q is close to I. S: heat days lost x 1.55 to x 2.01.
+- **Trade-offs.** Nobody knows how often these texts are typed. Industrial does not describe a battery site either: at
+  Phoenix operations lost falls by a third, and industrial's 98% output recapture may make it too low, as a battery earns
+  by the hour. The label becomes right before the figures do. Hazus's building occupancy classes have none for generation
+  or storage; its utility inventory lists power plants by capacity and substations by voltage, which the engine does not
+  use. No battery class was seen in the 6.0 and 4.2.3 inventory manuals (read as search extracts); the 6.1 and 7.0
+  manuals were not read. "Car battery storage" (goods in store) becomes industrial, and so does a place name that holds
+  "Bess" as a word. "Site with battery storage" and "Site with solar and battery storage" become the assumed office,
+  labelled as not recognised; "Battery storage site" is industrial. "Office and battery storage" and "Farm and BESS" name
+  two uses side by side and are industrial, the first match in the order.
+- **Left alone.**
+  - Still warehouses: "Solar farm / storage", "Solar farm, storage" and "Solar/storage" (a comma or slash is not a joining
+    word), "Solar panel farm with storage", "Farm with solar panels and storage", "Gas storage", "Thermal storage", "Grid
+    storage", "Hydroelectric storage", "Oil storage terminal" and "Distribution sub-station".
+  - Also still warehouses: "Solar plant with storage", "Solar power plant with storage", "Solar energy and storage",
+    "Renewable energy and storage", "Solar farm with on-site storage", "Solar farm with co-located storage" and "Solar
+    storage". So are "Solar array with storage" and "Solar panels with storage", which do not say "battery".
+  - "Office with power storage", "Office with solar power and battery storage" and "Office with solar energy and battery
+    storage" are industrial, through `power` and `energy`.
+  - "Agro-PV farm" stays industrial.
+- Tests: `test/unit/c167-type-patterns.test.mjs` pins the 86 texts that change class and 49 that keep theirs, the classes
+  of the 12 demo and 12 sample assets, and the Phoenix flood figures. Four storage rows leave c143's test, as they pinned
+  the fault this mends.
+### Changed: each hazard PDF prints only its own hazard's scenario text and data credits (c166)
+
+The method pages of the PDF for one asset and one hazard now print the sentences of the scenario text, and the data
+credits, that bear on that hazard. Before, every one of them ended with both texts in full: a heat PDF credited cyclone
+winds and explained flood maps. No sentence is reworded, and no score, figure or flag changes.
+
+- The portfolio PDF, the Excel workbook, the card and the public pages keep both texts in full. The CSV and the ZIP's
+  README keep the credits in full.
+- A temperature rise or rainfall PDF no longer says that borrowed data is starred, as those hazards borrow none. Only
+  the temperature rise PDF prints the two sentences about how that figure is measured.
+- The "Data and licences" block of a hazard PDF is no longer split between two pages.
+- For the 12 sample assets, the hazard PDFs with five pages fall from 72 to 24 of 108 (river and coastal flooding).
+  The tightest can take 31 more lines of limits before a sixth page, against 20 before.
+### Fixed: the text report says what the damage figures are and marks borrowed data (c162)
+
+Clients with no result card read the screening as a Markdown report. It did not say that damage is before insurance and
+any measures at the site, and it marked no view that uses data borrowed from another scenario or year.
+
+- The opening now gives the basis of the figures, in the same words as the exports. It replaces "Damage and disruption
+  come from published curves for the asset type. Money is in the currency of the values given."
+- Above the assets table: why a High score can sit beside a small damage figure, in the same words as the exports.
+- In the portfolio table, a view that uses borrowed data now has " *" after its label in the "View" column. A script
+  that matches a view's label to the end of its cell must allow for it. A line above the table explains the star.
+- A new "Flags" section, after the files, lists each borrowed value once, with the number of assets and the views.
+- Where only some located assets have a value, a line above the table says how many, and that the money figures leave
+  out damage to the rest. Where none has a value but some have a revenue, it says the money figures are disruption only.
+- The short summary that ChatGPT's model reads now gives the same basis sentence. It replaces the words "using generic
+  damage curves, not a site-specific assessment or loss estimate".
+- No score, band, damage or money figure changes. The JSON results, the card and the downloads are unchanged.
+### Changed: a Very low coastal flood score says what it means (wording only, c149)
+
+No score, band, depth, damage or money figure changes, and no field is added.
+
+- The text of a Very low coastal score, and the label of coastal band 1, say that the 1 km map can miss low built-up coasts. The
+  text also says to check the national or local flood map.
+- The coastal limit says that a Very low score means no 1-in-100-year flood on the 1 km map, that the map is dry at all ten United
+  States points listed in METHODOLOGY section 7, and that FEMA's flood map puts four of them, in Miami, Galveston, Annapolis and
+  Norfolk, in its 1% a year flood area. Why the map misses them is not known.
+- The text report, the README and METHODOLOGY section 7 say the same. The Deltares maps, a Low Elevation Coastal Zone and the AR6
+  sea level medians are no longer named as candidate fixes; METHODOLOGY says why.
+- Tests: `test/unit/c149-coastal-very-low.test.mjs`.
+
+### Fixed: the cyclone note says higher or lower only when the stored winds can tell (c121)
+
+Houston's note said "lower cyclone damage here than today" for a fall of 0.7%, which is less than the 0.1 m/s step of the
+stored winds can show. A direction is now given only if it also holds with STORM's change one step smaller; otherwise the
+note says "about the same". No score, band, damage, downtime or money figure changes.
+
+- **For API users.** `scores.tropical_cyclone[view].note` can change from "higher" or "lower" to "about the same", and
+  `trend: "up"` is then absent. Neither changes the other way. In the 12 sample assets: Houston's 18 future views change
+  from "lower" to "about the same"; the other 72 views with a note (Miami, Mumbai, Dhaka and Manila) keep their word, and
+  no arrow changes.
+- Tests: `test/unit/c121-cyclone-note.test.mjs`. No existing test and no pinned value changes.
+
+### Added: a note where a hazard scores lower under a higher scenario (c041)
+
+Scores follow the climate data for each scenario, and the data are not always in order. In Mumbai in 2050 rainfall rises
+by 26% under SSP2-4.5 but by 19% under SSP5-8.5, so the site is High overall under the first and Medium under the second.
+That is what the data give, not a calculation error. A view like this now carries a line that says so and names the band
+under the lower scenario. The hazard PDF's star footnote is reworded to cover every kind of flag. No score, figure or
+order has changed.
+
+- Tests: `test/unit/c041-scenario-order.test.mjs`. The filter in `test/unit/c018-scenario-flags.test.mjs` that leaves out
+  the river map's note now leaves out this note too, as neither is borrowed data.
+### Added: coast and borders on the static maps (c099)
+
+No score, impact, value at risk, route, card or tool definition changes, and no library, origin or Content Security Policy entry is
+added. Two downloads look different: the maps in the per-hazard PDFs (`POST /api/export` with `"format": "hazard-pdf"`) and in the
+ZIP (`"format": "zip"`) now draw the coast and the land borders, where c003's maps said "Coast and borders not drawn". The note under
+each map names Natural Earth and is longer. No figure, score or table changes.
+
+- The map pages' right column in the per-hazard PDFs is set a point closer at each of its four gaps so that the coast note
+  fits; no wording changes.
+- The ZIP of the 12 sample assets is about 8.3 MB with the coast and borders drawn. On 23 December 2026 it was about 6.3 MB
+  without them, on another branch (c133), so it grows by about 2.0 MB (32%). It stays well under its 24 MiB limit, so
+  nothing is left out.
+- `scripts/grids/build_basemap.py` (new, Python standard library only) cuts Natural Earth 1:10m coastline and admin 0 boundary lines
+  (land), version 5.1.2 (public domain), into the ten-degree tiles of c003's format. A segment longer than 1 degree is split into
+  parts of at most 1 degree, each part goes into every tile its two ends span, and every vertex is rounded to 1/2000 degree (about
+  56 m). It stops with exit code 2 and writes nothing when a file is missing, a geometry is not a line, a segment spans more than
+  180 degrees of longitude, a stored coordinate leaves its range, the tiles pass 8,300,000 decoded bytes, or a gzip file passes
+  5 MiB. `--self-test` runs the worked example and the clamps with no data.
+- `public/basemap/ne10m/<row>-<column>.bin` (new, in git: 417 files, 2,018,944 bytes decoded and 1,846,773 gzipped, the largest
+  29,673) and `src/basemap.generated.js`, which now lists the
+  tiles with the SHA-256 of the two source files, the decoded `bytes` and `content_sha256` (the SHA-256 of every tile's decoded
+  bytes, in order). A map whose tile cannot be read still draws neither coast nor borders and says so. The Worker does not hash
+  tiles as it reads them; the tests do, so a damaged or edited tile fails `npm test`.
+- `robots.txt` gains `Disallow: /basemap/`. `DATA-LICENCES.md` has a row for the two Natural Earth files (public domain, as the
+  1:50m row). `docs/METHODOLOGY.md` section 2 says what is drawn, and where a map and the table agree: for river and coastal
+  flooding in bands 3 to 5, for sea level rise in bands 4 and 5, for the six climate hazards in every band (corrected by c183).
+- c003's entry below is corrected: its two window replies "reply as before, to 12 significant figures", and a stray line break is
+  closed.
+- Tests: `test/unit/c099-basemap-tiles.test.mjs` (the tile set against the manifest, every tile parsed and hashed, real tiles read for
+  Rotterdam, Miami and Fiji, a coast pixel read back from a PNG, `robots.txt`). Pinned values that change, on purpose: four checks in
+  c003's block of `test/unit.mjs` that assumed an empty manifest (open sea, the two empty-manifest reads, and the pixel check of
+  test 5, which now also keeps clear of coast and border lines), and one in c005's test (P02's `basemap` column in `maps/index.csv`
+  is "ne10m", where it was blank). No other test or expected value changes.
+
+### Changed: the flood limits give published sizes for small rivers and European protection, and say what is counted beyond the standard (wording only, c103, carrying c116)
+
+No score, band, damage, downtime, value at risk or present value changes. No limits item is added.
+
+- The protection limit says damage counts nothing up to the FLOPROS standard and the full mapped depth beyond it, so an
+  overtopped defence that still holds back water is counted as absent, which overstates flooding against a hydraulic
+  model (Lasch et al. 2026, a preprint). It also says FLOPROS can be optimistic for rivers in Europe: 100 years for
+  England outside London, while the Environment Agency's own standards for England average 30 (Paprotny et al. 2025).
+  Neither effect has been sized for the engine.
+- The small-rivers limit gives a finer global model's published hit rate, on average 42% in basins under 50 km2 against
+  62% at 1,000 km2 or more (Sadana et al. 2026), and says the engine's maps are likely to find less.
+- `docs/METHODOLOGY.md` section 7 and the generated section 8 follow, with five references.
+- Tests: `test/unit/c103-flood-limits-numbers.test.mjs`.
+
+### Documented: what the damage figures assume about the building (c095)
+
+No number changes. METHODOLOGY section 5 lists the assumptions, with a table of what the main ones do to flood damage at
+the sample assets, and the limit on generic curves names three of them.
+
 ### Documented: North America flood damage at 0 m is 0 by choice (c093)
 
 No number changes. `docs/METHODOLOGY.md` section 5 now gives the reasons and the size, and says that for a North
 American home in shallow water the engine's damage is at the low end of what JRC's database allows.
+
 ### Fixed: points in the open sea are refused, as the documents say (c168)
 
 The documents said that a point at sea is reported, not scored, but the engine refused one only where there is no climate
@@ -32,6 +248,7 @@ latitude and longitude swapped falls in the Indian Ocean and got a score.
   not scored.
 - The c133 entry below calls the scoring of 28.75 N, 154.75 W "a known fault, to be fixed separately". That point is no
   longer scored.
+
 ### Fixed: the exports say what the figures are, carry the flags and label units right (c036)
 
 The CSV, the Excel workbook and the portfolio PDF (and so the ZIP) now share one sentence on what the damage and
@@ -121,6 +338,7 @@ be missing, and that the figure does not set the score. The layers' area mean wa
 - Tests: `test/unit/c033-sea-level-credit.test.mjs`.
 - Pinned values that changed, because the list of limits grew from nine to ten: the counts and the lists of which limits
   apply to each hazard, in `test/unit.mjs` and `test/unit/c064-river-limits.test.mjs`.
+
 ### Fixed: PV farms, hyphenated solar and wind farms, and "Hyperscaler" reach the class they name (c143)
 
 "Solar farm" was industrial and "Solar PV farm" agricultural; "Hyperscale" was a data centre and "Hyperscaler" the assumed
@@ -169,8 +387,9 @@ office. Two parts of two patterns are widened so that these spellings read alike
   becomes industrial, as "Wind farm office" is. A farm whose name is "PV Farm" reads as industrial, so check the class
   label in the result. Solar and wind farms are industrial by AFC's own word list: the industrial figures were not
   calibrated for them, and this change makes the spellings agree, not the class right.
-- Tests: `test/unit/c143-type-patterns.test.mjs` pins the 33 texts that change class and 29 that keep theirs, and the classes
-  of the 12 demo and 12 sample assets. No existing check and no pinned value changed.
+- Tests: `test/unit/c143-type-patterns.test.mjs` pins the 33 texts that change class and 25 that keep theirs (four storage
+  texts moved to c167's test), and the classes of the 12 demo and 12 sample assets. No existing check and no pinned value
+  changed.
 
 ### Changed: the wildfire text says the burning is for the land within about 25 km, and dense squares say the score is not lowered for density (c040)
 
@@ -213,6 +432,7 @@ is interpolated within its own scenario. No score, damage or money figure has ch
   rise PDFs (`test/unit.mjs`), the flag lists of `test/unit/c005-zip-export.test.mjs`, the `/api/flood-window` hashes of
   P02, P03 and P11 (their replies differ only in the notes of the six SSP2-4.5 and SSP5-8.5 views), and the key list of a
   future cyclone score in `test/unit/c038-cyclone-cap.test.mjs`, which now ends in `notes`.
+
 ### Removed: two dead test files (c098)
 
 Tests only. No file in `src/`, `public/` or `scripts/` changes, so no score, impact, card, route or tool definition moves,
@@ -230,6 +450,7 @@ December 2026 and checked against the CLIMADA and physrisk copies. They match th
 rounding except at 0 m and for North America industry, where the report's Table 3-12 is up to 0.031 lower and the
 engine follows the database. The engine sets every curve to 0 at 0 m, leaving out the damage JRC gives North America
 at 0 m for basements. The code comments, METHODOLOGY section 5 and its references, and DATA-LICENCES now say so.
+
 ### Fixed: page 1 of the PDF says when its Most exposed assets list is cut (c127)
 
 The "Most exposed assets" list on page 1 of the portfolio PDF stops when the page runs out, and nothing said so: with a map
@@ -249,9 +470,9 @@ figure always agrees with its band. No score, band, damage, downtime or value at
 
 - **Heat's `value` changes meaning.** It was days above 35 C, rounded to the nearest day. It is now the higher of days above
   35 C and days with a heat index of 39 C or more, cut toward zero to whole days: the figure the band is set by, and the one
-  the map's popup prints. Days above 35 C stay in `impact.hd35` (unrounded) and first in the text, and the heat index counts
-  stay in `impact.hi35` and `impact.hi39`. Anything that kept heat's `value` as days above 35 C will see it rise wherever
-  humid heat sets the band.
+  the map's popup prints. Days above 35 C stay in `impact.hd35` (unrounded, and left out when it is zero) and first in the
+  text, and the heat index counts stay in `impact.hi35` and `impact.hi39`. Anything that kept heat's `value` as days above
+  35 C will see it rise wherever humid heat sets the band.
 - **Heat's text.** Dhaka at 2050 under SSP5-8.5 reads "40 days a year above 35 C; 88 with a heat index of 39 C or more (15
   above 35 C in 1995-2014)", where it read "41 ...; 173 with a heat index of 35 C or more (16 ...)" beside the band "60 days
   or more". "1 days" is now "1 day". The whole-day heat counts in the hazard PDF's Figures and in the card's detail line (days
@@ -265,8 +486,8 @@ figure always agrees with its band. No score, band, damage, downtime or value at
 - **What moves, measured on the 12 sample sites in 19 views.** Heat's `value` changes in 118 of 228 asset-views and its text
   in all 228. At 2050 under SSP5-8.5: Miami 0 to 4, Mumbai 0 to 20, Dhaka 41 to 88, Manila 35 to 42, Lagos 0 to 22, Jakarta
   0 to 1. Today: Phoenix 142 to 141, Dhaka 16 to 15, Manila 1 to 0. At 2100 under SSP5-8.5: Miami 5 to 114, Lagos 5 to 229,
-  Jakarta 2 to 253, the largest rises (humid heat sets those bands, with days above 35 C at about 5, 5 and 2). The cyclone
-  `value` falls by 0.01 at Houston (0.16 to 0.15) and Manila
+  Jakarta 2 to 253, the largest percentage rises from a figure above zero (humid heat sets those bands, with days above
+  35 C at about 5, 5 and 2). The cyclone `value` falls by 0.01 at Houston (0.16 to 0.15) and Manila
   (0.36 to 0.35) in every view, and the cyclone text changes at the five sites with storms (Miami, Houston, Mumbai, Dhaka and
   Manila). Every score, impact, overall and risk figure is the same before and after (a hash of all of them, with heat's and
   cyclone's `value` and `text` left out, is equal).
@@ -389,12 +610,14 @@ and every constant of every class are as before.
   words ("mining", "minerals", "freeport", "export processing", a solar or wind farm or park, a tank farm) is industrial
   even when it also names one of those classes ("Mining company office", as "Energy company office" already is; "Wind farm
   office"). "Bitcoin mining" becomes industrial though it is closer to a data centre. A solar farm is placed in industrial by
-  the engine's own word list, not because IND1 constants were calibrated for it: Hazus has no class for generation sites.
+  the engine's own word list, not because IND1 constants were calibrated for it: Hazus's building occupancy classes have
+  none for generation sites; its utility inventory lists power plants by capacity and substations by voltage, which the
+  engine does not use.
 - Found and not changed (for the orchestrator): names, not kinds ("Port Louis office", "Freeport office", "Orchard Road
   office", "Bishopsgate office", "Millennium House office" and "Networks office" still match an earlier class by a word of
-  their name); order ("Energy company office" is industrial, "Power distribution substation" and "Data storage" are
-  warehouses); "Solar" on its own and "Solar array" stay the assumed office; the solar and wind word needs "solar" or "wind"
-  followed by "farm" or "park", with a space or nothing between, so "Solar PV farm", "PV farm", "Photovoltaic farm",
+  their name); order ("Energy company office" is industrial, "Power distribution substation" (changed by c167) and "Data
+  storage" are warehouses); "Solar" on its own and "Solar array" stay the assumed office; the solar and wind word needs
+  "solar" or "wind" followed by "farm" or "park", with a space or nothing between, so "Solar PV farm", "PV farm", "Photovoltaic farm",
   "Solar-farm" and "Wind-farm" still read as agricultural through `farm` (changed by c143); `bank` is unchanged (an
   in-word match changes the label, never a number). Missing classes, not added: energy, education, leisure, transport
   and quarry. Care and nursing homes have their own class since c034.
@@ -908,9 +1131,9 @@ ZIP (c005) to call: no route draws a map, and no download uses one yet.
 
 - `src/maprender.js` draws one hazard in one view round one asset from the squares the card draws: the 41 x 41 flood squares
   of about 1 km (river flood, coastal flood, sea level) and the 17 x 17 climate squares of 0.25 degree (the other six hazards),
-  each in the band colour the card gives it, so the map and the table agree, except for river flood where an asset's score reads
-  the 90 m map (third bullet). The frame is equirectangular and true at
-  the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
+  each in the band colour the card gives it, so the map and the table agree for river and coastal flooding in bands 3 to 5, for
+  sea level rise in bands 4 and 5, for the six climate hazards in every band (corrected by c183), except for river flood where an
+  asset's score reads the 90 m map (third bullet). The frame is equirectangular and true at the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
   are drawn with it. One draw list (`hazardMap`, or `mapWindow`, `basemapFor` and `hazardMapDraw` apart) comes out as
   `charts.js` primitives for the PDF to draw as vectors, and as a paletted PNG from the module's own encoder (`mapPng`):
   a 5 x 7 pixel font, no anti-aliasing, `CompressionStream` for the zlib stream. A chronic hazard or sea level at Today has
@@ -922,7 +1145,7 @@ ZIP (c005) to call: no route draws a map, and no download uses one yet.
   makes the map's note say so, and `meta.river_map` carries it.
 - Moved, not rewritten: the two window replies and their constants are now in `src/window.js` (`floodWindowReply`, and
   `hazardWindow`, which takes a `Reader` and an optional list of views, so one map scores 289 squares once, not 19 times), and
-  `SWAP` is in `src/ascii.js`. `/api/flood-window` and `/api/hazard-window` reply as before: 21 SHA-256 hashes from main at
+  `SWAP` is in `src/ascii.js`. `/api/flood-window` and `/api/hazard-window` reply as before, to 12 significant figures: 21 SHA-256 hashes from main at
   1e8e5f5 are checked.
 - `/basemap/*` joins the static assets; the stdio build reads a basemap tile from its own `public/` folder or answers 404, and
   never fetches one from the hosted copy; `npm run dev:slim` copies `public/basemap/ne10m/` when it exists.

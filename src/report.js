@@ -5,8 +5,8 @@ import { PDFDocument, StandardFonts, rgb, PDFString } from "pdf-lib";
 import { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows } from "./charts.js";
 import { SWAP } from "./ascii.js";
 import { HAZARDS, heatDays, toward0 } from "./hazards.js";
-import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT } from "./config.js";
-import { LIMIT_HAZARDS } from "./screen.js";
+import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT, attributionFor } from "./config.js";
+import { LIMIT_HAZARDS, scenariosFor } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
 import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
 
@@ -135,7 +135,7 @@ export const PDF_CHARTS = [
 ];
 
 // What the portfolio PDF says under its flags, and in their place when page 1's views have none (c036).
-const PORTFOLIO_FLAG_COUNTS = "Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
+export const PORTFOLIO_FLAG_COUNTS ="Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
 const PORTFOLIO_NO_FLAGS = "No view on page 1 uses data borrowed from another scenario or year. Flags for the other views are in the Notes columns of the Excel and CSV downloads.";
 
 // Whether a score's note means the view uses a value borrowed from another scenario or year (c036). Two kinds of note do not:
@@ -144,7 +144,7 @@ const borrowedNote = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is
 
 // The flags of the portfolio PDF, for the views `H` of page 1: for each borrowed-value note, the views that carry it and the
 // located assets it applies to (in at least one of those views), in order of first sight over views, then assets, then hazards.
-function portfolioFlags(r, H) {
+export function portfolioFlags(r, H) {
   const located = r.assets.filter((a) => a.location), seen = new Map();
   for (const h of H) for (const a of located) for (const z of r.hazards) for (const n of hazardViewNotes(a, z.id, h.id).filter(borrowedNote)) {
     if (!seen.has(n)) seen.set(n, { views: new Set(), assets: new Set() });
@@ -349,7 +349,9 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
 // =====================================================================================================================
 // The hazard PDF (c004): one located asset and one hazard. Page 1 the summary (the band of all 19 views, the reasons, the figures,
 // the flags), pages 2 and 3 one map each (c003's draw lists, as vectors), page 4 (and 5 when the text runs on) the method, the
-// sources and the limits that apply to the hazard. It changes no score: everything printed is a field of the result the card shows.
+// sources and the limits that apply to the hazard. It changes no score: the scores, figures, flags and limits are fields of the
+// result the card shows; the scenario text and the credits are the parts of METHOD.scenarios (screen.js) and ATTRIBUTION (config.js)
+// that bear on the hazard.
 // Spec: Climate/specs/c004 (Formula, rules 1 to 5).
 // =====================================================================================================================
 export const HAZARD_PDF_SUBJECT = "Indicative physical climate risk screening of one asset for one hazard, today and in 2030, 2050 and 2100 under SSP and RCP scenarios";
@@ -448,8 +450,8 @@ export function hazardPdfModel(result, asset, hazard) {
     method: {
       scale: result.method.scale, hazard: `${z.label} (${z.type})`,
       hazardText: `${z.measure}. Bands 1 to 5: ${z.bands.join("; ")}.${z.impact ? ` Impact: ${z.impact}.` : ""} Source: ${z.source}.`,
-      scenarios: result.method.scenarios.replace("the card flags these", "this PDF stars them; see Flags"),
-      impacts: z.impact ? result.method.impacts : null, attribution: result.attribution,
+      scenarios: scenariosFor(hazard).replace("the card flags these", "this PDF stars them; see Flags"),
+      impacts: z.impact ? result.method.impacts : null, attribution: attributionFor(hazard),
     },
   };
 }
@@ -480,7 +482,8 @@ function swatch(d, e, x, yy) {
 }
 
 // The hazard PDF as bytes. `maps` is hazardPdfMaps' pair (null for a map that could not be drawn). If `stats` is an object it is
-// filled for the tests: { pages, titles, lowest: [y1, y2, y3], flagsMoved, dropped: [p2, p3] }.
+// filled for the tests: { pages, titles, lowest: [y1, y2, y3], flagsMoved, dropped: [p2, p3], end }, `end` being where the
+// method text stops on the last page.
 export async function buildHazardPdf({ result, asset, hazard, maps, reportId, info, footerUrl, stats }) {
   const m = hazardPdfModel(result, asset, hazard), z = hazardOf(hazard), views = hazardPdfViews(hazard);
   const d = await makeDoc({ result, reportId, info });
@@ -513,7 +516,7 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
     }
   });
   gy -= 9.5;
-  if (starred) text("* uses data borrowed from another scenario or year; see Flags.", M + 4, gy + 2, { size: 6.5, color: C.muted });
+  if (starred) text("* see Flags: borrowed data, the map used, or a score lower than under a lower scenario.", M + 4, gy + 2, { size: 6.5, color: C.muted });
   // right: why
   const rx = M + W * 0.5 + 18, rw = W * 0.5 - 18;
   let ry = top;
@@ -568,15 +571,15 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
     const cx = x0 + S + 18, cwid = PW - M - cx, rows = [];
     const add = (ls, o) => ls.forEach((t) => rows.push({ kind: "text", text: t, h: o.size + 3, ...o }));
     const gap = (h) => rows.push({ kind: "gap", h });
-    if (map) { add(wrap(map.subtitle, font, 8, cwid), { x: cx, w: cwid, f: font, size: 8, color: C.muted }); gap(6); }
+    if (map) { add(wrap(map.subtitle, font, 8, cwid), { x: cx, w: cwid, f: font, size: 8, color: C.muted }); gap(5); }
     rows.push({ kind: "asset", h: 14, size: 8.5 });
     add(wrap(sv ? sv.text + (sv.note ? `. ${sv.note}` : "") : "No data at this location.", font, 8.5, cwid), { x: cx, w: cwid, f: font, size: 8.5, color: C.text });
-    gap(6);
-    if (hazard === "tropical_cyclone" && k === 1) { add(wrap(CYCLONE_SAME, font, 7.5, cwid), { x: cx, w: cwid, f: font, size: 7.5, color: C.muted }); gap(6); }
+    gap(5);
+    if (hazard === "tropical_cyclone" && k === 1) { add(wrap(CYCLONE_SAME, font, 7.5, cwid), { x: cx, w: cwid, f: font, size: 7.5, color: C.muted }); gap(5); }
     if (map) {
       add(["Legend"], { x: cx, w: cwid, f: bold, size: 9, color: C.blueDark });
       for (const e of map.legend) wrap(e.label, font, 7.5, 262).forEach((t, i) => rows.push({ kind: "text", text: t, h: 10.5, x: cx + 13, w: 262, f: font, size: 7.5, color: C.muted, ...(i === 0 ? { swatch: e } : {}) }));
-      gap(6);
+      gap(5);
       add(["Notes"], { x: cx, w: cwid, f: bold, size: 9, color: C.blueDark });
       map.note.forEach((n, i) => { if (i) gap(3); add(wrap(n, font, 7.2, cwid), { x: cx, w: cwid, f: font, size: 7.2, color: C.muted }); });
     }
@@ -620,10 +623,14 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
   para(`Limits that apply to ${z.label}`, HEAD);
   for (const t of m.limits) para(`- ${t}`, { size: 8.2 });
   d.y -= 4;
+  // The credits block, a 12-point heading and lines of 11, stays on one page: where para would break inside it, it starts the
+  // next page instead. That page is added in any case, so this never adds one (c166).
+  const credits = wrap(m.method.attribution, font, 8, W).length;
+  if (d.y - 12 - 11 * (credits - 1) < M + 30) newPage(d.cont);
   para("Data and licences", HEAD);
   para(m.method.attribution, { size: 8 });
 
   finish(d, footerUrl);
-  if (stats && typeof stats === "object") Object.assign(stats, { ...st, pages: d.pages.length, titles: d.titles.slice() });
+  if (stats && typeof stats === "object") Object.assign(stats, { ...st, pages: d.pages.length, titles: d.titles.slice(), end: d.y });
   return pdf.save();
 }
