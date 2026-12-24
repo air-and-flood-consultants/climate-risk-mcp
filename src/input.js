@@ -1,6 +1,7 @@
 // Turns whatever the user supplied (tool arguments, or rows read from a CSV / Excel file in the card)
 // into a clean list of assets: { ref, name, address, city, country, latitude, longitude, type, value, revenue }.
 import { LIMITS } from "./config.js";
+import { readSum, unreadSums } from "./sums.js";
 
 const ALIASES = {
   name: ["name", "asset", "asset name", "site", "site name", "property", "property name", "building", "facility", "location name", "title"],
@@ -37,12 +38,11 @@ export function mapHeaders(headers) {
   return map;
 }
 
-const num = (v) => (v == null || v === "" ? null : Number(String(v).replace(/[^0-9.\-]/g, "")) || null);
 const clip = (v, n) => (v == null ? null : String(v).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n) || null);
 
 export function cleanAssets(list, { max = LIMITS.maxAssets } = {}) {
   if (!Array.isArray(list)) return { assets: [], dropped: 0 };
-  const assets = [];
+  const assets = [], kept = [];                        // kept: the rows that became assets, for the figures not read
   for (const raw of list) {
     if (!raw || typeof raw !== "object") continue;
     const a = {
@@ -54,15 +54,16 @@ export function cleanAssets(list, { max = LIMITS.maxAssets } = {}) {
       latitude: raw.latitude ?? raw.lat ?? null,
       longitude: raw.longitude ?? raw.lon ?? raw.lng ?? null,
       type: clip(raw.type, 60),
-      value: num(raw.value),
-      revenue: num(raw.revenue),
+      value: readSum(raw.value),
+      revenue: readSum(raw.revenue),
     };
     if (typeof a.latitude === "string") a.latitude = a.latitude.trim();
     if (typeof a.longitude === "string") a.longitude = a.longitude.trim();
     if (!a.name && !a.address && a.latitude == null) continue;
     a.name = a.name || a.address || `Asset ${assets.length + 1}`;
     assets.push(a);
+    kept.push(raw);
     if (assets.length >= max) break;
   }
-  return { assets, dropped: Math.max(0, list.length - assets.length) };
+  return { assets, dropped: Math.max(0, list.length - assets.length), unread: unreadSums(kept) };
 }

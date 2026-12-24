@@ -7,6 +7,7 @@ import { HAZARDS } from "./hazards.js";
 import { centreNote, problemText } from "./geocode.js";
 import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
 import { portfolioFlags, PORTFOLIO_FLAG_COUNTS } from "./report.js";
+import { unreadNote } from "./sums.js";
 
 const band = (s) => (s ? `${s} ${BANDS[s].label}` : "n/a");
 const num = (v, dp = 0) => (v == null || !Number.isFinite(v) ? "n/a" : v.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp }));
@@ -61,6 +62,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   } else if (!valued && located.some((a) => a.revenue)) {
     above.push("No located asset has a value: the money figures here, such as annual loss and present values, are disruption only and include no damage.");
   }
+  if (full.unread) above.push(unreadNote(full.unread));
   if (above.length) out.push(`${above.join("\n")}\n`);
   const pHead = ["View", "Very high", "High", "Medium", "Low", "Very low"];
   if (s.total_value) pHead.push("Value at High or above", "Expected annual damage", "Damage % of value");

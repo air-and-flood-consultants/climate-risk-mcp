@@ -191,6 +191,7 @@ window.__AFC__ = __CONFIG__;
 </script>
 <script>
 /*__CHARTS__*/
+/*__SUMS__*/
 </script>
 <script>
 (function () {
@@ -345,6 +346,8 @@ window.__AFC__ = __CONFIG__;
       var n = u.rows.length, withCoords = u.rows.filter(function (r) { return r.latitude !== "" && r.latitude != null && r.longitude !== "" && r.longitude != null; }).length;
       h.push('<div class="panelbox"><h3>' + esc(u.file || "Pasted rows") + ': ' + n + ' asset' + (n === 1 ? '' : 's') + '</h3>');
       h.push('<p class="hint">Columns used: ' + (used.join(" ") || "none recognised") + '</p>');
+      var un = unreadSums(u.rows.slice(0, CFG.maxAssets)); // money figures the server will not read either (src/sums.js)
+      if (un) h.push('<p class="hint">' + esc(unreadNote(un)) + '</p>');
       if (m.name == null && m.address == null && m.latitude == null) h.push('<p class="status error">No name, address or latitude column found. Check the header row.</p>');
       var needGeo = n - withCoords;
       if (needGeo > CFG.maxGeocode) h.push('<p class="hint"><strong>' + needGeo + ' rows have no coordinates.</strong> Only the first ' + CFG.maxGeocode + ' addresses are looked up in one go; add latitude and longitude for the rest.</p>');

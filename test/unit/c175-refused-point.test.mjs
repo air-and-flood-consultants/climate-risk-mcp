@@ -295,6 +295,9 @@ const text = (bytes) => new TextDecoder().decode(bytes);
       [`${"p".repeat(40)} (refused)`, "Sent reason"], ["coordinates (not usable)", "Sent reason"],
     ], "c175 script: a text precision is kept, cut to 40; otherwise the engine's own, and a null precision stays null");
     eq(odd["no reason"], ["56", "3", "coordinates (refused)", "", SEA], "c175 script: refused again with no reason sent, the engine's own");
+    // as a card sends it when a later engine refuses a point that was located when the card was opened
+    const older = [{ name: "Older card", location: { latitude: 56, longitude: 3, precision: "city centre" }, problem: null }];
+    eq(csvRows(text(await exported(older)))["Older card"], ["56", "3", "city centre (refused)", "", SEA], "c175 script: sent as located and refused now, it keeps how it was found");
 
     const outOfRange = [{ name: "Ninety five", city: "Rotterdam", latitude: 95, longitude: 10 }];
     eq(csvRows(text(await exported(outOfRange)))["Ninety five"], ["95", "10", "coordinates (not usable)", "", BAD], "c175 script: latitude 95 with a city is not looked up by its city");

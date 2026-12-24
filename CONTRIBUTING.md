@@ -52,6 +52,7 @@ Where things live:
 | `src/hazards.js` | The nine hazards: measures, bands, sources, scoring |
 | `src/impacts.js` | Damage, downtime and heat curves; present value |
 | `src/screen.js` | Screening a portfolio, value at risk, the portfolio summary, the method text |
+| `src/sums.js` | Reading a value or revenue given as text; shared by the server and the card |
 | `src/text.js` | The Markdown report for clients without the card |
 | `src/exports.js`, `src/report.js`, `src/charts.js` | CSV and Excel; the PDF; charts shared by the card and the PDF |
 | `src/grids.js` | Reading the hazard tiles |
