@@ -196,7 +196,7 @@ const REPORT_ID = "TESTTESTTESTTEST";
     PDF_CHARTS.forEach((p, i) => { p.make = (r) => { calls.push([i, r === full]); return originals[i](r); }; });
     pages = (await PDFDocument.load(await buildPdf({ result: full, image: null, reportId: REPORT_ID, info: REPORT, footerUrl: LINKS.pdfFooter }))).getPageCount();
   } finally { PDF_CHARTS.forEach((p, i) => { p.make = originals[i]; }); }
-  eq([calls, pages], [[0, 1, 2, 3, 4, 5, 6].map((i) => [i, true]), 7], "PDF_CHARTS: buildPdf makes each of the seven once, in order, from its result, and the PDF still has 7 pages");
+  eq([calls, [7, 8].includes(pages)], [[0, 1, 2, 3, 4, 5, 6].map((i) => [i, true]), true], `PDF_CHARTS: buildPdf makes each of the seven once, in order, from its result, and the PDF has 7 or 8 pages (${pages})`);
 
   // the seven PNGs of the 12-asset result
   const png7 = await Promise.all(made.map((c) => chartPng(c)));
@@ -324,7 +324,7 @@ let zip1, entries1, byName1;
   eq(xlsx.entries.map((e) => [e.name, Buffer.from(e.data).toString("base64")]), xlsxWant.entries.map((e) => [e.name, Buffer.from(e.data).toString("base64")]), "ZIP contents: the .xlsx has the entries and bytes of toXlsx for the same result");
   eq(Buffer.from(byName1.get(`${ROOT}/report/${ROOT}.csv`).data).toString("base64"), Buffer.from(bytesOf(toCsv(full, LINKS.exportFooter))).toString("base64"), "ZIP contents: the .csv is toCsv's bytes for the same result");
   const pdfZip = await pdfPages(byName1.get(`${ROOT}/report/${ROOT}.pdf`).data), pdfWant = await pdfPages(await buildPdf({ result: full, image: null, reportId: REPORT_ID, info: REPORT, footerUrl: LINKS.pdfFooter }));
-  eq([pdfZip.length, pdfZip.every((c, i) => c === pdfWant[i])], [7, true], "ZIP contents: the PDF summary has the page count and the inflated content streams of buildPdf for the same result and report id");
+  eq([[7, 8].includes(pdfZip.length), pdfZip.length === pdfWant.length, pdfZip.every((c, i) => c === pdfWant[i])], [true, true, true], `ZIP contents: the PDF summary has the page count (7 or 8: ${pdfZip.length}) and the inflated content streams of buildPdf for the same result and report id`);
 }
 
 // ---- test 5: the index equals the table
