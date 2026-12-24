@@ -6,6 +6,7 @@ import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRI
 import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL, FLOOD_RPS, JRC_RPS, jrcDepthAt, jrcRiverDepths } from "./impacts.js";
 import { cleanAssets } from "./input.js";
 import { locateAll, countryCode, centreNote } from "./geocode.js";
+import { BASIS_NOTE } from "./exports.js";
 
 const COUNTRIES = GRIDS.clim.countries || [];
 const SHORT = { "United States of America": "United States", "Dem. Rep. Congo": "DR Congo", "Central African Rep.": "Central African Republic",
@@ -449,6 +450,6 @@ function modelText(r) {
   if (centre) lines.push(centre);
   const bad = r.assets.filter((a) => a.problem);
   if (bad.length) lines.push(`Not located: ${bad.map((a) => `${a.name} (${a.problem})`).join("; ")}.`);
-  lines.push("This is an indicative, desk-based screening at single points using generic damage curves, not a site-specific assessment or loss estimate. The result card shows each hazard's score, impacts and value at risk for SSP and RCP scenarios to 2100, a map, and CSV, Excel and PDF downloads.");
+  lines.push(`This is an indicative, desk-based screening at single points. ${BASIS_NOTE} The result card shows each hazard's score, impacts and value at risk for SSP and RCP scenarios to 2100, a map, and CSV, Excel and PDF downloads.`);
   return lines.join("\n");
 }
