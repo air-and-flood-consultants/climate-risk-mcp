@@ -779,16 +779,27 @@ STORM winds, not from these layers.
   two words ("Solar-farm", "Wind-farm"), and "hyperscaler" reads as "hyperscale" does (c143). Solar and wind farms are
   industrial by AFC's own word list; the industrial figures were not calibrated for them. An office named with one of
   these words takes the same class ("Hyperscaler office" is a data centre, "Wind-farm office" industrial), so check the
-  class label in the result. Since 24 December 2026, "storage" directly after "battery", "energy", "electricity",
-  "power", "pumped" or "hydro", or joined to a solar or wind word (alone or with "farm" or "park") by "and", "with" or
-  "plus", no longer reads as a warehouse, nor does "distribution" directly after "electricity" or "power" or before
-  "substation". A site named by these words, or by "BESS", is industrial. Battery or energy storage named after "with"
-  does not set the class: "Office with battery storage" is an office, and "Site with battery storage" matches nothing
-  and is screened as the assumed office. "Solar with battery storage" is industrial, as the text starts with the solar
-  site. A solar or wind farm or park named after "agri", "agriPV" or "agrivoltaic" is agricultural. This is AFC's own
-  placement: no constant was calibrated for storage sites, and the 98% output recapture may understate their lost
-  income. A text that names two classes takes the first match in the order ("Farm shop" is agricultural, "Energy
-  company office" industrial), so give the main use and check the class label (c167).
+  class label in the result. Since 24 December 2026, "storage" no longer reads as a warehouse directly after "battery",
+  "energy", "electricity", "power", "pumped" or "hydro", or directly after a solar word ("solar", "wind", "PV",
+  "photovoltaic", "agriPV", "agrivoltaic" or "renewable"), or joined to a solar word by "and", "with" or "plus". Before
+  the joining word the solar word may carry "power" or "energy", up to two of "panel", "turbine", "array", "site",
+  "project", "plant", "station", "system", "facility", "installation" and "generation", and "farm" or "park"; after it,
+  "on-site" or "co-located" may stand before "storage". With any other word between them the text stays a warehouse
+  ("Solar farm with large-scale storage"). Nor does "distribution" read as a warehouse directly after "electricity" or
+  "power"; after "generation and" or "transmission and" that follow "electricity", "electrical", "power" or "energy"; in
+  "electrical distribution" or "energy distribution" followed by "site", "network" or "system"; or before "substation".
+  A site named by these words, or by "BESS", is industrial, except that storage or "BESS" named with "agriPV",
+  "agrivoltaic" or "agri-PV" is agricultural unless the text also holds an industrial word ("AgriPV plant with storage"
+  is industrial). Battery or energy storage, or "BESS", named after "with" does not set the class, nor does it when "and"
+  or "plus" joins it to a farm, shop, hospital, clinic or office word that stands directly before the joining word (or
+  with "building", "block", "park", "centre", "site", "unit" or "complex" between): "Office with battery storage" and
+  "Office and BESS" are offices, "Office tower and BESS" and "Bank and BESS" are industrial, and "Site with battery
+  storage" matches nothing and is screened as the assumed office. "Solar with battery storage" is industrial, as the text
+  starts with the solar site. A solar or wind farm or park named after "agri", "agriPV" or "agrivoltaic" is
+  agricultural. This is AFC's own placement: no constant was calibrated for storage sites, and the 98% output recapture
+  may understate their lost income. Any other text that names two classes takes the first match in the order ("Farm
+  shop" is agricultural, "Energy company office" industrial), so give the main use and check the class label (c167,
+  c205).
 
 ## 8. Reference: bands, impacts and limits, from the code
 
