@@ -56,10 +56,13 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    The server can also draw the same squares as still maps, for the PDF and ZIP downloads to use (code from 15 December
    2026): one hazard in one view round one asset, in the card's band colours, on an equirectangular frame
    that is true at the window's middle latitude, with the asset's square, a scale bar, a legend and the layer's caption.
-   Coast and borders from Natural Earth 1:10m (public domain) are drawn once their tiles are built; until then a map says
-   "Coast and borders not drawn". A map and the table agree, because both read the same squares and bands. The one
-   exception is river flood for an asset that uses the 90 m map: the squares stay Aqueduct's 1 km map, so its square can
-   show a different band, and the map says so. Drawing a map changes no score.
+   Coast and borders are Natural Earth 1:10m (public domain, version 5.1.2), cut into ten-degree tiles with coordinates
+   rounded to 1/2000 degree (about 56 m). If a tile the map needs cannot be read, the map draws neither and says "Coast
+   and borders not drawn". For the flood maps, a map and the table agree for bands 3 to 5, because both read the same
+   squares and bands; bands 1 and 2 come from the squares round it, which the dashed outline marks. For the six climate
+   hazards they agree in every band. The one exception is river flood for an asset that uses the 90 m map: the squares
+   stay Aqueduct's 1 km map, so its square can show a different band, and the map says so. Drawing a map changes no
+   score.
    A PDF for one asset and one hazard (code from 17 December 2026, made when a user asks for it) holds the same scores,
    figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score.
    A ZIP of the downloads (code from 18 December 2026, made when a user asks for it) holds the PDF summary, the Excel
@@ -261,6 +264,17 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   (Lee et al. 2021, Tables 4.2 and 4.5). The same average over land is 5.3 C (Table 4.2), so an asset's figure should not
   be read as a global one. The CMIP7 scenario set has a High scenario that is expected to give less forcing than SSP5-8.5
   (van Vuuren et al. 2026, page 2633). No CMIP7 output is used here.
+- **A higher scenario can score lower (c041).** Each view is scored from the figures it reads (some are borrowed: see
+  section 4), and scenarios are not put in order. At Mumbai in 2050 annual rainfall changes by +26% under SSP2-4.5 and
+  +19% under SSP5-8.5, so changing rainfall and the overall score are High under the first and Medium under the second.
+  Where a hazard scores lower than under the next lower scenario of the same family for the same year, the view carries a
+  note; no score changes. If a hazard has no score in one of the two views, there is no note. The text summary and the
+  portfolio PDF do not carry this note. IPCC AR6 projects no discernible differences in precipitation changes between
+  SSPs in the near term, 2021-2040 (high confidence; Lee et al. 2021, page 556). It also says that the response of many
+  other climate quantities to strong mitigation, as in SSP1-1.9 (a scenario not used here), would be largely masked by
+  internal variability in that period, especially regionally, with the benefits emerging only later in the century (high
+  confidence; page 557). That period is close to the 2030 views, not the 2050 ones. The engine holds only the median of
+  the models, so it cannot say why the order is reversed at a site. It can happen at 2100 too.
 - **Portfolio metric.** Count and share of value at High or above, the IFRS S2 paragraph 29(c) style metric ("the
   amount and percentage of assets or business activities vulnerable to climate-related physical risks"). The Excel
   Summary gives the amount beside the share (added 23 December 2026, c036). It is the full value of the assets with an
@@ -697,7 +711,7 @@ Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Ver
 
 ### Scenarios and horizons
 
-Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models, on a 2 degree grid) added to the same 1995-2014 baseline. Future flood maps exist only for RCP4.5 and RCP8.5, to 2080: SSP2-4.5 and SSP5-8.5 views use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080, for flooding and sea level rise alike. Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100). Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming. Where a site has no fire weather data, wildfire damage keeps today's burn chance. All of these are stand-ins: the card flags these. Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole. The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026).
+Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models, on a 2 degree grid) added to the same 1995-2014 baseline. Future flood maps exist only for RCP4.5 and RCP8.5, to 2080: SSP2-4.5 and SSP5-8.5 views use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080, for flooding and sea level rise alike. Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100). Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming. Where a site has no fire weather data, wildfire damage keeps today's burn chance. All of these are stand-ins: the card flags these. Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole. The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026). A hazard can score lower under a higher scenario than under the next lower one for the same year: scores follow the data and are not put in order. Where that happens, a note says so in the asset's detail in the card, the Notes columns of the CSV and Excel files, and the hazard PDFs. IPCC AR6 projects "no discernible differences" in precipitation changes between SSPs in 2021-2040 (Working Group I, Chapter 4, page 556).
 
 | Family | Scenarios | Horizons |
 | --- | --- | --- |

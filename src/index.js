@@ -37,7 +37,7 @@ export default {
     const ex = path.match(/^\/export\/([A-Za-z0-9_-]+)\.(csv|xlsx|pdf|zip|html)$/);
     if (ex) return serveExport(ex[1], ex[2], env);
     if (path === "/robots.txt") {
-      return new Response("User-agent: *\nDisallow: /mcp\nDisallow: /api/\nDisallow: /export/\nDisallow: /grids/\n", { headers: { "Content-Type": "text/plain" } });
+      return new Response("User-agent: *\nDisallow: /mcp\nDisallow: /api/\nDisallow: /export/\nDisallow: /grids/\nDisallow: /basemap/\n", { headers: { "Content-Type": "text/plain" } });
     }
     return route(path) || new Response("Not found", { status: 404 });
   },

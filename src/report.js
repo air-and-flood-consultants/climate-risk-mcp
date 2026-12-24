@@ -513,7 +513,7 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
     }
   });
   gy -= 9.5;
-  if (starred) text("* uses data borrowed from another scenario or year; see Flags.", M + 4, gy + 2, { size: 6.5, color: C.muted });
+  if (starred) text("* see Flags: borrowed data, the map used, or a score lower than under a lower scenario.", M + 4, gy + 2, { size: 6.5, color: C.muted });
   // right: why
   const rx = M + W * 0.5 + 18, rw = W * 0.5 - 18;
   let ry = top;
@@ -568,15 +568,15 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
     const cx = x0 + S + 18, cwid = PW - M - cx, rows = [];
     const add = (ls, o) => ls.forEach((t) => rows.push({ kind: "text", text: t, h: o.size + 3, ...o }));
     const gap = (h) => rows.push({ kind: "gap", h });
-    if (map) { add(wrap(map.subtitle, font, 8, cwid), { x: cx, w: cwid, f: font, size: 8, color: C.muted }); gap(6); }
+    if (map) { add(wrap(map.subtitle, font, 8, cwid), { x: cx, w: cwid, f: font, size: 8, color: C.muted }); gap(5); }
     rows.push({ kind: "asset", h: 14, size: 8.5 });
     add(wrap(sv ? sv.text + (sv.note ? `. ${sv.note}` : "") : "No data at this location.", font, 8.5, cwid), { x: cx, w: cwid, f: font, size: 8.5, color: C.text });
-    gap(6);
-    if (hazard === "tropical_cyclone" && k === 1) { add(wrap(CYCLONE_SAME, font, 7.5, cwid), { x: cx, w: cwid, f: font, size: 7.5, color: C.muted }); gap(6); }
+    gap(5);
+    if (hazard === "tropical_cyclone" && k === 1) { add(wrap(CYCLONE_SAME, font, 7.5, cwid), { x: cx, w: cwid, f: font, size: 7.5, color: C.muted }); gap(5); }
     if (map) {
       add(["Legend"], { x: cx, w: cwid, f: bold, size: 9, color: C.blueDark });
       for (const e of map.legend) wrap(e.label, font, 7.5, 262).forEach((t, i) => rows.push({ kind: "text", text: t, h: 10.5, x: cx + 13, w: 262, f: font, size: 7.5, color: C.muted, ...(i === 0 ? { swatch: e } : {}) }));
-      gap(6);
+      gap(5);
       add(["Notes"], { x: cx, w: cwid, f: bold, size: 9, color: C.blueDark });
       map.note.forEach((n, i) => { if (i) gap(3); add(wrap(n, font, 7.2, cwid), { x: cx, w: cwid, f: font, size: 7.2, color: C.muted }); });
     }
