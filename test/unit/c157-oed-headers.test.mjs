@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { mapHeaders, cleanAssets, oedType, OED_CLASS } from "../../src/input.js";
 import { assetClass } from "../../src/impacts.js";
 import { screenPortfolio, buildResult } from "../../src/screen.js";
+import { unreadSums, unreadNote } from "../../src/sums.js";
 import { fakeEnv } from "../env.mjs";
 import { ok, eq } from "./check.mjs";
 
@@ -18,7 +19,9 @@ const uploadSrc = (html.match(/^  function uploadHtml\([^]*?^  \}$/m) || [""])[0
 ok(piece.length > 500 && uploadSrc.length > 500, "c157: the card's mapper, takeRows and uploadHtml were found in app.html");
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const S = { upload: {} };
-const card = new Function("S", "render", "esc", "CFG", `${piece}\n${uploadSrc}\nreturn { mapHeaders: mapHeaders, takeRows: takeRows, uploadHtml: uploadHtml };`)(S, () => {}, esc, { maxAssets: 250, maxGeocode: 25 });
+// unreadSums and unreadNote are src/sums.js, which the build puts into the card (c214)
+const card = new Function("S", "render", "esc", "CFG", "unreadSums", "unreadNote", `${piece}\n${uploadSrc}\nreturn { mapHeaders: mapHeaders, takeRows: takeRows, uploadHtml: uploadHtml };`)(
+  S, () => {}, esc, { maxAssets: 250, maxGeocode: 25 }, unreadSums, unreadNote);
 // takeRows then uploadHtml, on rows as the card reads them from a file
 const load = (header, rows) => { S.upload = {}; card.takeRows([header, ...rows], "file.csv"); return { upload: S.upload, page: card.uploadHtml() }; };
 
@@ -69,9 +72,15 @@ eq(cleanAssets(example.upload.rows).assets, [
 eq(cleanAssets(load(["LocName", "Latitude", "Longitude", "BuildingTIV"], [["A", "1", "2", "0"], ["B", "1", "2", ""]]).upload.rows).assets.map((a) => a.value), [null, null], "c157: a BuildingTIV of 0 or blank gives no value");
 
 // ---- 7. what the upload box says
-const TIV_LINE = '<p class="hint">Value is the building sum insured (BuildingTIV). OtherTIV, ContentsTIV and BITIV are not used, so money figures leave out contents and business interruption. To put downtime in money, add a revenue column. LocCurrency is not read: keep one currency per file.</p>';
+const REPEATED = "A location on more than one row is counted once for each row.";
+const ADD_REVENUE = "To put downtime in money, add a revenue column.";
+const TIV_LINE = `<p class="hint">Value is the building sum insured (BuildingTIV). OtherTIV, ContentsTIV and BITIV are not used, so money figures leave out contents and business interruption. ${REPEATED} ${ADD_REVENUE} LocCurrency is not read: keep one currency per file.</p>`;
 const CODE_LINE = '<p class="hint">Type comes from OccupancyCode. A code with no matching class is screened as an office and marked \'type not recognised\'.</p>';
 ok(example.page.includes(TIV_LINE), "c157 card: the line that says which sum insured is used");
+ok(example.page.includes(REPEATED) && example.page.includes(ADD_REVENUE), "c157 card: repeated rows are counted, and with no revenue column one is suggested");
+const withRevenue = load([...HEADER, "revenue"], ROWS.map((r) => [...r, "5000000"]));
+ok(withRevenue.page.includes("revenue ← revenue") && withRevenue.page.includes(REPEATED) && !withRevenue.page.includes(ADD_REVENUE) &&
+  withRevenue.page.includes("business interruption. " + REPEATED + " LocCurrency is not read"), "c157 card: with a revenue column none is asked for");
 ok(example.page.includes(CODE_LINE), "c157 card: the line that says the type comes from OccupancyCode");
 for (const tag of ["name ← LocName", "country ← CountryCode", "type ← OccupancyCode", "value ← BuildingTIV", "ref ← LocNumber"]) ok(example.page.includes(`<span class="maptag">${tag}</span>`), `c157 card: "Columns used" shows ${tag}`);
 ok(!example.page.includes("oed_occupancy"), "c157 card: the field's own name is not shown");

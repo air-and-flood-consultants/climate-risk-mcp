@@ -59,7 +59,7 @@ eq(coordsOf({ latitude: 95, longitude: 10 }), null, "latitude out of range");
 eq(countryCode("UK"), "gb", "UK -> gb"); eq(countryCode("United States"), "us", "country name -> code");
 const c = cleanAssets([{ name: "  A  ", lat: "1.5", lon: "2.5", value: "£1,200,000" }, {}, { address: "x" }]);
 eq([c.assets.length, c.assets[0].name, c.assets[0].latitude, c.assets[0].value, c.assets[1].name], [2, "A", "1.5", 1200000, "x"], "cleanAssets");
-eq(cleanAssets([{ name: "B", lat: 1, lon: 2, revenue: "$2.5m" }]).assets[0].revenue, 2.5, "revenue column parsed as a number");
+eq(cleanAssets([{ name: "B", lat: 1, lon: 2, revenue: "$2.5m" }]).assets[0].revenue, null, "a multiple is not read as a plain number (c214)");
 eq(mapHeaders(["Name", "Lat", "Lon", "Annual turnover"]).revenue, 3, "revenue header alias");
 console.log(`ok   input parsing (${passed} checks)`);
 
@@ -747,6 +747,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
   const { PDFDocument, PDFArray, PDFPage, decodePDFRawStream } = await import("pdf-lib");
   const R = await import("../src/report.js");
   const { LIMIT_HAZARDS } = await import("../src/screen.js");
+  const { HAZARD_PDF_PAGES, PORTFOLIO_PAGES } = await import("./unit/check.mjs");
   const Hz = await import("../src/hazards.js");
   const Cf = await import("../src/config.js");
   const IDS = Hz.HAZARD_IDS, HORIZON = Cf.HORIZON, full = res.full, assets = full.assets.filter((a) => a.overall);
@@ -765,8 +766,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
   // 1. The v2 PDF is the same document built by shared helpers: its page count and page titles (the title is the second string of a page).
   {
     const titles = (await stringsOf(pdf)).map((s) => s[1]);
-    // 7 or 8 (c036): the method pages grow with their wording (c036, c033, c103), and an exact count sent each back a round
-    ok([7, 8].includes(titles.length), `v2 PDF of the 12 sample assets: 7 or 8 pages (${titles.length})`);
+    ok(PORTFOLIO_PAGES.includes(titles.length), `v2 PDF of the 12 sample assets: ${PORTFOLIO_PAGES.join(" or ")} pages (${titles.length})`);
     eq(titles.slice(0, 5), [REPORT.title, "Charts: scenarios, losses and change", "Charts: hazards and RCP scenarios", "Assets and scores", "Method, sources and limits"], "v2 PDF: the titles of pages 1 to 5");
     ok(titles.slice(5).every((t) => /^(Method, sources and limits|Physical climate risk screening) \(continued\)$/.test(t)), "v2 PDF: the pages from 6 on are continuations");
     const longer = { ...full, method: { ...full.method, scale: "word ".repeat(3000) } };
@@ -784,7 +784,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
     const limitRows = (h) => METHOD.limits.map((t, i) => (LIMIT_HAZARDS[i] === "all" || LIMIT_HAZARDS[i].includes(h) ? i : -1)).filter((i) => i >= 0);
     eq([limitRows("coastal_flood"), limitRows("sea_level_rise"), limitRows("temperature_rise")], [[0, 1, 2, 4, 7, 8], [0, 1, 2, 4, 5, 7, 9], [0, 1, 7, 9]], "limits that apply: coastal flood, sea level rise and temperature rise");
     eq(IDS.map((h) => R.hazardPdfModel(full, assets[0], h).limits), IDS.map((h) => limitRows(h).map((i) => METHOD.limits[i])), "the model's limits are the tagged rows of METHOD.limits");
-    eq(METHOD.limits.length, 10, "METHOD.limits has 10 limits (c064, c033)");
+    eq(METHOD.limits.length, 11, "METHOD.limits has 11 limits (c064, c033, c209)");
   }
 
   // 3. The model equals the table
@@ -910,7 +910,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
       if (NICK.has(key)) keep.set(key, bytes);
       for (const mp of maps) { if (!mp) tally.mapsNull++; else mapRects.push(mp.items.filter((i) => i.t === "rect").length); }
       if (Buffer.from(bytes.slice(0, 5)).toString() !== "%PDF-") tally.bad.push(`${key}: not a PDF`);
-      if (![4, 5].includes(stats.pages) || stats.pages !== doc.getPageCount()) tally.bad.push(`${key}: pages ${stats.pages} (loaded ${doc.getPageCount()})`);
+      if (!HAZARD_PDF_PAGES.includes(stats.pages) || stats.pages !== doc.getPageCount()) tally.bad.push(`${key}: pages ${stats.pages} (loaded ${doc.getPageCount()})`);
       if (!stats.titles[1].startsWith("Map: ") || !stats.titles[2].startsWith("Map: ") || stats.titles[3] !== `Method, sources and limits: ${HAZARDS.find((z) => z.id === h).label}` || (stats.titles[4] && stats.titles[4] !== `${stats.titles[3]} (continued)`)) tally.bad.push(`${key}: titles ${JSON.stringify(stats.titles)}`);
       if (stats.lowest[0] < 66 || stats.lowest[1] < 42 || stats.lowest[2] < 42) tally.bad.push(`${key}: lowest ${JSON.stringify(stats.lowest)}`);
       if (doc.getTitle() !== m.title || doc.getSubject() !== R.HAZARD_PDF_SUBJECT || doc.getCreator() !== REPORT.creator) tally.bad.push(`${key}: metadata ${doc.getTitle()} | ${doc.getSubject()} | ${doc.getCreator()}`);
@@ -965,7 +965,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
     eq(none, [null, null], "no map: a Reader whose fetch fails gives two nulls, without throwing");
     const st5 = {}, bytes5 = await R.buildHazardPdf({ result: full, asset: A.P02, hazard: "coastal_flood", maps: none, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example", stats: st5 });
     const pages5 = await stringsOf(bytes5);
-    ok([4, 5].includes(st5.pages) && st5.titles[1].startsWith("Map: ") && st5.titles[2].startsWith("Map: "), "no map: the PDF still has 4 or 5 pages, pages 2 and 3 titled \"Map: ...\"");
+    ok(HAZARD_PDF_PAGES.includes(st5.pages) && st5.titles[1].startsWith("Map: ") && st5.titles[2].startsWith("Map: "), "no map: the PDF still has 4 or 5 pages, pages 2 and 3 titled \"Map: ...\"");
     ok(pages5[1].some((t) => t.includes("The map could not be drawn this time")) && pages5[2].some((t) => t.includes("The map could not be drawn this time")), "no map: pages 2 and 3 say the map could not be drawn");
     const noBase = fakeEnv(); const f0 = noBase.ASSETS.fetch; noBase.ASSETS.fetch = (req) => (new URL(req.url).pathname.includes("basemap") ? Promise.reject(new Error("basemap down")) : f0(req));
     const part = await R.hazardPdfMaps(new Reader(noBase), A.P02, "coastal_flood");
@@ -1002,7 +1002,7 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
     const served = await serveExport(id, "pdf", env);
     eq([served.status, served.headers.get("content-type"), /^inline;/.test(served.headers.get("content-disposition"))], [200, "application/pdf", true], "route: the link serves application/pdf inline");
     const doc = await PDFDocument.load(new Uint8Array(await served.arrayBuffer()));
-    ok(doc.getTitle().startsWith("Coastal flooding: ") && [4, 5].includes(doc.getPageCount()), `route: the served PDF is the coastal flood PDF (${doc.getTitle()}, ${doc.getPageCount()} pages)`);
+    ok(doc.getTitle().startsWith("Coastal flooding: ") && HAZARD_PDF_PAGES.includes(doc.getPageCount()), `route: the served PDF is the coastal flood PDF (${doc.getTitle()}, ${doc.getPageCount()} pages)`);
     const noStore = { ...env, EXPORTS: undefined };
     eq((await handleApi("/api/export", new Request("https://x/api/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ format: "hazard-pdf", hazard: "coastal_flood", assets: [p02] }) }), noStore, "https://x")).status, 503, "route: no EXPORTS answers 503");
     // a failed store write answers a plain sentence, no stack
@@ -1105,7 +1105,7 @@ console.log("ok   MCP text clients: full Markdown report, interactive report, fi
 // ---------------------------------------------------------------- what the method and limits texts say (flood maps, protection, coast, wind)
 const EM_DASH = String.fromCharCode(0x2014);
 const [, , limFlood, limRiver, limCoast, , limWind] = METHOD.limits;
-ok(METHOD.limits.length === 10, "method limits: ten items");
+ok(METHOD.limits.length === 11, "method limits: eleven items");
 ok(METHOD.limits.every((l) => !l.includes("implicit in the global model")), "method limits: no claim that the coastal maps assume no defences");
 ok(["the flood scores use those depths", "lower only the flood damage", "FLOPROS", "0.75 degree", "else none"].every((s) => limFlood.includes(s)),
   "method limits: item 3 says the scores use unprotected depths and what FLOPROS lowers, with the 0.75 degree spread");

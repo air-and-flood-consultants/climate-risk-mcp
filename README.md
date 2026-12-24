@@ -255,6 +255,8 @@ local knowledge, and commission site assessments where the screening points to h
   mapping, flat lowland rivers (no backwater) or the effect of bridges, levees and weirs. Future flood damage assumes
   defences are raised to keep today's standard.
 - Wind covers tropical cyclones only; extratropical windstorms such as the European winter storms are not modelled.
+- Today's count of days above 35 C is for a square of about 25 km and can be lower than a weather station in it records. A
+  Very low or Low heat score does not show that such days are rare at the site: check the national weather service's record.
 - Projections are ensemble medians; individual models and years vary widely around them.
 - Damage and disruption use generic curves for the asset type. Flood damage assumes no raised floor, 40% of the value never
   damaged, and defences that hold to their standard; METHODOLOGY section 5 shows how much each matters. Treat results as
@@ -324,13 +326,16 @@ curl -s https://afc-climate-risk.airandfloodconsultants.workers.dev/api/screen \
 ```
 
 The reply has `structured` (every asset, hazard and view as JSON) and `text` (a short summary). Up to 250 assets a call.
+An asset that was not scored has a `problem`, and a `refused_point` where the point is known; its `precision` is null when
+the numbers cannot be a point.
 
 `POST /api/flood-window` with `{"lat": 51.952, "lon": 4.045}` returns the 1-in-100-year flood depths round one point,
 which the result card draws as its flood layer: a 41 x 41 window of the 1 km flood cells (about 38 km north to south),
-river and coastal, for all 7 flood layers, as base64 bytes in tenths of a metre (0 dry, 255 sea or no data), with the
-window's position, the depth bands of the flood score and the flood layer each of the 19 views reads. It is read-only:
-nothing is stored or logged, and the reply is about 33 kB. It also gives the sea level band in decimetres
-(`slr_bands_dm`) and the two rings the flood scores look through (`rings`, in 1 km cells).
+river and coastal, for all 7 flood layers, as base64 bytes in tenths of a metre (0 dry, or no tile for that 2 degree
+square, which can be open sea; 255 sea or no data), with the window's position, the depth bands of the flood score and
+the flood layer each of the 19 views reads. It is read-only: nothing is stored or logged, and the reply is about 33 kB.
+It also gives the sea level band in decimetres (`slr_bands_dm`) and the two rings the flood scores look through
+(`rings`, in 1 km cells).
 
 `POST /api/hazard-window` with `{"lat": 25.7617, "lon": -80.1918, "hazard": "extreme_heat"}` returns AFC's band for each
 square of the 17 x 17 window of 0.25 degree climate cells round that point (about 470 km north to south), which the
@@ -345,7 +350,10 @@ stored or logged, and the reply is under 64 kB.
 
 `POST /api/export` makes the card's downloads: `{"format": "csv" | "xlsx" | "pdf" | "zip", "assets": [...]}` re-scores the located
 assets on the server (the browser never supplies a score) and answers `{ url, filename, expires_in_hours }`, a private link
-kept for 24 hours. With `"format": "hazard-pdf"` it makes the PDF of one asset and one hazard:
+kept for 24 hours. An asset with no usable point is not looked up here: it keeps the `problem` sent with it, or "Not located"
+if none was sent. The engine's own reason is given instead where a `refused_point` came with no `problem`, or where the
+asset's own `latitude` and `longitude` are out of range.
+With `"format": "hazard-pdf"` it makes the PDF of one asset and one hazard:
 `{"format": "hazard-pdf", "hazard": "coastal_flood", "assets": [{"name": "Rotterdam DC", "latitude": 51.952, "longitude": 4.045, "type": "warehouse", "value": 22000000}]}`.
 Send exactly one located asset and one of the nine hazard ids (`river_flood`, `coastal_flood`, `tropical_cyclone`, `wildfire`,
 `extreme_heat`, `temperature_rise`, `precipitation_change`, `drought`, `sea_level_rise`), or the answer is 400. An asset at sea

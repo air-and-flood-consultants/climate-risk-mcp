@@ -4,9 +4,10 @@
 // Everything here is formatting: the scores and impacts come from screen.js, unchanged.
 import { BANDS, KEY_HORIZONS, SCENARIOS, VAR, MCP_LINKS, REPO, LIMITS } from "./config.js";
 import { HAZARDS } from "./hazards.js";
-import { centreNote } from "./geocode.js";
+import { centreNote, problemText } from "./geocode.js";
 import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
 import { portfolioFlags, PORTFOLIO_FLAG_COUNTS } from "./report.js";
+import { unreadNote } from "./sums.js";
 
 const band = (s) => (s ? `${s} ${BANDS[s].label}` : "n/a");
 const num = (v, dp = 0) => (v == null || !Number.isFinite(v) ? "n/a" : v.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp }));
@@ -61,6 +62,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   } else if (!valued && located.some((a) => a.revenue)) {
     above.push("No located asset has a value: the money figures here, such as annual loss and present values, are disruption only and include no damage.");
   }
+  if (full.unread) above.push(unreadNote(full.unread));
   if (above.length) out.push(`${above.join("\n")}\n`);
   const pHead = ["View", "Very high", "High", "Medium", "Low", "Very low"];
   if (s.total_value) pHead.push("Value at High or above", "Expected annual damage", "Damage % of value");
@@ -133,7 +135,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   const centre = centreNote(full.assets);
   if (centre) out.push(`\n${centre}`);
   const bad = full.assets.filter((a) => a.problem);
-  if (bad.length) out.push(`\n## Not located\n` + bad.map((a) => `- ${a.name}: ${a.problem}`).join("\n"));
+  if (bad.length) out.push(`\n## Not located\n` + bad.map((a) => `- ${a.name}: ${problemText(a)}`).join("\n"));
   if (full.dropped) out.push(`\n${full.dropped} row${full.dropped === 1 ? "" : "s"} had no name, address or coordinates and were skipped.`);
 
   // ---- files
@@ -156,7 +158,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   out.push(`\n## Method and limits`);
   out.push("Indicative, desk-based screening at single points (90 m river flood grids, or 1 km where the 90 m map is not used, 1 km coastal flood grids and 25 km climate grids) with generic damage curves: " +
     "not a site-specific assessment, flood risk assessment, valuation or loss estimate, and not investment advice. " +
-    "No surface water, groundwater or local flood defences beyond the FLOPROS protection standards, which lower flood damage and downtime but not the flood scores (on the coast, only where FLOPROS records a standard within 0.75 degree). Future flood damage assumes defences are raised to keep today's standard. Small rivers and streams are not in the river maps (the 90 m map models rivers that drain more than 500 km2), and Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for flat lowland rivers (no backwater) or for assessing bridges, levees and weirs. Coastal maps leave out waves, and today's has no subsidence. A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km; it can miss low built-up coasts, so check the national or local flood map. The local sea level figure can miss fast local sinking. Wind is tropical cyclones only: extratropical windstorms are not modelled. Future views are ensemble medians. " +
+    "No surface water, groundwater or local flood defences beyond the FLOPROS protection standards, which lower flood damage and downtime but not the flood scores (on the coast, only where FLOPROS records a standard within 0.75 degree). Future flood damage assumes defences are raised to keep today's standard. Small rivers and streams are not in the river maps (the 90 m map models rivers that drain more than 500 km2), and Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for flat lowland rivers (no backwater) or for assessing bridges, levees and weirs. Coastal maps leave out waves, and today's has no subsidence. A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km; it can miss low built-up coasts, so check the national or local flood map. The local sea level figure can miss fast local sinking. Wind is tropical cyclones only: extratropical windstorms are not modelled. Today's days above 35 C are counted on 25 km squares and can be fewer than a weather station there records: check the national weather service's record. Future views are ensemble medians. " +
     `Other views (2030 and the SSP1-2.6, RCP2.6, RCP4.5 and RCP8.5 scenarios) are in the portfolio table above and in the files. Method, code and data licences: ${REPO}.`);
   out.push(`Data: ${SHORT_SOURCES}.`);
   out.push(`For a site-specific flood or climate risk assessment, Air & Flood Consultants: ${MCP_LINKS.quote}`);

@@ -4,6 +4,7 @@ The code in this repository is licensed under the Apache License 2.0 (see [LICEN
 The hazard data and the published methods it uses belong to their authors and carry their own terms, set out below.
 They apply to the hazard tiles (`public/grids/`, the release download and the hosted copy) and to every screening,
 export and report the software produces. If you redistribute the tiles or publish results, keep these attributions.
+A PDF for one hazard carries the attributions of the data behind that hazard.
 
 **Changes made by Air & Flood Consultants (AFC):** every dataset below was resampled or summarised onto the
 screener's 0.25 degree or 30 arc-second grid, converted to scaled integers, cut into tiles and, for model output,

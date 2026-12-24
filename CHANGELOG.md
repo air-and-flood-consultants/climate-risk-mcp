@@ -20,6 +20,7 @@ as before.
 - **The value is the building sum insured.** `OtherTIV`, `ContentsTIV` and `BITIV` are not used, so money figures leave out
   contents and business interruption. `BITIV` is not read as revenue: OED does not say what its yearly amount measures.
   `LocCurrency` is not read, so keep one currency per file.
+- **Repeated rows.** A location on more than one row is counted once for each row, as any repeated row is.
 - **Two ways a country code can change a result.** A typed country comes before the map's, so where `CountryCode` disagrees
   with the map at the asset's point, the cyclone region or the flood curve's continent can change. And an address with no
   coordinates is looked up inside that country, so it can be placed somewhere else, or found at all.
@@ -50,6 +51,313 @@ The table is AFC's own reading of OED's names, not Oasis's, and no loss data tes
   offshore.
 - Tests: `test/unit/c157-oed-headers.test.mjs`. No existing test and no pinned value changes.
 
+### Fixed: an asset that was not scored shows the point that was read, and a download from the card no longer scores it (c175)
+
+No asset that the card scores changes by any figure. A file downloaded from the card can change for an asset that the card
+showed as "Not located".
+
+- **The fault in downloads.** A CSV, Excel, PDF or ZIP downloaded from the card could give a full set of scores, and add
+  the asset's value to the totals, for an asset the card showed as "Not located". The server looked the asset up again by its
+  city (or a country the search takes as a place) and scored it there. It affected a not located asset with a city: a point
+  refused as at sea, an address that was not found, or one that was not looked up. The files made for clients with no card
+  were not affected. A download now makes no address search, so such an asset keeps its reason and the file's totals match
+  the card's.
+- **The point is shown.** An asset that is not scored has a new field, `refused_point` (`latitude`, `longitude`,
+  `precision`), where the point is known. Both text summaries and the card print it beside the reason.
+- **New reason for coordinates that cannot be used** (out of range, or 0, 0): "Check the coordinates (swapped, or in
+  metres?): latitude runs from -90 to 90 and longitude from -180 to 360, and 0, 0 is taken as blank." Before, a row with no
+  address said "No address or coordinates" though both numbers were given. The numbers are printed as the engine reads
+  them (a comma is read as a decimal point).
+- **CSV.** "Latitude" and "Longitude" can now be filled for a row that was not scored: do not take a filled latitude to
+  mean a scored asset. "Located from" then ends "(refused)" or reads "coordinates (not usable)", and "Overall" stays blank.
+- **Excel.** The "Not located" sheet has three new columns after "Problem": "Latitude read", "Longitude read" and "Read
+  from".
+- **What stays the same.** The portfolio PDF does not print the point. The tool definitions are unchanged. A host that
+  passes the card only the short result still screens the located assets again and leaves out the others, with their
+  reasons.
+- The card's changed rows have been tested by running its own code. Nobody has yet seen one in a browser.
+- Tests: `test/unit/c175-refused-point.test.mjs`; one expected sentence in `test/unit/c168-points-at-sea.test.mjs` now ends
+  with the coordinates.
+### Fixed: more solar and power network texts are no longer warehouses, and a battery joined by "and" keeps the class of the named building (c205)
+
+c167 stopped "storage" and "distribution" reading as warehouse words for battery, solar, wind and power sites, but missed
+some plain spellings ("Solar panels with storage", "Power transmission and distribution"), and it made "Office and BESS"
+and "Hospital and BESS" industrial. Both patterns now reach those spellings, and a battery joined by "and" to a named
+farm, shop, hospital, clinic or office no longer sets the class. No class, class order or constant changes.
+
+- Warehouse, old: `/(?<!retail )warehouse|logistic|(?<!\b(?:electricity|power)[- ])distribution(?! substation)|depot|wholesale|(?<!\b(?:battery|batteries|energy|electricity|power|pumped|hydro)[- ]|\b(?:solar|wind|pv|photovoltaic)(?:[- ]?(?:farm|park)s?)?[- ]?(?:and|with|plus|&|\+)[- ]?)storage|fulfil|cold store/i`.
+- Warehouse, new: `/(?<!retail )warehouse|logistic|(?<!\b(?:electricity|electrical|power|energy)[- ]|\b(?:electricity|electrical|power|energy)[- ](?:(?:generation|transmission)(?:,? ?(?:and|&|\+|plus) ?|, ?))+)distribution(?! substation)|\b(?:electrical|energy)[- ]distribution(?![- ](?:substation|site|network|system))|depot|wholesale|(?<!\b(?:battery|batteries|energy|electricity|power|pumped|hydro|solar|wind|pv|photovoltaics?|agripv|agrivoltaics?|renewables?)[- ]|\b(?:solar|wind|pv|photovoltaics?|agripv|agrivoltaics?|renewables?)\)?(?:[- ](?:power|energy))?(?:[- ](?:panel|turbine|array|site|project|plant|station|system|facilit(?:y|ies)|installation|generation)s?){0,2}\)?(?:[- ]?(?:farm|park)s?)?[- ]?(?:and|with|plus|&|\+)[- ]?(?:an? )?(?:(?:on[- ]?site|co[- ]?located) )?)storage|fulfil|cold store/i`.
+- Industrial, the rest of the pattern unchanged:
+  - `energy(?![- ]storage)|(?<!\bwith\b.*)energy` becomes `energy(?![- ]storage)`;
+  - the last part, old:
+    `(?<!\b(?:with|agri(?:pv|voltaics?)?)\b.*)\b(?:(?:battery|batteries|electricity|pumped|hydro)[- ]storage|electricity[- ]distribution|bess|(?:solar|wind|pv|photovoltaic)(?:[- ](?:panel|turbine|array|site|project)s?)?\)?[- ]?(?:and|with|plus|&|\+).*\b(?:storage|bess))\b`;
+  - the last part, new:
+    `(?<!\b(?:with|agri(?:pv|voltaics?)?)\b.*|\b(?:agri|farm|winery|vineyard|crop|orchard|plantation|greenhouse|smallholding|retail|shop|store(?!y)|mall|supermarket|outlet|hospital|clinic|health|medical|office|headquarter|hq|commercial|campus|superstore|bookshop|megamall|polyclinic)[a-z]*(?:[- ](?:building|block|park|centre|center|site|unit|complex)s?)?(?:[- ](?:and|plus)\b|[- ]?[&+]).*)\b(?:(?:battery|batteries|energy|electricity|pumped|hydro|solar|wind|pv|photovoltaics?|renewables?)[- ]storage|(?:electricity|electrical)[- ](?:(?:generation|transmission)(?:,? ?(?:and|&|\+|plus) ?|, ?))*distribution|bess|(?:solar|wind|pv|photovoltaics?|renewables?)\)?(?:[- ](?:power|energy))?(?:[- ](?:panel|turbine|array|site|project|plant|station|system|facilit(?:y|ies)|installation|generation)s?){0,2}\)?(?:[- ]?(?:farm|park)s?)?[- ]?(?:and|with|plus|&|\+).*\b(?:storage|bess))\b`.
+- **Type texts that change class** (the class `key`; "assumed_office" is shown as "Office (assumed: type not
+  recognised)"). 84 texts, each pinned by the unit test against all eleven patterns in order. "Before" is main with c167.
+
+  | Type text | Before | After | Pair |
+  |---|---|---|---|
+  | Solar panels with storage, Solar array with storage, Solar site with storage, Solar project with storage, Wind turbines with storage, Solar (PV) with storage, Solar PV array and storage, Solar sites and storage, Solar plant with storage, Solar power plant with storage, Solar energy and storage, Renewable energy and storage, Renewables and storage | `warehouse` | `industrial` | P |
+  | Solar farm with on-site storage, Solar farm with co-located storage, Solar farm with a storage system, Solar panel farm with storage, Solar storage, Solar PV storage, Solar and wind storage, Wind and solar storage | `warehouse` | `industrial` | P |
+  | Solar power station with storage, Wind power station and storage, Solar station with storage, Solar facility with storage, Solar system with storage, Solar installation with storage, Solar generation and storage, Renewable generation and storage, Solar panel array with storage, Solar panel site and storage | `warehouse` | `industrial` | P |
+  | Solar (PV) array with storage, Solar (PV) system with storage, Photovoltaics with storage, AgriPV plant with storage | `warehouse` | `industrial` | P |
+  | Electricity transmission and distribution; Power transmission and distribution; Power generation and distribution; Power generation, transmission and distribution; Electrical distribution site; Electrical distribution network; Energy distribution network | `warehouse` | `industrial` | P |
+  | Office with solar power and storage, Office with solar energy and storage | `warehouse` | `industrial` | P |
+  | Office with solar panels and storage, Office with solar array and storage, Office with solar and on-site storage, Office with solar storage | `warehouse` | `office` | Q |
+  | Site with solar panels and storage | `warehouse` | `assumed_office` | Q |
+  | Supermarket with solar panels and storage | `warehouse` | `retail` | I |
+  | Farm with solar panels and storage, Agri-PV storage, AgriPV storage, AgriPV with storage, Agrivoltaic storage | `warehouse` | `agricultural` | S |
+  | Home with solar panels and storage | `warehouse` | `residential` | T |
+  | Hospital with solar panels and storage | `warehouse` | `hospital` | U |
+  | Care home with solar panels and storage | `warehouse` | `care_home` | V |
+  | Clinic with solar panels and storage | `warehouse` | `healthcare` | W |
+  | Renewables with BESS, Solar (PV) array with battery storage | `assumed_office` | `industrial` | C |
+  | Solar array farm with BESS | `agricultural` | `industrial` | B |
+  | Office and BESS, Office & BESS, Office plus BESS, Office + BESS, Office building and BESS, Office and battery storage, Office and energy storage, Office and battery energy storage, Commercial and community solar with storage | `industrial` | `office` | D |
+  | Hospital and BESS, Hospital and battery storage | `industrial` | `hospital` | E |
+  | Clinic and BESS, Polyclinic and BESS | `industrial` | `healthcare` | E2 |
+  | Supermarket and BESS, Retail park and BESS, Shopping centre and battery storage, Superstore and BESS, Bookshop and BESS, Megamall and BESS, Retail and commercial solar with storage | `industrial` | `retail` | F |
+  | Farm and BESS, Farm and battery storage | `industrial` | `agricultural` | A |
+
+  A, D, E, E2 and F are as in c075's entry below; B, C and I too. P, Q, S, T, U, V and W are as in c167's.
+- **For API users.** For an asset whose type text is in the table above, or any other text that the changed patterns read
+  differently, `class.key`, `class.label`, `class.hazus` and `class.recapture` change to those of the new class, and so do
+  the figures that class sets. No benchmark case, sample asset or demo asset changes class.
+- **Effect at Phoenix** (sample asset P05's site today, river flood on the 1 km Aqueduct map; on the 90 m map the site is
+  dry and every flood figure is 0):
+
+  | Phoenix, river flood today | Before | After | Change |
+  |---|---|---|---|
+  | "Solar panels with storage", warehouse to industrial: expected annual damage | 0.070685% | 0.070685% | 0% |
+  | the same: downtime, days a year | 1.2464 | 0.3648 | -70.7% |
+  | the same: flood part of operations lost | 0.04439% | 0.00200% | -95.5% |
+  | "Hospital and BESS", industrial to hospital: expected annual damage | 0.070685% | 0.051718% | -26.8% |
+  | the same: downtime, days a year | 0.3648 | 1.4592 | x 4 |
+  | the same: flood part of operations lost | 0.00200% | 0.15991% | x 80 |
+
+- **Flood damage by region**, for texts that leave or join the industrial curve (`src/impacts.js:82-107`). The -26.8%
+  above is not the general direction. At 0.5 m the commercial curve (office, hospital, clinic, retail) is 1.00 times the
+  industrial one in Europe, 0.74 in North America, 0.92 in Central and South America, 1.33 in Asia, 5.1 in Africa and 0.80
+  in Oceania; the residential curve (home, care home) is 1.67, 1.37, 0.74, 1.16, 3.5 and 1.60 times. A text that joins the
+  industrial curve from the commercial one (C) goes by the inverse.
+- **Largest moves**, for a text this change catches. Flood part of operations lost, where damage is under 50%:
+  - E x 80 (the largest); E2 x 46.7 under 1.2 m, up to x 80; F x 17.3, up to x 26; D x 11.7, up to x 20; A x 13.5.
+  - E, the cyclone part of operations lost: x 4 at a 2% loss and x 10 from 10% up.
+  - T: the cyclone part of operations lost is x 25.6 at a 50% loss.
+  - P, Q, I, S, U, V, W, B and C: as in c167's entry.
+- **Trade-offs.** Nobody knows how often these texts are typed.
+  - The label becomes right before the figures do: operations lost falls for each text that becomes industrial, through a
+    98% output recapture that nobody has sourced for a battery or a power network.
+  - The word list of farms, shops, hospitals, clinics and offices sits inside the industrial pattern. A word added to one
+    of those classes later must be added there too.
+  - Two solar sites are now read as buildings: "Commercial and community solar with storage" becomes an office and "Retail
+    and commercial solar with storage" retail. Both were warehouses before c167.
+  - "Solar storage" could be a store of solar goods, and "Solar panel installation and storage" an installer's store; both
+    become industrial, as do "Office solar storage" and "Hospital solar storage", which have no joining word. "Office with
+    solar power and storage" goes from one wrong class to another (industrial, through `power`).
+  - "Site with solar panels and storage" becomes the assumed office, labelled as not recognised.
+  - "AgriPV plant with storage" is industrial, through `plant`. "Agri-PV energy storage" moves from industrial to
+    agricultural, and "Office and electricity distribution site" from industrial to office.
+  - "Energy storages" moves from industrial to the assumed office: "energy" before "storage" is now read only where the
+    two words end as written, as "battery" and "electricity" already were.
+  - "Battery farm and BESS" moves from industrial to agricultural, through `farm`. "Power transmission and distribution
+    equipment", which can be a supplier's store, becomes industrial.
+- **Left alone.**
+  - Still warehouses: "Power supply and distribution" (a power supply is also a product), "Transmission and distribution",
+    "Electrical distribution", "Electrical distribution company", "Electrical distribution centre", "Energy distribution",
+    "Energy distribution company" and "Energy distribution centre" (each can be a wholesaler or a store of goods), "Solar
+    farm with large-scale storage" and "Solar thermal plant with storage" (any other word before "storage"), "Solar power
+    generation plant site with storage" (more than two of the listed words), "Power plant with storage" (a plant can store
+    goods) and the texts c167 lists under "Left alone".
+  - "Electricity transmission" on its own matches nothing and stays the assumed office.
+  - Still industrial, where the battery rule does not reach: "Office tower and BESS", "Hospital wing and BESS",
+    "Office/BESS", "Office, BESS", "Bank and BESS", "Drugstore and battery storage", "Supermall and BESS" and "Minimall and
+    BESS". The list is matched from the start of a word, as matching inside words would also move "Small site and BESS"
+    and "Small unit and BESS" from industrial to the assumed office ("small" ends in "mall").
+- Tests: `test/unit/c205-type-patterns.test.mjs` pins the 84 texts that change class and 47 that keep theirs, checks that
+  each word of the list still reads as a class after industrial, and pins the classes of the 12 demo and 12 sample assets,
+  the two Phoenix examples and the curve ratios. Two kept rows and two change rows leave c167's test, as this change moves
+  them.
+
+### Fixed: sums in scientific notation were misread as small numbers (c214)
+
+A value or revenue given as text was read by deleting every character except digits, points and minus signs. So "1.2e+07"
+was read as 1.207, "1.2m" as 1.2 and "1200000,00" as 120,000,000, with no warning. A text is now read only when the whole
+of it is one sum (`src/sums.js`). Any other text gives no figure, and the text answers and the card's upload box say how
+many figures were not read and quote the first. A result has a new key, `unread` (`{ count, first }`), only when there is
+such a figure. A number given as a number is read as before. No score, curve, constant or tool definition changes.
+
+- **Now read right:** scientific notation (`1.2e+07`, `1.2E7`, `1.2e-07`, `1e+05`, `£1.2e+07`, `-1.2e+07`),
+  `Rs. 1,200,000`, `c. 1200000`, `£85,000 p.a.` and a true minus sign (`−5`).
+- **Read as before:** digits with or without commas, spaces, apostrophes or underscores between thousands, Indian grouping,
+  a currency symbol, code or word (such as `US$`, `FCFA`, `euros`, `Rp`, `TL`), "about" and "approx", and "a year" in its
+  usual forms.
+- **Give no figure:** points between thousands (`1.200.000`); a decimal comma (`1200000,00`, `12,5`, `1,2E+07`);
+  `1200,000` and `1, 200, 000`; multiples (`1.2m`, `$2.5m`, `12 million`, `1.2bn`, `1.2 MIO`, `TEUR 1200`, `10 Tkr`,
+  `12 mkr`, `5 CRS`); a rent by the day or month (`£1,200 pcm`, `£1,200 per month`, `£1,200 per mth`, `£1,200 per day`);
+  brackets (`(1,200)`); a footnote mark (`£1,200,000*`); units and shares (`1200000 m2`, `1200 SQM`, `20%`, `$250 psf`);
+  two numbers (`1,200,000 (2023)`); a text that is not a number or is too large (`1e`, `e7`, `1e400`); a word the reader
+  does not know, other than three letters (taken as a currency code); and a text over 60 characters.
+- **If you run such a file again,** its money figures (annual loss, present values, 1-in-100 event damage, the portfolio's
+  totals and shares of value) will change or go. Where a figure goes, write it in full, like 12000000 or 1,200,000.50.
+- **Still misread:** a point is always the decimal point, so in a file with points between thousands a sum under a million
+  (`850.000`) is read 1,000 times too small and is not counted.
+- One existing test changes: it pinned revenue "$2.5m" as 2.5, and now wants no figure.
+### Fixed: open sea with no flood tile is no longer drawn as dry on the still maps (c182)
+
+A flood tile is shipped for a 2 degree square only where a cell in it holds a depth, so a square with no tile can be open
+sea, dry land or both. The still maps of river flooding, coastal flooding and sea level rise (in the hazard PDFs and the
+ZIP) drew all of them white, which the legend calls "dry in this map". No score, band, depth, damage, route reply, card
+or tool definition changes: `/api/flood-window` replies as before, and only the drawing differs.
+
+- A square with neither a river nor a coastal tile is now grey-blue ("sea, or no flood data") where the whole of it is
+  open sea: no Natural Earth coast in it, a climate tile that gives no country at its middle, and no population figure in
+  the 49 climate cells wholly inside it.
+- On the river map, where a coast crosses a square that has a coastal tile and no river tile, the squares of about 1 km
+  that the coastal map marks as sea are grey-blue.
+- The asset's own square is drawn as before, as the score reads it. At the Rotterdam sample asset, 225 squares of each of
+  its three flood maps go from white to grey-blue. The flood maps of the other 11 sample assets do not change.
+- Counted on the shipped tiles before the change, of 16,200 squares of 2 degrees: the river map has no tile in 11,485 and
+  the coastal map in 13,931, and 11,057 have neither. Of those, 4,169 are open sea by this rule. Of the 5,143 squares that
+  have a tile, and so hold land, its signs would call 37 (0.72%) open sea. Where a coast crosses a square that has both
+  tiles, the river map marks as sea 99.6% of the cells that the coastal map marks as sea, and 87.8% of those beside a cell
+  that is not sea.
+- What can still show white over sea: a square with neither tile that a coast crosses (561) or that has no climate tile
+  (6,184: open ocean away from land, and inland Antarctica); on the coastal and sea level maps, a square with a river tile
+  and no coastal tile (a coast crosses 144 of them); on the river map, a square with a coastal tile and no river tile that
+  no coast crosses.
+- What can wrongly show grey-blue: an island that is not in Natural Earth's 1:10m coast and has no population figure and
+  no country near, in a square with neither tile; a 2 degree square wholly inside the Caspian; on the river map, a shore
+  square on land where the coastal map has no value. The 2 degree squares centred at 13 N, 71 E and 13 N, 73 E (Arabian
+  Sea) are drawn as sea although a cell on their edge has a population figure and no coast line is in any square touching
+  that cell.
+- Tests: `test/unit/c182-missing-flood-tiles.test.mjs`. No other test or expected value changes.
+### Changed: the heat text and limits say that today's hot day count can read low (wording only, c209)
+
+No score, band, count, damage or money figure changes, and no field is added.
+
+- Where today's count of days above 35 C is under 2, the square has at least 1 day a year above 30 C, and the heat score is Very low
+  or Low, the score's text says that the count is for a 25 km square and can be lower than at a weather station there, and to check
+  the national weather service's record.
+- A new limit, printed in the extreme heat PDF, says the same with its evidence. METHODOLOGY section 7 has the ten United States
+  stations AFC has compared. The text report and the README say it in a sentence.
+- Tests: `test/unit/c209-heat-station-words.test.mjs`.
+
+### Fixed: battery, energy storage and power distribution sites are no longer screened as warehouses (c167)
+
+"Storage" and "distribution" are warehouse words, and warehouse comes before industrial in the class order, so "Battery
+storage", "Energy storage", "Solar farm with battery storage" and "Power distribution substation" were screened as
+warehouses. The two words are narrowed, a few industrial words are added, and the solar, wind and agri-PV texts that c143
+left are settled. No class, class order or constant changes.
+
+- Warehouse, old: `/(?<!retail )warehouse|logistic|distribution|depot|wholesale|storage|fulfil|cold store/i`.
+- Warehouse, new: `/(?<!retail )warehouse|logistic|(?<!\b(?:electricity|power)[- ])distribution(?! substation)|depot|wholesale|(?<!\b(?:battery|batteries|energy|electricity|power|pumped|hydro)[- ]|\b(?:solar|wind|pv|photovoltaic)(?:[- ]?(?:farm|park)s?)?[- ]?(?:and|with|plus|&|\+)[- ]?)storage|fulfil|cold store/i`.
+- Industrial, three edits, the rest of the pattern unchanged:
+  - `energy` becomes `energy(?![- ]storage)|(?<!\bwith\b.*)energy`;
+  - `\b(?:solar|wind|pv|photovoltaic)[- ]?(?:farm|park)s?\b` becomes
+    `(?<!\bagri(?:pv|voltaics?)?\b.*)\b(?:solar|wind|pv|photovoltaic)(?:[- ](?:panel|turbine)s?)?\)?[- ]?(?:farm|park)s?\b`;
+  - added at the end:
+    `(?<!\b(?:with|agri(?:pv|voltaics?)?)\b.*)\b(?:(?:battery|batteries|electricity|pumped|hydro)[- ]storage|electricity[- ]distribution|bess|(?:solar|wind|pv|photovoltaic)(?:[- ](?:panel|turbine|array|site|project)s?)?\)?[- ]?(?:and|with|plus|&|\+).*\b(?:storage|bess))\b`.
+- **Type texts that change class** (the class `key`; "assumed_office" is shown as "Office (assumed: type not
+  recognised)"). 86 texts, each pinned by a unit test against all eleven patterns in order (two have since been changed
+  again by c205, and are marked):
+
+  | Type text | Before | After | Pair |
+  |---|---|---|---|
+  | Battery storage, Battery-storage site, Battery storage facility, Grid-scale battery storage, Battery energy storage system, Energy storage, Energy storage facility, Thermal energy storage, Electricity storage, Power storage, Pumped storage, Pumped hydro storage, Pumped storage power station | `warehouse` | `industrial` | P |
+  | Solar farm with battery storage, Solar farm and battery storage, Solar farm with storage, Solar PV farm and storage, Wind farm and storage, Solar and storage, Solar plus storage, Solar + storage, Solar with storage, Solar and battery storage, Solar with battery storage, Solar PV with battery storage, Wind with battery storage, Solar with a battery storage system, Solar with battery energy storage | `warehouse` | `industrial` | P |
+  | Solar array with battery storage, Solar site with battery storage, Solar project with battery storage, Solar panels with battery storage, Solar PV site with battery storage, Solar (PV) with battery storage, Wind turbine with battery storage, Wind turbines with battery storage | `warehouse` | `industrial` | P |
+  | Factory with battery storage, Energy storage company office, Office and battery storage (changed by c205) | `warehouse` | `industrial` | P |
+  | Power distribution substation, Electricity distribution substation, Distribution substation, Electricity distribution site, Power distribution centre, Electricity distribution centre | `warehouse` | `industrial` | P |
+  | Office with battery storage, Office with solar and battery storage, Office with solar and storage, Office with solar panels and battery storage, Office with a battery storage system, Office with on-site battery storage, Office with battery energy storage, Office with energy storage | `warehouse` | `office` | Q |
+  | Site with battery storage | `warehouse` | `assumed_office` | Q |
+  | Supermarket with battery storage, Supermarket with battery energy storage system, Shopping centre with solar and battery storage | `warehouse` | `retail` | I |
+  | Farm with battery storage, Farm with solar and battery storage, Farm with battery energy storage, Agri-PV farm with battery storage, Agri-PV with storage | `warehouse` | `agricultural` | S |
+  | Home battery storage | `warehouse` | `residential` | T |
+  | Hospital with battery storage | `warehouse` | `hospital` | U |
+  | Care home with battery storage | `warehouse` | `care_home` | V |
+  | Clinic with battery storage | `warehouse` | `healthcare` | W |
+  | BESS, BESS site, Solar with BESS, Solar and BESS, Solar panel park, Wind turbine park, Solar (PV) park | `assumed_office` | `industrial` | C |
+  | Solar (PV) farm, Solar photovoltaic (PV) farm, Solar panel farm, Wind turbine farm, Farm and BESS (changed by c205) | `agricultural` | `industrial` | B |
+  | Agri-PV farm, Agri-PV park, Agri-solar farm, Agri solar park, Agri-photovoltaic farm, Agri-PV solar farm, Agrivoltaic solar farm, Agrivoltaic PV farm | `industrial` | `agricultural` | A |
+
+  A (industrial to agricultural), B (agricultural to industrial), C (assumed office to industrial) and I (warehouse to
+  retail) are as in c075's entry below. New: P warehouse to industrial, Q warehouse to office or assumed office, S to
+  agricultural, T to residential, U to hospital, V to care and nursing home and W to clinic, all from warehouse.
+- **For API users.** For an asset whose type text is in the table above, or any other text that the changed patterns read
+  differently, `class.key`, `class.label`, `class.hazus` and `class.recapture` change to those of the new class, and so do
+  the figures that class sets. No benchmark case, sample asset or demo asset changes class.
+- **Effect at Phoenix** (sample asset P05's site today, value 18,000,000, revenue 1,100,000, as if typed "Battery
+  storage"; flood on the 1 km Aqueduct map; on the 90 m map the site is dry and every flood figure is 0):
+
+  | Phoenix, today | Warehouse (before) | Industrial (after) | Change |
+  |---|---|---|---|
+  | Expected annual damage (flood and wildfire) | 0.0720% | 0.0720% | 0% |
+  | Flood downtime, days a year | 1.2464 | 0.3648 | -70.7% |
+  | Flood part of operations lost | 0.04439% | 0.00200% | -95.5% |
+  | Wildfire downtime, days a year | 0.002995 | 0.014792 | +394% |
+  | Heat days lost | 35.13 | 23.42 | -33.3% |
+  | Operations lost | 5.665% | 3.749% | -33.8% |
+  | Operations lost, money a year | 62,318 | 41,242 | -33.8% |
+
+  Typed "Site with battery storage" (assumed office), the same site takes the commercial curve: flood damage is 0.051718%
+  instead of 0.070685%, -26.8%.
+- **Effect in a cyclone** (a fixed 10-minute wind of 40 m/s at every return period, v_half 70.8 m/s), warehouse to
+  industrial: expected annual damage is 2.326% for both; downtime goes from 4.522 to 22.611 days a year (x 5); operations
+  lost from 0.1611% to 0.1239% (-23.1%).
+- **Largest moves.**
+  - P, flood, where damage is under 50%: downtime -62.5%, -72.7% and -75% in the three depth bands, and -25% at 3.7 m or
+    deeper; its operations part -94.2% to -96.2% in the bands.
+  - P, flood, where damage is 50% or more: downtime 0%, -18.2% and -25% in the three bands (18 months against 18, 22 and
+    24), and its operations part -84.6%, -87.4% and -88.5%.
+  - P, other hazards: cyclone downtime x 5 from a 2% to a 10% loss, x 3.33 at 50%, x 2.5 at 100%; its operations part
+    x 0.77, x 0.51 and x 0.38. Wildfire downtime x 4.94. Heat days lost -33.3%.
+  - T, the largest finite move: the cyclone part of operations lost is x 19.2 at a 10% loss, x 25.6 at 50% and x 19.2 at
+    100%, as residential takes no recapture. Heat days fall to none.
+  - U: the cyclone part of operations lost is x 7.69 at a 10% loss, x 5.13 at 50% and x 3.85 at 100%; the flood part is
+    x 4.62 under 1.2 m where damage is under 50%. Heat days as I.
+  - V: the cyclone part of operations lost is x 10.26 at a 50% loss. Heat days fall to none.
+  - W: the cyclone part of operations lost is x 7.69 at a 10% loss, x 5.13 at 50% and x 3.85 at 100%. Heat days as I.
+  - A, B, C and I: as in c075's entry. B's cyclone downtime is x 20 at a 10% loss, more below that, with no upper limit
+    near 2%. Q is close to I. S: heat days lost x 1.55 to x 2.01.
+  - Flood damage changes for the pairs that change curve (Q, I, T, U, V, W), up or down by region. At 0.5 m the
+    commercial curve is 0.74 times the industrial one in North America, 1.33 times in Asia and 5.1 times in Africa, and
+    the residential one 1.37, 1.16 and 3.5 times (`src/impacts.js:82-107`). C (assumed office to industrial) goes the
+    other way, by the inverse: x 1.35, x 0.75 and x 0.20.
+- **Trade-offs.** Nobody knows how often these texts are typed. Industrial does not describe a battery site either: at
+  Phoenix operations lost falls by a third, and industrial's 98% output recapture may make it too low, as a battery earns
+  by the hour. The label becomes right before the figures do. Hazus's building occupancy classes have none for generation
+  or storage; its utility inventory lists power plants by capacity and substations by voltage, which the engine does not
+  use. No battery class was seen in the 6.0 and 4.2.3 inventory manuals (read as search extracts); the 6.1 and 7.0
+  manuals were not read. "Car battery storage" (goods in store) becomes industrial, and so does a place name that holds
+  "Bess" as a word. "Site with battery storage" and "Site with solar and battery storage" become the assumed office,
+  labelled as not recognised; "Battery storage site" is industrial. A battery joined by "and" to an office, hospital,
+  shop or farm is settled by c205.
+- **Left alone.**
+  - Still warehouses: "Solar farm / storage", "Solar farm, storage" and "Solar/storage" (a comma or slash is not a joining
+    word), "Gas storage", "Thermal storage", "Grid storage", "Hydroelectric storage", "Oil storage terminal" and
+    "Distribution sub-station".
+  - Eleven texts once listed here are changed by c205 (its entry above).
+  - "Office with power storage", "Office with solar power and battery storage" and "Office with solar energy and battery
+    storage" are industrial, through `power` and `energy`.
+  - "Agro-PV farm" stays industrial.
+- Tests: `test/unit/c167-type-patterns.test.mjs` pins 84 of the texts that change class and 47 that keep theirs (c205's
+  test holds the four rows it moved), the classes of the 12 demo and 12 sample assets, and the Phoenix flood figures. Four
+  storage rows leave c143's test, as they pinned the fault this mends.
+### Changed: each hazard PDF prints only its own hazard's scenario text and data credits (c166)
+
+The method pages of the PDF for one asset and one hazard now print the sentences of the scenario text, and the data
+credits, that bear on that hazard. Before, every one of them ended with both texts in full: a heat PDF credited cyclone
+winds and explained flood maps. No sentence is reworded, and no score, figure or flag changes.
+
+- The portfolio PDF, the Excel workbook, the card and the public pages keep both texts in full. The CSV and the ZIP's
+  README keep the credits in full.
+- A temperature rise or rainfall PDF no longer says that borrowed data is starred, as those hazards borrow none. Only
+  the temperature rise PDF prints the two sentences about how that figure is measured.
+- The "Data and licences" block of a hazard PDF is no longer split between two pages.
+- For the 12 sample assets, the hazard PDFs with five pages fall from 72 to 24 of 108 (river and coastal flooding).
+  The tightest can take 31 more lines of limits before a sixth page, against 20 before.
 ### Fixed: the text report says what the damage figures are and marks borrowed data (c162)
 
 Clients with no result card read the screening as a Markdown report. It did not say that damage is before insurance and
@@ -101,6 +409,7 @@ order has changed.
 
 - Tests: `test/unit/c041-scenario-order.test.mjs`. The filter in `test/unit/c018-scenario-flags.test.mjs` that leaves out
   the river map's note now leaves out this note too, as neither is borrowed data.
+
 ### Added: coast and borders on the static maps (c099)
 
 No score, impact, value at risk, route, card or tool definition changes, and no library, origin or Content Security Policy entry is
@@ -110,9 +419,9 @@ each map names Natural Earth and is longer. No figure, score or table changes.
 
 - The map pages' right column in the per-hazard PDFs is set a point closer at each of its four gaps so that the coast note
   fits; no wording changes.
-- The ZIP of the 12 sample assets is about 8.3 MB with the coast and borders drawn. On 23 December 2026 it was about 6.3 MB
-  without them, on another branch (c133), so it grows by about 2.0 MB (32%). It stays well under its 24 MiB limit, so
-  nothing is left out.
+- On 23 December 2026 the ZIP of the 12 sample assets was about 8.3 MB with the coast and borders drawn, and about 6.3 MB
+  without them on another branch (c133), so they add about 2.0 MB (32%). It stays well under its 24 MiB limit, so nothing
+  is left out.
 - `scripts/grids/build_basemap.py` (new, Python standard library only) cuts Natural Earth 1:10m coastline and admin 0 boundary lines
   (land), version 5.1.2 (public domain), into the ten-degree tiles of c003's format. A segment longer than 1 degree is split into
   parts of at most 1 degree, each part goes into every tile its two ends span, and every vertex is rounded to 1/2000 degree (about
@@ -324,8 +633,9 @@ office. Two parts of two patterns are widened so that these spellings read alike
   becomes industrial, as "Wind farm office" is. A farm whose name is "PV Farm" reads as industrial, so check the class
   label in the result. Solar and wind farms are industrial by AFC's own word list: the industrial figures were not
   calibrated for them, and this change makes the spellings agree, not the class right.
-- Tests: `test/unit/c143-type-patterns.test.mjs` pins the 33 texts that change class and 29 that keep theirs, and the classes
-  of the 12 demo and 12 sample assets. No existing check and no pinned value changed.
+- Tests: `test/unit/c143-type-patterns.test.mjs` pins the 33 texts that change class and 25 that keep theirs (four storage
+  texts moved to c167's test), and the classes of the 12 demo and 12 sample assets. No existing check and no pinned value
+  changed.
 
 ### Changed: the wildfire text says the burning is for the land within about 25 km, and dense squares say the score is not lowered for density (c040)
 
@@ -546,12 +856,14 @@ and every constant of every class are as before.
   words ("mining", "minerals", "freeport", "export processing", a solar or wind farm or park, a tank farm) is industrial
   even when it also names one of those classes ("Mining company office", as "Energy company office" already is; "Wind farm
   office"). "Bitcoin mining" becomes industrial though it is closer to a data centre. A solar farm is placed in industrial by
-  the engine's own word list, not because IND1 constants were calibrated for it: Hazus has no class for generation sites.
+  the engine's own word list, not because IND1 constants were calibrated for it: Hazus's building occupancy classes have
+  none for generation sites; its utility inventory lists power plants by capacity and substations by voltage, which the
+  engine does not use.
 - Found and not changed (for the orchestrator): names, not kinds ("Port Louis office", "Freeport office", "Orchard Road
   office", "Bishopsgate office", "Millennium House office" and "Networks office" still match an earlier class by a word of
-  their name); order ("Energy company office" is industrial, "Power distribution substation" and "Data storage" are
-  warehouses); "Solar" on its own and "Solar array" stay the assumed office; the solar and wind word needs "solar" or "wind"
-  followed by "farm" or "park", with a space or nothing between, so "Solar PV farm", "PV farm", "Photovoltaic farm",
+  their name); order ("Energy company office" is industrial, "Power distribution substation" (changed by c167) and "Data
+  storage" are warehouses); "Solar" on its own and "Solar array" stay the assumed office; the solar and wind word needs
+  "solar" or "wind" followed by "farm" or "park", with a space or nothing between, so "Solar PV farm", "PV farm", "Photovoltaic farm",
   "Solar-farm" and "Wind-farm" still read as agricultural through `farm` (changed by c143); `bank` is unchanged (an
   in-word match changes the label, never a number). Missing classes, not added: energy, education, leisure, transport
   and quarry. Care and nursing homes have their own class since c034.
@@ -1065,9 +1377,9 @@ ZIP (c005) to call: no route draws a map, and no download uses one yet.
 
 - `src/maprender.js` draws one hazard in one view round one asset from the squares the card draws: the 41 x 41 flood squares
   of about 1 km (river flood, coastal flood, sea level) and the 17 x 17 climate squares of 0.25 degree (the other six hazards),
-  each in the band colour the card gives it, so the map and the table agree for river and coastal flooding in bands 3 to 5, for
-  sea level rise in bands 4 and 5, for the six climate hazards in every band (corrected by c183), except for river flood where an
-  asset's score reads the 90 m map (third bullet). The frame is equirectangular and true at the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
+  each in the band colour the card gives it, so the map and the table agree for river and coastal flooding in bands 3 to 5,
+  except for river flood where an asset's score reads the 90 m map (third bullet), for sea level rise in bands 4 and 5, and for
+  the six climate hazards in every band (corrected by c183). The frame is equirectangular and true at the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
   are drawn with it. One draw list (`hazardMap`, or `mapWindow`, `basemapFor` and `hazardMapDraw` apart) comes out as
   `charts.js` primitives for the PDF to draw as vectors, and as a paletted PNG from the module's own encoder (`mapPng`):
   a 5 x 7 pixel font, no anti-aliasing, `CompressionStream` for the zlib stream. A chronic hazard or sea level at Today has

@@ -30,7 +30,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    reaches past the real coast in places, so some points more than 100 km offshore are still scored. Offshore sites
    such as wind farms and platforms are not covered: some are refused and some still get a score, which should not be
    used. A few small islands are refused too, because they have no climate tile or none of the three signs. South
-   Tarawa and Majuro are among them.
+   Tarawa and Majuro are among them. The point that was refused, or coordinates that could not be used (as the engine
+   reads them: a comma is read as a decimal point), is given beside the reason in the summaries, the card, the CSV and
+   the Excel file (from 24 December 2026).
 2. **Read the hazard tiles.** All hazard data were processed once into compact tiles that ship with the server, so a
    screening calls no outside data service. Climate tiles are on a 0.25 degree grid (about 25 km; 721 x 1,440 cells,
    206 layers, tiles of 40 x 40 cells); flood tiles are on a 30 arc-second grid (about 1 km; 21,600 x 43,200 cells,
@@ -63,9 +65,18 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    asset's, which the dashed outline marks. The one exception is river flood for an asset that uses the 90 m map: the
    squares stay Aqueduct's 1 km map, so its square can show a different band, and the map says so. For sea level rise
    they agree for bands 4 and 5; band 3 comes from the squares within about 1 km (dashed) and bands 1 and 2 from those
-   within about 10 km (dotted). For the six climate hazards they agree in every band. Drawing a map changes no score.
+   within about 10 km (dotted). For the six climate hazards they agree in every band. On the river, coastal and sea level
+   maps, white means dry in the map and grey-blue means sea or no flood data (AFC's drawing rule, code from 24 December
+   2026). A 2 degree square with no flood tile is read as dry for the score. A square with neither a river nor a coastal
+   tile is drawn grey-blue where the whole of it is open sea (no Natural Earth coast in it, no country near its middle and
+   no population figure inside it). Where a coast crosses a square that has a coastal tile and no river tile, the river
+   map is grey-blue where the coastal map marks sea. Otherwise a square with no tile for the map is white, so the sea off
+   some islands and steep coasts can still show white. The asset's own square is always drawn as the score reads it.
+   Drawing a map changes no score.
    A PDF for one asset and one hazard (code from 17 December 2026, made when a user asks for it) holds the same scores,
    figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score.
+   From 24 December 2026, its method pages print the scenario text and the data credits that bear on that hazard; the
+   portfolio PDF, the Excel workbook and the CSV print the credits in full.
    A ZIP of the downloads (code from 18 December 2026, made when a user asks for it) holds the PDF summary, the Excel
    workbook and the CSV, the seven charts of the PDF summary as pictures, and, for up to 12 assets (the most exposed in 2050
    under SSP5-8.5, when there are more), the 18 hazard maps and the nine PDFs described above. Every file is made by the
@@ -160,7 +171,11 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   figure the map's popup prints (it was days above 35 C alone, and the text gave days with a heat index of 35 C or more).
   The cyclone text prints the three storm rates a year within 100 km (tropical storms, hurricane-force and major) in
   place of "about 1 in N years", and its value is the hurricane-force rate. The print rule is the one in section 2.
-  No score, band, damage or downtime changes.
+  No score, band, damage or downtime changes. From December 2026 (c209) the heat text also says that today's count above
+  35 C can be lower than at a weather station, where that count is under 2 days, the square has at least 1 day a year above
+  30 C today, and the heat score of the view is Very low or Low. The 1 day is AFC's choice: it leaves out cool places,
+  where the words would be true and no use. The days above 30 C come from the same layer, so where that count reads too low
+  as well the words do not appear.
 - **Flood depth near the asset.** River and coastal scores look at the 1-in-100-year depth at the asset and within
   about 1 km; damage integrates the depth at the asset over return periods of 2 to 1000 years (trapezoid rule) above
   the FLOPROS protection standard. The figure without protection is kept alongside. Rivers use the 90 m map where the
@@ -438,7 +453,8 @@ assumed, for every asset alike or by type. AFC has not tested any of these assum
   height and construction are not read. Only the downtime differs by type.
 - **Wildfire and heat.** A fire at the asset costs 11% of value whatever the building. Heat uses a work intensity and a share
   of air-conditioned space set by type (section 8).
-- **The type comes from the text the user gives** (section 7). An empty or unrecognised type is treated as an office.
+- **The type comes from the text the user gives, or from an OED occupancy code** (section 7). An empty or unrecognised type
+  is treated as an office.
 
 How much the flood assumptions matter, at the sample assets with flooding in the flood maps the engine uses. Each column
 changes one thing and gives the new figure as a multiple of the engine's own. Futures are 2050 under SSP5-8.5.
@@ -559,6 +575,40 @@ STORM winds, not from these layers.
   storm tide levels (COAST-RP, Dullaart et al. 2021). Two others named here before are out. A Low Elevation Coastal Zone, land under
   10 m, would flag Wilmington City Hall, which stands at 6.1 m. The AR6 sea level medians are already in the engine, and they hold
   no storm level and no terrain.
+- **Today's hot days can read low.** The count of days above 35 C is the median of CMIP6 models for 1995-2014 on 0.25 degree
+  squares (World Bank CCKP). It is not a station record, and it can be lower than a station in the square. Rasmussen (2026,
+  Table 4) compares ERA5, a reanalysis of similar resolution, with the station at Mumbai airport: ERA5 gives no days above
+  35 C, and the station does record them. The engine's square there is the one the Mumbai sample asset reads, and it also
+  holds 0. That square is mostly sea: it runs from 72.625 to 72.875 E, and the city's west shore is near 72.82 E. So Mumbai
+  shows that a grid count can miss days that a station records, not that the same happens on a square of land. The paper
+  does not give the years beside the table; it computes its indicators over a 20-year training period, 2005-2024 at 90% of its
+  stations, and the engine's count is for 1995-2014. The paper finds ERA5's largest errors on coasts and in the tropics for
+  several heat indicators, among them days above 90 F (32.2 C) (Section 4.5). This count is not read from ERA5. The World Bank
+  says that the engine's layer is bias-corrected. Search extracts of its metadata page, which AFC could not open, name ERA5
+  as the reference; AFC has not confirmed this. ERA5 is also reported to read daily maxima too low overall against stations,
+  though too high in parts of the United States (Lopes et al. 2024, which leaves coasts out). A small cool error takes many
+  days off a count above a fixed line; that last step is AFC's reasoning.
+  AFC has compared the count with NOAA's 1991-2020 normals at ten United States stations. NOAA does not publish days above
+  35 C (95 F) there, but gives the days at or above 100 F and 90 F, which must lie either side:
+
+  | Station | Engine, days above 35 C, 1995-2014 | Station, days at or above 100 F (37.8 C) | Station, days at or above 90 F (32.2 C) |
+  | --- | --- | --- | --- |
+  | Austin Camp Mabry | 45.7 | 28.7 | 122.8 |
+  | Dallas Fort Worth | 41.7 | 20.3 | 106.2 |
+  | Fresno | 57.8 | 38.4 | 113.3 |
+  | Houston Hobby | 10.2 | 2.9 | 100.5 |
+  | Houston Intercontinental | 15.9 | 7.0 | 111.3 |
+  | Las Vegas | 83.6 | 78.2 | 137.1 |
+  | Phoenix Sky Harbor | 141.5 | 111.3 | 173.4 |
+  | Sacramento Executive | 30.4 | 14.0 | 75.6 |
+  | Shreveport | 28.6 | 10.7 | 98.5 |
+  | Tucson | 85.1 | 67.9 | 157.8 |
+
+  All ten lie inside, but the allowance is wide and these are hot places chosen as test sites, so this does not show that the
+  count is right elsewhere. AFC's checks at other stations are not published yet. Why the count reads low where it does is
+  not known. The heat score can still be right, because it also counts days with a heat index of 39 C or more. Counts for
+  later years can read low too: SSP views read the same layer, and RCP views add a change to today's count. That is AFC's
+  reasoning, not a measurement.
 - **Landscape fire near cities (23 December 2026).** The wildfire score is not lowered for population density; only the
   damage is. Lagos scores High from burning in a box about 55 km across, and the engine cannot say where in it the burning
   was. A hold of the band at Medium in squares of 1,500 people per km2 or more was tested over the whole grid and not
@@ -669,6 +719,13 @@ STORM winds, not from these layers.
   scaling either its rises or its falls past its own run.
 - **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself. Section 5 ("What
   the damage figures assume about the building") lists the assumptions and what the main ones do to flood damage.
+- **How a value or revenue is read (changed 24 December 2026).** A sum given as text is read only when the whole text is
+  one number: digits, with commas, spaces, apostrophes or underscores between thousands if wanted, a point for decimals, a
+  currency mark, "about" or "approx", "a year", or scientific notation (1.2e+07). Three letters that the reader does not
+  know are taken as a currency code, unless they are on its short list of multiples, units and periods (such as MIO, SQM
+  or PCM). Anything else, such as "1.2m", a decimal comma or brackets, is not read. An asset with no value read has no
+  damage in money, and one with no revenue read has no disruption in money. Until then the other characters were dropped,
+  so 1.2e+07 was read as 1.207. A point is always read as the decimal point, so "850.000" is 850 (c214).
 - **The climate change part and the 1-in-100 event damage are not validated.** No source checks the size of the climate
   change part: it inherits every assumption of the expected annual damage, and its baseline is not the same period for
   every hazard (see section 5). The 1-in-100 event damage is per asset and per view, at one return period, from generic
@@ -700,7 +757,7 @@ STORM winds, not from these layers.
   "nursing facility" stay as they were; type "care home" for a care home (c034).
 - **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
   an unrecognised type separated 14 December 2026; short words and the order of some texts changed 19 December 2026;
-  more solar, wind and hyperscale texts read 23 December 2026).**
+  more solar, wind and hyperscale texts read 23 December 2026; storage and power texts changed 24 December 2026).**
   The class is the first one, in a fixed order, whose pattern matches the type text. An empty type is screened as an
   office and labelled "Office (assumed: no type given)". A text that matches none is screened as the same office, with the
   same figures, and labelled "Office (assumed: type not recognised)". Both have the class key `assumed_office`; only the
@@ -723,13 +780,34 @@ STORM winds, not from these layers.
   two words ("Solar-farm", "Wind-farm"), and "hyperscaler" reads as "hyperscale" does (c143). Solar and wind farms are
   industrial by AFC's own word list; the industrial figures were not calibrated for them. An office named with one of
   these words takes the same class ("Hyperscaler office" is a data centre, "Wind-farm office" industrial), so check the
-  class label in the result.
+  class label in the result. Since 24 December 2026, "storage" no longer reads as a warehouse directly after "battery",
+  "energy", "electricity", "power", "pumped" or "hydro", or directly after a solar word ("solar", "wind", "PV",
+  "photovoltaic", "agriPV", "agrivoltaic" or "renewable"), or joined to a solar word by "and", "with" or "plus". Before
+  the joining word the solar word may carry "power" or "energy", up to two of "panel", "turbine", "array", "site",
+  "project", "plant", "station", "system", "facility", "installation" and "generation", and "farm" or "park"; after it,
+  "on-site" or "co-located" may stand before "storage". With any other word between them the text stays a warehouse
+  ("Solar farm with large-scale storage"). Nor does "distribution" read as a warehouse directly after "electricity" or
+  "power"; after "generation and" or "transmission and" that follow "electricity", "electrical", "power" or "energy"; in
+  "electrical distribution" or "energy distribution" followed by "site", "network" or "system"; or before "substation".
+  A site named by these words, or by "BESS", is industrial, except that storage or "BESS" named with "agriPV",
+  "agrivoltaic" or "agri-PV" is agricultural unless the text also holds an industrial word ("AgriPV plant with storage"
+  is industrial). Battery or energy storage, or "BESS", named after "with" does not set the class, nor does it when "and"
+  or "plus" joins it to a farm, shop, hospital, clinic or office word that stands directly before the joining word (or
+  with "building", "block", "park", "centre", "site", "unit" or "complex" between): "Office with battery storage" and
+  "Office and BESS" are offices, "Office tower and BESS" and "Bank and BESS" are industrial, and "Site with battery
+  storage" matches nothing and is screened as the assumed office. "Solar with battery storage" is industrial, as the text
+  starts with the solar site. A solar or wind farm or park named after "agri", "agriPV" or "agrivoltaic" is
+  agricultural. This is AFC's own placement: no constant was calibrated for storage sites, and the 98% output recapture
+  may understate their lost income. Any other text that names two classes takes the first match in the order ("Farm
+  shop" is agricultural, "Energy company office" industrial), so give the main use and check the class label (c167,
+  c205).
 - **Insurers' files (OED), from 24 December 2026.** The upload box reads the Open Exposure Data names `LocName`,
   `LocNumber`, `CountryCode` and `BuildingTIV`, where no other column gives that field. The asset value is the building sum
-  insured. Other structures (`OtherTIV`), contents (`ContentsTIV`) and business interruption (`BITIV`) are not used: the
-  damage share is applied to the building, and OED does not say what `BITIV`'s yearly amount measures, so it is not read as
-  revenue (c157). In a file with no type column, `OccupancyCode` gives the asset class through a table of 123 of OED's 217
-  codes, AFC's own reading of OED's names; any other code is screened as the assumed office.
+  insured. A location on more than one row is counted once for each row. Other structures (`OtherTIV`), contents
+  (`ContentsTIV`) and business interruption (`BITIV`) are not used: the damage share is applied to the building, and OED
+  does not say what `BITIV`'s yearly amount measures, so it is not read as revenue (c157). In a file with no type column,
+  `OccupancyCode` gives the asset class through a table of 123 of OED's 217 codes, AFC's own reading of OED's names; any
+  other code is screened as the assumed office.
 
 ## 8. Reference: bands, impacts and limits, from the code
 
@@ -784,6 +862,7 @@ Value at risk: expected annual damage x asset value, plus operations lost x annu
 - Climate projections are the median of the model ensemble; individual models and years vary widely around it.
 - Damage and disruption use generic published curves for the asset type, not the building's own design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (AFC's methodology, section 5, sizes each). Treat results as orders of magnitude for comparing assets, not loss estimates.
 - Chronic hazards (temperature rise, rainfall change, drought, sea level rise) are shown as changes and scores and are not converted into money, apart from their effect on flooding and heat.
+- Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record, and it can be lower than a station in the square records. ERA5, a global weather reanalysis on squares of similar size, counts no days above 35 C at Mumbai airport, where the weather station does record them (Rasmussen 2026); the engine's square there, which is mostly sea, also reads 0. At ten hot United States stations chosen as test sites, the engine's count lies between the station's days at or above 37.8 C and its days at or above 32.2 C, which is a wide allowance. AFC's checks at other stations are not published yet. Why a count reads low is not known, and not every count does. So a Very low or Low heat score does not show that days above 35 C are rare at the site: check the national weather service's station record.
 
 ### Attribution
 
@@ -822,9 +901,12 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Kopp, R. E. et al. (2023) The Framework for Assessing Changes To Sea-level (FACTS) v1.0. *Geoscientific Model Development* 16, 7461-7489. doi:10.5194/gmd-16-7461-2023.
 - Lasch, K. G. et al. (2026) Evaluating model-based approaches for assessing the effectiveness of adaptation to compound flooding in river deltas. *EGUsphere* preprint. doi:10.5194/egusphere-2026-7758.
 - Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
+- Lopes, F. M., Dutra, E. and Boussetta, S. (2024) Evaluation of Daily Temperature Extremes in the ECMWF Operational Weather Forecasts and ERA5 Reanalysis. *Atmosphere* 15, 93. doi:10.3390/atmos15010093.
+- NOAA National Centers for Environmental Information (2021) U.S. Annual/Seasonal Climate Normals (1991-2020). doi:10.25921/4ek7-fk11.
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
 - Pronk, M. et al. (2024) DeltaDTM: A global coastal digital terrain model. *Scientific Data* 11, 273. doi:10.1038/s41597-024-03091-9.
 - Quilcaille, Y. et al. (2023) Fire weather index data under historical and shared socioeconomic pathway projections in CMIP6 from 1850 to 2100. *Earth System Science Data* 15, 2153-2177. doi:10.5194/essd-15-2153-2023. Data: doi:10.3929/ethz-b-000583391.
+- Rasmussen, D. J. (2026) Multivariate bias correction of ERA5 using in-situ observations for planning and engineering. *Environmental Research: Climate* 5, 025026. doi:10.1088/2752-5295/ae63ee.
 - Sadana, T. et al. (2026) Validation of the open-source hydrodynamic model SFINCS on historical river floods at the global scale. *Hydrology and Earth System Sciences* 30, 5491-5519. doi:10.5194/hess-30-5491-2026.
 - Scott, J. H. et al. (2020) Wildfire Risk to Communities. USDA Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2.
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.

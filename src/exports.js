@@ -8,6 +8,8 @@ const rd = (v, n) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 1
 const famLabel = (r, h) => (h.family ? r.families[h.family] : "Baseline");
 const scenLabel = (r, h) => (h.family ? r.scenarios[h.family][h.scenario].label : "Today");
 const pvOf = (a, h) => (h.family ? a.risk?.pv?.[`${h.family}${h.scenario}`] : null);
+// "Located from" for a point that was refused (refused_point), in the CSV and the "Not located" sheet.
+const refusedFrom = (p) => (p.precision == null ? "coordinates (not usable)" : `${p.precision} (refused)`);
 
 // One row per asset and view (today, then each family, scenario and horizon).
 function rowsFor(r) {
@@ -21,7 +23,8 @@ function rowsFor(r) {
     "Undiscounted losses to 2050", "Undiscounted losses to 2100", "Notes"];
   const rows = [];
   for (const a of r.assets) {
-    const base = [a.ref, a.name, a.type, a.class?.label ?? null, a.country, a.location?.latitude, a.location?.longitude, a.location?.precision, a.value, a.revenue];
+    const at = a.location || a.refused_point, from = a.location ? a.location.precision : a.refused_point && refusedFrom(a.refused_point);
+    const base = [a.ref, a.name, a.type, a.class?.label ?? null, a.country, at?.latitude, at?.longitude, from, a.value, a.revenue];
     if (!a.overall) { rows.push([...base, ...Array(head.length - base.length - 1).fill(null), a.problem]); continue; }
     for (const h of H) {
       const k = a.risk.per[h.id], o = a.overall[h.id], pv = pvOf(a, h);
@@ -246,7 +249,8 @@ export function xlsxSheets(r, footerUrl) {
     { name: "Method", xml: sheet(meth, { widths: methodWidths, ...layout(meth) }) },
   ];
   const missing = r.assets.filter((a) => a.problem);
-  if (missing.length) sheets.push({ name: "Not located", xml: sheet([["Asset", "Address given", "Problem"].map((t) => [t, 1]), ...missing.map((a) => [a.name, a.address, [a.problem, 7]])], { widths: [30, 40, 70] }) });
+  if (missing.length) sheets.push({ name: "Not located", xml: sheet([["Asset", "Address given", "Problem", "Latitude read", "Longitude read", "Read from"].map((t) => [t, 1]),
+    ...missing.map((a) => { const p = a.refused_point; return [a.name, a.address, [a.problem, 7], p?.latitude, p?.longitude, p && refusedFrom(p)]; })], { widths: [30, 40, 70, 14, 14, 24] }) });
   return sheets;
 }
 
