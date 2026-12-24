@@ -716,6 +716,13 @@ STORM winds, not from these layers.
   scaling either its rises or its falls past its own run.
 - **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself. Section 5 ("What
   the damage figures assume about the building") lists the assumptions and what the main ones do to flood damage.
+- **How a value or revenue is read (changed 24 December 2026).** A sum given as text is read only when the whole text is
+  one number: digits, with commas, spaces, apostrophes or underscores between thousands if wanted, a point for decimals, a
+  currency mark, "about" or "approx", "a year", or scientific notation (1.2e+07). Three letters that the reader does not
+  know are taken as a currency code, unless they are on its short list of multiples, units and periods (such as MIO, SQM
+  or PCM). Anything else, such as "1.2m", a decimal comma or brackets, is not read. An asset with no value read has no
+  damage in money, and one with no revenue read has no disruption in money. Until then the other characters were dropped,
+  so 1.2e+07 was read as 1.207. A point is always read as the decimal point, so "850.000" is 850 (c214).
 - **The climate change part and the 1-in-100 event damage are not validated.** No source checks the size of the climate
   change part: it inherits every assumption of the expected annual damage, and its baseline is not the same period for
   every hazard (see section 5). The 1-in-100 event damage is per asset and per view, at one return period, from generic

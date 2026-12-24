@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### Fixed: sums in scientific notation were misread as small numbers (c214)
+
+A value or revenue given as text was read by deleting every character except digits, points and minus signs. So "1.2e+07"
+was read as 1.207, "1.2m" as 1.2 and "1200000,00" as 120,000,000, with no warning. A text is now read only when the whole
+of it is one sum (`src/sums.js`). Any other text gives no figure, and the text answers and the card's upload box say how
+many figures were not read and quote the first. A result has a new key, `unread` (`{ count, first }`), only when there is
+such a figure. A number given as a number is read as before. No score, curve, constant or tool definition changes.
+
+- **Now read right:** scientific notation (`1.2e+07`, `1.2E7`, `1.2e-07`, `1e+05`, `£1.2e+07`, `-1.2e+07`),
+  `Rs. 1,200,000`, `c. 1200000`, `£85,000 p.a.` and a true minus sign (`−5`).
+- **Read as before:** digits with or without commas, spaces, apostrophes or underscores between thousands, Indian grouping,
+  a currency symbol, code or word (such as `US$`, `FCFA`, `euros`, `Rp`, `TL`), "about" and "approx", and "a year" in its
+  usual forms.
+- **Give no figure:** points between thousands (`1.200.000`); a decimal comma (`1200000,00`, `12,5`, `1,2E+07`);
+  `1200,000` and `1, 200, 000`; multiples (`1.2m`, `$2.5m`, `12 million`, `1.2bn`, `1.2 MIO`, `TEUR 1200`, `10 Tkr`,
+  `12 mkr`, `5 CRS`); a rent by the day or month (`£1,200 pcm`, `£1,200 per month`, `£1,200 per mth`, `£1,200 per day`);
+  brackets (`(1,200)`); a footnote mark (`£1,200,000*`); units and shares (`1200000 m2`, `1200 SQM`, `20%`, `$250 psf`);
+  two numbers (`1,200,000 (2023)`); a text that is not a number or is too large (`1e`, `e7`, `1e400`); a word the reader
+  does not know, other than three letters (taken as a currency code); and a text over 60 characters.
+- **If you run such a file again,** its money figures (annual loss, present values, 1-in-100 event damage, the portfolio's
+  totals and shares of value) will change or go. Where a figure goes, write it in full, like 12000000 or 1,200,000.50.
+- **Still misread:** a point is always the decimal point, so in a file with points between thousands a sum under a million
+  (`850.000`) is read 1,000 times too small and is not counted.
+- One existing test changes: it pinned revenue "$2.5m" as 2.5, and now wants no figure.
 ### Fixed: open sea with no flood tile is no longer drawn as dry on the still maps (c182)
 
 A flood tile is shipped for a 2 degree square only where a cell in it holds a depth, so a square with no tile can be open
