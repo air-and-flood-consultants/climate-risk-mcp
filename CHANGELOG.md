@@ -16,6 +16,10 @@ No score, band, damage, downtime, value at risk or present value changes. No lim
 - `docs/METHODOLOGY.md` section 7 and the generated section 8 follow, with five references.
 - Tests: `test/unit/c103-flood-limits-numbers.test.mjs`.
 
+### Documented: what the damage figures assume about the building (c095)
+
+No number changes. METHODOLOGY section 5 lists the assumptions, with a table of what the main ones do to flood damage at
+the sample assets, and the limit on generic curves names three of them.
 ### Documented: North America flood damage at 0 m is 0 by choice (c093)
 
 No number changes. `docs/METHODOLOGY.md` section 5 now gives the reasons and the size, and says that for a North
