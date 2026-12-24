@@ -1069,7 +1069,7 @@ const txt = await mcp("tools/call", { name: "screen_climate_risk", arguments: { 
 const md = txt.content[0].text;
 ok(/^Screened 3 assets/.test(md), "text client: starts with the summary line");
 for (const h of ["## Portfolio by scenario and horizon", "## Assets: overall score and impacts", "## Hazard scores", "## Why the High and Very high scores", "## Not located", "## Files", "## Method and limits"]) ok(md.includes(h), `text client: report has "${h}"`);
-ok(/\| 2100, RCP8\.5 \|/.test(md) && /\| Phoenix hub \| United States \|/.test(md), "text client: every view in the portfolio table, assets in rows");
+ok(/\| 2100, RCP8\.5 \* \|/.test(md) && /\| Phoenix hub \| United States \|/.test(md), "text client: every view in the portfolio table, assets in rows");
 ok(/Heat 5 Very high \(\d+ days a year above 35 C/.test(md), "text client: High scores explained with the measured value");
 ok(/Present value of expected losses .*SSP5-8\.5: [\d,]+ to 2050/.test(md), "text client: present value of losses by scenario");
 ok(/SSP5-8\.5: [\d,]+ to 2050 \(of which climate change -?[\d,]+\), [\d,]+ to 2100 \(of which climate change -?[\d,]+\)/.test(md) && md.includes("Green Book") && !/3\.5% (a year|discount)/.test(md),
