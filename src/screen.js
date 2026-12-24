@@ -2,7 +2,7 @@
 // and summarise. All scoring is server-side; the card and the exports only display it.
 import { Reader, GRIDS } from "./grids.js";
 import { HAZARDS, MONEY_HAZARDS, FLOOD_RINGS, scoreLocation, overall } from "./hazards.js";
-import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRIBUTION, APP, LIMITS, VAR } from "./config.js";
+import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRIBUTION, APP, LIMITS, VAR, partsText } from "./config.js";
 import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL, FLOOD_RPS, JRC_RPS, jrcDepthAt, jrcRiverDepths } from "./impacts.js";
 import { cleanAssets } from "./input.js";
 import { locateAll, countryCode, centreNote } from "./geocode.js";
@@ -13,12 +13,36 @@ const SHORT = { "United States of America": "United States", "Dem. Rep. Congo": 
   "Dominican Rep.": "Dominican Republic", "Bosnia and Herz.": "Bosnia and Herzegovina", "Eq. Guinea": "Equatorial Guinea", "S. Sudan": "South Sudan" };
 const nameOfCode = (iso) => { const n = (COUNTRIES.find((c) => c[0] === iso) || [])[1] || null; return SHORT[n] || n; };
 
+// METHOD.scenarios in parts, tagged as config.js's partsText reads them (c166): the whole text everywhere but the hazard PDF,
+// which prints the parts that bear on its hazard (scenariosFor). A part goes to the hazards whose scores, figures or flags it
+// describes; a new sentence is tagged here.
+const FLOODS = ["river_flood", "coastal_flood", "sea_level_rise"];              // read the flood maps
+const INDICATORS = ["wildfire", "extreme_heat", "temperature_rise", "precipitation_change", "drought"];   // read the climate indicators
+export const SCENARIO_PARTS = [
+  { head: "Today uses each dataset's baseline (", tail: ").", items: [
+    { text: "flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts", hazards: FLOODS },
+    { text: "climate indicators 1995-2014", hazards: INDICATORS },
+    { text: "cyclones 1980-2024", hazards: ["tropical_cyclone"] },
+    { text: "wildfire 2001-2020", hazards: ["wildfire"] },
+  ] },
+  { text: "Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099).", hazards: "all" },
+  { text: "SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models, on a 2 degree grid) added to the same 1995-2014 baseline.", hazards: INDICATORS },
+  { text: "Future flood maps exist only for RCP4.5 and RCP8.5, to 2080: SSP2-4.5 and SSP5-8.5 views use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080, for flooding and sea level rise alike.", hazards: FLOODS },
+  { text: "Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100).", hazards: ["wildfire", "extreme_heat", "drought", "sea_level_rise"] },
+  { text: "Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming.", hazards: ["tropical_cyclone"] },
+  { text: "Where a site has no fire weather data, wildfire damage keeps today's burn chance.", hazards: ["wildfire"] },
+  { text: "All of these are stand-ins: the card flags these.", hazards: ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire", "extreme_heat", "drought", "sea_level_rise"] },
+  { text: "Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014.", hazards: ["temperature_rise"] },
+  { text: "It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole.", hazards: ["temperature_rise"] },
+  { text: "The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026).", hazards: "all" },
+  { text: "A hazard can score lower under a higher scenario than under the next lower one for the same year: scores follow the data and are not put in order. Where that happens, a note says so in the asset's detail in the card, the Notes columns of the CSV and Excel files, and the hazard PDFs.", hazards: "all" },   // c041
+  { text: "IPCC AR6 projects \"no discernible differences\" in precipitation changes between SSPs in 2021-2040 (Working Group I, Chapter 4, page 556).", hazards: ["precipitation_change"] },   // c041
+];
+export const scenariosFor = (hazard) => partsText(SCENARIO_PARTS, hazard);
+
 export const METHOD = {
   scale: "Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon, leaving out temperature rise, which is shown as an indicator of background warming but not counted.",
-  scenarios: "Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). " +
-    "Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models, on a 2 degree grid) added to the same 1995-2014 baseline. " +
-    "Future flood maps exist only for RCP4.5 and RCP8.5, to 2080: SSP2-4.5 and SSP5-8.5 views use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080, for flooding and sea level rise alike. Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100). Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming. Where a site has no fire weather data, wildfire damage keeps today's burn chance. All of these are stand-ins: the card flags these. Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole. The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026). " +
-    "A hazard can score lower under a higher scenario than under the next lower one for the same year: scores follow the data and are not put in order. Where that happens, a note says so in the asset's detail in the card, the Notes columns of the CSV and Excel files, and the hazard PDFs. IPCC AR6 projects \"no discernible differences\" in precipitation changes between SSPs in 2021-2040 (Working Group I, Chapter 4, page 556).",
+  scenarios: partsText(SCENARIO_PARTS),
   impacts: `Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. ` +
     `Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x ${VAR.heatLabourShare * 100}% (a typical labour share of revenue).`,
   var: `Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. Present value to 2050 and to 2100 sums the expected annual losses from ${VAR.startYear}, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at the ${VAR.discountText}; damage over a horizon is capped at the asset's value. ` +

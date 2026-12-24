@@ -196,7 +196,7 @@ const REPORT_ID = "TESTTESTTESTTEST";
     PDF_CHARTS.forEach((p, i) => { p.make = (r) => { calls.push([i, r === full]); return originals[i](r); }; });
     pages = (await PDFDocument.load(await buildPdf({ result: full, image: null, reportId: REPORT_ID, info: REPORT, footerUrl: LINKS.pdfFooter }))).getPageCount();
   } finally { PDF_CHARTS.forEach((p, i) => { p.make = originals[i]; }); }
-  eq([calls, [7, 8].includes(pages)], [[0, 1, 2, 3, 4, 5, 6].map((i) => [i, true]), true], `PDF_CHARTS: buildPdf makes each of the seven once, in order, from its result, and the PDF has 7 or 8 pages (${pages})`);
+  eq([calls, check.PORTFOLIO_PAGES.includes(pages)], [[0, 1, 2, 3, 4, 5, 6].map((i) => [i, true]), true], `PDF_CHARTS: buildPdf makes each of the seven once, in order, from its result, and the PDF has ${check.PORTFOLIO_PAGES.join(" or ")} pages (${pages})`);
 
   // the seven PNGs of the 12-asset result
   const png7 = await Promise.all(made.map((c) => chartPng(c)));
@@ -314,17 +314,17 @@ let zip1, entries1, byName1;
     if (e.name.endsWith(".pdf") && /\/assets\//.test(e.name)) {
       if (Buffer.from(e.data.subarray(0, 5)).toString() !== "%PDF-") { badPdf++; continue; }
       const n = (await PDFDocument.load(e.data)).getPageCount();
-      if (n === 4) pages4++; else if (n === 5) pages5++; else badPdf++;
+      if (!check.HAZARD_PDF_PAGES.includes(n)) badPdf++; else if (n === 4) pages4++; else pages5++;
     }
   }
-  eq([badPng, badPdf, pages4 + pages5], [0, 0, 108], `ZIP contents: all 223 PNGs have the signature, and all 108 hazard PDFs start %PDF- and load with 4 or 5 pages (${pages4} of 4, ${pages5} of 5)`);
+  eq([badPng, badPdf, pages4 + pages5], [0, 0, 108], `ZIP contents: all 223 PNGs have the signature, and all 108 hazard PDFs start %PDF- and load with ${check.HAZARD_PDF_PAGES.join(" or ")} pages (${pages4} of 4, ${pages5} of 5)`);
 
   // the report files are the other downloads', made by the same functions from the same result
   const xlsx = readZip(byName1.get(`${ROOT}/report/${ROOT}.xlsx`).data), xlsxWant = readZip(await toXlsx(full, LINKS.exportFooter));
   eq(xlsx.entries.map((e) => [e.name, Buffer.from(e.data).toString("base64")]), xlsxWant.entries.map((e) => [e.name, Buffer.from(e.data).toString("base64")]), "ZIP contents: the .xlsx has the entries and bytes of toXlsx for the same result");
   eq(Buffer.from(byName1.get(`${ROOT}/report/${ROOT}.csv`).data).toString("base64"), Buffer.from(bytesOf(toCsv(full, LINKS.exportFooter))).toString("base64"), "ZIP contents: the .csv is toCsv's bytes for the same result");
   const pdfZip = await pdfPages(byName1.get(`${ROOT}/report/${ROOT}.pdf`).data), pdfWant = await pdfPages(await buildPdf({ result: full, image: null, reportId: REPORT_ID, info: REPORT, footerUrl: LINKS.pdfFooter }));
-  eq([[7, 8].includes(pdfZip.length), pdfZip.length === pdfWant.length, pdfZip.every((c, i) => c === pdfWant[i])], [true, true, true], `ZIP contents: the PDF summary has the page count (7 or 8: ${pdfZip.length}) and the inflated content streams of buildPdf for the same result and report id`);
+  eq([check.PORTFOLIO_PAGES.includes(pdfZip.length), pdfZip.length === pdfWant.length, pdfZip.every((c, i) => c === pdfWant[i])], [true, true, true], `ZIP contents: the PDF summary has the page count (${check.PORTFOLIO_PAGES.join(" or ")}: ${pdfZip.length}) and the inflated content streams of buildPdf for the same result and report id`);
 }
 
 // ---- test 5: the index equals the table
