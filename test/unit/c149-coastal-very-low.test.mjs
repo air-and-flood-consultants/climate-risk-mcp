@@ -73,7 +73,7 @@ eq(missing(limCoast, ["leave out waves", "shows no 1-in-100-year flood", "within
   "all ten United States points listed in section 7 of AFC's methodology", "four of them, in Miami, Galveston, Annapolis and Norfolk", "1% a year flood area", "Zone AE", "is not known",
   "The sea level rise score reads the same map", "Check the national or local flood map"]), [], "c149 limit: what it says");
 eq(["Hong Kong", "Singapore", "will flood"].filter((s) => limCoast.includes(s)), [], "c149 limit: it names no site outside the United States record and claims no flood");
-eq([METHOD.limits.length, LIMIT_HAZARDS.length, LIMIT_HAZARDS[4]], [10, 10, ["coastal_flood", "sea_level_rise"]], "c149 limit: no item is added, and the coastal item keeps its tags");
+eq([METHOD.limits.length, LIMIT_HAZARDS.length, LIMIT_HAZARDS[4]], [11, 11, ["coastal_flood", "sea_level_rise"]], "c149 limit: the coastal item keeps its place and tags (the eleventh item is c209's)");
 const asset = full.assets.find((a) => a.ref === "P03");
 eq(HAZARD_IDS.filter((h) => R.hazardPdfModel(full, asset, h).limits.includes(limCoast)), ["coastal_flood", "sea_level_rise"], "c149 limit: printed by the coastal flood and sea level rise PDFs and by no other hazard's");
 
