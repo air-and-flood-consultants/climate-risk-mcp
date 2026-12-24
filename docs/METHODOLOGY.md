@@ -169,7 +169,11 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   figure the map's popup prints (it was days above 35 C alone, and the text gave days with a heat index of 35 C or more).
   The cyclone text prints the three storm rates a year within 100 km (tropical storms, hurricane-force and major) in
   place of "about 1 in N years", and its value is the hurricane-force rate. The print rule is the one in section 2.
-  No score, band, damage or downtime changes.
+  No score, band, damage or downtime changes. From December 2026 (c209) the heat text also says that today's count above
+  35 C can be lower than at a weather station, where that count is under 2 days, the square has at least 1 day a year above
+  30 C today, and the heat score of the view is Very low or Low. The 1 day is AFC's choice: it leaves out cool places,
+  where the words would be true and no use. The days above 30 C come from the same layer, so where that count reads too low
+  as well the words do not appear.
 - **Flood depth near the asset.** River and coastal scores look at the 1-in-100-year depth at the asset and within
   about 1 km; damage integrates the depth at the asset over return periods of 2 to 1000 years (trapezoid rule) above
   the FLOPROS protection standard. The figure without protection is kept alongside. Rivers use the 90 m map where the
@@ -568,6 +572,40 @@ STORM winds, not from these layers.
   storm tide levels (COAST-RP, Dullaart et al. 2021). Two others named here before are out. A Low Elevation Coastal Zone, land under
   10 m, would flag Wilmington City Hall, which stands at 6.1 m. The AR6 sea level medians are already in the engine, and they hold
   no storm level and no terrain.
+- **Today's hot days can read low.** The count of days above 35 C is the median of CMIP6 models for 1995-2014 on 0.25 degree
+  squares (World Bank CCKP). It is not a station record, and it can be lower than a station in the square. Rasmussen (2026,
+  Table 4) compares ERA5, a reanalysis of similar resolution, with the station at Mumbai airport: ERA5 gives no days above
+  35 C, and the station does record them. The engine's square there is the one the Mumbai sample asset reads, and it also
+  holds 0. That square is mostly sea: it runs from 72.625 to 72.875 E, and the city's west shore is near 72.82 E. So Mumbai
+  shows that a grid count can miss days that a station records, not that the same happens on a square of land. The paper
+  does not give the years beside the table; it computes its indicators over a 20-year training period, 2005-2024 at 90% of its
+  stations, and the engine's count is for 1995-2014. The paper finds ERA5's largest errors on coasts and in the tropics for
+  several heat indicators, among them days above 90 F (32.2 C) (Section 4.5). This count is not read from ERA5. The World Bank
+  says that the engine's layer is bias-corrected. Search extracts of its metadata page, which AFC could not open, name ERA5
+  as the reference; AFC has not confirmed this. ERA5 is also reported to read daily maxima too low overall against stations,
+  though too high in parts of the United States (Lopes et al. 2024, which leaves coasts out). A small cool error takes many
+  days off a count above a fixed line; that last step is AFC's reasoning.
+  AFC has compared the count with NOAA's 1991-2020 normals at ten United States stations. NOAA does not publish days above
+  35 C (95 F) there, but gives the days at or above 100 F and 90 F, which must lie either side:
+
+  | Station | Engine, days above 35 C, 1995-2014 | Station, days at or above 100 F (37.8 C) | Station, days at or above 90 F (32.2 C) |
+  | --- | --- | --- | --- |
+  | Austin Camp Mabry | 45.7 | 28.7 | 122.8 |
+  | Dallas Fort Worth | 41.7 | 20.3 | 106.2 |
+  | Fresno | 57.8 | 38.4 | 113.3 |
+  | Houston Hobby | 10.2 | 2.9 | 100.5 |
+  | Houston Intercontinental | 15.9 | 7.0 | 111.3 |
+  | Las Vegas | 83.6 | 78.2 | 137.1 |
+  | Phoenix Sky Harbor | 141.5 | 111.3 | 173.4 |
+  | Sacramento Executive | 30.4 | 14.0 | 75.6 |
+  | Shreveport | 28.6 | 10.7 | 98.5 |
+  | Tucson | 85.1 | 67.9 | 157.8 |
+
+  All ten lie inside, but the allowance is wide and these are hot places chosen as test sites, so this does not show that the
+  count is right elsewhere. AFC's checks at other stations are not published yet. Why the count reads low where it does is
+  not known. The heat score can still be right, because it also counts days with a heat index of 39 C or more. Counts for
+  later years can read low too: SSP views read the same layer, and RCP views add a change to today's count. That is AFC's
+  reasoning, not a measurement.
 - **Landscape fire near cities (23 December 2026).** The wildfire score is not lowered for population density; only the
   damage is. Lagos scores High from burning in a box about 55 km across, and the engine cannot say where in it the burning
   was. A hold of the band at Medium in squares of 1,500 people per km2 or more was tested over the whole grid and not
@@ -796,6 +834,7 @@ Value at risk: expected annual damage x asset value, plus operations lost x annu
 - Climate projections are the median of the model ensemble; individual models and years vary widely around it.
 - Damage and disruption use generic published curves for the asset type, not the building's own design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (AFC's methodology, section 5, sizes each). Treat results as orders of magnitude for comparing assets, not loss estimates.
 - Chronic hazards (temperature rise, rainfall change, drought, sea level rise) are shown as changes and scores and are not converted into money, apart from their effect on flooding and heat.
+- Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record, and it can be lower than a station in the square records. ERA5, a global weather reanalysis on squares of similar size, counts no days above 35 C at Mumbai airport, where the weather station does record them (Rasmussen 2026); the engine's square there, which is mostly sea, also reads 0. At ten hot United States stations chosen as test sites, the engine's count lies between the station's days at or above 37.8 C and its days at or above 32.2 C, which is a wide allowance. AFC's checks at other stations are not published yet. Why a count reads low is not known, and not every count does. So a Very low or Low heat score does not show that days above 35 C are rare at the site: check the national weather service's station record.
 
 ### Attribution
 
@@ -834,9 +873,12 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Kopp, R. E. et al. (2023) The Framework for Assessing Changes To Sea-level (FACTS) v1.0. *Geoscientific Model Development* 16, 7461-7489. doi:10.5194/gmd-16-7461-2023.
 - Lasch, K. G. et al. (2026) Evaluating model-based approaches for assessing the effectiveness of adaptation to compound flooding in river deltas. *EGUsphere* preprint. doi:10.5194/egusphere-2026-7758.
 - Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
+- Lopes, F. M., Dutra, E. and Boussetta, S. (2024) Evaluation of Daily Temperature Extremes in the ECMWF Operational Weather Forecasts and ERA5 Reanalysis. *Atmosphere* 15, 93. doi:10.3390/atmos15010093.
+- NOAA National Centers for Environmental Information (2021) U.S. Annual/Seasonal Climate Normals (1991-2020). doi:10.25921/4ek7-fk11.
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
 - Pronk, M. et al. (2024) DeltaDTM: A global coastal digital terrain model. *Scientific Data* 11, 273. doi:10.1038/s41597-024-03091-9.
 - Quilcaille, Y. et al. (2023) Fire weather index data under historical and shared socioeconomic pathway projections in CMIP6 from 1850 to 2100. *Earth System Science Data* 15, 2153-2177. doi:10.5194/essd-15-2153-2023. Data: doi:10.3929/ethz-b-000583391.
+- Rasmussen, D. J. (2026) Multivariate bias correction of ERA5 using in-situ observations for planning and engineering. *Environmental Research: Climate* 5, 025026. doi:10.1088/2752-5295/ae63ee.
 - Sadana, T. et al. (2026) Validation of the open-source hydrodynamic model SFINCS on historical river floods at the global scale. *Hydrology and Earth System Sciences* 30, 5491-5519. doi:10.5194/hess-30-5491-2026.
 - Scott, J. H. et al. (2020) Wildfire Risk to Communities. USDA Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2.
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.

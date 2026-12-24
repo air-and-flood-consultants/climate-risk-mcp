@@ -61,6 +61,7 @@ export const METHOD = {
     "Climate projections are the median of the model ensemble; individual models and years vary widely around it.",
     "Damage and disruption use generic published curves for the asset type, not the building's own design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (AFC's methodology, section 5, sizes each). Treat results as orders of magnitude for comparing assets, not loss estimates.",
     "Chronic hazards (temperature rise, rainfall change, drought, sea level rise) are shown as changes and scores and are not converted into money, apart from their effect on flooding and heat.",
+    "Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record, and it can be lower than a station in the square records. ERA5, a global weather reanalysis on squares of similar size, counts no days above 35 C at Mumbai airport, where the weather station does record them (Rasmussen 2026); the engine's square there, which is mostly sea, also reads 0. At ten hot United States stations chosen as test sites, the engine's count lies between the station's days at or above 37.8 C and its days at or above 32.2 C, which is a wide allowance. AFC's checks at other stations are not published yet. Why a count reads low is not known, and not every count does. So a Very low or Low heat score does not show that days above 35 C are rare at the site: check the national weather service's station record.",
   ],
 };
 
@@ -78,6 +79,7 @@ export const LIMIT_HAZARDS = [
   ["river_flood", "coastal_flood", "wildfire", "extreme_heat", "temperature_rise", "precipitation_change", "drought", "sea_level_rise"],   // ensemble median (all but cyclones, whose future damage scales one STORM run)
   ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire", "extreme_heat"],      // generic damage and disruption curves
   ["temperature_rise", "precipitation_change", "drought", "sea_level_rise"],             // chronic hazards not converted to money
+  ["extreme_heat"],                                                                      // today's days above 35 C can read low against a station (c209)
 ];
 
 function country(a) {

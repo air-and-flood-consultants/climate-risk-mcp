@@ -255,6 +255,8 @@ local knowledge, and commission site assessments where the screening points to h
   mapping, flat lowland rivers (no backwater) or the effect of bridges, levees and weirs. Future flood damage assumes
   defences are raised to keep today's standard.
 - Wind covers tropical cyclones only; extratropical windstorms such as the European winter storms are not modelled.
+- Today's count of days above 35 C is for a square of about 25 km and can be lower than a weather station in it records. A
+  Very low or Low heat score does not show that such days are rare at the site: check the national weather service's record.
 - Projections are ensemble medians; individual models and years vary widely around them.
 - Damage and disruption use generic curves for the asset type. Flood damage assumes no raised floor, 40% of the value never
   damaged, and defences that hold to their standard; METHODOLOGY section 5 shows how much each matters. Treat results as
