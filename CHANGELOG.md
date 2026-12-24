@@ -13,6 +13,19 @@ note says "about the same". No score, band, damage, downtime or money figure cha
   from "lower" to "about the same"; the other 72 views with a note (Miami, Mumbai, Dhaka and Manila) keep their word, and
   no arrow changes.
 - Tests: `test/unit/c121-cyclone-note.test.mjs`. No existing test and no pinned value changes.
+### Changed: the flood limits give published sizes for small rivers and European protection, and say what is counted beyond the standard (wording only, c103, carrying c116)
+
+No score, band, damage, downtime, value at risk or present value changes. No limits item is added.
+
+- The protection limit says damage counts nothing up to the FLOPROS standard and the full mapped depth beyond it, so an
+  overtopped defence that still holds back water is counted as absent, which overstates flooding against a hydraulic
+  model (Lasch et al. 2026, a preprint). It also says FLOPROS can be optimistic for rivers in Europe: 100 years for
+  England outside London, while the Environment Agency's own standards for England average 30 (Paprotny et al. 2025).
+  Neither effect has been sized for the engine.
+- The small-rivers limit gives a finer global model's published hit rate, on average 42% in basins under 50 km2 against
+  62% at 1,000 km2 or more (Sadana et al. 2026), and says the engine's maps are likely to find less.
+- `docs/METHODOLOGY.md` section 7 and the generated section 8 follow, with five references.
+- Tests: `test/unit/c103-flood-limits-numbers.test.mjs`.
 
 ### Documented: what the damage figures assume about the building (c095)
 
@@ -139,6 +152,7 @@ be missing, and that the figure does not set the score. The layers' area mean wa
 - Tests: `test/unit/c033-sea-level-credit.test.mjs`.
 - Pinned values that changed, because the list of limits grew from nine to ten: the counts and the lists of which limits
   apply to each hazard, in `test/unit.mjs` and `test/unit/c064-river-limits.test.mjs`.
+
 ### Fixed: PV farms, hyphenated solar and wind farms, and "Hyperscaler" reach the class they name (c143)
 
 "Solar farm" was industrial and "Solar PV farm" agricultural; "Hyperscale" was a data centre and "Hyperscaler" the assumed
@@ -231,6 +245,7 @@ is interpolated within its own scenario. No score, damage or money figure has ch
   rise PDFs (`test/unit.mjs`), the flag lists of `test/unit/c005-zip-export.test.mjs`, the `/api/flood-window` hashes of
   P02, P03 and P11 (their replies differ only in the notes of the six SSP2-4.5 and SSP5-8.5 views), and the key list of a
   future cyclone score in `test/unit/c038-cyclone-cap.test.mjs`, which now ends in `notes`.
+
 ### Removed: two dead test files (c098)
 
 Tests only. No file in `src/`, `public/` or `scripts/` changes, so no score, impact, card, route or tool definition moves,
@@ -248,6 +263,7 @@ December 2026 and checked against the CLIMADA and physrisk copies. They match th
 rounding except at 0 m and for North America industry, where the report's Table 3-12 is up to 0.031 lower and the
 engine follows the database. The engine sets every curve to 0 at 0 m, leaving out the damage JRC gives North America
 at 0 m for basements. The code comments, METHODOLOGY section 5 and its references, and DATA-LICENCES now say so.
+
 ### Fixed: page 1 of the PDF says when its Most exposed assets list is cut (c127)
 
 The "Most exposed assets" list on page 1 of the portfolio PDF stops when the page runs out, and nothing said so: with a map

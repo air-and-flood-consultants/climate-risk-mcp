@@ -536,7 +536,21 @@ STORM winds, not from these layers.
   search result only; WRI's technical note not read), which floods land only from river cells above a stream order or catchment threshold: Winsemius et al. (2013,
   p. 1877) define the threshold, and Scussolini et al. (2016, p. 1052) state that GLOFRIS simulates floods only on rivers
   of Strahler order 6 and higher. WRI's technical note for v2 has not been read to confirm the v2 threshold. A stream or
-  modest river through a town is therefore in neither map, and a Very low river score can mean "not modelled". Where JRC
+  modest river through a town is therefore in neither map, and a Very low river score can mean "not modelled". AFC has
+  not measured how much the engine's river maps miss on small rivers, and has found no published figure for these maps.
+  Two studies give a sense of scale. Sadana et al. (2026) ran a finer open model, SFINCS on 30 m terrain (FABDEM) with
+  GloFAS discharge, no defences and no calibration, for 499 floods of 2000 to 2018, and compared it with satellite flood
+  extents. It found 58% of the observed flooded pixels overall (their Table 2). By basin, the average was 62% where the
+  upstream area is 1,000 km2 or more and 42% where it is under 50 km2, where the model under-predicts more than it
+  over-predicts (error bias 0.61; Table 3, p. 5501). The authors tie the small-basin loss to river networks that leave
+  out small channels, to the lack of averaging over a larger area, and to global discharge that is less reliable in small
+  basins (Sect. 3.2, p. 5500). That model includes rivers down to about 25 km2; the engine's 90 m map models none under
+  500 km2 and its 1 km map is coarser, so on small rivers they are likely to find less. This is a reason, not a
+  measurement. Bernhofen et al. (2021) measure what a river size cut-off can leave out: on a flood susceptibility map,
+  streams (10 to 100 km2 upstream) hold 18.2% and small rivers (100 to 1,000 km2) 26.4% of the people exposed to river
+  flooding worldwide (Sect. 3.1), about 45% together. That map has no return periods and no defences, it counts people
+  and not buildings or damage, and its text and tables give no global share at a 500 km2 cut-off (on that map it lies
+  between 18%, streams alone, and 45%, streams and all small rivers), so 45% is not the share the engine misses. Where JRC
   shows no water of any kind and no flood within about 1 km of an asset in a wet Aqueduct cell, the screener keeps
   Aqueduct. This guard is AFC's own. JRC's permanent water mask holds rivers, lakes and some coastal and harbour water
   (the open sea is no data), so near a lake or the coast a small river JRC did not model reads dry at 90 m. The mask does
@@ -560,6 +574,41 @@ STORM winds, not from these layers.
 - **Shallow flooding.** Any depth scores Medium and 0.5 m High; Moody's and ThinkHazard! draw a line at 0.2 m, so
   shallow flooding may be under-rated.
 - **No surface water, groundwater or local defences** beyond the FLOPROS protection standards, and those lower only damage, downtime and days affected: the flood scores use the mapped depths without defences. Where a unit has no FLOPROS value, the grid takes one from the nearest recorded cells up to 0.75 degree away, on land as well as at sea (`build_flopros.py`, whose docstring says sea cells only), else none.
+- **Beyond the protection standard: all or nothing.** `floodImpact` counts no damage at return periods up to the FLOPROS
+  standard and the full mapped depth at every return period beyond it, with the depth at the standard as the point where
+  defences are overtopped. A defence that is overtopped but still holds back some water is therefore counted as absent.
+  CLIMADA Petals' GloFAS river flood module applies the same rule (`apply_flopros` sets every return period at or below
+  the FLOPROS value to no data and keeps the rest unchanged). Lasch et al. (2026, a preprint, under review in December
+  2026) compare this kind of rule with a hydraulic model (SFINCS) for six adaptation strategies in the Ebro delta, with a
+  transfer test in the Chao Phraya delta. The rule "underestimates effectiveness of structural defences, such as levees,
+  because it doesn't capture the partial effectiveness of overtopped defences" (abstract). The two methods disagree most
+  when the flood is just above the design level: median agreement over all six strategies is 0.53 where the design is 90%
+  of the scale needed and 0.98 where it is 40% (Sect. 3.1.1, p. 15). They measure mainly flooded urban area, not damage,
+  and compare two methods with each other, not with an observed flood. So the protected figure leans high just beyond the
+  standard; by how much is not known. AFC's lab (L007) tried a lower bound: counting only the depth above the depth at
+  the standard, river damage on the 1 km map at Houston P04 and Phoenix P05 (FLOPROS 500 years, North America industrial
+  curve) falls from 0.0468% to 0.0053% a year (-89%) and from 0.0707% to 0.0210% (-70%). Both sites are dry on the 90 m
+  map, so where that map is used they have no river damage to compare. The bound is AFC's own construct, not a published
+  method, and it can understate as much as the present figure overstates: water that overtops for long, or a breach, can
+  fill the land behind a defence to the outside level. The engine keeps the present rule.
+- **River protection standards in Europe may be optimistic.** This would make the protected damage too low, the opposite
+  of the point above, and it has not been sized for the engine either. The closest to like for like is England: the
+  Environment Agency's own river standards average 30 years by dike length, where FLOPROS and the other pan-European
+  dataset give 100 years for all of England except London (1,000) (Paprotny et al. 2025, Sect. 3.2.2, p. 6169). An
+  average by dike length counts a bank beside farmland the same as one beside a town, so it is not the standard at a
+  typical built-up site. The same study models protection in 42 European countries as the return period above which a
+  flood with significant impacts occurs "anywhere within the region", from floods of 1950 to 2020. Weighted by flood
+  hazard, rivers come out at 22 years for 2020, against 186 in FLOPROS and 209 in PESETA IV (p. 6169), and England at 26.
+  FLOPROS is not that high everywhere: the same page says that where it fills gaps by a regression on GDP per capita, it
+  mostly shows under 30 years in eastern and southern Europe and 40 to 60 years in the west and north. Part of the gap
+  between 22 and 186 years is the definition. A region floods somewhere more often than any one site in it does, and the
+  authors call their measure "very different" from the chance of overtopping a dike at one place: it depends on the
+  weakest link, and on the actual reliability of defences, not their nominal level (Sect. 2.1.1, p. 6158). Elsewhere the
+  paper gives 18 years for 2020, and an observed 17.5 years between river floods in an average region (Sect. 3.3.1,
+  p. 6173); it does not explain the difference from 22. Out of sample, the model classes 63% of damaging and 86% of
+  non-damaging events correctly, but at the level of the region, which the 22 years also rests on, only 31% of impacts and
+  91% of non-impacts (12% and 88% by chance; Table 4, p. 6168), and it covers Europe only. The engine keeps FLOPROS; the
+  figure without defences, shown beside the protected one, is the guard.
 - **No waves, and no subsidence today, on the coast.** The coastal maps leave out waves; today's map has no land subsidence and the future maps add modelled, not measured, subsidence.
 - **No extratropical windstorms.** Wind is tropical cyclones only (STORM and IBTrACS), so European winter storms are not covered.
 - **Sea level rise** is judged from the coastal maps, not a fine-scale elevation model. The local rise printed beside
@@ -681,8 +730,8 @@ Value at risk: expected annual damage x asset value, plus operations lost x annu
 
 - Indicative screening for portfolio prioritisation, of the kind used in TCFD and ISSB (IFRS S2) disclosures. It is not a site-specific risk assessment, a flood risk assessment or a valuation.
 - Each asset is a single point. Flood maps are on a 90 m grid for rivers (1 km where it is not used) and a 1 km grid for coasts, and climate indicators on a 25 km grid, so local features (defences, drainage, ground levels, building design) are not represented.
-- River and coastal flood maps show depths without local defences, and the flood scores use those depths. FLOPROS protection standards lower only the flood damage, downtime, days affected and value at risk: for rivers, the recorded design or policy standard, else in most places one modelled from national income and flood risk; for coasts, a recorded design or policy standard, else one taken from a recorded area within 0.75 degree (about 80 km), else none (which can mean no record rather than no defences). Surface water (pluvial) flooding and groundwater are not included, so an asset outside the mapped flood areas can still flood. In every future view the protection standard stays at today's return period, which assumes defences are raised as floods grow; where floods grow, defences kept at today's height would give higher future damage than shown.
-- Small rivers and streams are not in the river flood maps. The 90 m map (JRC) models only rivers that drain more than 500 km2, and the 1 km map (WRI Aqueduct), used where the 90 m map is not, floods land only from rivers above a size threshold, so a Very low river flood score can mean the nearby river is not modelled, not that it cannot flood. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level flood mapping, for flat lowland rivers (the simplified method leaves out backwater) or for assessing the effect of bridges, levees and weirs. Where the 1 km river map has no value at a point (on water or at the shore) and no flood is mapped within about 1 km, the river score is Very low by default and its text says there is no river flood data.
+- River and coastal flood maps show depths without local defences, and the flood scores use those depths. FLOPROS protection standards lower only the flood damage, downtime, days affected and value at risk: for rivers, the recorded design or policy standard, else in most places one modelled from national income and flood risk; for coasts, a recorded design or policy standard, else one taken from a recorded area within 0.75 degree (about 80 km), else none (which can mean no record rather than no defences). Surface water (pluvial) flooding and groundwater are not included, so an asset outside the mapped flood areas can still flood. In every future view the protection standard stays at today's return period, which assumes defences are raised as floods grow; where floods grow, defences kept at today's height would give higher future damage than shown. Damage counts nothing up to the protection standard and the full mapped depth beyond it, so an overtopped defence that still holds back water is counted as absent. A preprint finds that, against a hydraulic model, this overstates flooding, most just above the design level (Lasch et al. 2026: mainly flooded urban area, not damage). For rivers in Europe FLOPROS can be optimistic, which would make damage too low: it gives 100 years for England outside London, while the Environment Agency's own standards for England average 30 by dike length (Paprotny et al. 2025). That study's model gives damaging flooding somewhere in a region about once every 22 years on average, against 186 in FLOPROS; this is not a design standard or the chance at one site, its skill is moderate and it covers Europe only. Neither effect has been sized.
+- Small rivers and streams are not in the river flood maps. The 90 m map (JRC) models only rivers that drain more than 500 km2, and the 1 km map (WRI Aqueduct), used where the 90 m map is not, floods land only from rivers above a size threshold, so a Very low river flood score can mean the nearby river is not modelled, not that it cannot flood. For scale, a finer global model (SFINCS, 30 m terrain) found on average 42% of the observed flooded pixels in basins with an upstream area under 50 km2, against 62% at 1,000 km2 or more (Sadana et al. 2026). It includes many of these rivers and the engine's maps do not, so they are likely to find less; their own figure has not been measured. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level flood mapping, for flat lowland rivers (the simplified method leaves out backwater) or for assessing the effect of bridges, levees and weirs. Where the 1 km river map has no value at a point (on water or at the shore) and no flood is mapped within about 1 km, the river score is Very low by default and its text says there is no river flood data.
 - Coastal flood maps use modelled extreme sea levels on a global 1 km terrain model and leave out waves. Today's coastal map includes no land subsidence; the 2030, 2050 and 2080 maps add subsidence modelled from groundwater extraction, not measured, so a coastal city sinking faster than modelled can flood sooner and deeper than shown.
 - The local sea level rise figure is the median of the IPCC AR6 projections. It includes long-term land motion as one constant rate at each place, estimated from tide gauges, so fast local sinking, for example where groundwater is pumped, can be missing and the rise there can be greater than shown. The sea level rise score does not use this figure: it comes from the coastal flood maps, whose subsidence is modelled separately.
 - Wind covers tropical cyclones only. Extratropical windstorms, such as the European winter storms that are a major cause of insurance losses, are not modelled, so a Very low tropical cyclone score says nothing about wind risk in Europe or at other high latitudes.
@@ -700,11 +749,13 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 
 - Avanzi, B., Li, Z., Taylor, G. and Wong, B. (2026) Refining vulnerability assessment in flood catastrophe models with deep distributional regression. Preprint, not peer reviewed. arXiv:2612.36566.
 - Baugh, C., Colonese, J., D'Angelo, C., Dottori, F., Neal, J., Prudhomme, C. and Salamon, P. (2024) Global river flood hazard maps, version 2.1.2. European Commission, Joint Research Centre. http://data.europa.eu/89h/jrc-floods-floodmapgl_rp50y-tif (CC BY 4.0). The v2 method is described in the dataset's README, CHANGELOG and the CEMS wiki (https://confluence.ecmwf.int/display/CEMS/CEMS-Flood+flood+inundation+maps).
+- Bernhofen, M. V. et al. (2021) Global flood exposure from different sized rivers. *Natural Hazards and Earth System Sciences* 21, 2829-2847. doi:10.5194/nhess-21-2829-2021.
 - Bloemendaal, N. et al. (2020a) Generation of a global synthetic tropical cyclone hazard dataset using STORM. *Scientific Data* 7, 40. doi:10.1038/s41597-020-0381-2. Data: doi:10.4121/12705164 and doi:10.4121/14510817.v3 (CC0).
 - Bloemendaal, N., de Moel, H., Muis, S., Haigh, I. D. and Aerts, J. C. J. H. (2020b) Estimation of global tropical cyclone wind speed probabilities using the STORM dataset. *Scientific Data* 7, 377. doi:10.1038/s41597-020-00720-x (CC BY 4.0).
 - Bloemendaal, N. et al. (2022) A globally consistent local-scale assessment of future tropical cyclone risk. *Science Advances* 8, eabm8438. doi:10.1126/sciadv.abm8438.
 - Chen, Y. et al. (2023) Multi-decadal trends and variability in burned area from the fifth version of the Global Fire Emissions Database (GFED5). *Earth System Science Data* 15. Data: Zenodo record 7668424 (CC BY 4.0).
 - CIESIN (2018) Gridded Population of the World, Version 4 (GPW v4), Population Density, Revision 11. NASA SEDAC.
+- CLIMADA Petals, `climada_petals/hazard/rf_glofas/transform_ops.py`, function `apply_flopros` (main branch, read 20 December 2026). https://github.com/CLIMADA-project/climada_petals/blob/main/climada_petals/hazard/rf_glofas/transform_ops.py.
 - Dijkstra, L. et al. (2021) Applying the Degree of Urbanisation to the globe: A new harmonised definition reveals a different picture of global urbanisation. *Journal of Urban Economics* 125, 103312. doi:10.1016/j.jue.2020.103312.
 - Dottori, F., Salamon, P., Bianchi, A., Alfieri, L., Hirpa, F. A. and Feyen, L. (2016) Development and evaluation of a framework for global flood hazard mapping. *Advances in Water Resources* 94, 87-102. doi:10.1016/j.advwatres.2016.05.002. The method paper of version 1 of the JRC maps; version 2 is not yet published (its paper is "under preparation", README R01).
 - Eberenz, S., Lüthi, S. and Bresch, D. N. (2021) Regional tropical cyclone impact functions for globally consistent risk assessments. *Natural Hazards and Earth System Sciences* 21, 393-415. doi:10.5194/nhess-21-393-2021.
@@ -721,8 +772,11 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629.
 - Knapp, K. R. et al. (2010) The International Best Track Archive for Climate Stewardship (IBTrACS). *Bulletin of the American Meteorological Society* 91, 363-376. Data: doi:10.25921/82ty-9e16.
 - Kopp, R. E. et al. (2023) The Framework for Assessing Changes To Sea-level (FACTS) v1.0. *Geoscientific Model Development* 16, 7461-7489. doi:10.5194/gmd-16-7461-2023.
+- Lasch, K. G. et al. (2026) Evaluating model-based approaches for assessing the effectiveness of adaptation to compound flooding in river deltas. *EGUsphere* preprint. doi:10.5194/egusphere-2026-7758.
 - Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
+- Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
 - Quilcaille, Y. et al. (2023) Fire weather index data under historical and shared socioeconomic pathway projections in CMIP6 from 1850 to 2100. *Earth System Science Data* 15, 2153-2177. doi:10.5194/essd-15-2153-2023. Data: doi:10.3929/ethz-b-000583391.
+- Sadana, T. et al. (2026) Validation of the open-source hydrodynamic model SFINCS on historical river floods at the global scale. *Hydrology and Earth System Sciences* 30, 5491-5519. doi:10.5194/hess-30-5491-2026.
 - Scott, J. H. et al. (2020) Wildfire Risk to Communities. USDA Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2.
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.
 - Tiggeloven, T. et al. (2020) Global-scale benefit-cost analysis of coastal flood adaptation to different flood risk drivers using structural measures. *Natural Hazards and Earth System Sciences* 20, 1025-1044. doi:10.5194/nhess-20-1025-2020.
