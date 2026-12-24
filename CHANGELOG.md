@@ -33,6 +33,107 @@ constant or tool definition changes, and with nothing unread every download is a
   totals and shares of value) will change or go. Where a figure goes, write it in full and above zero.
 - Existing tests change: c214's `-5`, `-£5`, `£-5`, -5 as a number, `-1.2e+07` and `−5` now want no figure, and its two
   quoted lines have the new end.
+### Fixed: more solar and power network texts are no longer warehouses, and a battery joined by "and" keeps the class of the named building (c205)
+
+c167 stopped "storage" and "distribution" reading as warehouse words for battery, solar, wind and power sites, but missed
+some plain spellings ("Solar panels with storage", "Power transmission and distribution"), and it made "Office and BESS"
+and "Hospital and BESS" industrial. Both patterns now reach those spellings, and a battery joined by "and" to a named
+farm, shop, hospital, clinic or office no longer sets the class. No class, class order or constant changes.
+
+- Warehouse, old: `/(?<!retail )warehouse|logistic|(?<!\b(?:electricity|power)[- ])distribution(?! substation)|depot|wholesale|(?<!\b(?:battery|batteries|energy|electricity|power|pumped|hydro)[- ]|\b(?:solar|wind|pv|photovoltaic)(?:[- ]?(?:farm|park)s?)?[- ]?(?:and|with|plus|&|\+)[- ]?)storage|fulfil|cold store/i`.
+- Warehouse, new: `/(?<!retail )warehouse|logistic|(?<!\b(?:electricity|electrical|power|energy)[- ]|\b(?:electricity|electrical|power|energy)[- ](?:(?:generation|transmission)(?:,? ?(?:and|&|\+|plus) ?|, ?))+)distribution(?! substation)|\b(?:electrical|energy)[- ]distribution(?![- ](?:substation|site|network|system))|depot|wholesale|(?<!\b(?:battery|batteries|energy|electricity|power|pumped|hydro|solar|wind|pv|photovoltaics?|agripv|agrivoltaics?|renewables?)[- ]|\b(?:solar|wind|pv|photovoltaics?|agripv|agrivoltaics?|renewables?)\)?(?:[- ](?:power|energy))?(?:[- ](?:panel|turbine|array|site|project|plant|station|system|facilit(?:y|ies)|installation|generation)s?){0,2}\)?(?:[- ]?(?:farm|park)s?)?[- ]?(?:and|with|plus|&|\+)[- ]?(?:an? )?(?:(?:on[- ]?site|co[- ]?located) )?)storage|fulfil|cold store/i`.
+- Industrial, the rest of the pattern unchanged:
+  - `energy(?![- ]storage)|(?<!\bwith\b.*)energy` becomes `energy(?![- ]storage)`;
+  - the last part, old:
+    `(?<!\b(?:with|agri(?:pv|voltaics?)?)\b.*)\b(?:(?:battery|batteries|electricity|pumped|hydro)[- ]storage|electricity[- ]distribution|bess|(?:solar|wind|pv|photovoltaic)(?:[- ](?:panel|turbine|array|site|project)s?)?\)?[- ]?(?:and|with|plus|&|\+).*\b(?:storage|bess))\b`;
+  - the last part, new:
+    `(?<!\b(?:with|agri(?:pv|voltaics?)?)\b.*|\b(?:agri|farm|winery|vineyard|crop|orchard|plantation|greenhouse|smallholding|retail|shop|store(?!y)|mall|supermarket|outlet|hospital|clinic|health|medical|office|headquarter|hq|commercial|campus|superstore|bookshop|megamall|polyclinic)[a-z]*(?:[- ](?:building|block|park|centre|center|site|unit|complex)s?)?(?:[- ](?:and|plus)\b|[- ]?[&+]).*)\b(?:(?:battery|batteries|energy|electricity|pumped|hydro|solar|wind|pv|photovoltaics?|renewables?)[- ]storage|(?:electricity|electrical)[- ](?:(?:generation|transmission)(?:,? ?(?:and|&|\+|plus) ?|, ?))*distribution|bess|(?:solar|wind|pv|photovoltaics?|renewables?)\)?(?:[- ](?:power|energy))?(?:[- ](?:panel|turbine|array|site|project|plant|station|system|facilit(?:y|ies)|installation|generation)s?){0,2}\)?(?:[- ]?(?:farm|park)s?)?[- ]?(?:and|with|plus|&|\+).*\b(?:storage|bess))\b`.
+- **Type texts that change class** (the class `key`; "assumed_office" is shown as "Office (assumed: type not
+  recognised)"). 84 texts, each pinned by the unit test against all eleven patterns in order. "Before" is main with c167.
+
+  | Type text | Before | After | Pair |
+  |---|---|---|---|
+  | Solar panels with storage, Solar array with storage, Solar site with storage, Solar project with storage, Wind turbines with storage, Solar (PV) with storage, Solar PV array and storage, Solar sites and storage, Solar plant with storage, Solar power plant with storage, Solar energy and storage, Renewable energy and storage, Renewables and storage | `warehouse` | `industrial` | P |
+  | Solar farm with on-site storage, Solar farm with co-located storage, Solar farm with a storage system, Solar panel farm with storage, Solar storage, Solar PV storage, Solar and wind storage, Wind and solar storage | `warehouse` | `industrial` | P |
+  | Solar power station with storage, Wind power station and storage, Solar station with storage, Solar facility with storage, Solar system with storage, Solar installation with storage, Solar generation and storage, Renewable generation and storage, Solar panel array with storage, Solar panel site and storage | `warehouse` | `industrial` | P |
+  | Solar (PV) array with storage, Solar (PV) system with storage, Photovoltaics with storage, AgriPV plant with storage | `warehouse` | `industrial` | P |
+  | Electricity transmission and distribution; Power transmission and distribution; Power generation and distribution; Power generation, transmission and distribution; Electrical distribution site; Electrical distribution network; Energy distribution network | `warehouse` | `industrial` | P |
+  | Office with solar power and storage, Office with solar energy and storage | `warehouse` | `industrial` | P |
+  | Office with solar panels and storage, Office with solar array and storage, Office with solar and on-site storage, Office with solar storage | `warehouse` | `office` | Q |
+  | Site with solar panels and storage | `warehouse` | `assumed_office` | Q |
+  | Supermarket with solar panels and storage | `warehouse` | `retail` | I |
+  | Farm with solar panels and storage, Agri-PV storage, AgriPV storage, AgriPV with storage, Agrivoltaic storage | `warehouse` | `agricultural` | S |
+  | Home with solar panels and storage | `warehouse` | `residential` | T |
+  | Hospital with solar panels and storage | `warehouse` | `hospital` | U |
+  | Care home with solar panels and storage | `warehouse` | `care_home` | V |
+  | Clinic with solar panels and storage | `warehouse` | `healthcare` | W |
+  | Renewables with BESS, Solar (PV) array with battery storage | `assumed_office` | `industrial` | C |
+  | Solar array farm with BESS | `agricultural` | `industrial` | B |
+  | Office and BESS, Office & BESS, Office plus BESS, Office + BESS, Office building and BESS, Office and battery storage, Office and energy storage, Office and battery energy storage, Commercial and community solar with storage | `industrial` | `office` | D |
+  | Hospital and BESS, Hospital and battery storage | `industrial` | `hospital` | E |
+  | Clinic and BESS, Polyclinic and BESS | `industrial` | `healthcare` | E2 |
+  | Supermarket and BESS, Retail park and BESS, Shopping centre and battery storage, Superstore and BESS, Bookshop and BESS, Megamall and BESS, Retail and commercial solar with storage | `industrial` | `retail` | F |
+  | Farm and BESS, Farm and battery storage | `industrial` | `agricultural` | A |
+
+  A, D, E, E2 and F are as in c075's entry below; B, C and I too. P, Q, S, T, U, V and W are as in c167's.
+- **For API users.** For an asset whose type text is in the table above, or any other text that the changed patterns read
+  differently, `class.key`, `class.label`, `class.hazus` and `class.recapture` change to those of the new class, and so do
+  the figures that class sets. No benchmark case, sample asset or demo asset changes class.
+- **Effect at Phoenix** (sample asset P05's site today, river flood on the 1 km Aqueduct map; on the 90 m map the site is
+  dry and every flood figure is 0):
+
+  | Phoenix, river flood today | Before | After | Change |
+  |---|---|---|---|
+  | "Solar panels with storage", warehouse to industrial: expected annual damage | 0.070685% | 0.070685% | 0% |
+  | the same: downtime, days a year | 1.2464 | 0.3648 | -70.7% |
+  | the same: flood part of operations lost | 0.04439% | 0.00200% | -95.5% |
+  | "Hospital and BESS", industrial to hospital: expected annual damage | 0.070685% | 0.051718% | -26.8% |
+  | the same: downtime, days a year | 0.3648 | 1.4592 | x 4 |
+  | the same: flood part of operations lost | 0.00200% | 0.15991% | x 80 |
+
+- **Flood damage by region**, for texts that leave or join the industrial curve (`src/impacts.js:82-107`). The -26.8%
+  above is not the general direction. At 0.5 m the commercial curve (office, hospital, clinic, retail) is 1.00 times the
+  industrial one in Europe, 0.74 in North America, 0.92 in Central and South America, 1.33 in Asia, 5.1 in Africa and 0.80
+  in Oceania; the residential curve (home, care home) is 1.67, 1.37, 0.74, 1.16, 3.5 and 1.60 times. A text that joins the
+  industrial curve from the commercial one (C) goes by the inverse.
+- **Largest moves**, for a text this change catches. Flood part of operations lost, where damage is under 50%:
+  - E x 80 (the largest); E2 x 46.7 under 1.2 m, up to x 80; F x 17.3, up to x 26; D x 11.7, up to x 20; A x 13.5.
+  - E, the cyclone part of operations lost: x 4 at a 2% loss and x 10 from 10% up.
+  - T: the cyclone part of operations lost is x 25.6 at a 50% loss.
+  - P, Q, I, S, U, V, W, B and C: as in c167's entry.
+- **Trade-offs.** Nobody knows how often these texts are typed.
+  - The label becomes right before the figures do: operations lost falls for each text that becomes industrial, through a
+    98% output recapture that nobody has sourced for a battery or a power network.
+  - The word list of farms, shops, hospitals, clinics and offices sits inside the industrial pattern. A word added to one
+    of those classes later must be added there too.
+  - Two solar sites are now read as buildings: "Commercial and community solar with storage" becomes an office and "Retail
+    and commercial solar with storage" retail. Both were warehouses before c167.
+  - "Solar storage" could be a store of solar goods, and "Solar panel installation and storage" an installer's store; both
+    become industrial, as do "Office solar storage" and "Hospital solar storage", which have no joining word. "Office with
+    solar power and storage" goes from one wrong class to another (industrial, through `power`).
+  - "Site with solar panels and storage" becomes the assumed office, labelled as not recognised.
+  - "AgriPV plant with storage" is industrial, through `plant`. "Agri-PV energy storage" moves from industrial to
+    agricultural, and "Office and electricity distribution site" from industrial to office.
+  - "Energy storages" moves from industrial to the assumed office: "energy" before "storage" is now read only where the
+    two words end as written, as "battery" and "electricity" already were.
+  - "Battery farm and BESS" moves from industrial to agricultural, through `farm`. "Power transmission and distribution
+    equipment", which can be a supplier's store, becomes industrial.
+- **Left alone.**
+  - Still warehouses: "Power supply and distribution" (a power supply is also a product), "Transmission and distribution",
+    "Electrical distribution", "Electrical distribution company", "Electrical distribution centre", "Energy distribution",
+    "Energy distribution company" and "Energy distribution centre" (each can be a wholesaler or a store of goods), "Solar
+    farm with large-scale storage" and "Solar thermal plant with storage" (any other word before "storage"), "Solar power
+    generation plant site with storage" (more than two of the listed words), "Power plant with storage" (a plant can store
+    goods) and the texts c167 lists under "Left alone".
+  - "Electricity transmission" on its own matches nothing and stays the assumed office.
+  - Still industrial, where the battery rule does not reach: "Office tower and BESS", "Hospital wing and BESS",
+    "Office/BESS", "Office, BESS", "Bank and BESS", "Drugstore and battery storage", "Supermall and BESS" and "Minimall and
+    BESS". The list is matched from the start of a word, as matching inside words would also move "Small site and BESS"
+    and "Small unit and BESS" from industrial to the assumed office ("small" ends in "mall").
+- Tests: `test/unit/c205-type-patterns.test.mjs` pins the 84 texts that change class and 47 that keep theirs, checks that
+  each word of the list still reads as a class after industrial, and pins the classes of the 12 demo and 12 sample assets,
+  the two Phoenix examples and the curve ratios. Two kept rows and two change rows leave c167's test, as this change moves
+  them.
 
 ### Fixed: sums in scientific notation were misread as small numbers (c214)
 
@@ -115,14 +216,15 @@ left are settled. No class, class order or constant changes.
   - added at the end:
     `(?<!\b(?:with|agri(?:pv|voltaics?)?)\b.*)\b(?:(?:battery|batteries|electricity|pumped|hydro)[- ]storage|electricity[- ]distribution|bess|(?:solar|wind|pv|photovoltaic)(?:[- ](?:panel|turbine|array|site|project)s?)?\)?[- ]?(?:and|with|plus|&|\+).*\b(?:storage|bess))\b`.
 - **Type texts that change class** (the class `key`; "assumed_office" is shown as "Office (assumed: type not
-  recognised)"). 86 texts, each pinned by the unit test against all eleven patterns in order:
+  recognised)"). 86 texts, each pinned by a unit test against all eleven patterns in order (two have since been changed
+  again by c205, and are marked):
 
   | Type text | Before | After | Pair |
   |---|---|---|---|
   | Battery storage, Battery-storage site, Battery storage facility, Grid-scale battery storage, Battery energy storage system, Energy storage, Energy storage facility, Thermal energy storage, Electricity storage, Power storage, Pumped storage, Pumped hydro storage, Pumped storage power station | `warehouse` | `industrial` | P |
   | Solar farm with battery storage, Solar farm and battery storage, Solar farm with storage, Solar PV farm and storage, Wind farm and storage, Solar and storage, Solar plus storage, Solar + storage, Solar with storage, Solar and battery storage, Solar with battery storage, Solar PV with battery storage, Wind with battery storage, Solar with a battery storage system, Solar with battery energy storage | `warehouse` | `industrial` | P |
   | Solar array with battery storage, Solar site with battery storage, Solar project with battery storage, Solar panels with battery storage, Solar PV site with battery storage, Solar (PV) with battery storage, Wind turbine with battery storage, Wind turbines with battery storage | `warehouse` | `industrial` | P |
-  | Factory with battery storage, Energy storage company office, Office and battery storage | `warehouse` | `industrial` | P |
+  | Factory with battery storage, Energy storage company office, Office and battery storage (changed by c205) | `warehouse` | `industrial` | P |
   | Power distribution substation, Electricity distribution substation, Distribution substation, Electricity distribution site, Power distribution centre, Electricity distribution centre | `warehouse` | `industrial` | P |
   | Office with battery storage, Office with solar and battery storage, Office with solar and storage, Office with solar panels and battery storage, Office with a battery storage system, Office with on-site battery storage, Office with battery energy storage, Office with energy storage | `warehouse` | `office` | Q |
   | Site with battery storage | `warehouse` | `assumed_office` | Q |
@@ -133,7 +235,7 @@ left are settled. No class, class order or constant changes.
   | Care home with battery storage | `warehouse` | `care_home` | V |
   | Clinic with battery storage | `warehouse` | `healthcare` | W |
   | BESS, BESS site, Solar with BESS, Solar and BESS, Solar panel park, Wind turbine park, Solar (PV) park | `assumed_office` | `industrial` | C |
-  | Solar (PV) farm, Solar photovoltaic (PV) farm, Solar panel farm, Wind turbine farm, Farm and BESS | `agricultural` | `industrial` | B |
+  | Solar (PV) farm, Solar photovoltaic (PV) farm, Solar panel farm, Wind turbine farm, Farm and BESS (changed by c205) | `agricultural` | `industrial` | B |
   | Agri-PV farm, Agri-PV park, Agri-solar farm, Agri solar park, Agri-photovoltaic farm, Agri-PV solar farm, Agrivoltaic solar farm, Agrivoltaic PV farm | `industrial` | `agricultural` | A |
 
   A (industrial to agricultural), B (agricultural to industrial), C (assumed office to industrial) and I (warehouse to
@@ -175,6 +277,10 @@ left are settled. No class, class order or constant changes.
   - W: the cyclone part of operations lost is x 7.69 at a 10% loss, x 5.13 at 50% and x 3.85 at 100%. Heat days as I.
   - A, B, C and I: as in c075's entry. B's cyclone downtime is x 20 at a 10% loss, more below that, with no upper limit
     near 2%. Q is close to I. S: heat days lost x 1.55 to x 2.01.
+  - Flood damage changes for the pairs that change curve (Q, I, T, U, V, W), up or down by region. At 0.5 m the
+    commercial curve is 0.74 times the industrial one in North America, 1.33 times in Asia and 5.1 times in Africa, and
+    the residential one 1.37, 1.16 and 3.5 times (`src/impacts.js:82-107`). C (assumed office to industrial) goes the
+    other way, by the inverse: x 1.35, x 0.75 and x 0.20.
 - **Trade-offs.** Nobody knows how often these texts are typed. Industrial does not describe a battery site either: at
   Phoenix operations lost falls by a third, and industrial's 98% output recapture may make it too low, as a battery earns
   by the hour. The label becomes right before the figures do. Hazus's building occupancy classes have none for generation
@@ -182,21 +288,19 @@ left are settled. No class, class order or constant changes.
   use. No battery class was seen in the 6.0 and 4.2.3 inventory manuals (read as search extracts); the 6.1 and 7.0
   manuals were not read. "Car battery storage" (goods in store) becomes industrial, and so does a place name that holds
   "Bess" as a word. "Site with battery storage" and "Site with solar and battery storage" become the assumed office,
-  labelled as not recognised; "Battery storage site" is industrial. "Office and battery storage" and "Farm and BESS" name
-  two uses side by side and are industrial, the first match in the order.
+  labelled as not recognised; "Battery storage site" is industrial. A battery joined by "and" to an office, hospital,
+  shop or farm is settled by c205.
 - **Left alone.**
   - Still warehouses: "Solar farm / storage", "Solar farm, storage" and "Solar/storage" (a comma or slash is not a joining
-    word), "Solar panel farm with storage", "Farm with solar panels and storage", "Gas storage", "Thermal storage", "Grid
-    storage", "Hydroelectric storage", "Oil storage terminal" and "Distribution sub-station".
-  - Also still warehouses: "Solar plant with storage", "Solar power plant with storage", "Solar energy and storage",
-    "Renewable energy and storage", "Solar farm with on-site storage", "Solar farm with co-located storage" and "Solar
-    storage". So are "Solar array with storage" and "Solar panels with storage", which do not say "battery".
+    word), "Gas storage", "Thermal storage", "Grid storage", "Hydroelectric storage", "Oil storage terminal" and
+    "Distribution sub-station".
+  - Eleven texts once listed here are changed by c205 (its entry above).
   - "Office with power storage", "Office with solar power and battery storage" and "Office with solar energy and battery
     storage" are industrial, through `power` and `energy`.
   - "Agro-PV farm" stays industrial.
-- Tests: `test/unit/c167-type-patterns.test.mjs` pins the 86 texts that change class and 49 that keep theirs, the classes
-  of the 12 demo and 12 sample assets, and the Phoenix flood figures. Four storage rows leave c143's test, as they pinned
-  the fault this mends.
+- Tests: `test/unit/c167-type-patterns.test.mjs` pins 84 of the texts that change class and 47 that keep theirs (c205's
+  test holds the four rows it moved), the classes of the 12 demo and 12 sample assets, and the Phoenix flood figures. Four
+  storage rows leave c143's test, as they pinned the fault this mends.
 ### Changed: each hazard PDF prints only its own hazard's scenario text and data credits (c166)
 
 The method pages of the PDF for one asset and one hazard now print the sentences of the scenario text, and the data
