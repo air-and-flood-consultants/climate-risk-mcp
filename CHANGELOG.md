@@ -16,6 +16,10 @@ No score, band, damage, downtime, value at risk or present value changes. No lim
 - `docs/METHODOLOGY.md` section 7 and the generated section 8 follow, with five references.
 - Tests: `test/unit/c103-flood-limits-numbers.test.mjs`.
 
+### Documented: North America flood damage at 0 m is 0 by choice (c093)
+
+No number changes. `docs/METHODOLOGY.md` section 5 now gives the reasons and the size, and says that for a North
+American home in shallow water the engine's damage is at the low end of what JRC's database allows.
 ### Fixed: points in the open sea are refused, as the documents say (c168)
 
 The documents said that a point at sea is reported, not scored, but the engine refused one only where there is no climate
