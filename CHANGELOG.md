@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Fixed: the cyclone note says higher or lower only when the stored winds can tell (c121)
+
+Houston's note said "lower cyclone damage here than today" for a fall of 0.7%, which is less than the 0.1 m/s step of the
+stored winds can show. A direction is now given only if it also holds with STORM's change one step smaller; otherwise the
+note says "about the same". No score, band, damage, downtime or money figure changes.
+
+- **For API users.** `scores.tropical_cyclone[view].note` can change from "higher" or "lower" to "about the same", and
+  `trend: "up"` is then absent. Neither changes the other way. In the 12 sample assets: Houston's 18 future views change
+  from "lower" to "about the same"; the other 72 views with a note (Miami, Mumbai, Dhaka and Manila) keep their word, and
+  no arrow changes.
+- Tests: `test/unit/c121-cyclone-note.test.mjs`. No existing test and no pinned value changes.
+
 ### Added: a note where a hazard scores lower under a higher scenario (c041)
 
 Scores follow the climate data for each scenario, and the data are not always in order. In Mumbai in 2050 rainfall rises
@@ -312,9 +324,9 @@ figure always agrees with its band. No score, band, damage, downtime or value at
 
 - **Heat's `value` changes meaning.** It was days above 35 C, rounded to the nearest day. It is now the higher of days above
   35 C and days with a heat index of 39 C or more, cut toward zero to whole days: the figure the band is set by, and the one
-  the map's popup prints. Days above 35 C stay in `impact.hd35` (unrounded) and first in the text, and the heat index counts
-  stay in `impact.hi35` and `impact.hi39`. Anything that kept heat's `value` as days above 35 C will see it rise wherever
-  humid heat sets the band.
+  the map's popup prints. Days above 35 C stay in `impact.hd35` (unrounded, and left out when it is zero) and first in the
+  text, and the heat index counts stay in `impact.hi35` and `impact.hi39`. Anything that kept heat's `value` as days above
+  35 C will see it rise wherever humid heat sets the band.
 - **Heat's text.** Dhaka at 2050 under SSP5-8.5 reads "40 days a year above 35 C; 88 with a heat index of 39 C or more (15
   above 35 C in 1995-2014)", where it read "41 ...; 173 with a heat index of 35 C or more (16 ...)" beside the band "60 days
   or more". "1 days" is now "1 day". The whole-day heat counts in the hazard PDF's Figures and in the card's detail line (days
@@ -328,8 +340,8 @@ figure always agrees with its band. No score, band, damage, downtime or value at
 - **What moves, measured on the 12 sample sites in 19 views.** Heat's `value` changes in 118 of 228 asset-views and its text
   in all 228. At 2050 under SSP5-8.5: Miami 0 to 4, Mumbai 0 to 20, Dhaka 41 to 88, Manila 35 to 42, Lagos 0 to 22, Jakarta
   0 to 1. Today: Phoenix 142 to 141, Dhaka 16 to 15, Manila 1 to 0. At 2100 under SSP5-8.5: Miami 5 to 114, Lagos 5 to 229,
-  Jakarta 2 to 253, the largest rises (humid heat sets those bands, with days above 35 C at about 5, 5 and 2). The cyclone
-  `value` falls by 0.01 at Houston (0.16 to 0.15) and Manila
+  Jakarta 2 to 253, the largest percentage rises from a figure above zero (humid heat sets those bands, with days above
+  35 C at about 5, 5 and 2). The cyclone `value` falls by 0.01 at Houston (0.16 to 0.15) and Manila
   (0.36 to 0.35) in every view, and the cyclone text changes at the five sites with storms (Miami, Houston, Mumbai, Dhaka and
   Manila). Every score, impact, overall and risk figure is the same before and after (a hash of all of them, with heat's and
   cyclone's `value` and `text` left out, is equal).
