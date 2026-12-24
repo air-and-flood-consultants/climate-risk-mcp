@@ -131,6 +131,11 @@ function noteRiver(a) {
   }
 }
 
+// At sea: no climate tile, or no sign of land at the point's 0.25 degree cell: no country, no population figure and no drought
+// index (SPEI-12, the layer build_clim.py takes as its mask of land). Null, not 0: a thinly peopled cell stores a population
+// of 0, and 0 is a drought index value.
+export const atSea = (c) => c.tas_hist == null || (c.country == null && c.popd == null && c.spei_hist == null);
+
 export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAssets } = {}) {
   const { assets, dropped } = cleanAssets(list, { max });
   if (!assets.length) {
@@ -149,7 +154,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
       reader.point("clim", lat, lon), reader.floodPoint(lat, lon), reader.floodAround(lat, lon, FLOOD_RINGS.near), reader.floodAround(lat, lon, FLOOD_RINGS.far),
       covered ? reader.jrcCells(lat, lon, JRC_WINDOW).catch(() => null) : null,        // a failed read keeps Aqueduct's map for this asset
     ]);
-    if (c.tas_hist == null) { a.problem = "This point is at sea, so it couldn't be scored. Check the coordinates."; delete a.location; return; }
+    if (atSea(c)) { a.problem = "Check the coordinates (swapped, or a minus sign missing?): this point is at sea, or on an island too small for the climate data, so it couldn't be scored."; delete a.location; return; }
     const typed = country(a);
     const gridC = c.country ? COUNTRIES[c.country - 1] : null;
     const code = typed?.code || a.location.country_code || (gridC && gridC[0]) || null;
