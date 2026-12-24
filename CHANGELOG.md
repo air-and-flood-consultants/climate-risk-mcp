@@ -46,6 +46,9 @@ each map names Natural Earth and is longer. No figure, score or table changes.
 
 - The map pages' right column in the per-hazard PDFs is set a point closer at each of its four gaps so that the coast note
   fits; no wording changes.
+- The ZIP of the 12 sample assets is about 8.3 MB with the coast and borders drawn. On 23 December 2026 it was about 6.3 MB
+  without them, on another branch (c133), so it grows by about 2.0 MB (32%). It stays well under its 24 MiB limit, so
+  nothing is left out.
 - `scripts/grids/build_basemap.py` (new, Python standard library only) cuts Natural Earth 1:10m coastline and admin 0 boundary lines
   (land), version 5.1.2 (public domain), into the ten-degree tiles of c003's format. A segment longer than 1 degree is split into
   parts of at most 1 degree, each part goes into every tile its two ends span, and every vertex is rounded to 1/2000 degree (about
@@ -58,8 +61,8 @@ each map names Natural Earth and is longer. No figure, score or table changes.
   bytes, in order). A map whose tile cannot be read still draws neither coast nor borders and says so. The Worker does not hash
   tiles as it reads them; the tests do, so a damaged or edited tile fails `npm test`.
 - `robots.txt` gains `Disallow: /basemap/`. `DATA-LICENCES.md` has a row for the two Natural Earth files (public domain, as the
-  1:50m row). `docs/METHODOLOGY.md` section 2 says what is drawn, and where a map and the table agree: for the flood maps in bands 3
-  to 5, for the six climate hazards in every band (the wording of c003's code review).
+  1:50m row). `docs/METHODOLOGY.md` section 2 says what is drawn, and where a map and the table agree: for river and coastal
+  flooding in bands 3 to 5, for sea level rise in bands 4 and 5, for the six climate hazards in every band (corrected by c183).
 - c003's entry below is corrected: its two window replies "reply as before, to 12 significant figures", and a stray line break is
   closed.
 - Tests: `test/unit/c099-basemap-tiles.test.mjs` (the tile set against the manifest, every tile parsed and hashed, real tiles read for
@@ -67,6 +70,7 @@ each map names Natural Earth and is longer. No figure, score or table changes.
   c003's block of `test/unit.mjs` that assumed an empty manifest (open sea, the two empty-manifest reads, and the pixel check of
   test 5, which now also keeps clear of coast and border lines), and one in c005's test (P02's `basemap` column in `maps/index.csv`
   is "ne10m", where it was blank). No other test or expected value changes.
+
 ### Changed: the flood limits give published sizes for small rivers and European protection, and say what is counted beyond the standard (wording only, c103, carrying c116)
 
 No score, band, damage, downtime, value at risk or present value changes. No limits item is added.
@@ -85,6 +89,7 @@ No score, band, damage, downtime, value at risk or present value changes. No lim
 
 No number changes. METHODOLOGY section 5 lists the assumptions, with a table of what the main ones do to flood damage at
 the sample assets, and the limit on generic curves names three of them.
+
 ### Documented: North America flood damage at 0 m is 0 by choice (c093)
 
 No number changes. `docs/METHODOLOGY.md` section 5 now gives the reasons and the size, and says that for a North
@@ -996,8 +1001,9 @@ ZIP (c005) to call: no route draws a map, and no download uses one yet.
 
 - `src/maprender.js` draws one hazard in one view round one asset from the squares the card draws: the 41 x 41 flood squares
   of about 1 km (river flood, coastal flood, sea level) and the 17 x 17 climate squares of 0.25 degree (the other six hazards),
-  each in the band colour the card gives it, so the map and the table agree, except for river flood where an asset's score reads
-  the 90 m map (third bullet). The frame is equirectangular and true at the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
+  each in the band colour the card gives it, so the map and the table agree for river and coastal flooding in bands 3 to 5, for
+  sea level rise in bands 4 and 5, for the six climate hazards in every band (corrected by c183), except for river flood where an
+  asset's score reads the 90 m map (third bullet). The frame is equirectangular and true at the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
   are drawn with it. One draw list (`hazardMap`, or `mapWindow`, `basemapFor` and `hazardMapDraw` apart) comes out as
   `charts.js` primitives for the PDF to draw as vectors, and as a paletted PNG from the module's own encoder (`mapPng`):
   a 5 x 7 pixel font, no anti-aliasing, `CompressionStream` for the zlib stream. A chronic hazard or sea level at Today has

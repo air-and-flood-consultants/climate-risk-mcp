@@ -56,13 +56,14 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    The server can also draw the same squares as still maps, for the PDF and ZIP downloads to use (code from 15 December
    2026): one hazard in one view round one asset, in the card's band colours, on an equirectangular frame
    that is true at the window's middle latitude, with the asset's square, a scale bar, a legend and the layer's caption.
-   Coast and borders are Natural Earth 1:10m (public domain, version 5.1.2), cut into ten-degree tiles with coordinates
-   rounded to 1/2000 degree (about 56 m). If a tile the map needs cannot be read, the map draws neither and says "Coast
-   and borders not drawn". For the flood maps, a map and the table agree for bands 3 to 5, because both read the same
-   squares and bands; bands 1 and 2 come from the squares round it, which the dashed outline marks. For the six climate
-   hazards they agree in every band. The one exception is river flood for an asset that uses the 90 m map: the squares
-   stay Aqueduct's 1 km map, so its square can show a different band, and the map says so. Drawing a map changes no
-   score.
+   Coast and borders (code from 23 December 2026) are Natural Earth 1:10m (public domain, version 5.1.2), cut into
+   ten-degree tiles with coordinates rounded to 1/2000 degree (about 56 m). If a tile the map needs cannot be read, the
+   map draws neither and says "Coast and borders not drawn". For river and coastal flooding, a map and the table agree
+   for bands 3 to 5, because both read the same squares and bands; bands 1 and 2 come from the squares round the
+   asset's, which the dashed outline marks. The one exception is river flood for an asset that uses the 90 m map: the
+   squares stay Aqueduct's 1 km map, so its square can show a different band, and the map says so. For sea level rise
+   they agree for bands 4 and 5; band 3 comes from the squares within about 1 km (dashed) and bands 1 and 2 from those
+   within about 10 km (dotted). For the six climate hazards they agree in every band. Drawing a map changes no score.
    A PDF for one asset and one hazard (code from 17 December 2026, made when a user asks for it) holds the same scores,
    figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score.
    A ZIP of the downloads (code from 18 December 2026, made when a user asks for it) holds the PDF summary, the Excel
