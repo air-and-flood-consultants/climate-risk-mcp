@@ -14,7 +14,132 @@ winds and explained flood maps. No sentence is reworded, and no score, figure or
   the temperature rise PDF prints the two sentences about how that figure is measured.
 - The "Data and licences" block of a hazard PDF is no longer split between two pages.
 - For the 12 sample assets, the hazard PDFs with five pages fall from 72 to 24 of 108 (river and coastal flooding).
-  The tightest can take 36 more lines of limits before a sixth page, against 28 before.
+  The tightest can take 31 more lines of limits before a sixth page, against 20 before.
+
+### Added: a note where a hazard scores lower under a higher scenario (c041)
+
+Scores follow the climate data for each scenario, and the data are not always in order. In Mumbai in 2050 rainfall rises
+by 26% under SSP2-4.5 but by 19% under SSP5-8.5, so the site is High overall under the first and Medium under the second.
+That is what the data give, not a calculation error. A view like this now carries a line that says so and names the band
+under the lower scenario. The hazard PDF's star footnote is reworded to cover every kind of flag. No score, figure or
+order has changed.
+
+- Tests: `test/unit/c041-scenario-order.test.mjs`. The filter in `test/unit/c018-scenario-flags.test.mjs` that leaves out
+  the river map's note now leaves out this note too, as neither is borrowed data.
+### Added: coast and borders on the static maps (c099)
+
+No score, impact, value at risk, route, card or tool definition changes, and no library, origin or Content Security Policy entry is
+added. Two downloads look different: the maps in the per-hazard PDFs (`POST /api/export` with `"format": "hazard-pdf"`) and in the
+ZIP (`"format": "zip"`) now draw the coast and the land borders, where c003's maps said "Coast and borders not drawn". The note under
+each map names Natural Earth and is longer. No figure, score or table changes.
+
+- The map pages' right column in the per-hazard PDFs is set a point closer at each of its four gaps so that the coast note
+  fits; no wording changes.
+- `scripts/grids/build_basemap.py` (new, Python standard library only) cuts Natural Earth 1:10m coastline and admin 0 boundary lines
+  (land), version 5.1.2 (public domain), into the ten-degree tiles of c003's format. A segment longer than 1 degree is split into
+  parts of at most 1 degree, each part goes into every tile its two ends span, and every vertex is rounded to 1/2000 degree (about
+  56 m). It stops with exit code 2 and writes nothing when a file is missing, a geometry is not a line, a segment spans more than
+  180 degrees of longitude, a stored coordinate leaves its range, the tiles pass 8,300,000 decoded bytes, or a gzip file passes
+  5 MiB. `--self-test` runs the worked example and the clamps with no data.
+- `public/basemap/ne10m/<row>-<column>.bin` (new, in git: 417 files, 2,018,944 bytes decoded and 1,846,773 gzipped, the largest
+  29,673) and `src/basemap.generated.js`, which now lists the
+  tiles with the SHA-256 of the two source files, the decoded `bytes` and `content_sha256` (the SHA-256 of every tile's decoded
+  bytes, in order). A map whose tile cannot be read still draws neither coast nor borders and says so. The Worker does not hash
+  tiles as it reads them; the tests do, so a damaged or edited tile fails `npm test`.
+- `robots.txt` gains `Disallow: /basemap/`. `DATA-LICENCES.md` has a row for the two Natural Earth files (public domain, as the
+  1:50m row). `docs/METHODOLOGY.md` section 2 says what is drawn, and where a map and the table agree: for the flood maps in bands 3
+  to 5, for the six climate hazards in every band (the wording of c003's code review).
+- c003's entry below is corrected: its two window replies "reply as before, to 12 significant figures", and a stray line break is
+  closed.
+- Tests: `test/unit/c099-basemap-tiles.test.mjs` (the tile set against the manifest, every tile parsed and hashed, real tiles read for
+  Rotterdam, Miami and Fiji, a coast pixel read back from a PNG, `robots.txt`). Pinned values that change, on purpose: four checks in
+  c003's block of `test/unit.mjs` that assumed an empty manifest (open sea, the two empty-manifest reads, and the pixel check of
+  test 5, which now also keeps clear of coast and border lines), and one in c005's test (P02's `basemap` column in `maps/index.csv`
+  is "ne10m", where it was blank). No other test or expected value changes.
+### Changed: the flood limits give published sizes for small rivers and European protection, and say what is counted beyond the standard (wording only, c103, carrying c116)
+
+No score, band, damage, downtime, value at risk or present value changes. No limits item is added.
+
+- The protection limit says damage counts nothing up to the FLOPROS standard and the full mapped depth beyond it, so an
+  overtopped defence that still holds back water is counted as absent, which overstates flooding against a hydraulic
+  model (Lasch et al. 2026, a preprint). It also says FLOPROS can be optimistic for rivers in Europe: 100 years for
+  England outside London, while the Environment Agency's own standards for England average 30 (Paprotny et al. 2025).
+  Neither effect has been sized for the engine.
+- The small-rivers limit gives a finer global model's published hit rate, on average 42% in basins under 50 km2 against
+  62% at 1,000 km2 or more (Sadana et al. 2026), and says the engine's maps are likely to find less.
+- `docs/METHODOLOGY.md` section 7 and the generated section 8 follow, with five references.
+- Tests: `test/unit/c103-flood-limits-numbers.test.mjs`.
+
+### Documented: what the damage figures assume about the building (c095)
+
+No number changes. METHODOLOGY section 5 lists the assumptions, with a table of what the main ones do to flood damage at
+the sample assets, and the limit on generic curves names three of them.
+
+### Documented: North America flood damage at 0 m is 0 by choice (c093)
+
+No number changes. `docs/METHODOLOGY.md` section 5 now gives the reasons and the size, and says that for a North
+American home in shallow water the engine's damage is at the low end of what JRC's database allows.
+
+### Fixed: points in the open sea are refused, as the documents say (c168)
+
+The documents said that a point at sea is reported, not scored, but the engine refused one only where there is no climate
+tile. Half the cells inside the tiles have no country, and a point there was scored with no warning: London with its
+latitude and longitude swapped falls in the Indian Ocean and got a score.
+
+- A point now counts as at sea where there is no climate tile, or where its 0.25 degree cell holds none of three signs of
+  land: a country, a population figure or a drought index (SPEI-12) value. All three layers are already in the tiles, so no
+  data changes. Of the 612,800 cells in the tiles, 264,884 are now refused (before: none). Of the 304,462 with no country,
+  39,578 are still scored.
+- Checked by name: 29 small islands (Hanga Roa on Easter Island among them), harbours, estuaries, reclaimed land, the 12
+  sample assets and 9 test points are scored; seven points in the open sea are refused. No inhabited island that was
+  checked and has a climate tile is refused. A few small islands have no tile and are refused, as before.
+- A point that is still scored gets exactly the figures it had before.
+- The reason now reads: "Check the coordinates (swapped, or a minus sign missing?): this point is at sea, or on an island
+  too small for the climate data, so it couldn't be scored."
+- For API users: such an asset now has `problem` set and `location`, `overall`, `scores` and `risk` null, and is left out of
+  the portfolio totals.
+- Still scored, with no warning: a point in the sea within three cells of land as the country or drought layer sees it
+  (0.75 degree, up to about 80 km north to south, and further on the diagonal). The drought layer's own land reaches
+  past the real coast in places, so some points more than 100 km offshore are still scored. Of six sample assets moved
+  into the sea by flipping the sign of the latitude, five are refused and one (in the South Pacific) is still scored,
+  because the drought layer has a value there. The map still colours squares in the open sea, though an asset there is
+  not scored.
+- The c133 entry below calls the scoring of 28.75 N, 154.75 W "a known fault, to be fixed separately". That point is no
+  longer scored.
+
+### Fixed: the exports say what the figures are, carry the flags and label units right (c036)
+
+The CSV, the Excel workbook and the portfolio PDF (and so the ZIP) now share one sentence on what the damage and
+disruption figures are: expected annual figures, before insurance and any measures at the site, after the regional flood
+protection standard where there is one, in the currency of the values given. A second text says why a hazard score and a
+damage figure can disagree. No score, band, damage or money figure has changed, and the JSON result is as before.
+
+- **Portfolio PDF.** On page 1, a view that uses data borrowed from another scenario or year now has a star, and the
+  method pages list the flags of those seven views, with the number of assets each applies to. The downtime header says
+  it is a sum. The longer method pages take the PDF for the 12-asset sample portfolio from 7 pages to 8. No text is cut.
+- **Excel, a new figure.** The Summary sheet gives the value of the assets rated High or above, beside the share. It is
+  the full value of those assets, not a loss. Where only some assets have a value, the second line of the sheet says
+  how many.
+- **Excel, what moves for a reader that finds cells by position:**
+  - Summary: the new column is I, so the five columns from "Expected annual damage (value)" to "Annual loss incl.
+    disruption" move from I to M to J to N.
+  - Summary: a new paragraph in row 3 moves every row below it down by one ("Portfolio by view" from row 4 to 5, its
+    header from 5 to 6), and a second new paragraph under "How to read this" moves the rows after it down by two.
+  - Impacts: "Notes" moves from column N to P. Columns A to M keep their places.
+  - Method: two new paragraphs, under "Scale" and under "Impacts", move the rows below them down.
+- **Excel, two values that change:**
+  - The 1-in-100 cyclone wind is now the 1-minute wind the card shows, in a new column N, "1-in-100 wind, 1-minute
+    (m/s)". It is the 10-minute wind divided by 0.88 (Bloemendaal et al. 2020b) and rounded to a whole number, so it
+    reads about 13.6% higher than before. It is a change of averaging time, not a new estimate. Column K is now
+    "1-in-100 flood depth (m)" and holds flood depths only.
+  - The longest dry spell has left "Days affected a year" for a new column O, "Longest dry spell (days)". The number is
+    the same.
+- **Excel, layout.** The long paragraphs on Summary and Method are merged across several columns, with the row height
+  set, so that they can be read. In them, the scenario text now says that the Notes columns flag the stand-ins, not the
+  card.
+- Tests: `test/unit/c036-exports-wording.test.mjs`. Existing checks that changed: the Method sheet's data centre
+  sentence is now in one merged range (`test/unit.mjs`), and the portfolio PDF's page count may be 7 or 8
+  (`test/unit.mjs`, `test/unit/c005-zip-export.test.mjs`).
 
 ### Changed: the cyclone score's four IBTrACS layers are rebuilt from one pinned file (c133)
 
@@ -58,6 +183,7 @@ from has been replaced by NCEI, and its hash was not recorded.
 - **Tests.** `test/unit/c133-clim-tc-layers.test.mjs`: the manifest has 206 layers and 383 tiles, `tas_hist` is layer 0
   (scale 100), `popd` has scale 1, and the four cyclone layers are 164 to 167 with scales 1,000, 1,000, 1,000 and 1.
   No existing test changes.
+
 ### Changed: the sea level data's three required citations, and a limit on land motion (c033)
 
 No score, band, depth, damage or money figure changes. The credit for the sea level data now names Fox-Kemper et al.
@@ -70,6 +196,7 @@ be missing, and that the figure does not set the score. The layers' area mean wa
 - Tests: `test/unit/c033-sea-level-credit.test.mjs`.
 - Pinned values that changed, because the list of limits grew from nine to ten: the counts and the lists of which limits
   apply to each hazard, in `test/unit.mjs` and `test/unit/c064-river-limits.test.mjs`.
+
 ### Fixed: PV farms, hyphenated solar and wind farms, and "Hyperscaler" reach the class they name (c143)
 
 "Solar farm" was industrial and "Solar PV farm" agricultural; "Hyperscale" was a data centre and "Hyperscaler" the assumed
@@ -162,6 +289,7 @@ is interpolated within its own scenario. No score, damage or money figure has ch
   rise PDFs (`test/unit.mjs`), the flag lists of `test/unit/c005-zip-export.test.mjs`, the `/api/flood-window` hashes of
   P02, P03 and P11 (their replies differ only in the notes of the six SSP2-4.5 and SSP5-8.5 views), and the key list of a
   future cyclone score in `test/unit/c038-cyclone-cap.test.mjs`, which now ends in `notes`.
+
 ### Removed: two dead test files (c098)
 
 Tests only. No file in `src/`, `public/` or `scripts/` changes, so no score, impact, card, route or tool definition moves,
@@ -179,6 +307,7 @@ December 2026 and checked against the CLIMADA and physrisk copies. They match th
 rounding except at 0 m and for North America industry, where the report's Table 3-12 is up to 0.031 lower and the
 engine follows the database. The engine sets every curve to 0 at 0 m, leaving out the damage JRC gives North America
 at 0 m for basements. The code comments, METHODOLOGY section 5 and its references, and DATA-LICENCES now say so.
+
 ### Fixed: page 1 of the PDF says when its Most exposed assets list is cut (c127)
 
 The "Most exposed assets" list on page 1 of the portfolio PDF stops when the page runs out, and nothing said so: with a map
@@ -858,8 +987,7 @@ ZIP (c005) to call: no route draws a map, and no download uses one yet.
 - `src/maprender.js` draws one hazard in one view round one asset from the squares the card draws: the 41 x 41 flood squares
   of about 1 km (river flood, coastal flood, sea level) and the 17 x 17 climate squares of 0.25 degree (the other six hazards),
   each in the band colour the card gives it, so the map and the table agree, except for river flood where an asset's score reads
-  the 90 m map (third bullet). The frame is equirectangular and true at
-  the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
+  the 90 m map (third bullet). The frame is equirectangular and true at the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
   are drawn with it. One draw list (`hazardMap`, or `mapWindow`, `basemapFor` and `hazardMapDraw` apart) comes out as
   `charts.js` primitives for the PDF to draw as vectors, and as a paletted PNG from the module's own encoder (`mapPng`):
   a 5 x 7 pixel font, no anti-aliasing, `CompressionStream` for the zlib stream. A chronic hazard or sea level at Today has
@@ -871,7 +999,7 @@ ZIP (c005) to call: no route draws a map, and no download uses one yet.
   makes the map's note say so, and `meta.river_map` carries it.
 - Moved, not rewritten: the two window replies and their constants are now in `src/window.js` (`floodWindowReply`, and
   `hazardWindow`, which takes a `Reader` and an optional list of views, so one map scores 289 squares once, not 19 times), and
-  `SWAP` is in `src/ascii.js`. `/api/flood-window` and `/api/hazard-window` reply as before: 21 SHA-256 hashes from main at
+  `SWAP` is in `src/ascii.js`. `/api/flood-window` and `/api/hazard-window` reply as before, to 12 significant figures: 21 SHA-256 hashes from main at
   1e8e5f5 are checked.
 - `/basemap/*` joins the static assets; the stdio build reads a basemap tile from its own `public/` folder or answers 404, and
   never fetches one from the hosted copy; `npm run dev:slim` copies `public/basemap/ne10m/` when it exists.

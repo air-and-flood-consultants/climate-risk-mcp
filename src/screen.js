@@ -34,6 +34,8 @@ export const SCENARIO_PARTS = [
   { text: "Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014.", hazards: ["temperature_rise"] },
   { text: "It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole.", hazards: ["temperature_rise"] },
   { text: "The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026).", hazards: "all" },
+  { text: "A hazard can score lower under a higher scenario than under the next lower one for the same year: scores follow the data and are not put in order. Where that happens, a note says so in the asset's detail in the card, the Notes columns of the CSV and Excel files, and the hazard PDFs.", hazards: "all" },   // c041
+  { text: "IPCC AR6 projects \"no discernible differences\" in precipitation changes between SSPs in 2021-2040 (Working Group I, Chapter 4, page 556).", hazards: ["precipitation_change"] },   // c041
 ];
 export const scenariosFor = (hazard) => partsText(SCENARIO_PARTS, hazard);
 
@@ -50,13 +52,13 @@ export const METHOD = {
   limits: [
     "Indicative screening for portfolio prioritisation, of the kind used in TCFD and ISSB (IFRS S2) disclosures. It is not a site-specific risk assessment, a flood risk assessment or a valuation.",
     "Each asset is a single point. Flood maps are on a 90 m grid for rivers (1 km where it is not used) and a 1 km grid for coasts, and climate indicators on a 25 km grid, so local features (defences, drainage, ground levels, building design) are not represented.",
-    "River and coastal flood maps show depths without local defences, and the flood scores use those depths. FLOPROS protection standards lower only the flood damage, downtime, days affected and value at risk: for rivers, the recorded design or policy standard, else in most places one modelled from national income and flood risk; for coasts, a recorded design or policy standard, else one taken from a recorded area within 0.75 degree (about 80 km), else none (which can mean no record rather than no defences). Surface water (pluvial) flooding and groundwater are not included, so an asset outside the mapped flood areas can still flood. In every future view the protection standard stays at today's return period, which assumes defences are raised as floods grow; where floods grow, defences kept at today's height would give higher future damage than shown.",
-    "Small rivers and streams are not in the river flood maps. The 90 m map (JRC) models only rivers that drain more than 500 km2, and the 1 km map (WRI Aqueduct), used where the 90 m map is not, floods land only from rivers above a size threshold, so a Very low river flood score can mean the nearby river is not modelled, not that it cannot flood. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level flood mapping, for flat lowland rivers (the simplified method leaves out backwater) or for assessing the effect of bridges, levees and weirs. Where the 1 km river map has no value at a point (on water or at the shore) and no flood is mapped within about 1 km, the river score is Very low by default and its text says there is no river flood data.",
+    "River and coastal flood maps show depths without local defences, and the flood scores use those depths. FLOPROS protection standards lower only the flood damage, downtime, days affected and value at risk: for rivers, the recorded design or policy standard, else in most places one modelled from national income and flood risk; for coasts, a recorded design or policy standard, else one taken from a recorded area within 0.75 degree (about 80 km), else none (which can mean no record rather than no defences). Surface water (pluvial) flooding and groundwater are not included, so an asset outside the mapped flood areas can still flood. In every future view the protection standard stays at today's return period, which assumes defences are raised as floods grow; where floods grow, defences kept at today's height would give higher future damage than shown. Damage counts nothing up to the protection standard and the full mapped depth beyond it, so an overtopped defence that still holds back water is counted as absent. A preprint finds that, against a hydraulic model, this overstates flooding, most just above the design level (Lasch et al. 2026: mainly flooded urban area, not damage). For rivers in Europe FLOPROS can be optimistic, which would make damage too low: it gives 100 years for England outside London, while the Environment Agency's own standards for England average 30 by dike length (Paprotny et al. 2025). That study's model gives damaging flooding somewhere in a region about once every 22 years on average, against 186 in FLOPROS; this is not a design standard or the chance at one site, its skill is moderate and it covers Europe only. Neither effect has been sized.",
+    "Small rivers and streams are not in the river flood maps. The 90 m map (JRC) models only rivers that drain more than 500 km2, and the 1 km map (WRI Aqueduct), used where the 90 m map is not, floods land only from rivers above a size threshold, so a Very low river flood score can mean the nearby river is not modelled, not that it cannot flood. For scale, a finer global model (SFINCS, 30 m terrain) found on average 42% of the observed flooded pixels in basins with an upstream area under 50 km2, against 62% at 1,000 km2 or more (Sadana et al. 2026). It includes many of these rivers and the engine's maps do not, so they are likely to find less; their own figure has not been measured. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level flood mapping, for flat lowland rivers (the simplified method leaves out backwater) or for assessing the effect of bridges, levees and weirs. Where the 1 km river map has no value at a point (on water or at the shore) and no flood is mapped within about 1 km, the river score is Very low by default and its text says there is no river flood data.",
     "Coastal flood maps use modelled extreme sea levels on a global 1 km terrain model and leave out waves. Today's coastal map includes no land subsidence; the 2030, 2050 and 2080 maps add subsidence modelled from groundwater extraction, not measured, so a coastal city sinking faster than modelled can flood sooner and deeper than shown.",
     "The local sea level rise figure is the median of the IPCC AR6 projections. It includes long-term land motion as one constant rate at each place, estimated from tide gauges, so fast local sinking, for example where groundwater is pumped, can be missing and the rise there can be greater than shown. The sea level rise score does not use this figure: it comes from the coastal flood maps, whose subsidence is modelled separately.",
     "Wind covers tropical cyclones only. Extratropical windstorms, such as the European winter storms that are a major cause of insurance losses, are not modelled, so a Very low tropical cyclone score says nothing about wind risk in Europe or at other high latitudes.",
     "Climate projections are the median of the model ensemble; individual models and years vary widely around it.",
-    "Damage and disruption use generic published curves for the asset type, not the building's own design, contents, defences or insurance. Treat them as indicative orders of magnitude for comparing assets, not loss estimates.",
+    "Damage and disruption use generic published curves for the asset type, not the building's own design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (AFC's methodology, section 5, sizes each). Treat results as orders of magnitude for comparing assets, not loss estimates.",
     "Chronic hazards (temperature rise, rainfall change, drought, sea level rise) are shown as changes and scores and are not converted into money, apart from their effect on flooding and heat.",
   ],
 };
@@ -154,6 +156,34 @@ function noteRiver(a) {
   }
 }
 
+// Scenario order (c041). Each view is scored from the figures it reads (some are borrowed), and scenarios are not put in
+// order. A hazard that scores lower than under the next lower scenario of the same family for the same year gets one note,
+// last in that view's notes; no score changes. The note goes on to say that the overall score is lower too where this hazard
+// counts towards it, the overall is lower, and this hazard's score under the lower scenario was the overall there. Reads
+// a.overall.
+export function noteOrder(a) {
+  for (const h of HORIZONS) {
+    if (!h.family) continue;
+    const ids = Object.keys(SCENARIOS[h.family]);                // in rising order of forcing
+    const below = ids[ids.indexOf(h.scenario) - 1];
+    if (!below) continue;                                        // the lowest scenario of a family
+    const under = `${h.family}${below}_${h.year}`;
+    for (const z of HAZARDS) {
+      const s = a.scores[z.id]?.[h.id], was = a.scores[z.id]?.[under]?.score;
+      if (s?.score == null || was == null || s.score >= was) continue;
+      const overallToo = !z.indicator && a.overall[h.id].score < a.overall[under].score && was === a.overall[under].score;
+      // The words ": scored lower than under " are fixed: c036 and c162 tell this note from borrowed data by them.
+      // A new array, as in noteRiver: the river and coastal scores share one.
+      s.notes = [...(s.notes || []), `${z.label}: scored lower than under ${SCENARIOS[h.family][below].label} for the same year (${BANDS[was].label} there)${overallToo ? ", and the overall score is lower too" : ""}`];
+    }
+  }
+}
+
+// At sea: no climate tile, or no sign of land at the point's 0.25 degree cell: no country, no population figure and no drought
+// index (SPEI-12, the layer build_clim.py takes as its mask of land). Null, not 0: a thinly peopled cell stores a population
+// of 0, and 0 is a drought index value.
+export const atSea = (c) => c.tas_hist == null || (c.country == null && c.popd == null && c.spei_hist == null);
+
 export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAssets } = {}) {
   const { assets, dropped } = cleanAssets(list, { max });
   if (!assets.length) {
@@ -172,7 +202,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
       reader.point("clim", lat, lon), reader.floodPoint(lat, lon), reader.floodAround(lat, lon, FLOOD_RINGS.near), reader.floodAround(lat, lon, FLOOD_RINGS.far),
       covered ? reader.jrcCells(lat, lon, JRC_WINDOW).catch(() => null) : null,        // a failed read keeps Aqueduct's map for this asset
     ]);
-    if (c.tas_hist == null) { a.problem = "This point is at sea, so it couldn't be scored. Check the coordinates."; delete a.location; return; }
+    if (atSea(c)) { a.problem = "Check the coordinates (swapped, or a minus sign missing?): this point is at sea, or on an island too small for the climate data, so it couldn't be scored."; delete a.location; return; }
     const typed = country(a);
     const gridC = c.country ? COUNTRIES[c.country - 1] : null;
     const code = typed?.code || a.location.country_code || (gridC && gridC[0]) || null;
@@ -188,6 +218,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
     a.scores = scoreLocation(c, f, f1, f10, a.ctx);
     noteRiver(a);
     a.overall = overall(a.scores);
+    noteOrder(a);
     a.risk = riskOf(a);
   };
   for (let k = 0; k < order.length; k += 6) await Promise.all(order.slice(k, k + 6).map(one));

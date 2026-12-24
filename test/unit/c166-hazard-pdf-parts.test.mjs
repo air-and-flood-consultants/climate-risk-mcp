@@ -95,20 +95,24 @@ const FLOOD_RUNS = " Future flood maps exist only for RCP4.5 and RCP8.5, to 2080
 const GAPS = " Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100).";
 const STARS = " All of these are stand-ins: this PDF stars them; see Flags.";
 const CMIP7 = " The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026).";
+// c041's sentences: the first two close every text, the third only rainfall's.
+const ORDER = " A hazard can score lower under a higher scenario than under the next lower one for the same year: scores follow the data and are not put in order. Where that happens, a note says so in the asset's detail in the card, the Notes columns of the CSV and Excel files, and the hazard PDFs.";
+const RAIN = " IPCC AR6 projects \"no discernible differences\" in precipitation changes between SSPs in 2021-2040 (Working Group I, Chapter 4, page 556).";
+const END = CMIP7 + ORDER;
 const INDICATORS = BASE + "climate indicators 1995-2014).";
-const HEAT = INDICATORS + YEARS_TEXT + SETS + GAPS + STARS + CMIP7;
+const HEAT = INDICATORS + YEARS_TEXT + SETS + GAPS + STARS + END;
 const PRINTED = {
-  river_flood: MAPS + YEARS_TEXT + FLOOD_RUNS + STARS + CMIP7,
-  coastal_flood: MAPS + YEARS_TEXT + FLOOD_RUNS + STARS + CMIP7,
+  river_flood: MAPS + YEARS_TEXT + FLOOD_RUNS + STARS + END,
+  coastal_flood: MAPS + YEARS_TEXT + FLOOD_RUNS + STARS + END,
   tropical_cyclone: BASE + "cyclones 1980-2024)." + YEARS_TEXT +
-    " Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming." + STARS + CMIP7,
-  wildfire: BASE + "climate indicators 1995-2014; wildfire 2001-2020)." + YEARS_TEXT + SETS + GAPS + " Where a site has no fire weather data, wildfire damage keeps today's burn chance." + STARS + CMIP7,
+    " Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming." + STARS + END,
+  wildfire: BASE + "climate indicators 1995-2014; wildfire 2001-2020)." + YEARS_TEXT + SETS + GAPS + " Where a site has no fire weather data, wildfire damage keeps today's burn chance." + STARS + END,
   extreme_heat: HEAT,
   temperature_rise: INDICATORS + YEARS_TEXT + SETS +
-    " Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole." + CMIP7,
-  precipitation_change: INDICATORS + YEARS_TEXT + SETS + CMIP7,
+    " Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole." + END,
+  precipitation_change: INDICATORS + YEARS_TEXT + SETS + END + RAIN,
   drought: HEAT,
-  sea_level_rise: MAPS + YEARS_TEXT + FLOOD_RUNS + GAPS + STARS + CMIP7,
+  sea_level_rise: MAPS + YEARS_TEXT + FLOOD_RUNS + GAPS + STARS + END,
 };
 for (const h of HAZARD_IDS) {
   ok(!!PRINTED[h], `c166: ${h} has a written scenario text`);
@@ -140,6 +144,15 @@ eq([made, badPages], [108, []], `c166: all 108 sample hazard PDFs have ${HAZARD_
 ok(tightest.room >= 10, `c166: every sample hazard PDF has at least 10 lines of room before a page more (tightest: ${tightest.name} with ${tightest.room})`);
 eq(badText, [], "c166: every hazard PDF draws its own scenario text, and none says \"the card flags these\"");
 eq(split, [], "c166: in every hazard PDF the \"Data and licences\" heading and the whole of its credits are on the last page together");
+// The check above only bites while some sample PDF's block falls on a page edge, which the wording decides. So walk one over an
+// edge: each step adds at most one line above the block, and 65 steps add more than a page holds.
+const splitAt = [];
+for (let n = 0; n <= 64; n++) {
+  const longer = { ...full, method: { ...full.method, scale: full.method.scale + " word".repeat(25 * n) } };
+  const bodies = await bodiesOf(await buildHazardPdf({ result: longer, asset: assets[0], hazard: "river_flood", maps: [null, null], reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example" }));
+  if (bodies.findIndex((t) => t.includes("Data and licences")) !== bodies.length - 1) splitAt.push(n);
+}
+eq(splitAt, [], "c166: the credits block stays whole wherever the text above it ends");
 
 // ---------------------------------------------------------------- 8. the full texts elsewhere
 const portfolio = (await bodiesOf(await buildPdf({ result: full, image: null, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: LINKS.pdfFooter }))).join(" ");

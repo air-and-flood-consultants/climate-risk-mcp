@@ -255,7 +255,9 @@ local knowledge, and commission site assessments where the screening points to h
   defences are raised to keep today's standard.
 - Wind covers tropical cyclones only; extratropical windstorms such as the European winter storms are not modelled.
 - Projections are ensemble medians; individual models and years vary widely around them.
-- Damage and disruption use generic curves for the asset type. Treat them as orders of magnitude for comparing assets.
+- Damage and disruption use generic curves for the asset type. Flood damage assumes no raised floor, 40% of the value never
+  damaged, and defences that hold to their standard; METHODOLOGY section 5 shows how much each matters. Treat results as
+  orders of magnitude for comparing assets.
 - Known weak spots, such as built-up coastal cities on the 1 km coastal maps and landscape fire near cities, are listed
   in [the methodology](docs/METHODOLOGY.md#7-known-weak-spots). Help fixing them is very welcome.
 
@@ -284,7 +286,7 @@ node bin/climate-risk-mcp.mjs
 
 ### Hazard data (tiles)
 
-The tiles (about 7,400 files, 520 MB) are not in git. Three ways to get them:
+The hazard tiles (about 7,400 files, 520 MB) are not in git; the coast and border tiles for the static maps (`public/basemap/ne10m/`, 417 files, about 1.8 MB) are. Three ways to get the hazard tiles:
 
 1. **Do nothing**: the stdio build fetches the tiles it needs from the hosted endpoint and caches them.
 2. **Download the release**: `grids-clim.tar` and `grids-flood.tar` from the
@@ -333,7 +335,7 @@ nothing is stored or logged, and the reply is about 33 kB. It also gives the sea
 square of the 17 x 17 window of 0.25 degree climate cells round that point (about 470 km north to south), which the
 result card draws as its layer for the six climate hazards (`tropical_cyclone`, `wildfire`, `extreme_heat`,
 `temperature_rise`, `precipitation_change`, `drought`). Each square is scored by the same code that scores an asset at its
-centre. For each view (19, or the 18 future ones for the three chronic hazards) `views` holds a string of 289 digits
+centre. Squares in the open sea are coloured too, though an asset there is not scored. For each view (19, or the 18 future ones for the three chronic hazards) `views` holds a string of 289 digits
 (0 none, 1 to 5), laid out row by row, and the figures that set the band, rounded toward zero so that they never read
 into the band above (`measures` names them; the ones that do not change with the view are in `fixed`). The reply also
 has the window's position (`r0`, `c0`, `north`, `west`, `res`), the legend, the data source and licences and what AFC
@@ -346,12 +348,13 @@ kept for 24 hours. With `"format": "hazard-pdf"` it makes the PDF of one asset a
 `{"format": "hazard-pdf", "hazard": "coastal_flood", "assets": [{"name": "Rotterdam DC", "latitude": 51.952, "longitude": 4.045, "type": "warehouse", "value": 22000000}]}`.
 Send exactly one located asset and one of the nine hazard ids (`river_flood`, `coastal_flood`, `tropical_cyclone`, `wildfire`,
 `extreme_heat`, `temperature_rise`, `precipitation_change`, `drought`, `sea_level_rise`), or the answer is 400. An asset at sea
-answers 422 with the reason. The reply has the same three fields, and the file is named
+(see METHODOLOGY, section 2) answers 422 with the reason. The reply has the same three fields, and the file is named
 `AFC-climate-risk-screening-<date>-<asset name>-<hazard>.pdf`, where `<asset name>` is the name in lower case, in plain letters
 and digits with "-" between words, cut to 40 characters (`rotterdam-port-warehouse`). The PDF has four or five A4 landscape pages: the band for all 19
-views with the reasons, figures and flags for data borrowed from another scenario or year, two maps (today and 2050 under
-SSP5-8.5 for the five acute hazards; 2050 and 2100 under SSP5-8.5 for the four chronic ones), and the method, sources and
-limits that apply to that hazard. The server draws it when asked and keeps it for 24 hours.
+views with the reasons, figures and flags for data borrowed from another scenario or year or for a score lower than under a
+lower scenario, two maps (today and 2050 under SSP5-8.5 for the five acute hazards; 2050 and 2100 under SSP5-8.5 for the
+four chronic ones), and the method, sources and limits that apply to that hazard. The server draws it when asked and keeps
+it for 24 hours.
 
 With `"format": "zip"` the reply is the same three fields and the file is `AFC-climate-risk-screening-<date>.zip`, kept for 24
 hours. It holds the PDF summary, the Excel workbook and the CSV; the seven charts of the PDF summary as PNGs; for each of the 12
