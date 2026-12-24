@@ -286,7 +286,7 @@ node bin/climate-risk-mcp.mjs
 
 ### Hazard data (tiles)
 
-The tiles (about 7,400 files, 520 MB) are not in git. Three ways to get them:
+The hazard tiles (about 7,400 files, 520 MB) are not in git; the coast and border tiles for the static maps (`public/basemap/ne10m/`, 417 files, about 1.8 MB) are. Three ways to get the hazard tiles:
 
 1. **Do nothing**: the stdio build fetches the tiles it needs from the hosted endpoint and caches them.
 2. **Download the release**: `grids-clim.tar` and `grids-flood.tar` from the

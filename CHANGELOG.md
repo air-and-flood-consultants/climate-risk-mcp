@@ -12,6 +12,49 @@ order has changed.
 
 - Tests: `test/unit/c041-scenario-order.test.mjs`. The filter in `test/unit/c018-scenario-flags.test.mjs` that leaves out
   the river map's note now leaves out this note too, as neither is borrowed data.
+### Added: coast and borders on the static maps (c099)
+
+No score, impact, value at risk, route, card or tool definition changes, and no library, origin or Content Security Policy entry is
+added. Two downloads look different: the maps in the per-hazard PDFs (`POST /api/export` with `"format": "hazard-pdf"`) and in the
+ZIP (`"format": "zip"`) now draw the coast and the land borders, where c003's maps said "Coast and borders not drawn". The note under
+each map names Natural Earth and is longer. No figure, score or table changes.
+
+- The map pages' right column in the per-hazard PDFs is set a point closer at each of its four gaps so that the coast note
+  fits; no wording changes.
+- `scripts/grids/build_basemap.py` (new, Python standard library only) cuts Natural Earth 1:10m coastline and admin 0 boundary lines
+  (land), version 5.1.2 (public domain), into the ten-degree tiles of c003's format. A segment longer than 1 degree is split into
+  parts of at most 1 degree, each part goes into every tile its two ends span, and every vertex is rounded to 1/2000 degree (about
+  56 m). It stops with exit code 2 and writes nothing when a file is missing, a geometry is not a line, a segment spans more than
+  180 degrees of longitude, a stored coordinate leaves its range, the tiles pass 8,300,000 decoded bytes, or a gzip file passes
+  5 MiB. `--self-test` runs the worked example and the clamps with no data.
+- `public/basemap/ne10m/<row>-<column>.bin` (new, in git: 417 files, 2,018,944 bytes decoded and 1,846,773 gzipped, the largest
+  29,673) and `src/basemap.generated.js`, which now lists the
+  tiles with the SHA-256 of the two source files, the decoded `bytes` and `content_sha256` (the SHA-256 of every tile's decoded
+  bytes, in order). A map whose tile cannot be read still draws neither coast nor borders and says so. The Worker does not hash
+  tiles as it reads them; the tests do, so a damaged or edited tile fails `npm test`.
+- `robots.txt` gains `Disallow: /basemap/`. `DATA-LICENCES.md` has a row for the two Natural Earth files (public domain, as the
+  1:50m row). `docs/METHODOLOGY.md` section 2 says what is drawn, and where a map and the table agree: for the flood maps in bands 3
+  to 5, for the six climate hazards in every band (the wording of c003's code review).
+- c003's entry below is corrected: its two window replies "reply as before, to 12 significant figures", and a stray line break is
+  closed.
+- Tests: `test/unit/c099-basemap-tiles.test.mjs` (the tile set against the manifest, every tile parsed and hashed, real tiles read for
+  Rotterdam, Miami and Fiji, a coast pixel read back from a PNG, `robots.txt`). Pinned values that change, on purpose: four checks in
+  c003's block of `test/unit.mjs` that assumed an empty manifest (open sea, the two empty-manifest reads, and the pixel check of
+  test 5, which now also keeps clear of coast and border lines), and one in c005's test (P02's `basemap` column in `maps/index.csv`
+  is "ne10m", where it was blank). No other test or expected value changes.
+### Changed: the flood limits give published sizes for small rivers and European protection, and say what is counted beyond the standard (wording only, c103, carrying c116)
+
+No score, band, damage, downtime, value at risk or present value changes. No limits item is added.
+
+- The protection limit says damage counts nothing up to the FLOPROS standard and the full mapped depth beyond it, so an
+  overtopped defence that still holds back water is counted as absent, which overstates flooding against a hydraulic
+  model (Lasch et al. 2026, a preprint). It also says FLOPROS can be optimistic for rivers in Europe: 100 years for
+  England outside London, while the Environment Agency's own standards for England average 30 (Paprotny et al. 2025).
+  Neither effect has been sized for the engine.
+- The small-rivers limit gives a finer global model's published hit rate, on average 42% in basins under 50 km2 against
+  62% at 1,000 km2 or more (Sadana et al. 2026), and says the engine's maps are likely to find less.
+- `docs/METHODOLOGY.md` section 7 and the generated section 8 follow, with five references.
+- Tests: `test/unit/c103-flood-limits-numbers.test.mjs`.
 
 ### Documented: what the damage figures assume about the building (c095)
 
@@ -138,6 +181,7 @@ be missing, and that the figure does not set the score. The layers' area mean wa
 - Tests: `test/unit/c033-sea-level-credit.test.mjs`.
 - Pinned values that changed, because the list of limits grew from nine to ten: the counts and the lists of which limits
   apply to each hazard, in `test/unit.mjs` and `test/unit/c064-river-limits.test.mjs`.
+
 ### Fixed: PV farms, hyphenated solar and wind farms, and "Hyperscaler" reach the class they name (c143)
 
 "Solar farm" was industrial and "Solar PV farm" agricultural; "Hyperscale" was a data centre and "Hyperscaler" the assumed
@@ -230,6 +274,7 @@ is interpolated within its own scenario. No score, damage or money figure has ch
   rise PDFs (`test/unit.mjs`), the flag lists of `test/unit/c005-zip-export.test.mjs`, the `/api/flood-window` hashes of
   P02, P03 and P11 (their replies differ only in the notes of the six SSP2-4.5 and SSP5-8.5 views), and the key list of a
   future cyclone score in `test/unit/c038-cyclone-cap.test.mjs`, which now ends in `notes`.
+
 ### Removed: two dead test files (c098)
 
 Tests only. No file in `src/`, `public/` or `scripts/` changes, so no score, impact, card, route or tool definition moves,
@@ -247,6 +292,7 @@ December 2026 and checked against the CLIMADA and physrisk copies. They match th
 rounding except at 0 m and for North America industry, where the report's Table 3-12 is up to 0.031 lower and the
 engine follows the database. The engine sets every curve to 0 at 0 m, leaving out the damage JRC gives North America
 at 0 m for basements. The code comments, METHODOLOGY section 5 and its references, and DATA-LICENCES now say so.
+
 ### Fixed: page 1 of the PDF says when its Most exposed assets list is cut (c127)
 
 The "Most exposed assets" list on page 1 of the portfolio PDF stops when the page runs out, and nothing said so: with a map
@@ -926,8 +972,7 @@ ZIP (c005) to call: no route draws a map, and no download uses one yet.
 - `src/maprender.js` draws one hazard in one view round one asset from the squares the card draws: the 41 x 41 flood squares
   of about 1 km (river flood, coastal flood, sea level) and the 17 x 17 climate squares of 0.25 degree (the other six hazards),
   each in the band colour the card gives it, so the map and the table agree, except for river flood where an asset's score reads
-  the 90 m map (third bullet). The frame is equirectangular and true at
-  the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
+  the 90 m map (third bullet). The frame is equirectangular and true at the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
   are drawn with it. One draw list (`hazardMap`, or `mapWindow`, `basemapFor` and `hazardMapDraw` apart) comes out as
   `charts.js` primitives for the PDF to draw as vectors, and as a paletted PNG from the module's own encoder (`mapPng`):
   a 5 x 7 pixel font, no anti-aliasing, `CompressionStream` for the zlib stream. A chronic hazard or sea level at Today has
@@ -939,7 +984,7 @@ ZIP (c005) to call: no route draws a map, and no download uses one yet.
   makes the map's note say so, and `meta.river_map` carries it.
 - Moved, not rewritten: the two window replies and their constants are now in `src/window.js` (`floodWindowReply`, and
   `hazardWindow`, which takes a `Reader` and an optional list of views, so one map scores 289 squares once, not 19 times), and
-  `SWAP` is in `src/ascii.js`. `/api/flood-window` and `/api/hazard-window` reply as before: 21 SHA-256 hashes from main at
+  `SWAP` is in `src/ascii.js`. `/api/flood-window` and `/api/hazard-window` reply as before, to 12 significant figures: 21 SHA-256 hashes from main at
   1e8e5f5 are checked.
 - `/basemap/*` joins the static assets; the stdio build reads a basemap tile from its own `public/` folder or answers 404, and
   never fetches one from the hosted copy; `npm run dev:slim` copies `public/basemap/ne10m/` when it exists.
