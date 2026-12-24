@@ -51,7 +51,8 @@ export async function floodWindowReply(reader, lat, lon) {
 }
 
 // AFC's band, and the figures that set it, for each square of the 17 x 17 window round (lat, lon), in every view that hazard
-// has: each square is scored by climateScores, as an asset standing at its centre would be. Layout: see Climate/specs c002 (Formula, rule 2).
+// has: each square is scored by climateScores, as an asset standing at its centre would be (sea squares too, though an asset
+// there is refused). Layout: see Climate/specs c002 (Formula, rule 2).
 // `viewIds` (horizon ids) limits the views that are scored: a static map needs one, and scoring 289 squares once is 19 times
 // cheaper than scoring them in every view. Without it, every view is scored.
 export async function hazardWindow(reader, lat, lon, hazard, viewIds) {
