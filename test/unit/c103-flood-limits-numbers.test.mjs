@@ -20,7 +20,7 @@ eq([METHOD.limits.length, LIMIT_HAZARDS.length], [10, 10], "ten limits items and
 
 // 2. The protection item: beyond the standard (river and coast), then European rivers
 eq(missing(limProtect, ["counted as absent", "against a hydraulic model", "just above the design level", "not damage", "Lasch et al. 2026",
-  "Environment Agency's own standards average 30", "somewhere in a region about once every 22 years", "186 in FLOPROS",
+  "Environment Agency's own standards for England average 30", "somewhere in a region about once every 22 years", "186 in FLOPROS",
   "not a design standard or the chance at one site", "covers Europe only", "Neither effect has been sized", "Paprotny et al. 2025"]), [],
   "limits item 3: what is counted beyond the standard and how optimistic FLOPROS can be, each labelled for what it is");
 ok(!limProtect.includes("how often damaging floods recurred"), "limits item 3 does not read the study's 22 years as how often damaging floods recurred");
