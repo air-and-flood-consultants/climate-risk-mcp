@@ -33,7 +33,7 @@ export const METHOD = {
     "The local sea level rise figure is the median of the IPCC AR6 projections. It includes long-term land motion as one constant rate at each place, estimated from tide gauges, so fast local sinking, for example where groundwater is pumped, can be missing and the rise there can be greater than shown. The sea level rise score does not use this figure: it comes from the coastal flood maps, whose subsidence is modelled separately.",
     "Wind covers tropical cyclones only. Extratropical windstorms, such as the European winter storms that are a major cause of insurance losses, are not modelled, so a Very low tropical cyclone score says nothing about wind risk in Europe or at other high latitudes.",
     "Climate projections are the median of the model ensemble; individual models and years vary widely around it.",
-    "Damage and disruption use generic published curves for the asset type, not the building's own design, contents, defences or insurance. Treat them as indicative orders of magnitude for comparing assets, not loss estimates.",
+    "Damage and disruption use generic published curves for the asset type, not the building's own design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (AFC's methodology, section 5, sizes each). Treat results as orders of magnitude for comparing assets, not loss estimates.",
     "Chronic hazards (temperature rise, rainfall change, drought, sea level rise) are shown as changes and scores and are not converted into money, apart from their effect on flooding and heat.",
   ],
 };
@@ -131,6 +131,11 @@ function noteRiver(a) {
   }
 }
 
+// At sea: no climate tile, or no sign of land at the point's 0.25 degree cell: no country, no population figure and no drought
+// index (SPEI-12, the layer build_clim.py takes as its mask of land). Null, not 0: a thinly peopled cell stores a population
+// of 0, and 0 is a drought index value.
+export const atSea = (c) => c.tas_hist == null || (c.country == null && c.popd == null && c.spei_hist == null);
+
 export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAssets } = {}) {
   const { assets, dropped } = cleanAssets(list, { max });
   if (!assets.length) {
@@ -149,7 +154,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
       reader.point("clim", lat, lon), reader.floodPoint(lat, lon), reader.floodAround(lat, lon, FLOOD_RINGS.near), reader.floodAround(lat, lon, FLOOD_RINGS.far),
       covered ? reader.jrcCells(lat, lon, JRC_WINDOW).catch(() => null) : null,        // a failed read keeps Aqueduct's map for this asset
     ]);
-    if (c.tas_hist == null) { a.problem = "This point is at sea, so it couldn't be scored. Check the coordinates."; delete a.location; return; }
+    if (atSea(c)) { a.problem = "Check the coordinates (swapped, or a minus sign missing?): this point is at sea, or on an island too small for the climate data, so it couldn't be scored."; delete a.location; return; }
     const typed = country(a);
     const gridC = c.country ? COUNTRIES[c.country - 1] : null;
     const code = typed?.code || a.location.country_code || (gridC && gridC[0]) || null;

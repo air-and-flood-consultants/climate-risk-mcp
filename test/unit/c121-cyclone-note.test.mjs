@@ -53,6 +53,10 @@ const C_NOW = [0, 20, 29.4, 34.9, 40.0, 46.0, 50.0], C_FUT = [0, 20, 29.4, 34.9,
 says("example C, a mixed site", cell(C_NOW, C_FUT), "ssp585_2050", 0.0526, 0.05232, "same");
 says("example C swapped, a mixed site rising", cell(C_FUT, C_NOW), "ssp585_2050", 0.05232, 0.0526, "same");
 
+// Above 64 m/s the sums do not come back exactly: 70.1 - 70.2 + 0.1 is not 0 in floating point, and one stored step would
+// read "lower" without the rounding of the shifted change (code review round 0)
+says("one stored step down above 64 m/s", cell(70.2, 70.1), "ssp585_2050", 11.45248, 11.40783, "same");
+
 // 3. The mirrors of A and B
 says("mirror of A, one stored step up", cell(34.9, 35.0), "ssp585_2050", 0.31534, 0.32302, "same");
 says("mirror of B, three stored steps up", cell(34.9, 35.2), "ssp585_2050", 0.31534, 0.33875, "higher");
