@@ -1,7 +1,7 @@
 // c167: "storage" and "distribution" are no longer warehouse words when they name power plant, a few industrial words are
 // added, and the solar, wind and agri-PV texts that c143 left are settled. Each row: type text, class key on main before the
 // change, class key after it. The "main" column was run on main's patterns before they were changed (the item's build notes
-// hold the output).
+// hold the output). Four rows that c205 changed again are in its test (c205-type-patterns.test.mjs).
 import { readFileSync } from "node:fs";
 import { assetClass, floodImpact } from "../../src/impacts.js";
 import { SAMPLE_ASSETS } from "../../src/demo.js";
@@ -22,8 +22,7 @@ const changed = [
   ...rows("warehouse", "industrial", ["Solar array with battery storage", "Solar site with battery storage",
     "Solar project with battery storage", "Solar panels with battery storage", "Solar PV site with battery storage",
     "Solar (PV) with battery storage", "Wind turbine with battery storage", "Wind turbines with battery storage"]),
-  ...rows("warehouse", "industrial", ["Factory with battery storage", "Energy storage company office",
-    "Office and battery storage"]),
+  ...rows("warehouse", "industrial", ["Factory with battery storage", "Energy storage company office"]),
   ...rows("warehouse", "industrial", ["Power distribution substation", "Electricity distribution substation",
     "Distribution substation", "Electricity distribution site", "Power distribution centre",
     "Electricity distribution centre"]),
@@ -42,7 +41,7 @@ const changed = [
   ...rows("assumed_office", "industrial", ["BESS", "BESS site", "Solar with BESS", "Solar and BESS", "Solar panel park",
     "Wind turbine park", "Solar (PV) park"]),
   ...rows("agricultural", "industrial", ["Solar (PV) farm", "Solar photovoltaic (PV) farm", "Solar panel farm",
-    "Wind turbine farm", "Farm and BESS"]),
+    "Wind turbine farm"]),
   ...rows("industrial", "agricultural", ["Agri-PV farm", "Agri-PV park", "Agri-solar farm", "Agri solar park",
     "Agri-photovoltaic farm", "Agri-PV solar farm", "Agrivoltaic solar farm", "Agrivoltaic PV farm"]),
 ];
@@ -54,8 +53,8 @@ const kept = [
     "Power tool storage", "Battery warehouse", "Battery distribution centre", "Wind turbine parts depot",
     "Warehouse with battery storage", "Battery storage warehouse"]),
   ...rows("warehouse", "warehouse", ["Data storage", "Data warehouse"]),
-  ...rows("warehouse", "warehouse", ["Solar farm, storage", "Solar farm / storage", "Solar panel farm with storage",
-    "Farm with solar panels and storage", "Gas storage", "Thermal storage", "Grid storage"]),
+  ...rows("warehouse", "warehouse", ["Solar farm, storage", "Solar farm / storage", "Gas storage", "Thermal storage",
+    "Grid storage"]),
   ...rows("data_centre", "data_centre", ["Data centre with battery storage"]),
   ...rows("hotel", "hotel", ["Hotel with battery storage"]),
   ...rows("industrial", "industrial", ["Solar farm", "Solar PV farm", "Wind farm", "Substation", "Energy", "Tank farm",
