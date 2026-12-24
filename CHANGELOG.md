@@ -78,8 +78,8 @@ farm, shop, hospital, clinic or office no longer sets the class. No class, class
   - Two solar sites are now read as buildings: "Commercial and community solar with storage" becomes an office and "Retail
     and commercial solar with storage" retail. Both were warehouses before c167.
   - "Solar storage" could be a store of solar goods, and "Solar panel installation and storage" an installer's store; both
-    become industrial. "Office with solar power and storage" goes from one wrong class to another (industrial, through
-    `power`).
+    become industrial, as do "Office solar storage" and "Hospital solar storage", which have no joining word. "Office with
+    solar power and storage" goes from one wrong class to another (industrial, through `power`).
   - "Site with solar panels and storage" becomes the assumed office, labelled as not recognised.
   - "AgriPV plant with storage" is industrial, through `plant`. "Agri-PV energy storage" moves from industrial to
     agricultural, and "Office and electricity distribution site" from industrial to office.
