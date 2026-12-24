@@ -27,9 +27,9 @@ or tool definition changes: `/api/flood-window` replies as before, and only the 
   no coast crosses.
 - What can wrongly show grey-blue: an island that is not in Natural Earth's 1:10m coast and has no population figure and
   no country near, in a square with neither tile; a 2 degree square wholly inside the Caspian; on the river map, a shore
-  square on land where the coastal map has no value. The squares centred at 13 N, 71 E and 13 N, 73 E (Arabian Sea) are
-  drawn as sea although a cell on their edge has a population figure and no coast line is in any square touching that
-  cell.
+  square on land where the coastal map has no value. The 2 degree squares centred at 13 N, 71 E and 13 N, 73 E (Arabian
+  Sea) are drawn as sea although a cell on their edge has a population figure and no coast line is in any square touching
+  that cell.
 - Tests: `test/unit/c182-missing-flood-tiles.test.mjs`. No other test or expected value changes.
 
 ### Fixed: battery, energy storage and power distribution sites are no longer screened as warehouses (c167)
