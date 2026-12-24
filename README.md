@@ -351,7 +351,7 @@ stored or logged, and the reply is under 64 kB.
 `POST /api/export` makes the card's downloads: `{"format": "csv" | "xlsx" | "pdf" | "zip", "assets": [...]}` re-scores the located
 assets on the server (the browser never supplies a score) and answers `{ url, filename, expires_in_hours }`, a private link
 kept for 24 hours. An asset with no usable point is not looked up here: it keeps the `problem` sent with it, or gets the
-engine's reason if none was sent or if its own `latitude` and `longitude` cannot be a point.
+engine's reason if none was sent or if its own `latitude` and `longitude` are out of range.
 With `"format": "hazard-pdf"` it makes the PDF of one asset and one hazard:
 `{"format": "hazard-pdf", "hazard": "coastal_flood", "assets": [{"name": "Rotterdam DC", "latitude": 51.952, "longitude": 4.045, "type": "warehouse", "value": 22000000}]}`.
 Send exactly one located asset and one of the nine hazard ids (`river_flood`, `coastal_flood`, `tropical_cyclone`, `wildfire`,
