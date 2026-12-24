@@ -51,6 +51,8 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    show a different band, and the map says so. Drawing a map changes no score.
    A PDF for one asset and one hazard (code from 17 December 2026, made when a user asks for it) holds the same scores,
    figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score.
+   From 24 December 2026, its method pages print the scenario text and the data credits that bear on that hazard; the
+   portfolio PDF, the Excel workbook and the CSV print the credits in full.
    A ZIP of the downloads (code from 18 December 2026, made when a user asks for it) holds the PDF summary, the Excel
    workbook and the CSV, the seven charts of the PDF summary as pictures, and, for up to 12 assets (the most exposed in 2050
    under SSP5-8.5, when there are more), the 18 hazard maps and the nine PDFs described above. Every file is made by the
