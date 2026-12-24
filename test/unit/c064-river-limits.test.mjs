@@ -5,8 +5,8 @@
 // Why: a Very low river score can mean "the river here is not in the model", or, on the 1 km map, "the map has no value here".
 // Users read both as "safe".
 //
-// Out of this item, so not tested here: coastal flooding's bands and texts (only that they are as they were), the card (no src/app* file
-// changes) and any river score or damage (c011's block of test/unit.mjs covers those).
+// Out of this item, so not tested here: coastal flooding's bands and texts (only that band 1's are pinned; c149 changed them), the card (no src/app*
+// file changes) and any river score or damage (c011's block of test/unit.mjs covers those).
 import { gzipSync } from "node:zlib";
 import { GRIDS, Reader } from "../../src/grids.js";
 import { METHOD, LIMIT_HAZARDS, screenPortfolio } from "../../src/screen.js";
@@ -21,7 +21,7 @@ const EM_DASH = String.fromCharCode(0x2014);
 const NO_DATA = "No river flood data at this point (the 1 km river flood map has no value here, as on water or at the shore); scored Very low by default";
 const QUALIFIED = "Not in the mapped 1-in-100-year river flood area (smaller rivers and streams are not mapped)";
 const JUST_OUTSIDE = "Just outside the mapped 1-in-100-year river flood area (within about 1 km)";
-const COASTAL_BAND_1 = "Not in the mapped 1-in-100-year coastal flood area";
+const COASTAL_BAND_1 = "Not in the mapped 1-in-100-year coastal flood area (the 1 km map can miss low built-up coasts; check the national or local flood map)";
 const { env, res, A } = await sample();
 const full = res.full;
 
@@ -34,7 +34,7 @@ ok(!limRiver.includes("WRI says") && !limRiver.includes("The data provider"), "l
 ok(limProtect.includes("today's return period") && limProtect.includes("defences kept at today's height"), "limits item 3 says the protection standard is held at today's return period (c062)");
 const river = HAZARDS.find((h) => h.id === "river_flood"), coast = HAZARDS.find((h) => h.id === "coastal_flood");
 ok(river.bands[0].endsWith("(smaller rivers and streams are not mapped)"), `river band 1's label says smaller rivers and streams are not mapped (${river.bands[0]})`);
-eq(coast.bands[0], "Not in the mapped flood area and none within about 1 km", "coastal band 1's label is as it was");
+eq(coast.bands[0], "Not in the mapped flood area and none within about 1 km (the 1 km map can miss low built-up coasts)", "coastal band 1's label (c149)");
 
 // 2. scoreLocation on synthetic input: no land, so only the two flood scores. `river` is the 1-in-100-year layer's six depths (2 to 1000
 // years), `undefined` for no layer at all, and `near` the highest 1-in-100-year depth within about 1 km.
@@ -47,7 +47,7 @@ eq([b.score, b.value, b.text], [1, 0, QUALIFIED], "river, dry at the cell (0, no
 eq([c.score, c.value, c.text], [2, 0, JUST_OUTSIDE], "river, no value at the cell but flood within about 1 km: Low, the text as it was");
 eq([d.score, d.value, d.text], [1, 0, QUALIFIED], "river, no layer at all (not null): the qualified text");
 const e = today(zeros, 0, nulls).coastal_flood.today, e0 = today(zeros, 0, zeros).coastal_flood.today;
-eq([e.score, e.text, e0.score, e0.text], [1, COASTAL_BAND_1, 1, COASTAL_BAND_1], "coastal, no value or 0: the text as it was, whether the cell was null or not");
+eq([e.score, e.text, e0.score, e0.text], [1, COASTAL_BAND_1, 1, COASTAL_BAND_1], "coastal, no value or 0: coastal band 1's text, whether the cell was null or not");
 const f = today([null, null, null, null, null, 2.6], 0).river_flood.today, f0 = today([0, 0, 0, 0, 0, 2.6], 0).river_flood.today;
 eq([f.text, f.score, f.value, f.impact], [NO_DATA, f0.score, f0.value, f0.impact], "river, no value at 100 years but 2.6 m at 1000: the no-data text; score, value and impact as with every null written as 0");
 ok(f.impact.ead > 0, `river, 2.6 m at 1000 years: the damage is still counted (ead ${f.impact.ead})`);
