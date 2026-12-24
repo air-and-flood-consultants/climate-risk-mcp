@@ -32,6 +32,10 @@ each map names Natural Earth and is longer. No figure, score or table changes.
   c003's block of `test/unit.mjs` that assumed an empty manifest (open sea, the two empty-manifest reads, and the pixel check of
   test 5, which now also keeps clear of coast and border lines), and one in c005's test (P02's `basemap` column in `maps/index.csv`
   is "ne10m", where it was blank). No other test or expected value changes.
+### Documented: North America flood damage at 0 m is 0 by choice (c093)
+
+No number changes. `docs/METHODOLOGY.md` section 5 now gives the reasons and the size, and says that for a North
+American home in shallow water the engine's damage is at the low end of what JRC's database allows.
 ### Fixed: points in the open sea are refused, as the documents say (c168)
 
 The documents said that a point at sea is reported, not scored, but the engine refused one only where there is no climate
