@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Fixed: the text report says what the damage figures are and marks borrowed data (c162)
+
+Clients with no result card read the screening as a Markdown report. It did not say that damage is before insurance and
+any measures at the site, and it marked no view that uses data borrowed from another scenario or year.
+
+- The opening now gives the basis of the figures, in the same words as the exports. It replaces "Damage and disruption
+  come from published curves for the asset type. Money is in the currency of the values given."
+- Above the assets table: why a High score can sit beside a small damage figure, in the same words as the exports.
+- In the portfolio table, a view that uses borrowed data now has " *" after its label in the "View" column. A script
+  that matches a view's label to the end of its cell must allow for it. A line above the table explains the star.
+- A new "Flags" section, after the files, lists each borrowed value once, with the number of assets and the views.
+- Where only some located assets have a value, a line above the table says how many, and that the money figures leave
+  out damage to the rest. Where none has a value but some have a revenue, it says the money figures are disruption only.
+- The short summary that ChatGPT's model reads now gives the same basis sentence. It replaces the words "using generic
+  damage curves, not a site-specific assessment or loss estimate".
+- No score, band, damage or money figure changes. The JSON results, the card and the downloads are unchanged.
 ### Changed: a Very low coastal flood score says what it means (wording only, c149)
 
 No score, band, depth, damage or money figure changes, and no field is added.

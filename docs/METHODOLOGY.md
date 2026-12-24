@@ -144,9 +144,10 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   has no fire weather data, wildfire damage keeps today's burn chance. Each such view carries a flag in the card, the
   CSV, the Excel workbook, the hazard PDFs, the ZIP index and the JSON. Page 1 of the portfolio PDF stars the views that
   use borrowed data, and its method pages list the flags of those seven views (changed 23 December 2026, c036). The text
-  summary does not print flags. One figure is filled in without a flag: local sea level in 2030 is interpolated between
-  2020 and 2050 of the same scenario. The cyclone score is the 1980 to 2024 storm count in every view, as its text
-  says.
+  report stars the views in its portfolio table and lists the flags of all 19 views (added 24 December 2026, c162). The
+  short summary for ChatGPT's model does not print flags; the card, or the full result that `POST /api/screen` returns
+  with it, carries them. One figure is filled in without a flag: local sea level in 2030 is interpolated between 2020
+  and 2050 of the same scenario. The cyclone score is the 1980 to 2024 storm count in every view, as its text says.
 - **Which way the stand-ins err (c018).** The flags give no direction. For coasts one can be argued. AR5's likely range
   for global sea level rise in 2081-2100 is 0.26 to 0.55 m under RCP2.6 and 0.32 to 0.63 m under RCP4.5, on 1986-2005
   (Lee et al. 2021, pages 575 and 576), so RCP4.5 maps lean high for a low-emissions view, though the ranges overlap.
