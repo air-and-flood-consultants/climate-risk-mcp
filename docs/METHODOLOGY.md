@@ -723,6 +723,12 @@ STORM winds, not from these layers.
   industrial by AFC's own word list; the industrial figures were not calibrated for them. An office named with one of
   these words takes the same class ("Hyperscaler office" is a data centre, "Wind-farm office" industrial), so check the
   class label in the result.
+- **Insurers' files (OED), from 24 December 2026.** The upload box reads the Open Exposure Data names `LocName`,
+  `LocNumber`, `CountryCode` and `BuildingTIV`, where no other column gives that field. The asset value is the building sum
+  insured. Other structures (`OtherTIV`), contents (`ContentsTIV`) and business interruption (`BITIV`) are not used: the
+  damage share is applied to the building, and OED does not say what `BITIV`'s yearly amount measures, so it is not read as
+  revenue (c157). In a file with no type column, `OccupancyCode` gives the asset class through a table of 123 of OED's 217
+  codes, AFC's own reading of OED's names; any other code is screened as the assumed office.
 
 ## 8. Reference: bands, impacts and limits, from the code
 

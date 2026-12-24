@@ -326,17 +326,19 @@ window.__AFC__ = __CONFIG__;
     var u = S.upload, h = [];
     h.push('<label class="drop" id="drop"><input type="file" id="file" accept=".csv,.xlsx,.txt,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">' +
       '<strong>Drop a CSV or Excel file here</strong><span class="hint">or click to choose one. One asset per row, with a header row: a name, and an address or latitude and longitude. Up to ' + CFG.maxAssets + ' assets.</span></label>');
-    h.push('<p class="hint" style="margin-top:8px"><button class="link" data-action="template">Download a template CSV</button> · Columns like <em>name, address, city, country, latitude, longitude, type, value, revenue</em> are recognised. Type sets the damage curves; value and annual revenue turn damage and downtime into money.</p>');
+    h.push('<p class="hint" style="margin-top:8px"><button class="link" data-action="template">Download a template CSV</button> · Columns like <em>name, address, city, country, latitude, longitude, type, value, revenue</em> are recognised. Open Exposure Data (OED) location files are read too. Type sets the damage curves; value and annual revenue turn damage and downtime into money.</p>');
     h.push('<details' + (u.pasteOpen ? ' open' : '') + ' id="pastebox"><summary class="hint">Or paste rows from a spreadsheet</summary>' +
       '<textarea class="paste" id="paste" placeholder="name,address,latitude,longitude&#10;Head office,1 Canada Square London UK,,&#10;Rotterdam DC,,51.95,4.05"></textarea>' +
       '<div class="row" style="margin-top:6px"><button class="btn ghost small" data-action="paste">Read these rows</button></div></details>');
     if (u.error) h.push('<p class="status error">' + esc(u.error) + '</p>');
     if (u.rows) {
       var m = u.map, used = [];
-      ["name", "address", "city", "country", "latitude", "longitude", "type", "value", "revenue", "ref"].forEach(function (k) { if (m[k] != null) used.push('<span class="maptag">' + k + ' ← ' + esc(u.headers[m[k]]) + '</span>'); });
+      ["name", "address", "city", "country", "latitude", "longitude", "type", "oed_occupancy", "value", "revenue", "ref"].forEach(function (k) { if (m[k] != null) used.push('<span class="maptag">' + (k === "oed_occupancy" ? "type" : k) + ' ← ' + esc(u.headers[m[k]]) + '</span>'); });
       var n = u.rows.length, withCoords = u.rows.filter(function (r) { return r.latitude !== "" && r.latitude != null && r.longitude !== "" && r.longitude != null; }).length;
       h.push('<div class="panelbox"><h3>' + esc(u.file || "Pasted rows") + ': ' + n + ' asset' + (n === 1 ? '' : 's') + '</h3>');
       h.push('<p class="hint">Columns used: ' + (used.join(" ") || "none recognised") + '</p>');
+      if (m.value != null && normH(u.headers[m.value]) === "buildingtiv") h.push('<p class="hint">Value is the building sum insured (BuildingTIV). OtherTIV, ContentsTIV and BITIV are not used, so money figures leave out contents and business interruption. To put downtime in money, add a revenue column. LocCurrency is not read: keep one currency per file.</p>');
+      if (m.oed_occupancy != null) h.push('<p class="hint">Type comes from OccupancyCode. A code with no matching class is screened as an office and marked \'type not recognised\'.</p>');
       if (m.name == null && m.address == null && m.latitude == null) h.push('<p class="status error">No name, address or latitude column found. Check the header row.</p>');
       var needGeo = n - withCoords;
       if (needGeo > CFG.maxGeocode) h.push('<p class="hint"><strong>' + needGeo + ' rows have no coordinates.</strong> Only the first ' + CFG.maxGeocode + ' addresses are looked up in one go; add latitude and longitude for the rest.</p>');
@@ -1327,6 +1329,8 @@ window.__AFC__ = __CONFIG__;
     value: ["value", "asset value", "gav", "market value", "valuation", "replacement value", "replacement cost", "tiv", "insured value", "book value"],
     revenue: ["revenue", "annual revenue", "turnover", "annual turnover", "sales", "income", "rent", "rental income", "noi", "net operating income", "gross profit"]
   };
+  // Open Exposure Data (OED 5.0.0) location file names, after normH(). They only fill a field no other column gave (c157).
+  var OED_ALIASES = { name: ["locname"], ref: ["locnumber"], country: ["countrycode"], value: ["buildingtiv"] };
   function normH(h) { return String(h || "").toLowerCase().replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim(); }
   function mapHeaders(headers) {
     var map = {};
@@ -1342,6 +1346,13 @@ window.__AFC__ = __CONFIG__;
       else if (map.name == null && /\bname\b/.test(n)) map.name = i;
       else if (map.address == null && /address/.test(n)) map.address = i;
     });
+    // OED's names, last, so no column mapped above can move (c157)
+    headers.forEach(function (h, i) {
+      var n = normH(h);
+      Object.keys(OED_ALIASES).forEach(function (f) { if (map[f] == null && OED_ALIASES[f].indexOf(n) >= 0) map[f] = i; });
+    });
+    // The occupancy code is read only when the file has no type column at all; the server turns it into a type
+    if (map.type == null) headers.forEach(function (h, i) { if (map.oed_occupancy == null && normH(h) === "occupancycode") map.oed_occupancy = i; });
     return map;
   }
   function takeRows(rows, fileName) {
