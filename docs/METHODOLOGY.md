@@ -619,6 +619,34 @@ STORM winds, not from these layers.
   JRC itself warns that very high depths can come from the hydraulic model at this resolution, from sinks in the elevation
   model or from the edges between tiles. At 90 m a geocoding error of 100 m matters where at 1 km it did not. The maps leave
   out defences (FLOPROS still applies), surface water and groundwater.
+- **Global river flood maps differ widely from one another (24 December 2026).** For today's depth AFC reads one river map at
+  an asset: JRC's 90 m map, or Aqueduct's 1 km map where that one is not used. Another global map may give a different answer
+  at the same place. Three peer-reviewed studies measure how far such maps agree on where floods reach. They compare maps with
+  each other, not with observed floods, and none compares depth. All three use one index: the share of the maps that flood a
+  place, averaged over all land that any map floods, with land that only one map floods counted as zero. 0 is no agreement and
+  1 is full agreement.
+  For six maps of Africa the index is 0.29 over all return periods (Trigg et al. 2016, p. 5). For seven river maps of China,
+  obtained between November 2017 and May 2018, it is 0.29 at 1 in 100 years (Aerts et al. 2020, Table 5). Worldwide, between
+  two flood hazard maps at 1 in 500 years, the median over 2,776 river basins is 0.20 (Lindersson et al. 2021, Sect. 4.1.1);
+  those two maps differ in the smallest rivers they model (1,000 and 5,000 km2) and in whether they allow for flood defences,
+  and the authors say the reasons for the low figure are not evident. The three values rest on different numbers of maps, so
+  they should not be ranked against each other. Depending on the map, the share of land flooded runs from 3% to 8.3% of Africa
+  at 1 in 25 years (Trigg et al., p. 6) and from 4.3% to 9.8% of China at 1 in 20 years (Aerts et al., p. 3252).
+  Where the maps agree depends on the region. In Africa and in China they agree best beside large rivers (Trigg et al., p. 5;
+  Aerts et al., p. 3255). In Africa they disagree most clearly in deltas, dry regions and large wetlands (Trigg et al., p. 6).
+  In China they agree well beside some deltas, and disagree mainly at the edges of floodplains and on smaller rivers (Aerts et
+  al., p. 3255). Worldwide, with a floodplain map as a third map, agreement ranks highest in basins of large river deltas,
+  though the authors warn that the groups differ in size, and is poor in dry, very flat and coastal ones (Lindersson et al.,
+  Sect. 4.1.2). So a delta is not by itself a sign that the maps agree or disagree.
+  JRC's map in all three studies is an earlier one than the map AFC reads. It had a grid of about 1 km, and in the last two
+  studies it covered only rivers draining more than 5,000 km2; today's has a 90 m grid and starts at 500 km2. The first two
+  studies also include a map from GLOFRIS, the framework behind Aqueduct's river maps. They do not say how it relates to the
+  Aqueduct map AFC reads, and it may be the same map or close to it.
+  These figures say how far maps differ from each other. They do not say which map is right, that AFC's is wrong, or how
+  large its error is. AFC has not measured how far today's maps differ at the sites it screens, and knows of no peer-reviewed
+  study that does. AFC's own two maps can differ: at its sample assets in Houston and Phoenix the 1 km map gives river damage
+  and the 90 m map gives none ("Beyond the protection standard", below). Where a decision rests on the river flood result,
+  check the national or local flood map.
 - **River flood: small rivers are in neither map.** The 90 m map (from the release that binds the tiles) models only
   rivers with an upstream area over 500 km2 (CEMS wiki, "Flood Inundation Simulation"). It also leaves out small islands.
   Aqueduct's 1 km river maps come from the GLOFRIS framework (a conference abstract, EGU 2017 EGU2017-9669, seen as a
@@ -864,6 +892,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 
 ## References
 
+- Aerts, J. P. M., Uhlemann-Elmer, S., Eilander, D. and Ward, P. J. (2020) Comparison of estimates of global flood models for flood hazard and exposed gross domestic product: a China case study. *Natural Hazards and Earth System Sciences* 20, 3245-3260. doi:10.5194/nhess-20-3245-2020.
 - Avanzi, B., Li, Z., Taylor, G. and Wong, B. (2026) Refining vulnerability assessment in flood catastrophe models with deep distributional regression. Preprint, not peer reviewed. arXiv:2612.36566.
 - Baugh, C., Colonese, J., D'Angelo, C., Dottori, F., Neal, J., Prudhomme, C. and Salamon, P. (2024) Global river flood hazard maps, version 2.1.2. European Commission, Joint Research Centre. http://data.europa.eu/89h/jrc-floods-floodmapgl_rp50y-tif (CC BY 4.0). The v2 method is described in the dataset's README, CHANGELOG and the CEMS wiki (https://confluence.ecmwf.int/display/CEMS/CEMS-Flood+flood+inundation+maps).
 - Bernhofen, M. V. et al. (2021) Global flood exposure from different sized rivers. *Natural Hazards and Earth System Sciences* 21, 2829-2847. doi:10.5194/nhess-21-2829-2021.
@@ -893,6 +922,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Kopp, R. E. et al. (2023) The Framework for Assessing Changes To Sea-level (FACTS) v1.0. *Geoscientific Model Development* 16, 7461-7489. doi:10.5194/gmd-16-7461-2023.
 - Lasch, K. G. et al. (2026) Evaluating model-based approaches for assessing the effectiveness of adaptation to compound flooding in river deltas. *EGUsphere* preprint. doi:10.5194/egusphere-2026-7758.
 - Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
+- Lindersson, S., Brandimarte, L., Mård, J. and Di Baldassarre, G. (2021) Global riverine flood risk - how do hydrogeomorphic floodplain maps compare to flood hazard maps? *Natural Hazards and Earth System Sciences* 21, 2921-2948. doi:10.5194/nhess-21-2921-2021.
 - Lopes, F. M., Dutra, E. and Boussetta, S. (2024) Evaluation of Daily Temperature Extremes in the ECMWF Operational Weather Forecasts and ERA5 Reanalysis. *Atmosphere* 15, 93. doi:10.3390/atmos15010093.
 - NOAA National Centers for Environmental Information (2021) U.S. Annual/Seasonal Climate Normals (1991-2020). doi:10.25921/4ek7-fk11.
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
@@ -903,6 +933,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Scott, J. H. et al. (2020) Wildfire Risk to Communities. USDA Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2.
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.
 - Tiggeloven, T. et al. (2020) Global-scale benefit-cost analysis of coastal flood adaptation to different flood risk drivers using structural measures. *Natural Hazards and Earth System Sciences* 20, 1025-1044. doi:10.5194/nhess-20-1025-2020.
+- Trigg, M. A. et al. (2016) The credibility challenge for global fluvial flood risk analysis. *Environmental Research Letters* 11, 094014. doi:10.1088/1748-9326/11/9/094014.
 - van Vuuren, D. P. et al. (2026) The Scenario Model Intercomparison Project for CMIP7 (ScenarioMIP-CMIP7). *Geoscientific Model Development* 19, 2627-2656. doi:10.5194/gmd-19-2627-2026.
 - Ward, P. J. et al. (2020) Aqueduct Floods Methodology. World Resources Institute technical note.
 - Wing, O. E. J., Pinter, N., Bates, P. D. and Kousky, C. (2020) New insights into US flood vulnerability revealed from flood insurance big data. Nature Communications 11, 1444. doi:10.1038/s41467-020-15264-2.

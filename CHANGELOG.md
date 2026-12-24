@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Documented: the methodology says that global river flood maps differ widely (c212)
+
+METHODOLOGY section 7 now says that published comparisons of global river flood maps find low agreement on where floods
+reach, that those studies used an earlier JRC map than the one AFC reads, and that a user should check the national or local
+flood map where a decision rests on the river flood result. Three references are added. Documents only: no score, figure or
+text that the tool returns changes.
+
 ### Fixed: an asset that was not scored shows the point that was read, and a download from the card no longer scores it (c175)
 
 No asset that the card scores changes by any figure. A file downloaded from the card can change for an asset that the card
