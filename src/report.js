@@ -135,7 +135,7 @@ export const PDF_CHARTS = [
 ];
 
 // What the portfolio PDF says under its flags, and in their place when page 1's views have none (c036).
-const PORTFOLIO_FLAG_COUNTS = "Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
+export const PORTFOLIO_FLAG_COUNTS ="Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
 const PORTFOLIO_NO_FLAGS = "No view on page 1 uses data borrowed from another scenario or year. Flags for the other views are in the Notes columns of the Excel and CSV downloads.";
 
 // Whether a score's note means the view uses a value borrowed from another scenario or year (c036). Two kinds of note do not:
@@ -144,7 +144,7 @@ const borrowedNote = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is
 
 // The flags of the portfolio PDF, for the views `H` of page 1: for each borrowed-value note, the views that carry it and the
 // located assets it applies to (in at least one of those views), in order of first sight over views, then assets, then hazards.
-function portfolioFlags(r, H) {
+export function portfolioFlags(r, H) {
   const located = r.assets.filter((a) => a.location), seen = new Map();
   for (const h of H) for (const a of located) for (const z of r.hazards) for (const n of hazardViewNotes(a, z.id, h.id).filter(borrowedNote)) {
     if (!seen.has(n)) seen.set(n, { views: new Set(), assets: new Set() });
