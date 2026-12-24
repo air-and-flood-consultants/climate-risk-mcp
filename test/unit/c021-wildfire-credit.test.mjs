@@ -20,6 +20,7 @@ ok(METHOD.impacts.includes("times an assumed 11% loss given fire. Disruption:"),
 
 // 3. No credit to the Forest Service is left in anything the engine returns or serves
 const texts = { HAZARDS: JSON.stringify(HAZARDS), METHOD: JSON.stringify(METHOD), ATTRIBUTION, "the method page": PAGES.method, "the sample result": JSON.stringify(res) };
+eq(Object.keys(texts).filter((k) => typeof texts[k] !== "string" || !texts[k]), [], "c021: every text searched is there");
 eq(Object.keys(texts).filter((k) => /Forest Service|USFS/.test(texts[k])), [], "c021: no Forest Service credit in the engine's texts");
 
 // 4. The figure is as it was: the worked example (an office, chance of burning 1.32909% a year)
@@ -34,5 +35,6 @@ const from = method.indexOf("- **Wildfire loss given fire**");
 const bullet = method.slice(from, method.indexOf("\n## ", from)).split("\n- ")[0].replace(/\s+/g, " ");
 ok(from > 0 && bullet.includes("Scott et al. 2024") && bullet.includes("has no source"), "c021: the METHODOLOGY bullet names Scott et al. 2024 and says the 0.2 has no source");
 ok(method.includes("- Scott, J. H. et al. (2024) Wildfire Risk to Communities:"), "c021: the Scott reference is the 2024 edition");
-ok(!method.includes("Kramer"), "c021: METHODOLOGY does not name the US study (text B)");
+ok(bullet.includes("Kramer et al. 2018") && bullet.includes("buildings destroyed, not of value lost"), "c021: the METHODOLOGY bullet names Kramer et al. 2018 and says the count is not of value lost");
+ok(method.includes("- Kramer, H. A.,") && method.includes("doi:10.1071/WF17135"), "c021: the reference list has Kramer et al. (2018) by DOI");
 ok(!doc("DATA-LICENCES.md").includes("Wildfire Risk to Communities"), "c021: DATA-LICENCES has no Wildfire Risk to Communities row");

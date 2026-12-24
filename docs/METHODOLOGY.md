@@ -375,10 +375,12 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   function of the USDA Forest Service's Wildfire Risk to Communities. None of the function's values is 11%. It
   rates the relative loss to a house, if one stood at a point and a fire burned there, in six flame-length classes:
   25, 40, 55, 70, 85 and 100 (complete loss) in tree cover, 20 to 95 in shrub and 10 to 85 in grass (Scott et al.
-  2024, metadata, process step 5). One of AFC's notes for version 2.0 gets from the function to 11% by multiplying
-  its 55 by 0.2 for built-up land; the 0.2 is AFC's own and has no source. The notes do not settle whether the code
-  took this route. The engine has no flame lengths and uses no Forest Service data. A building that flames reach
-  can lose far more than 11%.
+  2024, metadata, process step 5). AFC's notes for version 2.0 reach 11% in two ways, and do not settle which one the
+  code took. One is the function's 55 times 0.2 for built-up land, where the 0.2 is AFC's own and has no source. The
+  other is a US count: of the buildings inside the perimeters of larger fires in 2000 to 2013, 11% were destroyed
+  (Kramer et al. 2018). That count is of buildings destroyed, not of value lost, and says nothing about other
+  countries or later years, so it is given here as history and for comparison, not as proof. The engine has no flame
+  lengths and uses no Forest Service data. A building that flames reach can lose far more than 11%.
 
 ## 6. Checks
 
@@ -643,6 +645,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629.
 - Knapp, K. R. et al. (2010) The International Best Track Archive for Climate Stewardship (IBTrACS). *Bulletin of the American Meteorological Society* 91, 363-376. Data: doi:10.25921/82ty-9e16.
 - Kopp, R. E. et al. (2023) The Framework for Assessing Changes To Sea-level (FACTS) v1.0. *Geoscientific Model Development* 16, 7461-7489. doi:10.5194/gmd-16-7461-2023.
+- Kramer, H. A., Mockrin, M. H., Alexandre, P. M., Stewart, S. I. and Radeloff, V. C. (2018) Where wildfires destroy buildings in the US relative to the wildland-urban interface and national fire outreach programs. *International Journal of Wildland Fire* 27, 329-341. doi:10.1071/WF17135. Cited for comparison in section 5; not used by the engine.
 - Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
 - Quilcaille, Y. et al. (2023) Fire weather index data under historical and shared socioeconomic pathway projections in CMIP6 from 1850 to 2100. *Earth System Science Data* 15, 2153-2177. doi:10.5194/essd-15-2153-2023. Data: doi:10.3929/ethz-b-000583391.
 - Scott, J. H. et al. (2024) Wildfire Risk to Communities: Spatial datasets of landscape-wide wildfire risk components for the United States, 2nd edition. Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2. Cited for comparison in section 5; not used by the engine.
