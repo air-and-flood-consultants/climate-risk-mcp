@@ -15,6 +15,30 @@ winds and explained flood maps. No sentence is reworded, and no score, figure or
 - The "Data and licences" block of a hazard PDF is no longer split between two pages.
 - For the 12 sample assets, the hazard PDFs with five pages fall from 72 to 24 of 108 (river and coastal flooding).
   The tightest can take 31 more lines of limits before a sixth page, against 20 before.
+### Changed: a Very low coastal flood score says what it means (wording only, c149)
+
+No score, band, depth, damage or money figure changes, and no field is added.
+
+- The text of a Very low coastal score, and the label of coastal band 1, say that the 1 km map can miss low built-up coasts. The
+  text also says to check the national or local flood map.
+- The coastal limit says that a Very low score means no 1-in-100-year flood on the 1 km map, that the map is dry at all ten United
+  States points listed in METHODOLOGY section 7, and that FEMA's flood map puts four of them, in Miami, Galveston, Annapolis and
+  Norfolk, in its 1% a year flood area. Why the map misses them is not known.
+- The text report, the README and METHODOLOGY section 7 say the same. The Deltares maps, a Low Elevation Coastal Zone and the AR6
+  sea level medians are no longer named as candidate fixes; METHODOLOGY says why.
+- Tests: `test/unit/c149-coastal-very-low.test.mjs`.
+
+### Fixed: the cyclone note says higher or lower only when the stored winds can tell (c121)
+
+Houston's note said "lower cyclone damage here than today" for a fall of 0.7%, which is less than the 0.1 m/s step of the
+stored winds can show. A direction is now given only if it also holds with STORM's change one step smaller; otherwise the
+note says "about the same". No score, band, damage, downtime or money figure changes.
+
+- **For API users.** `scores.tropical_cyclone[view].note` can change from "higher" or "lower" to "about the same", and
+  `trend: "up"` is then absent. Neither changes the other way. In the 12 sample assets: Houston's 18 future views change
+  from "lower" to "about the same"; the other 72 views with a note (Miami, Mumbai, Dhaka and Manila) keep their word, and
+  no arrow changes.
+- Tests: `test/unit/c121-cyclone-note.test.mjs`. No existing test and no pinned value changes.
 
 ### Added: a note where a hazard scores lower under a higher scenario (c041)
 
@@ -35,6 +59,9 @@ each map names Natural Earth and is longer. No figure, score or table changes.
 
 - The map pages' right column in the per-hazard PDFs is set a point closer at each of its four gaps so that the coast note
   fits; no wording changes.
+- The ZIP of the 12 sample assets is about 8.3 MB with the coast and borders drawn. On 23 December 2026 it was about 6.3 MB
+  without them, on another branch (c133), so it grows by about 2.0 MB (32%). It stays well under its 24 MiB limit, so
+  nothing is left out.
 - `scripts/grids/build_basemap.py` (new, Python standard library only) cuts Natural Earth 1:10m coastline and admin 0 boundary lines
   (land), version 5.1.2 (public domain), into the ten-degree tiles of c003's format. A segment longer than 1 degree is split into
   parts of at most 1 degree, each part goes into every tile its two ends span, and every vertex is rounded to 1/2000 degree (about
@@ -47,8 +74,8 @@ each map names Natural Earth and is longer. No figure, score or table changes.
   bytes, in order). A map whose tile cannot be read still draws neither coast nor borders and says so. The Worker does not hash
   tiles as it reads them; the tests do, so a damaged or edited tile fails `npm test`.
 - `robots.txt` gains `Disallow: /basemap/`. `DATA-LICENCES.md` has a row for the two Natural Earth files (public domain, as the
-  1:50m row). `docs/METHODOLOGY.md` section 2 says what is drawn, and where a map and the table agree: for the flood maps in bands 3
-  to 5, for the six climate hazards in every band (the wording of c003's code review).
+  1:50m row). `docs/METHODOLOGY.md` section 2 says what is drawn, and where a map and the table agree: for river and coastal
+  flooding in bands 3 to 5, for sea level rise in bands 4 and 5, for the six climate hazards in every band (corrected by c183).
 - c003's entry below is corrected: its two window replies "reply as before, to 12 significant figures", and a stray line break is
   closed.
 - Tests: `test/unit/c099-basemap-tiles.test.mjs` (the tile set against the manifest, every tile parsed and hashed, real tiles read for
@@ -56,6 +83,7 @@ each map names Natural Earth and is longer. No figure, score or table changes.
   c003's block of `test/unit.mjs` that assumed an empty manifest (open sea, the two empty-manifest reads, and the pixel check of
   test 5, which now also keeps clear of coast and border lines), and one in c005's test (P02's `basemap` column in `maps/index.csv`
   is "ne10m", where it was blank). No other test or expected value changes.
+
 ### Changed: the flood limits give published sizes for small rivers and European protection, and say what is counted beyond the standard (wording only, c103, carrying c116)
 
 No score, band, damage, downtime, value at risk or present value changes. No limits item is added.
@@ -327,9 +355,9 @@ figure always agrees with its band. No score, band, damage, downtime or value at
 
 - **Heat's `value` changes meaning.** It was days above 35 C, rounded to the nearest day. It is now the higher of days above
   35 C and days with a heat index of 39 C or more, cut toward zero to whole days: the figure the band is set by, and the one
-  the map's popup prints. Days above 35 C stay in `impact.hd35` (unrounded) and first in the text, and the heat index counts
-  stay in `impact.hi35` and `impact.hi39`. Anything that kept heat's `value` as days above 35 C will see it rise wherever
-  humid heat sets the band.
+  the map's popup prints. Days above 35 C stay in `impact.hd35` (unrounded, and left out when it is zero) and first in the
+  text, and the heat index counts stay in `impact.hi35` and `impact.hi39`. Anything that kept heat's `value` as days above
+  35 C will see it rise wherever humid heat sets the band.
 - **Heat's text.** Dhaka at 2050 under SSP5-8.5 reads "40 days a year above 35 C; 88 with a heat index of 39 C or more (15
   above 35 C in 1995-2014)", where it read "41 ...; 173 with a heat index of 35 C or more (16 ...)" beside the band "60 days
   or more". "1 days" is now "1 day". The whole-day heat counts in the hazard PDF's Figures and in the card's detail line (days
@@ -343,8 +371,8 @@ figure always agrees with its band. No score, band, damage, downtime or value at
 - **What moves, measured on the 12 sample sites in 19 views.** Heat's `value` changes in 118 of 228 asset-views and its text
   in all 228. At 2050 under SSP5-8.5: Miami 0 to 4, Mumbai 0 to 20, Dhaka 41 to 88, Manila 35 to 42, Lagos 0 to 22, Jakarta
   0 to 1. Today: Phoenix 142 to 141, Dhaka 16 to 15, Manila 1 to 0. At 2100 under SSP5-8.5: Miami 5 to 114, Lagos 5 to 229,
-  Jakarta 2 to 253, the largest rises (humid heat sets those bands, with days above 35 C at about 5, 5 and 2). The cyclone
-  `value` falls by 0.01 at Houston (0.16 to 0.15) and Manila
+  Jakarta 2 to 253, the largest percentage rises from a figure above zero (humid heat sets those bands, with days above
+  35 C at about 5, 5 and 2). The cyclone `value` falls by 0.01 at Houston (0.16 to 0.15) and Manila
   (0.36 to 0.35) in every view, and the cyclone text changes at the five sites with storms (Miami, Houston, Mumbai, Dhaka and
   Manila). Every score, impact, overall and risk figure is the same before and after (a hash of all of them, with heat's and
   cyclone's `value` and `text` left out, is equal).
@@ -986,8 +1014,9 @@ ZIP (c005) to call: no route draws a map, and no download uses one yet.
 
 - `src/maprender.js` draws one hazard in one view round one asset from the squares the card draws: the 41 x 41 flood squares
   of about 1 km (river flood, coastal flood, sea level) and the 17 x 17 climate squares of 0.25 degree (the other six hazards),
-  each in the band colour the card gives it, so the map and the table agree, except for river flood where an asset's score reads
-  the 90 m map (third bullet). The frame is equirectangular and true at the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
+  each in the band colour the card gives it, so the map and the table agree for river and coastal flooding in bands 3 to 5, for
+  sea level rise in bands 4 and 5, for the six climate hazards in every band (corrected by c183), except for river flood where an
+  asset's score reads the 90 m map (third bullet). The frame is equirectangular and true at the window's middle latitude. The asset's square, the dashed and dotted rings, a scale bar, a legend and the card's caption
   are drawn with it. One draw list (`hazardMap`, or `mapWindow`, `basemapFor` and `hazardMapDraw` apart) comes out as
   `charts.js` primitives for the PDF to draw as vectors, and as a paletted PNG from the module's own encoder (`mapPng`):
   a 5 x 7 pixel font, no anti-aliasing, `CompressionStream` for the zlib stream. A chronic hazard or sea level at Today has

@@ -247,7 +247,8 @@ local knowledge, and commission site assessments where the screening points to h
 - River and coastal flood maps exclude surface water (pluvial) flooding, groundwater and waves, and today's coastal map
   has no land subsidence. The flood scores use the mapped depths. FLOPROS protection standards, not the defences at a
   site, lower only the damage, downtime and days affected; on the coast they apply only where FLOPROS records a standard
-  within 0.75 degree.
+  within 0.75 degree. A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or
+  within about 1 km. It can miss low built-up coasts, so check the national or local flood map.
 - Small rivers and streams are not in the river flood maps: the 90 m map (JRC) models rivers that drain more than
   500 km2, and the 1 km map (WRI Aqueduct) only rivers above a size threshold. A Very low river score can mean the river
   is not modelled. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level
@@ -396,7 +397,7 @@ This repository is the source of the hosted endpoint and the ChatGPT app, so an 
 - Zoomed hazard maps for each asset, with toggles for asset, hazard, year and scenario.
 - Maps in the PDF reports, giving a report per asset and hazard.
 - A ZIP export with every chart and map as PNG, the PDF reports and the Excel workbook.
-- Better coastal flooding for built-up low ground (Deltares Global Flood Maps, a Low Elevation Coastal Zone).
+- Better coastal flooding for built-up low ground (corrected terrain with new storm tide levels).
 - Water stress (WRI Aqueduct 4.0) as a tenth hazard.
 
 ## About Air & Flood Consultants
