@@ -1638,10 +1638,18 @@ console.log("ok   demo page: sample portfolio in the card");
 
   // 4. Off the centre: the score of an asset standing on a corner or edge square is the square's digit
   const SQ = [[0, 0], [0, 8], [0, 16], [8, 0], [8, 16], [16, 0], [16, 8], [16, 16]];
-  let c4 = 0, t4 = 0, land4 = 0;
+  const cells4 = new Reader(env);
+  let c4 = 0, t4 = 0, land4 = 0, sea4 = 0, refused4 = 0;
   for (const a of assets) for (const [i, j] of SQ) {
-    const [w, s, e, nth] = floodSquare(win[a.ref].wildfire, i, j);
-    const one = (await screenPortfolio([{ name: "square", latitude: (s + nth) / 2, longitude: norm((w + e) / 2) }], env, {})).assets[0];
+    const [w, s, e, nth] = floodSquare(win[a.ref].wildfire, i, j), lat = (s + nth) / 2, lon = norm((w + e) / 2);
+    const cell = await cells4.point("clim", lat, lon), sea = cell.country == null && cell.popd == null && cell.spei_hist == null;   // c168, spelt out
+    const one = (await screenPortfolio([{ name: "square", latitude: lat, longitude: lon }], env, {})).assets[0];
+    if (sea) {                                                       // the square is coloured, an asset there is refused: no digit to compare
+      sea4++;
+      if (one.problem && !one.location && !one.scores) refused4++;
+      else console.log(`     sea square not refused: ${a.ref} square (${i}, ${j})`);
+      continue;
+    }
     if (one.scores) land4++;
     for (const id of IDS) for (const h of HORIZONS) {
       const v = win[a.ref][id].views[h.id], sc4 = one.scores ? one.scores[id][h.id] : null;
@@ -1650,8 +1658,10 @@ console.log("ok   demo page: sample portfolio in the card");
       else console.log(`     off-centre differs: ${a.ref} square (${i}, ${j}) ${id} ${h.id}`);
     }
   }
-  eq([c4, t4], [10944, 10944], "hazard window: an asset at the centre of a corner or edge square scores the digit the reply gives that square (12 assets x 8 squares x 6 hazards x 19 views)");
-  info.push(`tests 2 to 5: ${c2} of ${t2}; ${c3} of ${t3}; ${c4} of ${t4} (${land4} of 96 corner and edge squares are land)`);
+  eq([land4, sea4], [86, 10], "hazard window: of the 96 corner and edge squares, 86 are land and scored and 10 are at sea");
+  eq(refused4, 10, "hazard window: an asset on each of the 10 sea squares is refused, with no location and no scores");
+  eq([c4, t4], [9804, 9804], "hazard window: an asset at the centre of a corner or edge square scores the digit the reply gives that square (86 of 96 squares scored, 10 refused as at sea; x 6 hazards x 19 views)");
+  info.push(`tests 2 to 5: ${c2} of ${t2}; ${c3} of ${t3}; ${c4} of ${t4} (${land4} of 96 corner and edge squares scored, ${refused4} refused as at sea)`);
 
   // 5. Sea level: the map's bands and rings are the score's
   const flood = {};

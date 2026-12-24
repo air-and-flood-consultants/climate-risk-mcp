@@ -333,7 +333,7 @@ nothing is stored or logged, and the reply is about 33 kB. It also gives the sea
 square of the 17 x 17 window of 0.25 degree climate cells round that point (about 470 km north to south), which the
 result card draws as its layer for the six climate hazards (`tropical_cyclone`, `wildfire`, `extreme_heat`,
 `temperature_rise`, `precipitation_change`, `drought`). Each square is scored by the same code that scores an asset at its
-centre. For each view (19, or the 18 future ones for the three chronic hazards) `views` holds a string of 289 digits
+centre. Squares in the open sea are coloured too, though an asset there is not scored. For each view (19, or the 18 future ones for the three chronic hazards) `views` holds a string of 289 digits
 (0 none, 1 to 5), laid out row by row, and the figures that set the band, rounded toward zero so that they never read
 into the band above (`measures` names them; the ones that do not change with the view are in `fixed`). The reply also
 has the window's position (`r0`, `c0`, `north`, `west`, `res`), the legend, the data source and licences and what AFC
@@ -346,7 +346,7 @@ kept for 24 hours. With `"format": "hazard-pdf"` it makes the PDF of one asset a
 `{"format": "hazard-pdf", "hazard": "coastal_flood", "assets": [{"name": "Rotterdam DC", "latitude": 51.952, "longitude": 4.045, "type": "warehouse", "value": 22000000}]}`.
 Send exactly one located asset and one of the nine hazard ids (`river_flood`, `coastal_flood`, `tropical_cyclone`, `wildfire`,
 `extreme_heat`, `temperature_rise`, `precipitation_change`, `drought`, `sea_level_rise`), or the answer is 400. An asset at sea
-answers 422 with the reason. The reply has the same three fields, and the file is named
+(see METHODOLOGY, section 2) answers 422 with the reason. The reply has the same three fields, and the file is named
 `AFC-climate-risk-screening-<date>-<asset name>-<hazard>.pdf`, where `<asset name>` is the name in lower case, in plain letters
 and digits with "-" between words, cut to 40 characters (`rotterdam-port-warehouse`). The PDF has four or five A4 landscape pages: the band for all 19
 views with the reasons, figures and flags for data borrowed from another scenario or year, two maps (today and 2050 under
