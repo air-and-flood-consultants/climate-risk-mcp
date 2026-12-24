@@ -10,8 +10,8 @@ winds and explained flood maps. No sentence is reworded, and no score, figure or
 
 - The portfolio PDF, the Excel workbook, the card and the public pages keep both texts in full. The CSV and the ZIP's
   README keep the credits in full.
-- A temperature rise or rainfall PDF no longer says that borrowed data is starred, as those hazards borrow none. A
-  cyclone PDF no longer prints the two sentences about the temperature rise figure.
+- A temperature rise or rainfall PDF no longer says that borrowed data is starred, as those hazards borrow none. Only
+  the temperature rise PDF prints the two sentences about how that figure is measured.
 - The "Data and licences" block of a hazard PDF is no longer split between two pages.
 - For the 12 sample assets, the hazard PDFs with five pages fall from 72 to 24 of 108 (river and coastal flooding).
   The tightest can take 36 more lines of limits before a sixth page, against 28 before.
