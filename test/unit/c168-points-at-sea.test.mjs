@@ -71,7 +71,7 @@ const P01 = sampleRows[0];
 {
   const res = buildResult(await screenPortfolio([P01, { name: "North Sea", latitude: 56, longitude: 3, value: 22000000 }], env, {}), "2026-12-23");
   eq([res.full.summary.located, res.full.summary.assets, res.full.summary.total_value], [1, 2, 85000000], "c168: an asset at sea is left out of the count and the total value");
-  ok(res.text.includes(`Not located: North Sea (${SEA}).`), "c168: the summary names the asset at sea and gives the reason");
+  ok(res.text.includes(`Not located: North Sea (${SEA} Coordinates read: latitude 56, longitude 3.).`), "c168: the summary names the asset at sea and gives the reason");
 }
 const swapped = ["P01 with its columns swapped", +P01.longitude, +P01.latitude];
 if (await hasTile(swapped)) ok(refused((await screen([swapped]))[0]), "c168: London with latitude and longitude swapped (Indian Ocean) is refused");

@@ -37,7 +37,7 @@ ok(["Fox-Kemper et al. 2021", "Garner et al. 2021", "Kopp et al. 2023"].every((s
 ok(md.includes("can miss fast local sinking"), "text client: the limits say fast local sinking can be missed");
 
 // 4. The limit: its place, its tag and which hazard PDF prints it
-eq([METHOD.limits.length, LIMIT_HAZARDS.length], [10, 10], "ten limits and ten tags");
+eq([METHOD.limits.length, LIMIT_HAZARDS.length], [11, 11], "eleven limits and eleven tags");
 const at = METHOD.limits.findIndex((t) => t.includes("long-term land motion as one constant rate"));
 ok(at > 0 && METHOD.limits[at - 1].includes("leave out waves"), "the land motion limit comes straight after the coastal maps limit");
 eq(LIMIT_HAZARDS[at], ["sea_level_rise"], "the land motion limit applies to sea level rise only");

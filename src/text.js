@@ -4,7 +4,10 @@
 // Everything here is formatting: the scores and impacts come from screen.js, unchanged.
 import { BANDS, KEY_HORIZONS, SCENARIOS, VAR, MCP_LINKS, REPO, LIMITS } from "./config.js";
 import { HAZARDS } from "./hazards.js";
-import { centreNote } from "./geocode.js";
+import { centreNote, problemText } from "./geocode.js";
+import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
+import { portfolioFlags, PORTFOLIO_FLAG_COUNTS } from "./report.js";
+import { unreadNote } from "./sums.js";
 
 const band = (s) => (s ? `${s} ${BANDS[s].label}` : "n/a");
 const num = (v, dp = 0) => (v == null || !Number.isFinite(v) ? "n/a" : v.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp }));
@@ -19,6 +22,19 @@ const SHORT_SOURCES =
   "IPCC AR6 sea level projections (Fox-Kemper et al. 2021, Garner et al. 2021, Kopp et al. 2023; CC BY 4.0), " +
   "JRC depth-damage functions (CC BY 4.0), FEMA Hazus, Emanuel 2011 and Eberenz et al. 2021, Foster et al. 2021; addresses © OpenStreetMap contributors (ODbL)";
 
+// The views a flag applies to, grouped so that nothing is lost and 19 views stay short: scenarios with the same years share
+// one bracket, for example "SSP1-2.6 (2100); RCP2.6 (2050, 2100)". A view with no scenario (Today) comes first by its label.
+function viewGroups(views) {
+  const groups = new Map();   // years -> scenario labels, in the order each set of years is first met
+  for (const [f, scenarios] of Object.entries(SCENARIOS)) for (const [k, sc] of Object.entries(scenarios)) {
+    const years = views.filter((h) => h.family === f && h.scenario === k).map((h) => h.year).sort().join(", ");
+    if (!years) continue;
+    if (!groups.has(years)) groups.set(years, []);
+    groups.get(years).push(sc.label);
+  }
+  return [...views.filter((h) => !h.scenario).map((h) => h.label), ...[...groups].map(([years, labels]) => `${labels.join(", ")} (${years})`)].join("; ");
+}
+
 // full: buildResult(...).full. files: [{ label, where }] (download links or saved file paths), or null.
 // note: a sentence about the files (for example why there are none).
 export function reportText(full, { files = null, filesNote = "" } = {}) {
@@ -26,21 +42,35 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   const H = Object.fromEntries(full.horizons.map((h) => [h.id, h]));
   const located = full.assets.filter((a) => a.overall);
   const hasMoney = full.assets.some((a) => a.value || a.revenue);
+  // data borrowed from another scenario or year: c036's rule and c018's texts, over all 19 views
+  const flags = portfolioFlags(full, full.horizons), starred = new Set(flags.list.flatMap((f) => f.views));
   const out = [];
 
   out.push(`Screened ${s.assets} asset${s.assets === 1 ? "" : "s"} for physical climate risk (${s.located} located). Checked ${full.checked_on}.`);
   out.push("Each hazard is scored 1 Very low, 2 Low, 3 Medium, 4 High or 5 Very high from open scientific datasets; an asset's overall score is its worst hazard, leaving out temperature rise (shown as an indicator). " +
-    "Damage and disruption come from published curves for the asset type. Money is in the currency of the values given.");
+    BASIS_NOTE);
 
   // ---- portfolio, every view
   out.push("\n## Portfolio by scenario and horizon");
+  // Above the table, never straight under it (a Markdown table would take the line as a row), with an empty line between.
+  const above = [];
+  if (starred.size) above.push("Views marked * use data borrowed from another scenario or year, here and in the rest of this report: see Flags.");
+  const valued = located.filter((a) => a.value).length;
+  if (valued && valued < located.length) {
+    above.push(`${valued} of ${located.length} located assets have a value: in the table below, value at High or above, expected annual damage and damage % of value cover those only. ` +
+      "All other money figures here, such as annual loss and present values, leave out damage to the rest.");
+  } else if (!valued && located.some((a) => a.revenue)) {
+    above.push("No located asset has a value: the money figures here, such as annual loss and present values, are disruption only and include no damage.");
+  }
+  if (full.unread) above.push(unreadNote(full.unread));
+  if (above.length) out.push(`${above.join("\n")}\n`);
   const pHead = ["View", "Very high", "High", "Medium", "Low", "Very low"];
   if (s.total_value) pHead.push("Value at High or above", "Expected annual damage", "Damage % of value");
   if (hasMoney) pHead.push("Annual loss incl. disruption");
   pHead.push("Downtime days (sum)", "Working days lost to heat (sum)");
   out.push(table(pHead, full.horizons.map((h) => {
     const b = s.by_horizon[h.id];
-    const r = [h.label, ...[5, 4, 3, 2, 1].map((k) => b.counts[k])];
+    const r = [starred.has(h) ? `${h.label} *` : h.label, ...[5, 4, 3, 2, 1].map((k) => b.counts[k])];
     if (s.total_value) r.push(b.high_value_share == null ? "n/a" : `${b.high_value_share}%`, num(b.eal), pct(b.ead_pct_of_value, 3));
     if (hasMoney) r.push(num(b.annual_loss));
     r.push(num(b.downtime_days, 1), num(b.heat_lost_days, 1));
@@ -64,6 +94,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
     const late = "ssp585_2050";
     out.push(`\n## Assets: overall score and impacts`);
     out.push(`Impacts are a year, today and in ${H[late].label}.`);
+    out.push(`${SCORE_NOTE}\n`);
     const head = ["#", "Asset", "Country", "Type", ...key.map((k) => `Overall ${H[k].short}`), "Main hazards " + H[late].short,
       "Expected damage % of value", "Downtime days", "Working days lost to heat"];
     if (hasMoney) head.push("Annual loss");
@@ -104,7 +135,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   const centre = centreNote(full.assets);
   if (centre) out.push(`\n${centre}`);
   const bad = full.assets.filter((a) => a.problem);
-  if (bad.length) out.push(`\n## Not located\n` + bad.map((a) => `- ${a.name}: ${a.problem}`).join("\n"));
+  if (bad.length) out.push(`\n## Not located\n` + bad.map((a) => `- ${a.name}: ${problemText(a)}`).join("\n"));
   if (full.dropped) out.push(`\n${full.dropped} row${full.dropped === 1 ? "" : "s"} had no name, address or coordinates and were skipped.`);
 
   // ---- files
@@ -116,11 +147,18 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
     out.push(`\n${filesNote}`);
   }
 
+  // ---- flags: the closing sentence goes first, so that it cannot join the last list item
+  if (flags.list.length) {
+    out.push(`\n## Flags`);
+    out.push(PORTFOLIO_FLAG_COUNTS);
+    out.push(flags.list.map((f) => `- ${f.note} (${f.assets} of ${flags.located} asset${flags.located === 1 ? "" : "s"}): ${viewGroups(f.views)}`).join("\n"));
+  }
+
   // ---- method and limits
   out.push(`\n## Method and limits`);
   out.push("Indicative, desk-based screening at single points (90 m river flood grids, or 1 km where the 90 m map is not used, 1 km coastal flood grids and 25 km climate grids) with generic damage curves: " +
     "not a site-specific assessment, flood risk assessment, valuation or loss estimate, and not investment advice. " +
-    "No surface water, groundwater or local flood defences beyond the FLOPROS protection standards, which lower flood damage and downtime but not the flood scores (on the coast, only where FLOPROS records a standard within 0.75 degree). Future flood damage assumes defences are raised to keep today's standard. Small rivers and streams are not in the river maps (the 90 m map models rivers that drain more than 500 km2), and Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for flat lowland rivers (no backwater) or for assessing bridges, levees and weirs. Coastal maps leave out waves, and today's has no subsidence. The local sea level figure can miss fast local sinking. Wind is tropical cyclones only: extratropical windstorms are not modelled. Future views are ensemble medians. " +
+    "No surface water, groundwater or local flood defences beyond the FLOPROS protection standards, which lower flood damage and downtime but not the flood scores (on the coast, only where FLOPROS records a standard within 0.75 degree). Future flood damage assumes defences are raised to keep today's standard. Small rivers and streams are not in the river maps (the 90 m map models rivers that drain more than 500 km2), and Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for flat lowland rivers (no backwater) or for assessing bridges, levees and weirs. Coastal maps leave out waves, and today's has no subsidence. A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km; it can miss low built-up coasts, so check the national or local flood map. The local sea level figure can miss fast local sinking. Wind is tropical cyclones only: extratropical windstorms are not modelled. Today's days above 35 C are counted on 25 km squares and can be fewer than a weather station there records: check the national weather service's record. Future views are ensemble medians. " +
     `Other views (2030 and the SSP1-2.6, RCP2.6, RCP4.5 and RCP8.5 scenarios) are in the portfolio table above and in the files. Method, code and data licences: ${REPO}.`);
   out.push(`Data: ${SHORT_SOURCES}.`);
   out.push(`For a site-specific flood or climate risk assessment, Air & Flood Consultants: ${MCP_LINKS.quote}`);
