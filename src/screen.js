@@ -5,7 +5,7 @@ import { HAZARDS, MONEY_HAZARDS, FLOOD_RINGS, scoreLocation, overall } from "./h
 import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRIBUTION, APP, LIMITS, VAR, partsText } from "./config.js";
 import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL, FLOOD_RPS, JRC_RPS, jrcDepthAt, jrcRiverDepths } from "./impacts.js";
 import { cleanAssets } from "./input.js";
-import { locateAll, countryCode, centreNote } from "./geocode.js";
+import { locateAll, countryCode, centreNote, problemText } from "./geocode.js";
 import { BASIS_NOTE } from "./exports.js";
 
 const COUNTRIES = GRIDS.clim.countries || [];
@@ -187,12 +187,12 @@ export function noteOrder(a) {
 // of 0, and 0 is a drought index value.
 export const atSea = (c) => c.tas_hist == null || (c.country == null && c.popd == null && c.spei_hist == null);
 
-export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAssets } = {}) {
+export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAssets, search = true } = {}) {
   const { assets, dropped } = cleanAssets(list, { max });
   if (!assets.length) {
     return { error: { code: "NO_ASSETS", message: "No assets to screen. Give each asset a name and an address, or a latitude and longitude." } };
   }
-  const geocoded = await locateAll(assets);
+  const geocoded = await locateAll(assets, { search });
   const reader = new Reader(env, origin);
   assets.forEach((a, i) => { a.i = i + 1; });
   // Nearby assets share tiles: screen them in location order, a few at a time, so the tile cache stays small.
@@ -205,7 +205,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
       reader.point("clim", lat, lon), reader.floodPoint(lat, lon), reader.floodAround(lat, lon, FLOOD_RINGS.near), reader.floodAround(lat, lon, FLOOD_RINGS.far),
       covered ? reader.jrcCells(lat, lon, JRC_WINDOW).catch(() => null) : null,        // a failed read keeps Aqueduct's map for this asset
     ]);
-    if (atSea(c)) { a.problem = "Check the coordinates (swapped, or a minus sign missing?): this point is at sea, or on an island too small for the climate data, so it couldn't be scored."; delete a.location; return; }
+    if (atSea(c)) { a.problem = "Check the coordinates (swapped, or a minus sign missing?): this point is at sea, or on an island too small for the climate data, so it couldn't be scored."; a.refused_point = { latitude: lat, longitude: lon, precision: a.location.precision }; delete a.location; return; }
     const typed = country(a);
     const gridC = c.country ? COUNTRIES[c.country - 1] : null;
     const code = typed?.code || a.location.country_code || (gridC && gridC[0]) || null;
@@ -413,7 +413,8 @@ export function buildResult(run, today) {
     assets: assets.map((a) => ({
       i: a.i, ref: a.ref, name: a.name, address: a.address, city: a.city, type: a.type, value: a.value, revenue: a.revenue ?? null,
       location: a.location || null, country: a.country_name || a.country || null, country_code: a.country_code || null,
-      problem: a.problem || null, overall: a.overall || null, scores: a.scores ? slimScores(a.scores) : null, risk: a.risk ? slimRisk(a.risk) : null,
+      problem: a.problem || null, ...(a.refused_point ? { refused_point: a.refused_point } : {}),
+      overall: a.overall || null, scores: a.scores ? slimScores(a.scores) : null, risk: a.risk ? slimRisk(a.risk) : null,
       class: a.ctx ? { key: a.ctx.cls.key, label: a.ctx.cls.label, hazus: a.ctx.cls.hazus, recapture: a.ctx.cls.recapture } : null,
       region: a.ctx ? { flood_curve: CONTINENT_LABEL[a.ctx.region], wind_region: a.ctx.tcRegion, v_half: a.ctx.vHalf,
         river_protection: a.ctx.protRiv || 0, coastal_protection: a.ctx.protCoast || 0,
@@ -475,7 +476,7 @@ function modelText(r) {
   const centre = centreNote(r.assets);
   if (centre) lines.push(centre);
   const bad = r.assets.filter((a) => a.problem);
-  if (bad.length) lines.push(`Not located: ${bad.map((a) => `${a.name} (${a.problem})`).join("; ")}.`);
+  if (bad.length) lines.push(`Not located: ${bad.map((a) => `${a.name} (${problemText(a)})`).join("; ")}.`);
   lines.push(`This is an indicative, desk-based screening at single points. ${BASIS_NOTE} The result card shows each hazard's score, impacts and value at risk for SSP and RCP scenarios to 2100, a map, and CSV, Excel and PDF downloads.`);
   return lines.join("\n");
 }

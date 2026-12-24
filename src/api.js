@@ -61,21 +61,27 @@ function pointOf(a) {
 }
 
 // Re-scores the assets the card sends from their coordinates (the browser never supplies a score): { error } or { out }, the full result.
-// Only located assets are re-scored (no address searches); assets that weren't located keep their note.
+// Only located assets are re-scored (no address searches); assets that weren't located keep their note. One with a refused_point is
+// screened at that point, so that the engine refuses it by its own rule and keeps the point.
 async function rescore(list, env, origin) {
   const assets = list.slice(0, LIMITS.maxAssets).map((a) => {
-    const p = pointOf(a), has = !!p, lat = p?.lat, lon = p?.lon;
-    return { ref: a.ref, name: a.name, address: has ? null : a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue,
-      latitude: has ? lat : null, longitude: has ? lon : null, _given: a.address, _precision: a?.location?.precision, _found: a?.location?.found_as,
-      _problem: has ? null : (a.problem || "Not located") };
+    const p = pointOf(a), has = !!p, lat = p?.lat, lon = p?.lon, refused = has ? null : a.refused_point;
+    return { ref: a.ref, name: a.name, address: null, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue,
+      latitude: has ? lat : refused?.latitude ?? null, longitude: has ? lon : refused?.longitude ?? null,
+      _given: a.address, _precision: a?.location?.precision, _found: a?.location?.found_as, _read: refused?.precision,
+      _problem: has ? null : (a.problem || (refused ? null : "Not located")) };
   });
-  const run = await screenPortfolio(assets.map((a) => (a.latitude == null ? { ...a, address: null, name: a.name || "Asset" } : a)), env, { origin });
+  const run = await screenPortfolio(assets.map((a) => (a.latitude == null ? { ...a, name: a.name || "Asset" } : a)), env, { origin, search: false });
   if (run.error) return { error: run.error };
   run.assets.forEach((a, i) => {
     const src = assets[i];
     a.address = src._given || null;
     if (a.location) { if (src._precision) a.location.precision = String(src._precision).slice(0, 40); a.location.found_as = src._found ? String(src._found).slice(0, 300) : null; }
-    else a.problem = src._problem || a.problem;
+    else {
+      a.problem = src._problem || a.problem;
+      // the point was read back as coordinates: how it was first found is the text that was sent
+      if (a.refused_point && a.refused_point.precision != null && typeof src._read === "string" && src._read) a.refused_point.precision = src._read.slice(0, 40);
+    }
   });
   return { out: buildResult(run, today()).full };
 }

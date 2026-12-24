@@ -326,6 +326,8 @@ curl -s https://afc-climate-risk.airandfloodconsultants.workers.dev/api/screen \
 ```
 
 The reply has `structured` (every asset, hazard and view as JSON) and `text` (a short summary). Up to 250 assets a call.
+An asset that was not scored has a `problem`, and a `refused_point` where the point is known; its `precision` is null when
+the numbers cannot be a point.
 
 `POST /api/flood-window` with `{"lat": 51.952, "lon": 4.045}` returns the 1-in-100-year flood depths round one point,
 which the result card draws as its flood layer: a 41 x 41 window of the 1 km flood cells (about 38 km north to south),
@@ -347,7 +349,9 @@ stored or logged, and the reply is under 64 kB.
 
 `POST /api/export` makes the card's downloads: `{"format": "csv" | "xlsx" | "pdf" | "zip", "assets": [...]}` re-scores the located
 assets on the server (the browser never supplies a score) and answers `{ url, filename, expires_in_hours }`, a private link
-kept for 24 hours. With `"format": "hazard-pdf"` it makes the PDF of one asset and one hazard:
+kept for 24 hours. An asset with no usable point is not looked up here: it keeps the `problem` sent with it, or gets the
+engine's reason if none was sent or if its own `latitude` and `longitude` cannot be a point.
+With `"format": "hazard-pdf"` it makes the PDF of one asset and one hazard:
 `{"format": "hazard-pdf", "hazard": "coastal_flood", "assets": [{"name": "Rotterdam DC", "latitude": 51.952, "longitude": 4.045, "type": "warehouse", "value": 22000000}]}`.
 Send exactly one located asset and one of the nine hazard ids (`river_flood`, `coastal_flood`, `tropical_cyclone`, `wildfire`,
 `extreme_heat`, `temperature_rise`, `precipitation_change`, `drought`, `sea_level_rise`), or the answer is 400. An asset at sea

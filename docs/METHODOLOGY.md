@@ -30,7 +30,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    reaches past the real coast in places, so some points more than 100 km offshore are still scored. Offshore sites
    such as wind farms and platforms are not covered: some are refused and some still get a score, which should not be
    used. A few small islands are refused too, because they have no climate tile or none of the three signs. South
-   Tarawa and Majuro are among them.
+   Tarawa and Majuro are among them. The point that was refused, or coordinates that could not be used (as the engine
+   reads them: a comma is read as a decimal point), is given beside the reason in the summaries, the card, the CSV and
+   the Excel file (from 24 December 2026).
 2. **Read the hazard tiles.** All hazard data were processed once into compact tiles that ship with the server, so a
    screening calls no outside data service. Climate tiles are on a 0.25 degree grid (about 25 km; 721 x 1,440 cells,
    206 layers, tiles of 40 x 40 cells); flood tiles are on a 30 arc-second grid (about 1 km; 21,600 x 43,200 cells,

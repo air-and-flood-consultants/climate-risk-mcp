@@ -155,9 +155,13 @@ export function countryCode(c) {
   return CC[s] || null;
 }
 
+// The reason for two numbers that cannot be a point, where there is nothing to search for.
+const BAD_COORDS = "Check the coordinates (swapped, or in metres?): latitude runs from -90 to 90 and longitude from -180 to 360, and 0, 0 is taken as blank.";
+
 // Locates every asset in place. Adds { location: {latitude, longitude, precision, found_as, country_code} } or
-// { problem: "..." }.
-export async function locateAll(assets) {
+// { problem: "..." }, the latter with refused_point: { latitude, longitude, precision: null } when two numbers were given
+// that cannot be a point. `search` false makes no address search (the downloads).
+export async function locateAll(assets, { search = true } = {}) {
   let looked = 0;
   for (const a of assets) {
     const c = coordsOf(a);
@@ -165,8 +169,10 @@ export async function locateAll(assets) {
       a.location = { latitude: round6(c.lat), longitude: round6(c.lon), precision: "coordinates", found_as: null };
       continue;
     }
+    const lat = num(a.latitude), lon = num(a.longitude);
+    if (lat != null && lon != null) a.refused_point = { latitude: lat, longitude: lon, precision: null };
     const q = searchText(a, true);
-    if (q.length < 3) { a.problem = "No address or coordinates"; continue; }
+    if (!search || q.length < 3) { a.problem = a.refused_point ? BAD_COORDS : "No address or coordinates"; continue; }
     if (looked >= LIMITS.maxGeocode) {
       a.problem = `Not looked up: only the first ${LIMITS.maxGeocode} addresses are searched in one go. Add latitude and longitude for the rest.`;
       continue;
@@ -187,6 +193,7 @@ export async function locateAll(assets) {
       continue;
     }
     const r = pick.r;
+    delete a.refused_point;   // placed by the address: the numbers passed over are not a refusal
     a.location = {
       latitude: round6(Number(r.lat)), longitude: round6(Number(r.lon)), precision: pick.precision,
       found_as: r.display_name, country_code: (r.address?.country_code || "").toUpperCase() || null,
@@ -196,6 +203,15 @@ export async function locateAll(assets) {
 }
 
 const round6 = (v) => Math.round(v * 1e6) / 1e6;
+
+// The reason an asset was not scored, followed by the point that was refused where one is known (refused_point). The card
+// has the same rule in whyNot (app.html).
+export function problemText(a) {
+  const p = a.refused_point;
+  if (!p) return a.problem;
+  const lead = p.precision === "coordinates" ? "Coordinates read" : p.precision == null ? "Coordinates read, not usable" : "Point found from the address";
+  return `${a.problem} ${lead}: latitude ${p.latitude}, longitude ${p.longitude}.`;
+}
 
 // One sentence naming the assets located from a town or city name only, so the reader knows which place was
 // used and that coastal and river flooding can differ a lot across a city. "" when there are none.
