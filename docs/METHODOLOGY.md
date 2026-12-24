@@ -56,13 +56,14 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    The server can also draw the same squares as still maps, for the PDF and ZIP downloads to use (code from 15 December
    2026): one hazard in one view round one asset, in the card's band colours, on an equirectangular frame
    that is true at the window's middle latitude, with the asset's square, a scale bar, a legend and the layer's caption.
-   Coast and borders are Natural Earth 1:10m (public domain, version 5.1.2), cut into ten-degree tiles with coordinates
-   rounded to 1/2000 degree (about 56 m). If a tile the map needs cannot be read, the map draws neither and says "Coast
-   and borders not drawn". For the flood maps, a map and the table agree for bands 3 to 5, because both read the same
-   squares and bands; bands 1 and 2 come from the squares round it, which the dashed outline marks. For the six climate
-   hazards they agree in every band. The one exception is river flood for an asset that uses the 90 m map: the squares
-   stay Aqueduct's 1 km map, so its square can show a different band, and the map says so. Drawing a map changes no
-   score.
+   Coast and borders (code from 23 December 2026) are Natural Earth 1:10m (public domain, version 5.1.2), cut into
+   ten-degree tiles with coordinates rounded to 1/2000 degree (about 56 m). If a tile the map needs cannot be read, the
+   map draws neither and says "Coast and borders not drawn". For river and coastal flooding, a map and the table agree
+   for bands 3 to 5, because both read the same squares and bands; bands 1 and 2 come from the squares round the
+   asset's, which the dashed outline marks. The one exception is river flood for an asset that uses the 90 m map: the
+   squares stay Aqueduct's 1 km map, so its square can show a different band, and the map says so. For sea level rise
+   they agree for bands 4 and 5; band 3 comes from the squares within about 1 km (dashed) and bands 1 and 2 from those
+   within about 10 km (dotted). For the six climate hazards they agree in every band. Drawing a map changes no score.
    A PDF for one asset and one hazard (code from 17 December 2026, made when a user asks for it) holds the same scores,
    figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score.
    A ZIP of the downloads (code from 18 December 2026, made when a user asks for it) holds the PDF summary, the Excel
@@ -143,9 +144,10 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   has no fire weather data, wildfire damage keeps today's burn chance. Each such view carries a flag in the card, the
   CSV, the Excel workbook, the hazard PDFs, the ZIP index and the JSON. Page 1 of the portfolio PDF stars the views that
   use borrowed data, and its method pages list the flags of those seven views (changed 23 December 2026, c036). The text
-  summary does not print flags. One figure is filled in without a flag: local sea level in 2030 is interpolated between
-  2020 and 2050 of the same scenario. The cyclone score is the 1980 to 2024 storm count in every view, as its text
-  says.
+  report stars the views in its portfolio table and lists the flags of all 19 views (added 24 December 2026, c162). The
+  short summary for ChatGPT's model does not print flags; the card, or the full result that `POST /api/screen` returns
+  with it, carries them. One figure is filled in without a flag: local sea level in 2030 is interpolated between 2020
+  and 2050 of the same scenario. The cyclone score is the 1980 to 2024 storm count in every view, as its text says.
 - **Which way the stand-ins err (c018).** The flags give no direction. For coasts one can be argued. AR5's likely range
   for global sea level rise in 2081-2100 is 0.26 to 0.55 m under RCP2.6 and 0.32 to 0.63 m under RCP4.5, on 1986-2005
   (Lee et al. 2021, pages 575 and 576), so RCP4.5 maps lean high for a low-emissions view, though the ranges overlap.
