@@ -6,6 +6,69 @@
 
 No number changes. METHODOLOGY section 5 lists the assumptions, with a table of what the main ones do to flood damage at
 the sample assets, and the limit on generic curves names three of them.
+### Documented: North America flood damage at 0 m is 0 by choice (c093)
+
+No number changes. `docs/METHODOLOGY.md` section 5 now gives the reasons and the size, and says that for a North
+American home in shallow water the engine's damage is at the low end of what JRC's database allows.
+### Fixed: points in the open sea are refused, as the documents say (c168)
+
+The documents said that a point at sea is reported, not scored, but the engine refused one only where there is no climate
+tile. Half the cells inside the tiles have no country, and a point there was scored with no warning: London with its
+latitude and longitude swapped falls in the Indian Ocean and got a score.
+
+- A point now counts as at sea where there is no climate tile, or where its 0.25 degree cell holds none of three signs of
+  land: a country, a population figure or a drought index (SPEI-12) value. All three layers are already in the tiles, so no
+  data changes. Of the 612,800 cells in the tiles, 264,884 are now refused (before: none). Of the 304,462 with no country,
+  39,578 are still scored.
+- Checked by name: 29 small islands (Hanga Roa on Easter Island among them), harbours, estuaries, reclaimed land, the 12
+  sample assets and 9 test points are scored; seven points in the open sea are refused. No inhabited island that was
+  checked and has a climate tile is refused. A few small islands have no tile and are refused, as before.
+- A point that is still scored gets exactly the figures it had before.
+- The reason now reads: "Check the coordinates (swapped, or a minus sign missing?): this point is at sea, or on an island
+  too small for the climate data, so it couldn't be scored."
+- For API users: such an asset now has `problem` set and `location`, `overall`, `scores` and `risk` null, and is left out of
+  the portfolio totals.
+- Still scored, with no warning: a point in the sea within three cells of land as the country or drought layer sees it
+  (0.75 degree, up to about 80 km north to south, and further on the diagonal). The drought layer's own land reaches
+  past the real coast in places, so some points more than 100 km offshore are still scored. Of six sample assets moved
+  into the sea by flipping the sign of the latitude, five are refused and one (in the South Pacific) is still scored,
+  because the drought layer has a value there. The map still colours squares in the open sea, though an asset there is
+  not scored.
+- The c133 entry below calls the scoring of 28.75 N, 154.75 W "a known fault, to be fixed separately". That point is no
+  longer scored.
+### Fixed: the exports say what the figures are, carry the flags and label units right (c036)
+
+The CSV, the Excel workbook and the portfolio PDF (and so the ZIP) now share one sentence on what the damage and
+disruption figures are: expected annual figures, before insurance and any measures at the site, after the regional flood
+protection standard where there is one, in the currency of the values given. A second text says why a hazard score and a
+damage figure can disagree. No score, band, damage or money figure has changed, and the JSON result is as before.
+
+- **Portfolio PDF.** On page 1, a view that uses data borrowed from another scenario or year now has a star, and the
+  method pages list the flags of those seven views, with the number of assets each applies to. The downtime header says
+  it is a sum. The longer method pages take the PDF for the 12-asset sample portfolio from 7 pages to 8. No text is cut.
+- **Excel, a new figure.** The Summary sheet gives the value of the assets rated High or above, beside the share. It is
+  the full value of those assets, not a loss. Where only some assets have a value, the second line of the sheet says
+  how many.
+- **Excel, what moves for a reader that finds cells by position:**
+  - Summary: the new column is I, so the five columns from "Expected annual damage (value)" to "Annual loss incl.
+    disruption" move from I to M to J to N.
+  - Summary: a new paragraph in row 3 moves every row below it down by one ("Portfolio by view" from row 4 to 5, its
+    header from 5 to 6), and a second new paragraph under "How to read this" moves the rows after it down by two.
+  - Impacts: "Notes" moves from column N to P. Columns A to M keep their places.
+  - Method: two new paragraphs, under "Scale" and under "Impacts", move the rows below them down.
+- **Excel, two values that change:**
+  - The 1-in-100 cyclone wind is now the 1-minute wind the card shows, in a new column N, "1-in-100 wind, 1-minute
+    (m/s)". It is the 10-minute wind divided by 0.88 (Bloemendaal et al. 2020b) and rounded to a whole number, so it
+    reads about 13.6% higher than before. It is a change of averaging time, not a new estimate. Column K is now
+    "1-in-100 flood depth (m)" and holds flood depths only.
+  - The longest dry spell has left "Days affected a year" for a new column O, "Longest dry spell (days)". The number is
+    the same.
+- **Excel, layout.** The long paragraphs on Summary and Method are merged across several columns, with the row height
+  set, so that they can be read. In them, the scenario text now says that the Notes columns flag the stand-ins, not the
+  card.
+- Tests: `test/unit/c036-exports-wording.test.mjs`. Existing checks that changed: the Method sheet's data centre
+  sentence is now in one merged range (`test/unit.mjs`), and the portfolio PDF's page count may be 7 or 8
+  (`test/unit.mjs`, `test/unit/c005-zip-export.test.mjs`).
 
 ### Changed: the cyclone score's four IBTrACS layers are rebuilt from one pinned file (c133)
 
@@ -49,6 +112,7 @@ from has been replaced by NCEI, and its hash was not recorded.
 - **Tests.** `test/unit/c133-clim-tc-layers.test.mjs`: the manifest has 206 layers and 383 tiles, `tas_hist` is layer 0
   (scale 100), `popd` has scale 1, and the four cyclone layers are 164 to 167 with scales 1,000, 1,000, 1,000 and 1.
   No existing test changes.
+
 ### Changed: the sea level data's three required citations, and a limit on land motion (c033)
 
 No score, band, depth, damage or money figure changes. The credit for the sea level data now names Fox-Kemper et al.

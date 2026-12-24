@@ -74,7 +74,7 @@ export const CLASS_LIST = CLASSES.map(({ key, label, hazus, occ, recapture }) =>
 // against the copies in CLIMADA Petals and OS-Climate physrisk. They match the report's Tables 3-1 to 3-13
 // (Huizinga et al. 2017) to rounding, apart from the 0 m points below and North America industry, where Table 3-12
 // is lower by up to 0.031 at 0.5 to 4 m; the engine follows the database. Europe (the database's October 2017
-// update) has no printed table (report Figures F-3, F-5, F-7). AFC departure: every curve is 0 at 0 m. The database
+// update) has no printed table (report Figures F-3, F-5, F-7). AFC departure, by choice (c093): every curve is 0 at 0 m. The database
 // gives North America 0.202 (res), 0.018 (com) and 0.026 (ind) at "0 m", from Hazus functions, averaged for res with
 // two Canadian ones (report p. 16, Figure 3-8); the report puts it down to houses with basements (footnote 5, p. 9).
 // Table 3-3 prints 0.04 for Oceania res at 0 m; the database has 0. See docs/METHODOLOGY.md section 5.
