@@ -166,8 +166,8 @@ function windsOf(c, h, shift = 0) {
 
 // ---------------------------------------------------------------- scores
 // Depth (m) of a 1-in-100-year flood at which the flood score reaches band 4 and band 5. The card's flood squares are
-// coloured with the same two numbers, through /api/flood-window. The squares stay Aqueduct 1 km until c053, so they can
-// disagree with a river score taken from the 90 m map.
+// coloured with the same two numbers, through /api/flood-window; its river squares come from the map the river score reads,
+// 90 m or 1 km (c053).
 export const FLOOD_DEPTH_BANDS_M = { 4: 0.5, 5: 1.5 };
 
 // d is the raw 1-in-100-year depth: null where the 1 km river map has no value at the asset's cell (c064), which scores as 0.
