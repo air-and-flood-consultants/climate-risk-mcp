@@ -1,5 +1,6 @@
 // CSV and Excel (.xlsx) exports of a screening result. The .xlsx is written by hand (SpreadsheetML in a zip)
 // so the Worker needs no spreadsheet library.
+import { unreadNote } from "./sums.js";
 import { DOWNTIME_NOTE } from "./charts.js";
 
 const BAND_LABEL = [null, "Very low", "Low", "Medium", "High", "Very high"];
@@ -59,7 +60,8 @@ export const csvClosing = (r) => `Indicative physical climate risk screening by 
 export function toCsv(r, footer) {
   const { head, rows } = rowsFor(r);
   const lines = [head, ...rows].map((row) => row.map(csvCell).join(","));
-  lines.push("", csvCell(`${csvClosing(r)} ${footer || ""}`));
+  // The money figures not read, when there are some (c216), in the answer's words, in a row of its own.
+  lines.push("", ...(r.unread ? [csvCell(unreadNote(r.unread))] : []), csvCell(`${csvClosing(r)} ${footer || ""}`));
   lines.push(csvCell(`Sources: ${r.attribution}`));
   return "﻿" + lines.join("\r\n") + "\r\n";
 }
@@ -157,6 +159,7 @@ export function xlsxSheets(r, footerUrl) {
     [["Physical climate risk screening", 8]],
     [[`Air & Flood Consultants · ${r.checked_on} · ${S.assets} assets, ${S.located} located` + (S.total_value ? ` · total value ${Math.round(S.total_value).toLocaleString("en-GB")}${partly}` : ""), 10]],
     sumPara(BASIS_NOTE),
+    ...(r.unread ? [sumPara(unreadNote(r.unread))] : []),
     [],
     [["Portfolio by view", 9]],
     [["View", 1], ...[5, 4, 3, 2, 1].map((b) => [BAND_LABEL[b], 1 + b]), ["High or Very high", 1], ["Share of value High or above", 1],

@@ -219,7 +219,12 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
      no published method validates it.
   4. *The asset's cell.* A cell flagged as permanent water, or (in a build that marks them) not modelled, takes the deepest
      of its eight unflagged neighbours at each return period, or Aqueduct's map if there is none. A cell in a spurious-depth
-     area keeps Aqueduct's map. So does an asset where Aqueduct is wet at 100 years but the 23 x 23 window below holds no
+     area keeps Aqueduct's map. So does an asset whose cell has no flag but whose depth rises 6.0 m or more from the
+     10-year to the 100-year flood, after rule 1 (60 or more in the tile's decimetres; `depth_jump`). For an asset on
+     water, such neighbours are left out; if any was left out and none of the others is wet, the asset keeps Aqueduct's map
+     too. A cell of this kind near the asset still counts as flooding within about 1 km (rule 5), because that test uses no
+     depth. This limit is AFC's own (section 7; added 24 December 2026, c219).
+     An asset also keeps Aqueduct's map where Aqueduct is wet at 100 years but the 23 x 23 window below holds no
      cell flagged as permanent water or a spurious-depth area, and no cell wet at any return period: the two maps then
      disagree about whether there is a river at all.
      JRC maps rivers over 500 km2 only. A window with any flagged cell counts as mapped, so a dry window reads dry.
@@ -381,8 +386,11 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   months of restoration each time. That is where a sceptical reader should look first.
 - **Flood downtime beside two surveys of the July 2021 floods (December 2026).** These are comparisons, not calibration:
   no figure in the engine comes from them. In Germany, the median time a company's business was interrupted was about 40
-  days for companies of 1 to 9 people and 10 to 30 days for larger ones (Guntu et al. 2026, p. 171). The same study's
-  model puts the median time under business restrictions at about 210 days where the water was over 2 m deep and the
+  days for companies of 1 to 9 people and 10 to 30 days for larger ones (Guntu et al. 2026, p. 171). The study reports
+  business restrictions apart from that total interruption. It calls them restrictions "due to regulatory or
+  environmental constraints" (p. 169), and its survey asked how long it was until operations resumed without any (Table
+  A1, p. 182), so a company can be open and still restricted. The median reported was over 100 days for companies of up
+  to 49 people (p. 171). The study's model puts the median at about 210 days where the water was over 2 m deep and the
   company had taken no precautions (p. 176). At 2 m the engine gives an office 562 days and a shop or warehouse 669,
   short of a total loss; after recapture, 56 and 87 of those days count as lost. From 2.4 m it gives all three its
   24-month cap, 730 days. In the Netherlands, households with flood damage put the repair of their home at a median of
@@ -701,6 +709,26 @@ STORM winds, not from these layers.
   JRC itself warns that very high depths can come from the hydraulic model at this resolution, from sinks in the elevation
   model or from the edges between tiles. At 90 m a geocoding error of 100 m matters where at 1 km it did not. The maps leave
   out defences (FLOPROS still applies), surface water and groundwater.
+- **River flood at 90 m: steep rises AFC does not rely on** (from the release that binds the tiles; added 24 December
+  2026, c219). Where the 90 m depth rises 6.0 m or more from the 10-year to the 100-year flood, the engine keeps the 1 km
+  map (section 4, rule 4). The rule and the 6.0 m are AFC's own choice; neither is published anywhere. They rest on three
+  things. One cell in Kinshasa (-4.32, 15.31) reads 0.7 m at 10 years and 8.8 m at 100, with neither of JRC's flags. JRC
+  warns: "Very high water depths may result from limitations in the hydraulic modelling approach ..." (README v2.1.2,
+  Note). And JRC's spurious-depth mask covers only channels under 3,000 km2, so great rivers are not screened. The rule
+  does not show that a depth is wrong. A rise that large may be real in some valleys, and there the 1 km map may read too
+  low, or dry. At eleven river gauges on rivers over 500 km2 the level rises 0.43 to 2.59 m between the two floods (Flynn
+  2008, Tables 1 and 5), but all are in New Hampshire and none is described as a confined reach. Those levels come from
+  FEMA's modelled flood profiles, and at least one of the gauges is below a flood-control dam, which narrows the rise.
+  AFC has not tested the rule against gauges in confined reaches. In a sample, taking one cell in 36 from each of 72 of
+  JRC's 271 source files, 48,748 of 9,091,147 flooded land cells with no flag (0.54%) rise 6 m or more. That was counted
+  on unrounded source depths before rule 1, so the share the engine catches can differ slightly. The rule looks at the
+  10-year and 100-year depths only: a cell that is very deep at both, or that jumps only at 200 or 500 years, is not
+  caught. A depth above the 100-year flood in such a cell still reaches the results: it enters the damage (rule 2), and it
+  can set a future view's score, which may be read at a rarer return period (rule 3). The note that reports a caught depth
+  is in the card's detail, the CSV and Excel files, the hazard PDF and the ZIP's map index, and its reason also shows on
+  the card's river layer and with the river maps of the hazard PDF and the ZIP. The text report, the short summary and the
+  portfolio PDF do not carry it. For an asset on water where another neighbour is wet, the asset reads that neighbour and
+  no note says that a caught one was left out.
 - **River flood: small rivers are in neither map.** The 90 m map (from the release that binds the tiles) models only
   rivers with an upstream area over 500 km2 (CEMS wiki, "Flood Inundation Simulation"). It also leaves out small islands.
   Aqueduct's 1 km river maps come from the GLOFRIS framework (a conference abstract, EGU 2017 EGU2017-9669, seen as a
@@ -802,13 +830,20 @@ STORM winds, not from these layers.
   scaling either its rises or its falls past its own run.
 - **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself. Section 5 ("What
   the damage figures assume about the building") lists the assumptions and what the main ones do to flood damage.
-- **How a value or revenue is read (changed 24 December 2026).** A sum given as text is read only when the whole text is
-  one number: digits, with commas, spaces, apostrophes or underscores between thousands if wanted, a point for decimals, a
-  currency mark, "about" or "approx", "a year", or scientific notation (1.2e+07). Three letters that the reader does not
-  know are taken as a currency code, unless they are on its short list of multiples, units and periods (such as MIO, SQM
-  or PCM). Anything else, such as "1.2m", a decimal comma or brackets, is not read. An asset with no value read has no
-  damage in money, and one with no revenue read has no disruption in money. Until then the other characters were dropped,
-  so 1.2e+07 was read as 1.207. A point is always read as the decimal point, so "850.000" is 850 (c214).
+- **How a value or revenue is read (changed 24 December 2026, and again the same day).** A sum given as text is read only
+  when the whole text is one number above zero: digits, with commas, spaces, apostrophes or underscores between thousands
+  if wanted, a point for decimals, a currency mark, "about" or "approx", "a year", or scientific notation (1.2e+07). Three
+  letters are taken as a currency code only if they are on the list of ISO 4217 codes that the JavaScript runtime holds
+  (`Intl.supportedValuesOf`) or on a short list of AFC's own in `src/sums.js`, which also holds other currency names and
+  marks. The runtime's list holds only some withdrawn codes (on Node 26, HRK and BGN but not DEM or FRF). It also lacks
+  some codes in use: on Node 22 and 26 it lacks CLF, COU, MXV, UYI, UYW, VED, BOV, CHE, CHW and USN, which AFC's list
+  adds, and codes for metals and funds such as XAU, which it does not. A sum in a currency on neither list is not read.
+  Anything else, such as "1.2m", "12 mdr kr", a decimal comma, brackets or a negative sum, is not read, and the answer and
+  the portfolio downloads (CSV, Excel, PDF and ZIP) say how many figures were not. A negative number given as a number is
+  not read either. An asset with no value read has no damage in money, and one with no revenue read has no disruption in
+  money. A point is always read as the decimal point, so "850.000" is 850. The first change was on 24 December 2026 (c214).
+  Until then the other characters were dropped, so 1.2e+07 was read as 1.207. The second, on 24 December 2026 (c216),
+  limited the codes to these two lists and stopped reading negative sums: before it "12 mdr kr" was read as 12.
 - **The climate change part and the 1-in-100 event damage are not validated.** No source checks the size of the climate
   change part: it inherits every assumption of the expected annual damage, and its baseline is not the same period for
   every hazard (see section 5). The 1-in-100 event damage is per asset and per view, at one return period, from generic
@@ -973,6 +1008,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Endendijk, T., Botzen, W. J. W., de Moel, H., Aerts, J. C. J. H., Duijndam, S. J., Slager, K., Kolen, B. and Kok, M. (2023) Experience From the 2021 Floods in the Netherlands: Household Survey Results on Impacts and Responses. *Journal of Coastal and Riverine Flood Risk* 2, paper 9. doi:10.59490/jcrfr.2023.0009.
 - FEMA (2022) National Flood Hazard Layer, data of October 2022 (zones read 19, 20 and 23 December 2026). https://www.fema.gov/flood-maps/national-flood-hazard-layer.
 - FEMA, Hazus Flood Model Technical Manual 2.1 and Hazus Hurricane Model Technical Manual 4.2.3.
+- Flynn, R. H. (2008) Flood of April 2007 in New Hampshire. U.S. Geological Survey Scientific Investigations Report 2008-5120. doi:10.3133/sir20085120.
 - Foster, J., Smallcombe, J. W., Hodder, S., Jay, O., Flouris, A. D., Nybo, L. and Havenith, G. (2021) An advanced empirical model for quantifying the impact of heat and climate change on human physical work capacity. *International Journal of Biometeorology* 65, 1215-1229. doi:10.1007/s00484-021-02105-0.
 - Fox-Kemper, B. et al. (2021) Ocean, Cryosphere and Sea Level Change. In: *Climate Change 2021: The Physical Science Basis* (IPCC AR6 WG1), Chapter 9, 1211-1362. Cambridge University Press. doi:10.1017/9781009157896.011.
 - Garner, G. G. et al. (2021) IPCC AR6 Sea Level Projections, version 20210809. Zenodo. doi:10.5281/zenodo.5914709.

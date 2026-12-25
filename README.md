@@ -189,7 +189,7 @@ One read-only tool, `screen_climate_risk`. Pass up to 60 assets a call (the Chat
 | `address`, `city`, `country` | one of these or coordinates | Looked up on OpenStreetMap Nominatim (25 a screening at most) |
 | `type` | no | Office, retail, hotel, hospital, clinic, care or nursing home, residential, data centre, warehouse and logistics, industrial or agricultural (free text is matched to these); sets the damage curves and heat work intensity. Give the kind of asset, not its name: free text is matched in a fixed order, so a name such as "Millennium House office" can match an earlier class (here residential, from "house"). A bare "DC" is not read as a data centre, as it often means distribution centre: write "data centre" or "distribution centre". A type the engine does not recognise is screened as an office and shown as "Office (assumed: type not recognised)"; with no type it shows "Office (assumed: no type given)". |
 | `value` | no | Asset value in any currency, for damage in money and the share of value at risk |
-| `revenue` | no | Annual revenue, rent or net operating income (same currency), to value disruption |
+| `revenue` | no | Annual revenue, rent or net operating income (same currency, above zero), to value disruption |
 | `ref` | no | Your own asset ID |
 
 ## Hazards, scenarios and data
@@ -360,7 +360,9 @@ stored or logged, and the reply is under 64 kB.
 assets on the server (the browser never supplies a score) and answers `{ url, filename, expires_in_hours }`, a private link
 kept for 24 hours. An asset with no usable point is not looked up here: it keeps the `problem` sent with it, or "Not located"
 if none was sent. The engine's own reason is given instead where a `refused_point` came with no `problem`, or where the
-asset's own `latitude` and `longitude` are out of range.
+asset's own `latitude` and `longitude` are out of range. An optional `"unread"` (`{"count": 1, "first": "12 mdr kr"}`, as
+`/api/screen` answers it when a value or revenue was not read) makes the CSV, workbook, PDF and ZIP say so; a count that is
+not a whole number from 1 to 500, or a `first` with no text, is ignored.
 With `"format": "hazard-pdf"` it makes the PDF of one asset and one hazard:
 `{"format": "hazard-pdf", "hazard": "coastal_flood", "assets": [{"name": "Rotterdam DC", "latitude": 51.952, "longitude": 4.045, "type": "warehouse", "value": 22000000}]}`.
 Send exactly one located asset and one of the nine hazard ids (`river_flood`, `coastal_flood`, `tropical_cyclone`, `wildfire`,
