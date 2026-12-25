@@ -335,17 +335,19 @@ window.__AFC__ = __CONFIG__;
     var u = S.upload, h = [];
     h.push('<label class="drop" id="drop"><input type="file" id="file" accept=".csv,.xlsx,.txt,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">' +
       '<strong>Drop a CSV or Excel file here</strong><span class="hint">or click to choose one. One asset per row, with a header row: a name, and an address or latitude and longitude. Up to ' + CFG.maxAssets + ' assets.</span></label>');
-    h.push('<p class="hint" style="margin-top:8px"><button class="link" data-action="template">Download a template CSV</button> · Columns like <em>name, address, city, country, latitude, longitude, type, value, revenue</em> are recognised. Type sets the damage curves; value and annual revenue turn damage and downtime into money.</p>');
+    h.push('<p class="hint" style="margin-top:8px"><button class="link" data-action="template">Download a template CSV</button> · Columns like <em>name, address, city, country, latitude, longitude, type, value, revenue</em> are recognised. Open Exposure Data (OED) location files are read too. Type sets the damage curves; value and annual revenue turn damage and downtime into money.</p>');
     h.push('<details' + (u.pasteOpen ? ' open' : '') + ' id="pastebox"><summary class="hint">Or paste rows from a spreadsheet</summary>' +
       '<textarea class="paste" id="paste" placeholder="name,address,latitude,longitude&#10;Head office,1 Canada Square London UK,,&#10;Rotterdam DC,,51.95,4.05"></textarea>' +
       '<div class="row" style="margin-top:6px"><button class="btn ghost small" data-action="paste">Read these rows</button></div></details>');
     if (u.error) h.push('<p class="status error">' + esc(u.error) + '</p>');
     if (u.rows) {
       var m = u.map, used = [];
-      ["name", "address", "city", "country", "latitude", "longitude", "type", "value", "revenue", "ref"].forEach(function (k) { if (m[k] != null) used.push('<span class="maptag">' + k + ' ← ' + esc(u.headers[m[k]]) + '</span>'); });
+      ["name", "address", "city", "country", "latitude", "longitude", "type", "oed_occupancy", "value", "revenue", "ref"].forEach(function (k) { if (m[k] != null) used.push('<span class="maptag">' + (k === "oed_occupancy" ? "type" : k) + ' ← ' + esc(u.headers[m[k]]) + '</span>'); });
       var n = u.rows.length, withCoords = u.rows.filter(function (r) { return r.latitude !== "" && r.latitude != null && r.longitude !== "" && r.longitude != null; }).length;
       h.push('<div class="panelbox"><h3>' + esc(u.file || "Pasted rows") + ': ' + n + ' asset' + (n === 1 ? '' : 's') + '</h3>');
       h.push('<p class="hint">Columns used: ' + (used.join(" ") || "none recognised") + '</p>');
+      if (m.value != null && normH(u.headers[m.value]) === "buildingtiv") h.push('<p class="hint">Value is the building sum insured (BuildingTIV). OtherTIV, ContentsTIV and BITIV are not used, so money figures leave out contents and business interruption. A location on more than one row is counted once for each row.' + (m.revenue == null ? ' To put downtime in money, add a revenue column.' : '') + ' LocCurrency is not read: keep one currency per file.</p>');
+      if (m.oed_occupancy != null) h.push('<p class="hint">Type comes from OccupancyCode. A code with no matching class is screened as an office and marked \'type not recognised\'.</p>');
       var un = unreadSums(u.rows.slice(0, CFG.maxAssets)); // money figures the server will not read either (src/sums.js)
       if (un) h.push('<p class="hint">' + esc(unreadNote(un)) + '</p>');
       if (m.name == null && m.address == null && m.latitude == null) h.push('<p class="status error">No name, address or latitude column found. Check the header row.</p>');
@@ -401,7 +403,7 @@ window.__AFC__ = __CONFIG__;
     var money = '';
     if (by.eal != null) money = 'Expected damage <strong>' + fmtN(by.eal) + '</strong> a year (' + fmtP(by.ead_pct_of_value, 3) + ' of value)';
     else money = 'Average expected damage ' + fmtP(by.mean_ead_pct, 3) + ' of value a year';
-    money += '; downtime ' + fmtD(by.downtime_days) + ' days and ' + fmtD(by.heat_lost_days) + ' working days lost to heat a year across the portfolio.';
+    money += '; downtime ' + fmtD(by.downtime_days) + ' days (floods: to full restoration) and ' + fmtD(by.heat_lost_days) + ' working days lost to heat a year across the portfolio.';
     if (hh.family) {
       var pv = r.summary.pv[hh.family + hh.scenario];
       if (pv && pv.value_2050 != null) money += ' Present value of losses to 2050: <strong>' + fmtN(pv.value_2050) + '</strong> (climate change ' + fmtN(pv.climate_value_2050) + '); to 2100: ' + fmtN(pv.value_2100) + ' (climate change ' + fmtN(pv.climate_value_2100) + '), Green Book declining discount.';
@@ -461,7 +463,7 @@ window.__AFC__ = __CONFIG__;
       out.push('</tr>');
     });
     out.push('</tbody></table></div>');
-    if (S.view === "impacts") out.push('<p class="hint" style="margin-top:6px">Expected annual damage as a share of value, downtime days a year and working days lost to heat, from generic published curves for each asset type. ' + (hasMoney ? 'Annual loss = damage x value, plus operations lost x annual revenue where given.' : 'Add a value column (and annual revenue) to see them in money.') + '</p>');
+    if (S.view === "impacts") out.push('<p class="hint" style="margin-top:6px">Expected annual damage as a share of value, downtime days a year and working days lost to heat, from generic published curves for each asset type. ' + (hasMoney ? 'Annual loss = damage x value, plus operations lost x annual revenue where given.' : 'Add a value column (and annual revenue) to see them in money.') + '</p><p class="hint" style="margin-top:4px">' + esc(DOWNTIME_NOTE) + '</p>');
     else if (h === "today") out.push('<p class="hint" style="margin-top:6px">Chronic hazards are changes from 1995-2014, so they have scores for 2030, 2050 and 2100 only.</p>');
     else if (HZ.some(function (z) { return z.indicator; })) out.push('<p class="hint" style="margin-top:6px">Overall is the highest hazard score, leaving out temperature rise (Warming), which is shown as an indicator of background warming.</p>');
     return out.join("");
@@ -480,8 +482,9 @@ window.__AFC__ = __CONFIG__;
     // value at risk box
     var R = a.risk.per[cur], hh = horizon(cur);
     var vr = '<div class="varbox"><div><span class="hint">Expected damage a year</span><strong>' + fmtP(R.ead_pct) + '</strong>' + (R.eal != null ? '<small>' + fmtN(R.eal) + '</small>' : '') + '</div>' +
-      '<div><span class="hint">Downtime a year</span><strong>' + fmtD(R.downtime_days) + ' days</strong><small>' + fmtP(R.ops_loss_pct, 2) + ' of operations</small></div>' +
-      '<div><span class="hint">Lost to heat</span><strong>' + fmtD(R.heat_lost_days) + ' days</strong><small>working days a year</small></div>';
+      '<div><span class="hint">Downtime a year</span><strong>' + fmtD(R.downtime_days) + ' days</strong></div>' +
+      '<div><span class="hint">Lost to heat</span><strong>' + fmtD(R.heat_lost_days) + ' days</strong><small>working days a year</small></div>' +
+      '<div><span class="hint">Operations lost</span><strong>' + fmtP(R.ops_loss_pct, 2) + '</strong><small>a year, downtime and heat together</small></div>';
     if (hh.family) {
       var pv = a.risk.pv[hh.family + hh.scenario];
       vr += '<div><span class="hint">Present value of damage</span><strong>' + fmtP(pv.damage_pct_2050, 1) + '</strong><small>of value to 2050 (climate change ' + fmtP(pv.climate_pct_2050, 1) + '); ' + fmtP(pv.damage_pct_2100, 1) + ' to 2100 (climate change ' + fmtP(pv.climate_pct_2100, 1) + ')' + (pv.value_2050 != null ? '; ' + fmtN(pv.value_2050) + ' / ' + fmtN(pv.value_2100) + ' incl. disruption' : '') + '</small></div>';
@@ -499,7 +502,7 @@ window.__AFC__ = __CONFIG__;
       var m = s && s.impact, il = [];
       if (m) {
         if (m.ead != null) il.push('damage ' + fmtP(m.ead * 100, 3) + ' of value a year' + (m.ead_unprotected > m.ead + 1e-9 ? ' (' + fmtP(m.ead_unprotected * 100, 3) + ' without the defences, which hold to 1 in ' + (z.id === "river_flood" ? a.region.river_protection : a.region.coastal_protection) + ' years)' : ''));
-        if (m.downtime_days != null) il.push('downtime ' + fmtD(m.downtime_days) + ' days a year');
+        if (m.downtime_days != null) il.push((z.id === "river_flood" || z.id === "coastal_flood" ? 'downtime to full restoration ' : 'downtime ') + fmtD(m.downtime_days) + ' days a year');
         if (m.days_affected != null && z.id !== "drought") il.push((z.id === "extreme_heat" ? 'hot days ' : 'affected ') + fmtD(m.days_affected) + ' days a year');
         if (m.lost_days != null) il.push(fmtD(m.lost_days) + ' working days lost (' + fmtP(m.hours_lost_pct, 1) + ' of hours)');
         if (z.id === "extreme_heat" && m.hd30 != null) il.push('days above 30/35/40 C: ' + Math.floor(m.hd30 + 1e-9) + ' / ' + Math.floor((m.hd35 || 0) + 1e-9) + ' / ' + Math.floor((m.hd40 || 0) + 1e-9) + (m.tr != null ? '; tropical nights ' + Math.floor(m.tr + 1e-9) : ''));
@@ -1370,6 +1373,8 @@ window.__AFC__ = __CONFIG__;
   };
   function normH(h) { return String(h || "").toLowerCase().replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim(); }
   function mapHeaders(headers) {
+    // Open Exposure Data (OED 5.0.0) location file names, after normH(). They only fill a field no other column gave (c157).
+    var OED_ALIASES = { name: ["locname"], ref: ["locnumber"], country: ["countrycode"], value: ["buildingtiv"] };
     var map = {};
     headers.forEach(function (h, i) {
       var n = normH(h);
@@ -1383,6 +1388,13 @@ window.__AFC__ = __CONFIG__;
       else if (map.name == null && /\bname\b/.test(n)) map.name = i;
       else if (map.address == null && /address/.test(n)) map.address = i;
     });
+    // OED's names, last, so no column mapped above can move (c157)
+    headers.forEach(function (h, i) {
+      var n = normH(h);
+      Object.keys(OED_ALIASES).forEach(function (f) { if (map[f] == null && OED_ALIASES[f].indexOf(n) >= 0) map[f] = i; });
+    });
+    // The occupancy code is read only when the file has no type column at all; the server turns it into a type
+    if (map.type == null) headers.forEach(function (h, i) { if (map.oed_occupancy == null && normH(h) === "occupancycode") map.oed_occupancy = i; });
     return map;
   }
   function takeRows(rows, fileName) {
@@ -1486,8 +1498,10 @@ window.__AFC__ = __CONFIG__;
     var assets = S.result.assets.map(function (a) {
       return { ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem, refused_point: a.refused_point };
     });
+    var unread = S.result.unread; // money figures not read, taken with the list they belong to (the map capture takes a moment)
     (fmt === "pdf" || fmt === "zip" ? captureMap() : Promise.resolve(null)).then(function (img) {
       var body = { format: fmt, assets: assets };
+      if (unread) body.unread = unread;
       if (img) body.image = img.replace(/^data:image\/jpeg;base64,/, "");
       return api("/api/export", body);
     }).then(function (res) {
