@@ -588,7 +588,8 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
   }
   // The line through each caught square, south-west corner to north-east, over the squares and under the coast (c220).
   for (let i = 0; i < n; i++) {
-    for (let j = 0; rowOk(i) && j < n; j++) {
+    if (!rowOk(i)) continue;
+    for (let j = 0; j < n; j++) {
       if (caught(i, j)) items.push({ t: "line", x1: f.x0 + j * colW, y1: (i + 1) * rowH, x2: f.x0 + (j + 1) * colW, y2: i * rowH, stroke: JUMP_INK, sw: 1 });
     }
   }
