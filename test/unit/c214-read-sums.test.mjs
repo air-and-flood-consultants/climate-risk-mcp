@@ -25,14 +25,14 @@ const STAYS = [
     "1_200_000", "~1200000", "approx 1200000", "£1,200,000 approx", "+1200000", "1200000.", "Rp 1,200,000", "1,200,000 TL"].map((t) => [t, M]),
   ["1,200,000.50", 1200000.5],
   ...["£85,000 pa", "£85,000pa", "£85,000 per annum", "£85,000 per year", "85,000 GBP a year", "£85,000/year"].map((t) => [t, 85000]),
-  ["-5", -5], ["-£5", -5], ["£-5", -5], [-5, -5], [".5", 0.5],
+  ["-5", null], ["-£5", null], ["£-5", null], [-5, null], [".5", 0.5],   // a negative sum is no figure since c216
   ["850.000", 850], ["1.200", 1.2],                                  // a point is always the decimal point
   ["0", null], ["", null], ["n/a", null], ["-", null], [0, null],
 ];
 // (b) misread or not read on main, and one meaning: read right
 const NOW_RIGHT = [
   ["1.2e+07", 12000000], ["1.2E7", 12000000], ["1.2e7", 12000000], ["1.2e-07", 0.00000012], [1.2e+21, 1.2e+21], ["1e+05", 100000],
-  ["£1.2e+07", 12000000], ["1.2e+07 USD", 12000000], ["-1.2e+07", -12000000], ["Rs. 1,200,000", M], ["c. 1200000", M], ["£85,000 p.a.", 85000], ["\u22125", -5],
+  ["£1.2e+07", 12000000], ["1.2e+07 USD", 12000000], ["-1.2e+07", null], ["Rs. 1,200,000", M], ["c. 1200000", M], ["£85,000 p.a.", 85000], ["\u22125", null],
 ];
 // (c) more than one meaning, or needs a guess: no value
 const NO_VALUE = [
@@ -49,8 +49,8 @@ for (const [cls, rows] of [["a", STAYS], ["b", NOW_RIGHT], ["c", NO_VALUE]]) {
 }
 
 // ---------------- 2: a number stays that number
-eq([12000000, 1.2e+21, -5, 0.5, 0, NaN, Infinity].map((n) => one({ value: n }).value), [12000000, 1.2e+21, -5, 0.5, null, null, null],
-  "c214: a JSON number stays that number; zero and a number that is not finite give no value");
+eq([12000000, 1.2e+21, -5, 0.5, 0, NaN, Infinity].map((n) => one({ value: n }).value), [12000000, 1.2e+21, null, 0.5, null, null, null],
+  "c214: a JSON number above zero stays that number; a negative one (c216), zero and a number that is not finite give no value");
 
 // ---------------- 3: the sample's values as R and Apache POI write them
 const sampleLines = read("samples/sample-portfolio.csv").trim().split(/\r?\n/).map((l) => l.split(","));
@@ -91,7 +91,7 @@ eq(REFUSED.flatMap((c) => [c, c.toLowerCase()]).flatMap((c) => [`${c} 1200`, `12
   "c214: no refused triple is taken as a currency code, before or after the sum, in capitals or small letters");
 
 // ---------------- 8: the line, when a whole column is unread
-const THREE = '3 money figures could not be read and are left out. The first is "1.2m". Write each in full, like 12000000 or 1,200,000.50.';
+const THREE = '3 money figures could not be read and are left out. The first is "1.2m". Write each in full and above zero, like 12000000 or 1,200,000.50, and give revenue for a full year.';
 const none = await screen(sampleRows.slice(0, 3).map((r) => ({ ...r, value: "1.2m", revenue: "" })));
 const noneMd = reportText(none.full);
 eq([none.full.unread, none.full.summary.located], [{ count: 3, first: "1.2m" }, 3], "c214: three located assets, three values not read");
@@ -101,7 +101,7 @@ ok(!/Annual loss incl\. disruption|Expected annual damage|Value at High or above
 eq(none.text.split("\n")[1], THREE, "c214: the short summary has it as its second line");
 
 // ---------------- 9: a revenue unread beside a value that is read
-const SINGLE = '1 money figure could not be read and is left out: "2.5m". Write it in full, like 12000000 or 1,200,000.50.';
+const SINGLE = '1 money figure could not be read and is left out: "2.5m". Write it in full and above zero, like 12000000 or 1,200,000.50, and give revenue for a full year.';
 const part = await screen(sampleRows.slice(0, 3).map((r, i) => (i ? r : { ...r, revenue: "2.5m" })));
 eq([part.full.unread, part.full.assets[0].value, part.full.assets[0].revenue], [{ count: 1, first: "2.5m" }, 85000000, null], "c214: one revenue not read, its value read");
 ok(reportText(part.full).includes(`${SINGLE}\n\n| View |`), "c214: the report has the singular wording");

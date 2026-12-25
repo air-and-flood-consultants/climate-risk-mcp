@@ -19,6 +19,34 @@ export const SAMPLE_ASSETS = [
   {"ref": "P12", "name": "Jakarta warehouse", "city": "Jakarta", "country": "Indonesia", "latitude": -6.105, "longitude": 106.88, "type": "Warehouse", "value": 11000000, "revenue": 900000},
 ];
 
+// The demo's page: the report page, plus one script. The assistants' card and the saved report do not have it.
+// Inside another site's frame a download can be refused without a word (a sandbox without allow-downloads), and a tab
+// opened from that frame is restricted the same way (HTML standard, sandboxing). So the framed demo shows its own
+// address as text to copy into a tab the visitor opens. Never a link. The card rewrites #app at every render, so the
+// line is put back after each. The script is written out as text: a function's source may carry the bundler's helpers.
+export function demoPage(full, origin) {
+  const url = `${origin}/demo`.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const line = '<p class="status" id="demo-own-tab">If a download does not start here, copy this address into a new browser tab and download from there: ' +
+    `<span style="-webkit-user-select: all; user-select: all; overflow-wrap: anywhere; color: var(--text)">${url}</span></p>`;
+  const script = `<script>
+(function () {
+  if (window.self === window.top) return;
+  var app = document.getElementById("app");
+  var line = ${JSON.stringify(line).replace(/</g, "\\u003c")};
+  function place() {
+    if (document.getElementById("demo-own-tab")) return;
+    var button = app.querySelector('[data-action="export"], [data-action="template"]');
+    if (button) button.closest(".actions, .hint").insertAdjacentHTML("afterend", line);
+  }
+  place();
+  new MutationObserver(place).observe(app, { childList: true });
+})();
+</script>
+`;
+  const html = reportPage(full, origin, { title: "Climate risk screening demo: 12 sample assets" });
+  return html.replace("</body>", () => `${script}</body>`);
+}
+
 // Cached at the edge for an hour, keyed on the version, so a visit costs one screening an hour at most.
 export async function serveDemo(request, env, origin) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
@@ -28,7 +56,7 @@ export async function serveDemo(request, env, origin) {
   const run = await screenPortfolio(SAMPLE_ASSETS, env, { origin });
   if (run.error) return new Response("The demo could not be built just now.", { status: 503 });
   const full = buildResult(run, new Date().toISOString().slice(0, 10)).full;
-  const html = reportPage(full, origin, { title: "Climate risk screening demo: 12 sample assets" });
+  const html = demoPage(full, origin);
   const res = new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600", "X-Robots-Tag": "noindex" } });
   if (cache) await cache.put(key, res.clone());
   return res;

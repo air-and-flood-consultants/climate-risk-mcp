@@ -12,6 +12,10 @@ const HAZ_COLOURS = { river_flood: "#2B6CB0", coastal_flood: "#0E7C86", tropical
   extreme_heat: "#C53030", temperature_rise: "#B7791F", precipitation_change: "#3182CE", drought: "#975A16", sea_level_rise: "#0891B2" };
 const CHART_MONEY = ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"];
 
+// What "downtime" means, said once for the outputs that print the days with no method text: the text report, the short
+// summary, the CSV (and the ZIP's README) and the card's impacts table (c186). It lives here because the card inlines this file.
+const DOWNTIME_NOTE = "Downtime for floods is the time to full restoration (repair, drying out, permits and waiting for a contractor), not days closed: a building may be used, or trade, before then. Disruption counts every one of those days, less any output assumed to be made up later. Downtime for cyclones and wildfire is a recovery time read from the damage.";
+
 function chartNum(v) {
   if (v == null || !isFinite(v)) return "-";
   const a = Math.abs(v);
@@ -223,9 +227,9 @@ function chartBubbles(r, hid, opt) {
     items.push({ t: "text", x: W - R - 4, y: T + 10, text: "Look first", size: 9, fill: CHART_MUTED, anchor: "end", bold: true });
   }
   items.push({ t: "text", x: (L + W - R) / 2, y: H - 6, text: "Expected damage, % of value a year", size: 9, fill: CHART_MUTED, anchor: "middle" });
-  items.push({ t: "text", x: L, y: T - 4, text: "Downtime + heat days lost a year", size: 9, fill: CHART_MUTED });
+  items.push({ t: "text", x: L, y: T - 4, text: "Downtime (floods: to full restoration) + working days lost to heat, days a year", size: 9, fill: CHART_MUTED });
   pts.sort((p, q) => q.v - p.v).forEach((p) => {
-    const tip = `${p.a.name}: damage ${chartPct(p.x)} a year, downtime ${Math.round(p.a.risk.per[hid].downtime_days * 10) / 10} days, heat ${Math.round(p.a.risk.per[hid].heat_lost_days * 10) / 10} working days lost${p.v ? `, value ${chartNum(p.v)}` : ""}`;
+    const tip = `${p.a.name}: damage ${chartPct(p.x)} a year, downtime ${Math.round(p.a.risk.per[hid].downtime_days * 10) / 10} days (floods: to full restoration), heat ${Math.round(p.a.risk.per[hid].heat_lost_days * 10) / 10} working days lost${p.v ? `, value ${chartNum(p.v)}` : ""}`;
     items.push({ t: "circle", cx: X(p.x), cy: Y(p.y), r: rad(p.v), fill: bandColour(r, p.s), op: 0.78, stroke: "#ffffff", sw: 1, tip, asset: p.a.i });
   });
   pts.filter((p) => p.x >= mxm && p.y >= mym).slice(0, 5).forEach((p) => items.push({ t: "text", x: X(p.x) + rad(p.v) + 3, y: Y(p.y) + 3, text: chartFit(p.a.name, 8.5, 110), size: 8.5, fill: CHART_INK }));
@@ -264,10 +268,12 @@ function chartArrows(r, hid, opt) {
 }
 
 // ---------------------------------------------------------------- the card's flood layer (not used by the PDF)
-// The 41 x 41 window of 1 km flood squares round an asset, from POST /api/flood-window. These four functions are the
-// whole drawing rule: one places every square, the asset's outline and the dashed ring, one colours them with the bands
-// the flood score uses, one words the popup. `win` is the reply with `river` and `coastal` decoded to Uint8Arrays of
-// 7 layers x n x n bytes (decimetres: 0 dry, 1 to 254 depth, 255 sea or no data), laid out layer, row, column.
+// The 41 x 41 window of flood squares round an asset, from POST /api/flood-window: squares of about 1 km, or for river
+// flood, where the score reads the 90 m map, its `river90` window of 90 m squares, which has the same shape (c053). These
+// functions are the whole drawing rule: one places every square, the asset's outline and the dashed ring, one colours them
+// with the bands the flood score uses, one words the popup. `win` is the window with its bytes decoded to Uint8Arrays of
+// 7 layers x n x n (decimetres: 0 dry, 1 to 254 depth, 255 sea or no data), laid out layer, row, column. A 90 m window
+// also has `mask`, n x n flag bytes (1 spurious depths, 2 permanent water, 4 not modelled or outside the grid).
 
 // [west, south, east, north] of window square (i, j), counted from the window's north-west corner. Longitudes are not
 // wrapped at 180 degrees, so a window across the antimeridian stays continuous.
@@ -275,8 +281,18 @@ function floodSquare(win, i, j) {
   return [win.west + j * win.res, win.north - (i + 1) * win.res, win.west + (j + 1) * win.res, win.north - i * win.res];
 }
 
+// Whether square (i, j) is drawn grey: JRC marks its depths as possibly spurious (flag 1) and it is not permanent water
+// (flag 2, which wins). Never the asset's own square, which holds the depth the score read. A 1 km window has no flags.
+function floodGrey(win, i, j) {
+  const half = (win.n - 1) / 2;
+  if (!win.mask || (i === half && j === half)) return false;
+  const f = win.mask[i * win.n + j];
+  return (f & 1) !== 0 && (f & 2) === 0;
+}
+
 // A GeoJSON FeatureCollection of the squares that are 1 to 254 in at least one layer (a square dry or sea in the layer
-// shown is kept, so the layer can change without new data). Each feature has i, j and the raw byte of every layer.
+// shown is kept, so the layer can change without new data). Each feature has i, j and the raw byte of every layer. A grey
+// square (floodGrey) is kept too, with m: 1.
 function floodSquares(win, fam) {
   const n = win.n, bytes = win[fam], rows = Math.round(180 / win.res), features = [];
   for (let i = 0; i < n; i++) {
@@ -289,7 +305,9 @@ function floodSquares(win, fam) {
         props[key] = v;
         if (v >= 1 && v <= 254) wet = true;
       });
-      if (!wet) continue;
+      const grey = floodGrey(win, i, j);
+      if (!wet && !grey) continue;
+      if (grey) props.m = 1;
       const [w, s, e, nth] = floodSquare(win, i, j);
       features.push({ type: "Feature", properties: props, geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, nth], [w, nth], [w, s]]] } });
     }
@@ -311,6 +329,21 @@ function floodTip(v, what, viewLabel, mapLabel) {
   if (!(v >= 1 && v <= 254)) return null;
   const depth = (v === 254 ? "At least " : "") + (v / 10).toFixed(1) + " m deep";
   return `${depth} in a 1-in-100-year ${what} flood (${viewLabel}; ${mapLabel})`;
+}
+
+// The grey of a 90 m square whose depths are not used (floodGrey).
+const SPURIOUS_GREY = "#A9B1BA";
+// The fill-color of the 90 m river squares: grey where the square has m: 1, else `expr` (floodFill's).
+function riverFill(expr) { return ["case", ["==", ["get", "m"], 1], SPURIOUS_GREY, expr]; }
+
+// Which map a view of a 90 m window reads, for the popup: today's 90 m depths, or those with Aqueduct's change applied, or,
+// where Aqueduct has no change to carry (the view's notes say so), today's again. `year` is the view's own ("2100").
+function river90Label(win, view, year) {
+  const v = win.views[view];
+  if (v.layer === "hist") return "90 m map";
+  if (v.notes.some((n) => n.indexOf("no 1 km change") >= 0)) return "90 m map, today's depths";
+  const p = v.layer.split("_");
+  return `90 m map with Aqueduct's RCP${p[0].charAt(0)}.${p[0].charAt(1)} change${p[1] !== year ? ` for ${p[1]}` : ""}`;
 }
 
 // ---------------------------------------------------------------- the card's layers for the six climate hazards (not used by the PDF)
@@ -415,6 +448,6 @@ function compareDefault(fam, scenKeys, horizonA, chronic) {
   return { year: chronic ? "2050" : "today", scen: top };
 }
 
-export { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows, chartNum, chartPct, chartTextW, chartFit, HAZ_COLOURS, SCEN_COLOURS,
-  floodSquare, floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill, figureText, cellTip,
-  swipeColumn, swipeEdge, swipeFill, compareDefault };
+export { DOWNTIME_NOTE, chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows, chartNum, chartPct, chartTextW, chartFit, HAZ_COLOURS, SCEN_COLOURS,
+  floodSquare, floodSquares, floodFill, floodTip, floodGrey, riverFill, river90Label, SPURIOUS_GREY, climSquares, bandFill,
+  seaLevelFill, figureText, cellTip, swipeColumn, swipeEdge, swipeFill, compareDefault };
