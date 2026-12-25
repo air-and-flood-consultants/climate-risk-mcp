@@ -37,6 +37,17 @@ const TABLE = [
   ["KSh 1,200,000", M], ["TSh 1,200,000", M], ["USh 1,200,000", M], ["NKr 1,200,000", M], ["DKr 1,200,000", M],
   ["1,200,000 yen", M], ["1,200,000 won", M], ["1,200,000 lei", M], ["1,200,000 leu", M], ["1,200,000 lek", M],
   ["GGP 1,200,000", M], ["JEP 1,200,000", M], ["IMP 1,200,000", M], ["SFr 1,200,000", M], ["Afs 1,200,000", M],
+  // codes in use that the runtime's list lacks, named in the reader (code review round 0)
+  ["CLF 1,200,000", M], ["COU 1,200,000", M], ["MXV 1,200,000", M], ["UYI 1,200,000", M], ["UYW 1,200,000", M],
+  ["VED 1,200,000", M], ["BOV 1,200,000", M], ["CHE 1,200,000", M], ["CHW 1,200,000", M], ["USN 1,200,000", M], ["CLF 12,000", 12000],
+  // dollar marks that are not codes (code review round 0): only these letters before "$", so a multiple written there stays unread
+  ["Can$1,200,000", M], ["CDN$1,200,000", M], ["Mex$1,200,000", M], ["Bds$1,200,000", M], ["Ber$1,200,000", M],
+  ["Arg$1,200,000", M], ["Col$1,200,000", M], ["1,200,000 Can$", M], ["12 mdr$", null],
+  // more names from the same page as the 21 (code review round 0)
+  ["PRs 1,200,000", M], ["NRs 1,200,000", M], ["MRs 1,200,000", M], ["SRs 1,200,000", M], ["Rls 1,200,000", M],
+  ["1,200,000 som", M], ["1,200,000 sum", M], ["1,200,000 hrn", M], ["FBu 1,200,000", M], ["FRw 1,200,000", M],
+  // named in the CHANGELOG as now giving no figure
+  ["AUS$1,200,000", null], ["Shs 1,200,000", null], ["Frs 1,200,000", null], ["CNH 1,200,000", null], ["XAU 1,200", null],
   // codes
   ["1,200,000 SEK", M], ["chf 1'200'000", M],
   // A withdrawn code is read only when the runtime's list holds it. The spec's table has DEM read, on the belief that the list

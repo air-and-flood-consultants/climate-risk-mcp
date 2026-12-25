@@ -6,9 +6,9 @@
 
 Any three letters the reader did not know were taken for a currency code, so "12 mdr kr" (12 milliard kroner) was read as
 12, with no warning. Three letters are now a currency code only if they are on the JavaScript runtime's own list of ISO
-4217 codes (`src/sums.js`). A negative value or revenue gives no figure, where before it lowered a portfolio's totals. The
-CSV, Excel, PDF and ZIP now say when a figure was not read, in the words the text answer uses. No score, band, curve,
-constant or tool definition changes, and with nothing unread every download is as before.
+4217 codes or on AFC's own list (`src/sums.js`). A negative value or revenue gives no figure, where before it lowered a
+portfolio's totals. The CSV, Excel, PDF and ZIP now say when a figure was not read, in the words the text answer uses. No
+score, band, curve, constant or tool definition changes, and with nothing unread every download is as before.
 
 - **Multiples and other words now give no figure:** `1200 eFt`, `12 MFt`, `1200 bin TL`, `1200 mii lei`, `12 mdr kr`,
   `1.5 mjd`, `1200 thd`, `1200 xyz` and `Skr 1200` (no source was found for `Skr`).
@@ -17,7 +17,15 @@ constant or tool definition changes, and with nothing unread every download is a
 - **Read again, after c214 stopped reading them:** `1 200 000 Ft`, `CN¥1,200,000`, `SG$1,200,000`, `SR 1,200,000` and
   `GH₵1,200,000`. `Ft` is read in that spelling only: `1200 ft` and `1200 FT` (a length) and `12 M Ft` give no figure.
 - **Names read as before, now because they are listed:** `RMB`, `NIS`, `NTD`, `STG`, `CFA`, `Dhs`, `KSh`, `TSh`, `USh`,
-  `NKr`, `DKr`, `GGP`, `JEP`, `IMP`, `SFr`, `Afs`, `yen`, `won`, `lei`, `leu` and `lek`.
+  `NKr`, `DKr`, `GGP`, `JEP`, `IMP`, `SFr`, `Afs`, `PRs`, `NRs`, `MRs`, `SRs`, `Rls`, `FBu`, `FRw`, `yen`, `won`, `lei`,
+  `leu`, `lek`, `som`, `sum` and `hrn`.
+- **Dollar marks read as before, now because they are listed:** `Can$`, `CDN$`, `Mex$`, `Bds$`, `Ber$`, `Arg$` and `Col$`,
+  before or after the sum. Only the listed letters may stand before `$`, so `12 mdr$` gives no figure.
+- **Codes in use that the runtime's list lacks, read as before because AFC's list adds them:** `CLF` (the Chilean Unidad de
+  Fomento), `COU`, `MXV`, `UYI`, `UYW`, `VED`, `BOV`, `CHE`, `CHW` and `USN`. Neither Node 22 nor Node 26 has any of them.
+- **Also now give no figure, though read before:** `AUS$`, `Shs`, `Frs`, the unofficial codes `BDS` (without `$`), `CNH`,
+  `CNT`, `KID`, `PRB`, `SLS` and `TVD`, and codes for metals and funds such as `XAU`. So do any other three letters that are
+  neither a code on the runtime's list nor a name on AFC's.
 - **Read as before:** codes on the list (`1,200,000 SEK`, `chf 1'200'000`), and `1.2e-07` or `1.2e−07`. `0`, `-0` and `-`
   are still not counted.
 - **Some withdrawn codes now give no figure.** The runtime's list holds some and not others. On Node 26 it holds `HRK` and
@@ -33,6 +41,7 @@ constant or tool definition changes, and with nothing unread every download is a
   totals and shares of value) will change or go. Where a figure goes, write it in full and above zero.
 - Existing tests change: c214's `-5`, `-£5`, `£-5`, -5 as a number, `-1.2e+07` and `−5` now want no figure, and its two
   quoted lines have the new end.
+
 ### Fixed: an asset that was not scored shows the point that was read, and a download from the card no longer scores it (c175)
 
 No asset that the card scores changes by any figure. A file downloaded from the card can change for an asset that the card

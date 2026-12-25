@@ -3,17 +3,19 @@
 // (c214, c216).
 // No imports: scripts/build-widget.mjs inlines this file into the card.
 
-// The currency codes are the runtime's own ISO 4217 codes (c216); it holds some withdrawn codes, not all. A browser without
-// that list takes any three letters that are not refused.
+// The currency codes are the runtime's own ISO 4217 codes (c216); it holds some withdrawn codes, not all, and lacks some codes
+// in use, which SUM_WORDS names. A browser without that list takes any three letters that are not refused.
 const SUM_CODES = typeof Intl === "object" && Intl.supportedValuesOf ? Intl.supportedValuesOf("currency").join("|") : "[A-Z]{3}";
 // Three letters that are never taken as a currency code (short forms of thousand, million, billion, lakh and crore, units, a
-// percentage, and rents by the day, month or quarter), and the currency words, names and marks that are read beside the codes.
-// Both lists are AFC's own.
+// percentage, and rents by the day, month or quarter), and the currency words, names, marks and codes that are read beside the
+// runtime's codes. Both lists are AFC's own.
 const SUM_NOT_CODES = "MIO|MLN|MIL|MLD|MRD|MLR|MLJ|MIA|BIO|BIL|BLN|TRN|TSD|THS|TYS|TIS|TON|LAC|LKH|CRS|MDS|PCT|SQM|SQF|PCM|PCW|" +
   "PER|MTH|QTR|DAY|PSF|PSM|TKR|MKR|KKR|MNS|BNS";
 const SUM_WORDS = "euros?|pounds?|dollars?|rupees?|francs?|yuan|rand|kron(?:a|or|er)|pesos?|(?:F ?)?CFA|Rs\\.?|kr\\.?|Fr\\.?|RM|R|zł|Kč|Rp|TL|" +
-  "Ft|SR|RMB|NIS|NTD|STG|Dhs|KSh|TSh|USh|NKr|DKr|yen|won|lei|leu|lek|GGP|JEP|IMP|SFr|Afs";
-const SUM_MARK = "(?:\\p{Sc}|(?:US|AU|CA|NZ|HK|NT|MX|SG|A|C|S|R) ?\\$|\\$(?:US|AU|CA|NZ|HK)(?!\\p{L})|CN ?¥|GH ?₵|" +
+  "Ft|SR|RMB|NIS|NTD|STG|Dhs|KSh|TSh|USh|NKr|DKr|yen|won|lei|leu|lek|GGP|JEP|IMP|SFr|Afs|PRs|NRs|MRs|SRs|Rls|som|sum|hrn|FBu|FRw|" +
+  "CLF|COU|MXV|UYI|UYW|VED|BOV|CHE|CHW|USN";
+// Only the letters listed here may stand before "$": any three would read "12 mdr$" as 12.
+const SUM_MARK = "(?:\\p{Sc}|(?:US|AU|CA|NZ|HK|NT|MX|SG|CAN|CDN|MEX|BDS|BER|ARG|COL|A|C|S|R) ?\\$|\\$(?:US|AU|CA|NZ|HK)(?!\\p{L})|CN ?¥|GH ?₵|" +
   "(?!" + SUM_NOT_CODES + ")(?:" + SUM_CODES + ")(?!\\p{L})|(?:" + SUM_WORDS + ")(?!\\p{L}))";
 const SUM_ABOUT = "(?:(?:~|about|approx\\.?|circa|ca\\.?|c\\.) ?)?";
 const SUM_YEAR = "(?: ?(?:p\\.?a\\.?|annually|(?:per |a |/ ?)(?:annum|year|yr)))?";

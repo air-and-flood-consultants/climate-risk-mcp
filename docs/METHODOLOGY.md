@@ -722,15 +722,16 @@ STORM winds, not from these layers.
   when the whole text is one number above zero: digits, with commas, spaces, apostrophes or underscores between thousands
   if wanted, a point for decimals, a currency mark, "about" or "approx", "a year", or scientific notation (1.2e+07). Three
   letters are taken as a currency code only if they are on the list of ISO 4217 codes that the JavaScript runtime holds
-  (`Intl.supportedValuesOf`). That list holds only some withdrawn codes: on Node 26 it holds HRK and BGN but not DEM or
-  FRF, so a sum in a currency that is not on it is not read. Other currency names and marks come from a short list of AFC's
-  own in `src/sums.js`.
+  (`Intl.supportedValuesOf`) or on a short list of AFC's own in `src/sums.js`, which also holds other currency names and
+  marks. The runtime's list holds only some withdrawn codes (on Node 26, HRK and BGN but not DEM or FRF). It also lacks
+  some codes in use: on Node 22 and 26 it lacks CLF, COU, MXV, UYI, UYW, VED, BOV, CHE, CHW and USN, which AFC's list
+  adds, and codes for metals and funds such as XAU, which it does not. A sum in a currency on neither list is not read.
   Anything else, such as "1.2m", "12 mdr kr", a decimal comma, brackets or a negative sum, is not read, and the answer and
   the portfolio downloads (CSV, Excel, PDF and ZIP) say how many figures were not. A negative number given as a number is
   not read either. An asset with no value read has no damage in money, and one with no revenue read has no disruption in
   money. A point is always read as the decimal point, so "850.000" is 850. The first change was on 24 December 2026 (c214).
   Until then the other characters were dropped, so 1.2e+07 was read as 1.207. The second, on 24 December 2026 (c216),
-  limited the codes to that list and stopped reading negative sums: before it "12 mdr kr" was read as 12.
+  limited the codes to these two lists and stopped reading negative sums: before it "12 mdr kr" was read as 12.
 - **The climate change part and the 1-in-100 event damage are not validated.** No source checks the size of the climate
   change part: it inherits every assumption of the expected annual damage, and its baseline is not the same period for
   every hazard (see section 5). The 1-in-100 event damage is per asset and per view, at one return period, from generic
