@@ -54,7 +54,7 @@ export function configure(env = {}) {
 export const LIMITS = {
   maxAssets: 250, // rows screened in one go (card upload)
   maxAssetsTool: 60, // rows the model may pass in a tool call
-  maxGeocode: 25, // addresses looked up per screening (Nominatim allows 1 a second); the rest need coordinates
+  maxGeocode: 25, // addresses (not searches: up to three each) looked up per screening (Nominatim allows 1 a second); the rest need coordinates
   geocodeCacheSeconds: 86400, // lookups cached on Cloudflare for 24 hours, no longer
   zipMapAssets: 12, // assets that get maps and per-hazard PDFs in the ZIP export (the most exposed, when there are more); AFC's choice (c005)
 };
