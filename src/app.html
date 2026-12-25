@@ -305,6 +305,14 @@ window.__AFC__ = __CONFIG__;
   function fmtD(v) { if (v == null) return "–"; if (v > 0 && v < 0.1) return "<0.1"; return (Math.round(v * 10) / 10).toString(); }
   var MONEY = ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"];
   function hz(id) { return HZ.filter(function (h) { return h.id === id; })[0]; }
+  // The reason an asset was not scored, with the point that was refused where one is known: the same rule as problemText
+  // (geocode.js), which this page cannot import.
+  function whyNot(a) {
+    var p = a.refused_point;
+    if (!p) return a.problem;
+    var lead = p.precision === "coordinates" ? "Coordinates read" : p.precision == null ? "Coordinates read, not usable" : "Point found from the address";
+    return a.problem + " " + lead + ": latitude " + p.latitude + ", longitude " + p.longitude + ".";
+  }
 
   // =====================================================================
   // Rendering
@@ -435,7 +443,7 @@ window.__AFC__ = __CONFIG__;
     out.push('</tr></thead><tbody>');
     sortedAssets().forEach(function (a) {
       if (!a.overall) {
-        out.push('<tr data-asset="' + a.i + '"' + (S.sel === a.i ? ' class="sel"' : '') + '><td class="l"><span class="nm">' + esc(a.name) + '</span><small>Not located</small></td><td colspan="' + (S.view === "impacts" ? 9 : HZ.length + 1) + '" class="l"><small>' + esc(a.problem) + '</small></td></tr>');
+        out.push('<tr data-asset="' + a.i + '"' + (S.sel === a.i ? ' class="sel"' : '') + '><td class="l"><span class="nm">' + esc(a.name) + '</span><small>Not located</small></td><td colspan="' + (S.view === "impacts" ? 9 : HZ.length + 1) + '" class="l"><small>' + esc(whyNot(a)) + '</small></td></tr>');
         return;
       }
       var o = a.overall[h];
@@ -462,7 +470,7 @@ window.__AFC__ = __CONFIG__;
   function detailHtml() {
     var a = S.result.assets.filter(function (x) { return x.i === S.sel; })[0];
     if (!a) return '<div class="panelbox detail"><p class="hint">Pick an asset in the table or on the map to see each hazard’s detail.</p></div>';
-    if (!a.overall) return '<div class="panelbox detail"><h3>' + esc(a.name) + '</h3><p>' + esc(a.problem) + '</p></div>';
+    if (!a.overall) return '<div class="panelbox detail"><h3>' + esc(a.name) + '</h3><p>' + esc(whyNot(a)) + '</p></div>';
     var L = a.location, cur = S.horizon, fam = S.fam, sk = S.scen[S.fam];
     var cols = [{ id: "today", label: "Today" }].concat(CFG.years.map(function (y) { return { id: fam + sk + "_" + y.id, label: y.label }; }));
     var h = ['<div class="panelbox detail"><h3>' + esc(a.name) + ' ' + chipLabel(a.overall[cur].score) + '</h3>'];
@@ -571,7 +579,7 @@ window.__AFC__ = __CONFIG__;
     var r = S.result, m = r.method;
     var bad = r.assets.filter(function (a) { return a.problem; });
     var h = [];
-    if (bad.length) h.push('<div class="panelbox"><h3>Not located (' + bad.length + ')</h3><ul class="problems">' + bad.map(function (a) { return '<li><strong>' + esc(a.name) + ':</strong> ' + esc(a.problem) + '</li>'; }).join("") + '</ul></div>');
+    if (bad.length) h.push('<div class="panelbox"><h3>Not located (' + bad.length + ')</h3><ul class="problems">' + bad.map(function (a) { return '<li><strong>' + esc(a.name) + ':</strong> ' + esc(whyNot(a)) + '</li>'; }).join("") + '</ul></div>');
     h.push('<div class="fine"><p>Indicative screening of hazards at single points, not a site-specific assessment. Provided by Air &amp; Flood Consultants.</p>' +
       '<details><summary>About these scores and impacts</summary><p>' + esc(m.scale) + '</p><p>' + esc(m.scenarios) + '</p><p>' + esc(m.impacts) + '</p><p>' + esc(m.var) + '</p>' +
       '<ul>' + r.hazards.map(function (z) { return '<li><strong>' + esc(z.label) + ':</strong> ' + esc(z.measure) + '. ' + esc(z.source) + '.</li>'; }).join("") + '</ul>' +
@@ -1446,7 +1454,7 @@ window.__AFC__ = __CONFIG__;
     if (e.busy) return;
     e.busy = fmt; e.status = ""; e.error = false; renderResult();
     var assets = S.result.assets.map(function (a) {
-      return { ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem };
+      return { ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem, refused_point: a.refused_point };
     });
     var unread = S.result.unread; // money figures not read, taken with the list they belong to (the map capture takes a moment)
     (fmt === "pdf" || fmt === "zip" ? captureMap() : Promise.resolve(null)).then(function (img) {

@@ -33,6 +33,33 @@ constant or tool definition changes, and with nothing unread every download is a
   totals and shares of value) will change or go. Where a figure goes, write it in full and above zero.
 - Existing tests change: c214's `-5`, `-£5`, `£-5`, -5 as a number, `-1.2e+07` and `−5` now want no figure, and its two
   quoted lines have the new end.
+### Fixed: an asset that was not scored shows the point that was read, and a download from the card no longer scores it (c175)
+
+No asset that the card scores changes by any figure. A file downloaded from the card can change for an asset that the card
+showed as "Not located".
+
+- **The fault in downloads.** A CSV, Excel, PDF or ZIP downloaded from the card could give a full set of scores, and add
+  the asset's value to the totals, for an asset the card showed as "Not located". The server looked the asset up again by its
+  city (or a country the search takes as a place) and scored it there. It affected a not located asset with a city: a point
+  refused as at sea, an address that was not found, or one that was not looked up. The files made for clients with no card
+  were not affected. A download now makes no address search, so such an asset keeps its reason and the file's totals match
+  the card's.
+- **The point is shown.** An asset that is not scored has a new field, `refused_point` (`latitude`, `longitude`,
+  `precision`), where the point is known. Both text summaries and the card print it beside the reason.
+- **New reason for coordinates that cannot be used** (out of range, or 0, 0): "Check the coordinates (swapped, or in
+  metres?): latitude runs from -90 to 90 and longitude from -180 to 360, and 0, 0 is taken as blank." Before, a row with no
+  address said "No address or coordinates" though both numbers were given. The numbers are printed as the engine reads
+  them (a comma is read as a decimal point).
+- **CSV.** "Latitude" and "Longitude" can now be filled for a row that was not scored: do not take a filled latitude to
+  mean a scored asset. "Located from" then ends "(refused)" or reads "coordinates (not usable)", and "Overall" stays blank.
+- **Excel.** The "Not located" sheet has three new columns after "Problem": "Latitude read", "Longitude read" and "Read
+  from".
+- **What stays the same.** The portfolio PDF does not print the point. The tool definitions are unchanged. A host that
+  passes the card only the short result still screens the located assets again and leaves out the others, with their
+  reasons.
+- The card's changed rows have been tested by running its own code. Nobody has yet seen one in a browser.
+- Tests: `test/unit/c175-refused-point.test.mjs`; one expected sentence in `test/unit/c168-points-at-sea.test.mjs` now ends
+  with the coordinates.
 ### Fixed: more solar and power network texts are no longer warehouses, and a battery joined by "and" keeps the class of the named building (c205)
 
 c167 stopped "storage" and "distribution" reading as warehouse words for battery, solar, wind and power sites, but missed

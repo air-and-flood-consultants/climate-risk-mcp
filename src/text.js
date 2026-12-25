@@ -4,7 +4,7 @@
 // Everything here is formatting: the scores and impacts come from screen.js, unchanged.
 import { BANDS, KEY_HORIZONS, SCENARIOS, VAR, MCP_LINKS, REPO, LIMITS } from "./config.js";
 import { HAZARDS } from "./hazards.js";
-import { centreNote } from "./geocode.js";
+import { centreNote, problemText } from "./geocode.js";
 import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
 import { portfolioFlags, PORTFOLIO_FLAG_COUNTS } from "./report.js";
 import { unreadNote } from "./sums.js";
@@ -135,7 +135,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   const centre = centreNote(full.assets);
   if (centre) out.push(`\n${centre}`);
   const bad = full.assets.filter((a) => a.problem);
-  if (bad.length) out.push(`\n## Not located\n` + bad.map((a) => `- ${a.name}: ${a.problem}`).join("\n"));
+  if (bad.length) out.push(`\n## Not located\n` + bad.map((a) => `- ${a.name}: ${problemText(a)}`).join("\n"));
   if (full.dropped) out.push(`\n${full.dropped} row${full.dropped === 1 ? "" : "s"} had no name, address or coordinates and were skipped.`);
 
   // ---- files
