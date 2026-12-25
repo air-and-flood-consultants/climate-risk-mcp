@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed: the asset box printed operations lost under "Downtime a year" (c229)
+
+The figure always held downtime and working days lost to heat together. It now has its own place, "Operations lost". No
+figure changes. If you copied "N% of operations" into a report as the downtime share, correct its name.
+
 ### Fixed: multiples such as "12 mdr kr" were read as plain numbers (c216)
 
 Any three letters the reader did not know were taken for a currency code, so "12 mdr kr" (12 milliard kroner) was read as
