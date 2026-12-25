@@ -50,6 +50,39 @@ The table is AFC's own reading of OED's names, not Oasis's, and no loss data tes
 - **The other 94 codes** include unknown, services, leisure, schools, religion, transport, marine cargo, pipelines and
   offshore.
 - Tests: `test/unit/c157-oed-headers.test.mjs`. No existing test and no pinned value changes.
+### Documented: the Foster et al. (2021) reference, and how hot days become working days lost (c141)
+
+Documents only: no score, impact, value at risk or text that the tool returns changes.
+
+- **Reference.** `docs/METHODOLOGY.md` gave doi:10.1007/s00484-021-02105-0 a title that is not the paper's. It now gives
+  the paper's title, authors, volume 65 and pages 1215-1229.
+- **Heat impact (section 5).** A new item sets out the chain as the code runs it, from hot days to a wet bulb globe
+  temperature, to work lost, to money. It says that Foster et al. publish one curve, for one work rate, and that the light
+  (35.6 C) and heavy (30.6 C) curves are AFC's shifts of it, and compares both shifts with published curves.
+- **Section 2.** The sentence on figures that are put back on their grid now says which three of them set a score.
+- **References.** Six are added: Brimicombe et al. (2023), Kong and Huber (2024), Lancet Countdown (2026), K. Parsons
+  (2013), L. A. Parsons et al. (2021) and Vanos et al. (2020).
+- **c132's entry** now names the phrase it meant: the one about c004's `notes` in c005's entry.
+### Changed: the river flood squares follow the map the river score reads, at 90 m where it does (c053)
+
+No score, depth, damage or downtime changes. Without the `FLOOD_JRC` binding, which is the state of the live server, the
+card, its replies and every download read as before; the card's file differs, because it carries the new code.
+
+- **With the binding**, where an asset's river flood score reads the 90 m JRC map, the river squares are now drawn from
+  that map: 41 x 41 squares of about 90 m (about 3.8 km north to south) in the card, the hazard PDFs and the ZIP. Before,
+  they stayed on the 1 km map, so a square could contradict the score above it. The asset's square and the dashed outline
+  now give the scored band. Squares JRC marks as possibly spurious are grey; permanent water is not coloured in the card
+  and grey-blue on the still maps.
+- **Where the asset keeps the 1 km map**, the squares stay 1 km and the card and the map say why. If the score and the
+  squares come from different maps (a read that failed, or a result screened before the switch), they say that too.
+- **Future views** apply the change at the asset's own 1 km square to every square, as the score does, so a square away
+  from the asset is not the score of an asset standing there. The caption says so.
+- `POST /api/flood-window` gains `river_map`, and `river_map_reason` with `river_note`, or `river90` (see README). Its
+  earlier fields are unchanged.
+- The scale bar of a still map can now read 0.5 km. Coastal flooding and sea level stay at 1 km.
+- The rules that choose the map moved to `src/river.js`, unchanged, so the score and the squares cannot choose apart.
+- The 90 m looks have been tested on made-up tiles only; nobody has yet seen them on the real ones or in a browser.
+- Tests: `test/unit/c053-river-window.test.mjs`.
 
 ### Fixed: an asset that was not scored shows the point that was read, and a download from the card no longer scores it (c175)
 
@@ -943,7 +976,8 @@ only: no score, impact, value at risk, card control or route changes.
   three the line names. No existing test changes: none names the old wording.
 - **Not in this change.** The Today stop label in the card works for a person. The control the card check cannot click is the
   hidden "Today" of the Compare "Right side" row, so that fix belongs to the check, not the card (spec c132). The other points
-  of the idea (a map picture that fails to encode, test 9's date, the c004 CHANGELOG phrase) were done in c005's round 1.
+  of the idea (a map picture that fails to encode, test 9's date, the phrase about c004's `notes` in c005's entry) were done
+  in c005's round 1.
 ### Fixed: a score at an exact band cut no longer comes out one band low (c137)
 
 Drought, extreme heat (RCP views), changing rainfall (SSP views) and, through the warmer-and-drier rule, wildfire scores rise
