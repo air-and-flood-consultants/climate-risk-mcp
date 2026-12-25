@@ -384,7 +384,7 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   days for companies of 1 to 9 people and 10 to 30 days for larger ones (Guntu et al. 2026, p. 171). The same study's
   model puts the median time under business restrictions at about 210 days where the water was over 2 m deep and the
   company had taken no precautions (p. 176). At 2 m the engine gives an office 562 days and a shop or warehouse 669,
-  short of a total loss; after recapture, 56 and 87 of those days count as lost. From 2.4 m it gives both classes its
+  short of a total loss; after recapture, 56 and 87 of those days count as lost. From 2.4 m it gives all three its
   24-month cap, 730 days. In the Netherlands, households with flood damage put the repair of their home at a median of
   nine months, some of it still a forecast (Endendijk et al. 2023, section 3.4, p. 14). The engine gives a home 380 days
   from 0.6 m to just under 1.2 m of water, and 190 at 0.3 m. The Dutch figure and the German interruption medians are not
