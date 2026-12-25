@@ -37,8 +37,9 @@ on the Air & Flood Consultants website.
   RCP4.5 and RCP8.5 (CMIP5).
 - **Scores you can explain.** Every hazard is banded 1 (Very low) to 5 (Very high) from a named physical measure,
   such as the depth of a 1-in-100-year flood or days a year above 35 C, with the value and data source behind it.
-- **Impacts.** Expected annual damage as a share of value (flood, cyclone wind, wildfire), downtime days, days
-  affected and working days lost to heat, from published damage and disruption curves for the asset type.
+- **Impacts.** Expected annual damage as a share of value (flood, cyclone wind, wildfire), downtime days (for floods,
+  to full restoration), days affected and working days lost to heat, from published damage and disruption curves for
+  the asset type.
 - **Value at risk.** With asset values (and optionally revenue): annual losses and the present value of losses to
   2050 and 2100 for each scenario, discounted at the HM Treasury Green Book declining rate. The card shows the
   climate change part beside each total; the files and text report also give the sums undiscounted and a 1-in-100

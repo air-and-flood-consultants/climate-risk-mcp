@@ -12,6 +12,10 @@ const HAZ_COLOURS = { river_flood: "#2B6CB0", coastal_flood: "#0E7C86", tropical
   extreme_heat: "#C53030", temperature_rise: "#B7791F", precipitation_change: "#3182CE", drought: "#975A16", sea_level_rise: "#0891B2" };
 const CHART_MONEY = ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"];
 
+// What "downtime" means, said once for the outputs that print the days with no method text: the text report, the short
+// summary, the CSV (and the ZIP's README) and the card's impacts table (c186). It lives here because the card inlines this file.
+const DOWNTIME_NOTE = "Downtime for floods is the time to full restoration (repair, drying out, permits and waiting for a contractor), not days closed: a building may be used, or trade, before then. Disruption counts every one of those days, less any output assumed to be made up later. Downtime for cyclones and wildfire is a recovery time read from the damage.";
+
 function chartNum(v) {
   if (v == null || !isFinite(v)) return "-";
   const a = Math.abs(v);
@@ -223,9 +227,9 @@ function chartBubbles(r, hid, opt) {
     items.push({ t: "text", x: W - R - 4, y: T + 10, text: "Look first", size: 9, fill: CHART_MUTED, anchor: "end", bold: true });
   }
   items.push({ t: "text", x: (L + W - R) / 2, y: H - 6, text: "Expected damage, % of value a year", size: 9, fill: CHART_MUTED, anchor: "middle" });
-  items.push({ t: "text", x: L, y: T - 4, text: "Downtime + heat days lost a year", size: 9, fill: CHART_MUTED });
+  items.push({ t: "text", x: L, y: T - 4, text: "Downtime (floods: to full restoration) + working days lost to heat, days a year", size: 9, fill: CHART_MUTED });
   pts.sort((p, q) => q.v - p.v).forEach((p) => {
-    const tip = `${p.a.name}: damage ${chartPct(p.x)} a year, downtime ${Math.round(p.a.risk.per[hid].downtime_days * 10) / 10} days, heat ${Math.round(p.a.risk.per[hid].heat_lost_days * 10) / 10} working days lost${p.v ? `, value ${chartNum(p.v)}` : ""}`;
+    const tip = `${p.a.name}: damage ${chartPct(p.x)} a year, downtime ${Math.round(p.a.risk.per[hid].downtime_days * 10) / 10} days (floods: to full restoration), heat ${Math.round(p.a.risk.per[hid].heat_lost_days * 10) / 10} working days lost${p.v ? `, value ${chartNum(p.v)}` : ""}`;
     items.push({ t: "circle", cx: X(p.x), cy: Y(p.y), r: rad(p.v), fill: bandColour(r, p.s), op: 0.78, stroke: "#ffffff", sw: 1, tip, asset: p.a.i });
   });
   pts.filter((p) => p.x >= mxm && p.y >= mym).slice(0, 5).forEach((p) => items.push({ t: "text", x: X(p.x) + rad(p.v) + 3, y: Y(p.y) + 3, text: chartFit(p.a.name, 8.5, 110), size: 8.5, fill: CHART_INK }));
@@ -444,6 +448,6 @@ function compareDefault(fam, scenKeys, horizonA, chronic) {
   return { year: chronic ? "2050" : "today", scen: top };
 }
 
-export { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows, chartNum, chartPct, chartTextW, chartFit, HAZ_COLOURS, SCEN_COLOURS,
+export { DOWNTIME_NOTE, chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows, chartNum, chartPct, chartTextW, chartFit, HAZ_COLOURS, SCEN_COLOURS,
   floodSquare, floodSquares, floodFill, floodTip, floodGrey, riverFill, river90Label, SPURIOUS_GREY, climSquares, bandFill,
   seaLevelFill, figureText, cellTip, swipeColumn, swipeEdge, swipeFill, compareDefault };

@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Changed: flood downtime is said to be the time to full restoration where the days are printed (c186)
+
+Wording only. No score, band, depth, damage, downtime, operations lost or money figure changes, and no JSON field or
+CSV column is renamed. The card's file differs, because it carries the new words.
+
+- **The words.** Flood downtime is FEMA Hazus's time to full restoration (repair, drying out, permits and waiting for a
+  contractor), not days closed: a building may be used, or trade, before then. The method text and `METHODOLOGY.md` said
+  so in part; most places that print the days did not.
+- **Method text** (card, Excel, both PDFs): says it, and says how it differs from days affected.
+- **One shared sentence** in the text report, the short summary, the CSV, the ZIP's README and under the card's impacts
+  table, where the figures have no method text beside them.
+- **Labels.** Excel Impacts column H is now "Downtime days a year (floods: to full restoration)": a script that finds that
+  column by its name needs the new one. The river and coastal flood PDFs say "Restoration days a year". The card's summary
+  line, its flood rows, the portfolio PDF's asset table and the damage and disruption chart say so too. The chart's axis
+  now names its two parts: downtime, and working days lost to heat.
+- **`METHODOLOGY.md` section 5** gives two surveys of the July 2021 floods as comparisons (Guntu et al. 2026; Endendijk et
+  al. 2023), not calibration. It no longer calls flood operations lost an upper central estimate: whether it is too high is
+  not known. The hospital paragraph in section 7 now points there.
+- Four small corrections in section 5's account of what the damage figures assume about the building.
+- Tests: `test/unit/c186-downtime-wording.test.mjs`; one pinned header in `c036-exports-wording.test.mjs`.
+
 ### Changed: the river flood squares follow the map the river score reads, at 90 m where it does (c053)
 
 No score, depth, damage or downtime changes. Without the `FLOOD_JRC` binding, which is the state of the live server, the

@@ -352,8 +352,9 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   return-period damage in the engine and are left out. The portfolio figure names the one asset with the largest event
   damage today and is never summed across assets. The files and text report carry it; the card does not.
 - **Flood downtime** (changed 9 and 14 December 2026) uses Hazus's full restoration time (Flood Technical Manual 2.1, Table 14.12:
-  the middle of the physical restoration range plus every add-on the table prints for the class), the definition Hazus
-  uses for loss of income (section 14.2.9 and equation 14-7), not the time to a first partial reopening. The add-ons are
+  the middle of the physical restoration range plus every add-on the table prints for the class), the time Hazus uses
+  for loss of income: equation 14-7 asks for the time of lost function and takes its values from the restoration table
+  (section 14.2.9). It is not the time to a first partial reopening. The add-ons are
   1 month to dry out and clean up, 2 for inspections, permits and approvals and 3 for contractor availability, plus the
   hazardous materials delay where the table prints one (data centres 2, industrial 1, agricultural 2). Version 2.0
   counted only the middle of the range plus 1 month for the three partial-damage depth bands, so flood downtime for
@@ -369,9 +370,24 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   assumption, not Hazus's: Hazus prints an 18-month rebuild where some deep repairs take longer (offices 25 months,
   shops and warehouses 31), and the engine follows the longer repair, up to the existing 24-month cap.
   Hazus calls its restoration times draft estimates, and AFC has found no calibration of them against observed business
-  interruption. Some occupancies also reopen in part sooner, so the full time is an upper central estimate of operations
-  lost. It also applies to frequent shallow floods, scaled down only for depths under 0.6 m: an office flooded to 0.3 m
-  every 2 years loses 7 months each time. That is where a sceptical reader should look first.
+  interruption. **They are not days closed.** A building may be used, or trade, before it is fully restored. Operations
+  lost counts every one of these days, less the recapture factor, and makes no other allowance for reopening early.
+  Whether that is too high for any class is not known. On reopening early, Hazus says that a flood-damaged business is
+  less likely than an earthquake-damaged one to reopen during clean-up (p. 14-25), and leaves to later development
+  whether the earthquake model's shorter interruption times apply to floods (p. 14-26). The full time also applies to
+  frequent shallow floods, scaled down only for depths under 0.6 m: an office flooded to 0.3 m every 2 years is given 7
+  months of restoration each time. That is where a sceptical reader should look first.
+- **Flood downtime beside two surveys of the July 2021 floods (December 2026).** These are comparisons, not calibration:
+  no figure in the engine comes from them. In Germany, the median time a company's business was interrupted was about 40
+  days for companies of 1 to 9 people and 10 to 30 days for larger ones (Guntu et al. 2026, p. 171). The same study's
+  model puts the median time under business restrictions at about 210 days where the water was over 2 m deep and the
+  company had taken no precautions (p. 176). At 2 m the engine gives an office 562 days and a shop or warehouse 669,
+  short of a total loss; after recapture, 56 and 87 of those days count as lost. From 2.4 m it gives both classes its
+  24-month cap, 730 days. In the Netherlands, households with flood damage put the repair of their home at a median of
+  nine months, some of it still a forecast (Endendijk et al. 2023, section 3.4, p. 14). The engine gives a home 380 days
+  from 0.6 m to just under 1.2 m of water, and 190 at 0.3 m. The Dutch figure and the German interruption medians are not
+  split by depth. Neither survey, in the parts AFC read, says what share of trade or rent is lost before full
+  restoration, so neither tests operations lost.
 - **Flood damage curves** (documented December 2026; no number changed). The points are the JRC global flood
   depth-damage database, the spreadsheet `copy_of_global_flood_depth-damage_functions__30102017.xlsx` in the JRC
   repository (record JRC105688), which goes with the report by Huizinga et al. (2017). The record page does not list the
@@ -418,12 +434,14 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   centres the IND5 figure of 98%, so only 2% of a downtime day counted. A data centre's lost hours of service are not made
   up later, so data centres now take none. This is AFC's judgement, decided on 5 December 2026: no published recapture
   figure for data centres was found. An operator that fails over to another site keeps some revenue through an outage, so
-  for such a portfolio the figure is an upper bound. Every other class keeps its Hazus figure.
+  for such a portfolio the figure is an upper bound. The days are restoration days here too, so it is also an upper bound
+  for a data centre that runs in part before full restoration. Every other class keeps its Hazus figure.
 
 ### What the damage figures assume about the building
 
 The engine is told at most four things about a building: where it is, its type, its value and its revenue. The rest is
-assumed, for every asset alike or by type. AFC has not tested any of these assumptions against observed losses.
+assumed, for every asset alike or by type. AFC has not tested any of these assumptions against observed losses. The
+comparison with US insurance claims above settles none of them.
 
 - **Depth is measured from the ground, with no floor height.** The flood curve is read at the mapped depth, as if the floor
   were level with the ground. The curves were probably meant for depth inside the building. The JRC report's glossary says
@@ -460,7 +478,8 @@ assumed, for every asset alike or by type. AFC has not tested any of these assum
   are not read. JRC gives North America some damage at 0 m, which its report puts down to basements; the engine leaves it
   out (see "Flood damage curves", above).
 - **Defences hold up to their standard and do nothing beyond it.** The standard is FLOPROS's for the area, not a survey of
-  the site. The figure without defences is shown beside it.
+  the site. The card's asset detail, the Excel Impacts sheet and the two flood PDFs also show the figure without
+  defences. The text report, the short summary, the CSV and the portfolio PDF do not.
 - **Wind: one curve for each region, for every type of building.** The curves were fitted to damage reported by country, on
   a 10 km grid of asset value that does not resolve single buildings (Eberenz et al. 2021, sections 2.2.2 to 2.2.4). Roof,
   height and construction are not read. Only the downtime differs by type.
@@ -469,7 +488,8 @@ assumed, for every asset alike or by type. AFC has not tested any of these assum
 - **The type comes from the text the user gives** (section 7). An empty or unrecognised type is treated as an office.
 
 How much the flood assumptions matter, at the sample assets with flooding in the flood maps the engine uses. Each column
-changes one thing and gives the new figure as a multiple of the engine's own. Futures are 2050 under SSP5-8.5.
+changes one thing and gives the new figure as a multiple of the engine's own. Futures are 2050 under SSP5-8.5. The
+Houston and Phoenix rows are on the 1 km river map; both sites are dry on the 90 m map.
 
 | Asset, flood and map | Defences hold to | View | Damage, % of value a year | Floor 0.3 m up | Floor 0.6 m up | Nothing undamageable | No defences |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -495,9 +515,10 @@ changes one thing and gives the new figure as a multiple of the engine's own. Fu
 - **Measured once,** in December 2026, in the build of this text; the tests do not repeat it. Two effects were sized
   elsewhere, with no observed loss to judge them either. (1) In a study of flood insurance claims for Florida homes, each
   extra storey goes with about 9 to 10 points of the building's value less damage, with depth measured from the building's
-  floor (Avanzi et al. 2026, Table C.1; a preprint, not peer reviewed, which calls these coefficients illustrative). Taking 9
-  points off would cut today's figures, with defences, by 23% to 30% at the Houston and Phoenix rivers and the Jakarta coast,
-  if those buildings were homes and the engine's curve stood for one storey. (2) Keeping JRC's North America damage at 0 m
+  floor (Avanzi et al. 2026, Table C.1; a preprint, not peer reviewed, which calls these coefficients illustrative). If the
+  buildings at the Houston and Phoenix rivers and the Jakarta coast were homes, and the engine's curve stood for one
+  storey, taking 9 points off would cut the figures they would then have today, with defences, by 23% to 30%. It is not a
+  cut to the figures in the table, which are not for homes. (2) Keeping JRC's North America damage at 0 m
   would not change Houston's or Phoenix's figure today, with defences.
 
 ## 6. Checks
@@ -754,8 +775,8 @@ STORM winds, not from these layers.
   rebuild time inside the 100-year floodplain. Before this change hospitals took the office months (14, 18.5, 25, 18),
   which Hazus gives to clinics and medical offices (COM7); those keep them and are now labelled "Clinic and medical
   office". Damage does not change. Hazus calls its restoration times draft estimates, and the COM6 figures are full
-  restoration, so a hospital's operations loss is an upper-side figure. Reading Table 14.12 another way (18 and 24
-  months as all-in times) would give about 1.3 times the office figure at shallow depth (18 months against 14)
+  restoration: section 5, "Flood downtime", says what that means for operations lost. Reading Table 14.12 another way (18
+  and 24 months as all-in times) would give about 1.3 times the office figure at shallow depth (18 months against 14)
   instead of 1.7 times.
 - **Care and nursing homes (changed 19 December 2026).** Care and nursing homes have their own class, Hazus RES6 (nursing
   home), labelled "Care and nursing home". A type holding "care home", "nursing home" or "residential care" takes it.
@@ -851,7 +872,7 @@ Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 r
 
 ### Impacts
 
-Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x 40% (a typical labour share of revenue).
+Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x 40% (a typical labour share of revenue). Flood downtime is the time to full restoration, not days closed: a building may be used, or trade, before then, and operations lost still counts every one of those days, net of recapture. Days affected by a flood count only the days the water is assumed to stay (3 for rivers, 1 for coasts), times the yearly chance of a flood.
 
 ### Value at risk
 
@@ -893,12 +914,14 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Dullaart, J. C. M. et al. (2021) Accounting for tropical cyclones more than doubles the global population exposed to low-probability coastal flooding. *Communications Earth & Environment* 2, 135. doi:10.1038/s43247-021-00204-9.
 - Eberenz, S., Lüthi, S. and Bresch, D. N. (2021) Regional tropical cyclone impact functions for globally consistent risk assessments. *Natural Hazards and Earth System Sciences* 21, 393-415. doi:10.5194/nhess-21-393-2021.
 - Emanuel, K. (2011) Global warming effects on U.S. hurricane damage. *Weather, Climate, and Society* 3, 261-268.
+- Endendijk, T., Botzen, W. J. W., de Moel, H., Aerts, J. C. J. H., Duijndam, S. J., Slager, K., Kolen, B. and Kok, M. (2023) Experience From the 2021 Floods in the Netherlands: Household Survey Results on Impacts and Responses. *Journal of Coastal and Riverine Flood Risk* 2, paper 9. doi:10.59490/jcrfr.2023.0009.
 - FEMA (2022) National Flood Hazard Layer, data of October 2022 (zones read 19, 20 and 23 December 2026). https://www.fema.gov/flood-maps/national-flood-hazard-layer.
 - FEMA, Hazus Flood Model Technical Manual 2.1 and Hazus Hurricane Model Technical Manual 4.2.3.
 - Foster, J. et al. (2021) Advances and gaps in the science and practice of work capacity loss due to heat. *International Journal of Biometeorology*. doi:10.1007/s00484-021-02105-0.
 - Fox-Kemper, B. et al. (2021) Ocean, Cryosphere and Sea Level Change. In: *Climate Change 2021: The Physical Science Basis* (IPCC AR6 WG1), Chapter 9, 1211-1362. Cambridge University Press. doi:10.1017/9781009157896.011.
 - Garner, G. G. et al. (2021) IPCC AR6 Sea Level Projections, version 20210809. Zenodo. doi:10.5281/zenodo.5914709.
 - Google Earth Engine Data Catalog (2026) WRI Aqueduct Floods Hazard Maps Version 2, "Google Earth Engine team recommendation" (accessed 17 December 2026). https://developers.google.com/earth-engine/datasets/catalog/WRI_Aqueduct_Flood_Hazard_Maps_V2.
+- Guntu, R., Samprogna Mohor, G., Thieken, A. H., Müller, M. and Kreibich, H. (2026) Deciphering the drivers of direct and indirect damages to companies from an unprecedented flood event: A data-driven, multivariate probabilistic approach. *Natural Hazards and Earth System Sciences* 26, 163-186. doi:10.5194/nhess-26-163-2026.
 - HM Treasury (2026) Green Book Discount Rate Review: HM Treasury response, Box 1.A (updated 28 October 2026). https://www.gov.uk/government/publications/green-book-discount-rate-review-2026/green-book-discount-rate-review-hm-treasury-response. Crown copyright, Open Government Licence v3.0.
 - HM Treasury (2026) Green Book supplementary guidance: discounting. HM Treasury, October 2026, ISBN 978-1-918417-98-2. https://www.gov.uk/government/publications/green-book-supplementary-guidance-discounting. Chapter 3 (paragraphs 3.8, 3.9 and 3.12) and Annex A (Discount factors), the factors for years 0 to 125. Crown copyright, Open Government Licence v3.0.
 - Huizinga, J., de Moel, H. and Szewczyk, W. (2017) Global flood depth-damage functions. JRC Technical Report, European Commission. doi:10.2760/16510.
