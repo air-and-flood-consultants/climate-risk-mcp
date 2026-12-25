@@ -71,6 +71,8 @@ const indexCsv = (rows) => "﻿" + [COLUMNS, ...rows.map(indexCells)].map((cells
 function readme({ result, plan, rows, missing, leftOut, links }) {
   const S = result.summary;
   const base = rows.some((r) => r.status === "drawn" && r.meta?.basemap);
+  // River maps drawn from the 90 m window (c053): their squares are under 0.001 degree (the 1 km ones are 0.0083).
+  const fine = rows.some((r) => r.hazard === "river_flood" && r.status === "drawn" && r.meta?.res < 0.001);
   const out = [
     "Physical climate risk screening by Air & Flood Consultants",
     `Checked on ${ukDate(result.checked_on)}. ${S.assets} assets, ${S.located} located. Maps and per-hazard PDFs for ${plan.mapped.length} of them.`,
@@ -86,7 +88,8 @@ function readme({ result, plan, rows, missing, leftOut, links }) {
     "assets/NN-asset/   One PDF per hazard: the score in every view, the reasons, the figures, the flags, two maps and the limits that apply.",
     "",
     "How the maps are drawn",
-    "Squares use the same bands and colours as the scores in the table and the card's map. Flood and sea level squares are about 1 km; the other hazards' about 28 km. "
+    "Squares use the same bands and colours as the scores in the table and the card's map. Flood and sea level squares are about 1 km"
+      + (fine ? "; river flood squares are about 90 m where the score reads the 90 m map" : "") + "; the other hazards' about 28 km. "
       + (base ? "Coast and borders: Natural Earth 1:10m (public domain). " : "Coast and borders are not drawn on these maps this time (the basemap column of maps/index.csv is blank). ")
       + "There is no street map underneath.",
   ];
