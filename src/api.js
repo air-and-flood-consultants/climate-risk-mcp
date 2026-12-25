@@ -139,7 +139,9 @@ export async function handleApi(path, request, env, origin) {
       const lat = body?.lat, lon = body?.lon;
       if (!isPoint(lat, lon)) return apiError("BAD_REQUEST", BAD_POINT);
       const reply = await floodWindowReply(new Reader(env, origin), lat, lon);
-      return json({ ...reply, river: bytesToBase64(reply.river), coastal: bytesToBase64(reply.coastal) });
+      const fine = reply.river90;                                  // the 90 m river squares (c053), only where the score reads that map
+      return json({ ...reply, river: bytesToBase64(reply.river), coastal: bytesToBase64(reply.coastal),
+        ...(fine ? { river90: { ...fine, river: bytesToBase64(fine.river), mask: bytesToBase64(fine.mask) } } : {}) });
     }
 
     // Read-only and stateless, like /api/flood-window: nothing is stored and no coordinate is logged.

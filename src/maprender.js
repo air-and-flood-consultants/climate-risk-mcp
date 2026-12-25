@@ -4,10 +4,11 @@
 // Plain ES module, no library. Spec: Climate/specs/c003 (Formula, rules 1 to 8).
 import { SWAP } from "./ascii.js";
 import { GRIDS } from "./grids.js";
-import { HAZARDS, CLIMATE_IDS, FLOOD_RINGS } from "./hazards.js";
+import { HAZARDS, CLIMATE_IDS } from "./hazards.js";
 import { BANDS, HORIZON } from "./config.js";
-import { cellTip, floodTip } from "./charts.js";
+import { cellTip, floodTip, floodGrey, river90Label, SPURIOUS_GREY } from "./charts.js";
 import { floodWindowReply, hazardWindow, CC_BY } from "./window.js";
+import { RIVER_MAP } from "./river.js";
 import BASEMAP from "./basemap.generated.js";
 
 export { SWAP };
@@ -363,10 +364,12 @@ function checkView(hazard, view) {
 
 // The window of squares round one asset: floodWindowReply for the flood hazards (every view comes with it), hazardWindow for
 // the six climate hazards (scoring only the `views` asked for, if any). A flood window also says which of its 2 degree squares
-// lack a tile (`missing`, c182), for the maps only: the route's reply is floodWindowReply's own.
+// lack a tile (`missing`, c182), for the maps only: the route's reply is floodWindowReply's own. For river flood, where the
+// score reads the 90 m map, the window is the reply's 90 m one (c053), which has no 1 km tiles to miss.
 export async function mapWindow(reader, { lat, lon, hazard, views }) {
   if (gridOf(hazard) === "clim") return hazardWindow(reader, lat, lon, hazard, views);
-  const win = await floodWindowReply(reader, lat, lon);
+  const win = await floodWindowReply(reader, lat, lon, { jrc: hazard === "river_flood" });
+  if (win.river90) return { ...win.river90, missing: [] };
   return { ...win, missing: await missingSquares(reader, win) };
 }
 
@@ -446,7 +449,7 @@ export function mapFrame(win) {
   const k = BOX / (n * res), kx = k * cosC, wbox = BOX * cosC, x0 = (BOX - wbox) / 2, reach = BOX / 2 / kx;
   const sk = (n * res * KM_PER_DEG) / BOX;
   let bar = null;
-  if (cos >= 0.2) for (const km of [200, 100, 50, 20, 10, 5, 2, 1]) if (km / sk <= 120) { bar = { km, len: km / sk }; break; }
+  if (cos >= 0.2) for (const km of [200, 100, 50, 20, 10, 5, 2, 1, 0.5]) if (km / sk <= 120) { bar = { km, len: km / sk }; break; }   // 0.5 for the 90 m window
   return { latC, lonC, cosC, k, kx, x0, wbox, west: lonC - reach, east: lonC + reach, south: north - n * res, north, sk, bar, wide: cos < 0.2 };
 }
 
@@ -522,7 +525,9 @@ export function clipLine(pts, w = BOX, h = BOX) {
 const r2 = (v) => Math.round(v * 100) / 100;
 const FLOOD_SUBTITLE = "squares of about 1 km, 41 x 41, about 38 km north to south";     // 41 / 120 x 111.1949 = 37.99 km
 const CLIM_SUBTITLE = "squares of about 28 km, 17 x 17, about 470 km north to south";    // 17 x 0.25 x 111.1949 = 472.6 km
-const RIVER_JRC = "JRC 90 m";
+const FINE_SUBTITLE = "squares of about 90 m, 41 x 41, about 3.8 km north to south";      // 41 / 1200 x 111.1949 = 3.80 km
+const RIVER_JRC = RIVER_MAP.jrc90;
+const WATER_NOTE = " (on permanent water: the deepest of the squares next to it)";          // the own square of a 90 m asset on the river (rule 4)
 
 // The card's floodMapLabel (app.html): which map a flood layer is.
 function floodMapLabel(key, what, year) {
@@ -539,9 +544,9 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
   const { grid, hz, h } = checkView(hazard, view);
   if (grid === "clim" && !win.views?.[view]) throw new TypeError(`The window was not scored for view "${view}"`);
   const f = mapFrame(win), n = win.n, half = (n - 1) / 2, rowH = BOX / n, colW = f.wbox / n;
-  const sea = hazard === "sea_level_rise";
+  const sea = hazard === "sea_level_rise", fine = hazard === "river_flood" && !!win.mask;   // fine: the 90 m river window (c053)
   const X = (lon_) => BOX / 2 + (lon_ - f.lonC) * f.kx, Y = (lat_) => (f.north - lat_) * f.k;
-  const rows = grid === "clim" ? win.rows : GRIDS.flood.rows;
+  const rows = grid === "clim" ? win.rows : GRIDS[fine ? "flood-jrc" : "flood"].rows;
   const rowOk = (i) => win.r0 + i >= 0 && win.r0 + i < rows;                         // rows outside the grid are left out
   let colourOf, own;
   if (grid === "clim") {
@@ -561,7 +566,7 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
     colourOf = (i, j) => {
       const v = bytes[base + i * n + j];
       if (v === 0) return noDepth(i, j);
-      if (v === 255) return GREY_BLUE;
+      if (v === 255) return floodGrey(win, i, j) ? SPURIOUS_GREY : GREY_BLUE;          // grey: only a 90 m window has flags
       return sea ? BANDS[v >= cut[1] ? 5 : 4].colour : BANDS[v >= cut[2] ? 5 : v >= cut[1] ? 4 : 3].colour;
     };
     own = bytes[base + half * n + half];
@@ -590,7 +595,7 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
   lineItems(lines.border, MUTED, 0.6, [3, 2]);
   items.push({ t: "rect", x: f.x0, y: first * rowH, w: f.wbox, h: (last - first + 1) * rowH, stroke: "#666666", sw: 1 });
   const ring = (r, dash) => items.push({ t: "rect", x: f.x0 + (half - r) * colW, y: (half - r) * rowH, w: (2 * r + 1) * colW, h: (2 * r + 1) * rowH, stroke: "#111111", sw: 1, dash });
-  if (grid === "flood") { ring(FLOOD_RINGS.near, [3, 2]); if (sea) ring(FLOOD_RINGS.far, [1, 2]); }
+  if (grid === "flood") { ring(win.rings.near, [3, 2]); if (sea) ring(win.rings.far, [1, 2]); }   // 1 square of 1 km, or 11 of 90 m
   const lonA = lon + 360 * Math.round((f.lonC - lon) / 360);                          // the asset's longitude, within 180 degrees of the window's middle
   items.push({ t: "rect", x: f.x0 + half * colW, y: half * rowH, w: colW, h: rowH, stroke: "#111111", sw: 2 });
   items.push({ t: "circle", cx: X(lonA), cy: Y(lat), r: 3, fill: WHITE, stroke: "#111111", sw: 1.2 });
@@ -602,14 +607,17 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
   // words
   const label = String(name ?? "").trim().slice(0, 60) || "Asset";
   const title = `${hz.label}, ${h.label}`;
-  const subtitle = `${label} (${Number(lat).toFixed(4)}, ${Number(lon).toFixed(4)}): ${grid === "clim" ? CLIM_SUBTITLE : FLOOD_SUBTITLE}`;
+  const subtitle = `${label} (${Number(lat).toFixed(4)}, ${Number(lon).toFixed(4)}): ${grid === "clim" ? CLIM_SUBTITLE : fine ? FINE_SUBTITLE : FLOOD_SUBTITLE}`;
   const band = (b) => ({ label: `${BANDS[b].label}: ${hz.bands[b - 1]}`, colour: BANDS[b].colour, shape: "rect" });
   const solid = { label: grid === "clim" ? "Solid outline: the asset's square; the score reads this square only" : "Solid outline: the asset's square", colour: "#111111", shape: "outline" };
   let legend;
   if (grid === "clim") legend = [1, 2, 3, 4, 5].map(band).concat([{ label: "White: no score (sea or no data)", colour: WHITE, shape: "rect" }, solid]);
   else {
     const wet = (sea ? [4, 5] : [3, 4, 5]).map(band);
-    const dry = [{ label: "White: dry in this map", colour: WHITE, shape: "rect" }, { label: "Grey-blue: sea, or no flood data", colour: GREY_BLUE, shape: "rect" }];
+    const dry = fine
+      ? [{ label: "White: dry, or open sea (the 90 m map does not tell them apart)", colour: WHITE, shape: "rect" }, { label: "Grey-blue: permanent water, or outside the 90 m map", colour: GREY_BLUE, shape: "rect" },
+        { label: "depths JRC marks as possibly spurious: not used", colour: SPURIOUS_GREY, shape: "rect" }]
+      : [{ label: "White: dry in this map", colour: WHITE, shape: "rect" }, { label: "Grey-blue: sea, or no flood data", colour: GREY_BLUE, shape: "rect" }];
     const rings = sea
       ? [{ label: "Dashed: the squares within about 1 km (band 3)", colour: "#111111", shape: "outline", dash: [3, 2] }, { label: "Dotted: the squares within about 10 km (band 2)", colour: "#111111", shape: "outline", dash: [1, 2] }]
       : [{ label: "Dashed: the squares the score looks at (within about 1 km)", colour: "#111111", shape: "outline", dash: [3, 2] }];
@@ -617,24 +625,32 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
   }
   const caption = grid === "clim"
     ? `Squares: AFC's ${hz.label.toLowerCase()} score for each 0.25 degree square (about 28 km), worked out as for the asset. Data: ${win.source}. ${(win.licences || []).map(licenceText).join(", ")}. Changed by AFC: ${win.changed}.`
-    : (sea ? "Each square is about 1 km. Bands 4 and 5 are squares in the 1-in-100-year coastal flood area once sea level rise is added; the score also looks at the squares within about 1 km (band 3) and about 10 km (band 2). "
+    : fine ? "Each square is about 90 m. The score uses the asset's square and the unmarked squares within about 1 km. " +
+      "Future views apply the change at the asset's own 1 km square to every square. Very high depths can come from the flood model itself (JRC). " +
+      `Depths today: Baugh et al. (2024), JRC, Copernicus Emergency Management Service, CC BY 4.0 (${CC_BY}), modified. Change: WRI Aqueduct Floods v2, CC BY 4.0. ` +
+      "Changed by AFC: 1-in-100-year depths in tenths of a metre."
+    : (sea ?"Each square is about 1 km. Bands 4 and 5 are squares in the 1-in-100-year coastal flood area once sea level rise is added; the score also looks at the squares within about 1 km (band 3) and about 10 km (band 2). "
       : "Each square is about 1 km. The score uses the square the asset is in and the squares within about 1 km. ") +
       `Flood depths: WRI Aqueduct Floods v2, CC BY 4.0 (${CC_BY}). Changed by AFC: 1-in-100-year depths on a 30 arc-second grid, in tenths of a metre; future river maps are the median of five climate models; coastal maps are the 50th percentile, with land subsidence in the future maps.`;
+  const water = fine && (win.mask[half * n + half] & 2) ? WATER_NOTE : "";
   let ownLine;
   if (grid === "clim") {
     const tip = cellTip(win, half * n + half, view, { bands: BAND_NAMES, view: h.label });
     ownLine = tip ? `This asset's square: ${tip}` : "This asset's square has no score in this view";
-  } else if (own === 0) ownLine = "This asset's square is dry in this view";
+  } else if (own === 0) ownLine = `This asset's square is dry in this view${water}`;
   else if (own === 255) ownLine = "This asset's square is sea or has no data in this view";
   else {
     const what = hazard === "river_flood" ? "river" : "coastal";
-    let tip = floodTip(own, what, h.label, floodMapLabel(win.views[view].layer, what, h.year));
+    let tip = floodTip(own, what, h.label, fine ? river90Label(win, view, h.year) : floodMapLabel(win.views[view].layer, what, h.year));
     if (sea) { const b = own >= win.slr_bands_dm[1] ? 5 : 4; tip = `${BANDS[b].label} (${hz.bands[b - 1]}): ${tip}`; }
-    ownLine = `This asset's square: ${tip}`;
+    ownLine = `This asset's square: ${tip}${water}`;
   }
   const viewNotes = (grid === "clim" ? win.notes[view] : win.views[view].notes) || [];
   const note = [caption, ownLine];
-  if (hazard === "river_flood" && riverMap === RIVER_JRC) note.push("This asset's river flood score reads the 90 m JRC map; these squares are Aqueduct's 1 km map, so its square can show a different band.");
+  // The score and the squares from different maps: a failed read, or a result scored before the server had the tiles.
+  if (hazard === "river_flood" && riverMap === RIVER_JRC && !fine) note.push("This asset's river flood score reads the 90 m JRC map; these squares are Aqueduct's 1 km map, so its square can show a different band.");
+  if (fine && riverMap !== RIVER_JRC) note.push("This asset's river flood score reads Aqueduct's 1 km map; these squares are the 90 m JRC map, so its square can show a different band.");
+  if (win.river_note) note.push(`${win.river_note}.`);                                 // why the 1 km squares, where there are 90 m tiles
   if (viewNotes.length) note.push(`${viewNotes.join("; ")}.`);
   note.push(lines.drawn
     ? "Coast and borders: Natural Earth 1:10m (public domain), generalised, so the coast may not match the squares; borders as Natural Earth draws them; minor islands and lakes are not drawn."

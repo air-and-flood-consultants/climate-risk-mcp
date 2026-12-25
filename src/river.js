@@ -1,0 +1,83 @@
+// Which river flood map a point reads, and how a 90 m depth is read (c011, c053). The score (screen.js) and the squares of
+// the card and the PDFs (window.js) both decide here, so a square and a score never come from different maps. Pure: the
+// caller reads the tiles. The rules are docs/METHODOLOGY.md, "River flood at 90 m".
+import { FLOOD_RPS, JRC_RPS, jrcDepthAt, jrcRiverDepths } from "./impacts.js";
+import { FLOOD_DEPTH_BANDS_M } from "./hazards.js";
+import { GRIDS } from "./grids.js";
+
+// The score's window: the cells within 11 rows and columns of the asset's cell (23 x 23, 1.019 km north to south), the same
+// "within about 1 km" as the score's band 2 (rule 5).
+export const JRC_WINDOW = 11;
+export const RIVER_MAP = { jrc90: "JRC 90 m", aqueduct1km: "Aqueduct 1 km" };   // as region.river_map and the flood window say it
+const I100 = FLOOD_RPS.indexOf(100);
+
+// The one test of whether a cell's depths are used: a cell with no flag. The ring, the squares and rule 4's neighbours ask it.
+export const cellUsed = (x) => x.f === 0;
+
+// The one reading of a cell's depth (m) at return period rho, from its seven depth bytes (tenths of a metre at JRC_RPS).
+export const cellDepth = (x, rho) => jrcDepthAt(rho, x.d.map((b) => b / 10));
+
+// A depth (m) as a byte of the 90 m window: tenths of a metre, 1 to 254 (0 is dry). The byte is held on the score's side of
+// each band cut, so a square's colour is the score's band: 0.47 m is byte 4 (band 3), not 5.
+export function depthByte(d) {
+  if (!(d > 0)) return 0;
+  let b = Math.min(254, Math.max(1, Math.round(10 * d)));
+  for (const cut of [FLOOD_DEPTH_BANDS_M[4], FLOOD_DEPTH_BANDS_M[5]]) if (d < cut && b >= 10 * cut) b = 10 * cut - 1;
+  return b;
+}
+
+// Which 90 m curve an asset gets, from its window (Reader.jrcCells) and Aqueduct's 1980 100-year depth at the asset.
+// { J, clear }: J is the asset's depths in metres at JRC_RPS and clear the window's cells that are used; or { reason }:
+// why the asset keeps Aqueduct's map.
+export function jrcPick(win, hist100) {
+  const own = win.cells.find((x) => x.dr === 0 && x.dc === 0);
+  if (!own) return { reason: "outside" };
+  const clear = win.cells.filter(cellUsed);
+  let J;
+  if (own.f & 6) {                                   // permanent water or not modelled (an address on the river): the deepest clear neighbour
+    const near = clear.filter((x) => Math.abs(x.dr) <= 1 && Math.abs(x.dc) <= 1);
+    if (!near.length) return { reason: own.f & 2 ? "water" : "no_data" };
+    J = JRC_RPS.map((_, i) => Math.max(...near.map((x) => x.d[i])) / 10);
+  } else {
+    if (own.f & 1) return { reason: "spurious" };    // a spurious depth area (a channel under 3,000 km2 with depths over 10 m, and 2 km round it)
+    J = own.d.map((b) => b / 10);
+  }
+  // JRC maps rivers over 500 km2 only: no water of any kind and no flood in the window, where Aqueduct is wet, means the maps
+  // disagree about whether there is a river. A flagged cell (a modelled channel, lake or the sea) counts as mapped.
+  // Wet at any return period counts as flood: a cell wet at 100 years but no data at 500 is not dry (rule 1 takes the running maximum).
+  if (!win.cells.some((x) => x.f & 3) && clear.every((x) => x.d.every((b) => b === 0)) && hist100 > 0) return { reason: "not_mapped" };
+  return { J, clear };
+}
+
+// The reading of one point. f: its Aqueduct depths (Reader.floodPoint). binding: the FLOOD_JRC binding is there. covered:
+// the point lies in a source tile's box. win: the cells within JRC_WINDOW (Reader.jrcCells), null if the read failed.
+// f is not changed. Gives { map: "aqueduct1km", reason }, or { map: "jrc90", flat, clear, layers }: layers[name] is
+// { depths, rho100 } for each Aqueduct layer (the asset's depths at FLOOD_RPS and the return period read at 100 years),
+// clear the window's used cells, and flat says that Aqueduct maps no river flood here, so every future equals today.
+export function riverReading(f, binding, covered, win) {
+  if (!binding) return { map: "aqueduct1km", reason: "no_tiles" };
+  if (!covered) return { map: "aqueduct1km", reason: "outside" };
+  if (!win) return { map: "aqueduct1km", reason: "unavailable" };
+  const hist = (f.r.hist || []).map((x) => (x == null ? 0 : x));
+  const pick = jrcPick(win, hist[I100] || 0);
+  if (pick.reason) return { map: "aqueduct1km", reason: pick.reason };
+  const layers = {};
+  for (const layer of GRIDS.flood.layers) {
+    const { depths, rho } = jrcRiverDepths(pick.J, hist, f.r[layer] || []);
+    layers[layer] = { depths, rho100: rho[I100] };
+  }
+  return { map: "jrc90", flat: !hist.some((x) => x > 0), clear: pick.clear, layers };
+}
+
+// The sentences that say which map was read: the score's notes and the flood window use the same words.
+const MAP_REASON = {
+  outside: "this point is outside the 90 m map",
+  water: "the 90 m map shows permanent water here",
+  no_data: "the 90 m map has no data here",
+  spurious: "the 90 m map flags this area as a possible modelling artefact",
+  not_mapped: "the 90 m map shows no river here, where the 1 km map does",
+  unavailable: "the 90 m tiles could not be read",
+};
+export const NO_CHANGE_NOTE = "River flood: no 1 km change available here; today's 90 m depths are shown for every future";
+// Why the 1 km map is used, or null where there is nothing to say (no binding).
+export const mapNote = (reason) => (MAP_REASON[reason] ? `River flood: the 1 km Aqueduct map is used here (${MAP_REASON[reason]})` : null);
