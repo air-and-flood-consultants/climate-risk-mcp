@@ -27,6 +27,32 @@ score, band, curve, constant or tool definition changes. An asset that now gets 
 - **Searches:** a row may need one more, for the town alone, so at most three an address and 75 a screening (before: 50),
   one a second. The limit of 25 addresses a screening is unchanged.
 
+### Changed: the 90 m river map is not relied on where its depth rises 6 m or more between the 10-year and 100-year flood (c219)
+
+Nothing changes until the 90 m tiles are bound to the Worker. Until then every result is as before.
+
+- **The rule.** Where the 90 m depth at an asset's cell rises 6.0 m or more (60 decimetres in the tile, after the depths
+  are made non-decreasing) from the 10-year to the 100-year flood, the asset keeps the 1 km Aqueduct map.
+  `region.river_map_reason` is `depth_jump`, and a note on its river flood score says that the 90 m map reads deep water
+  there, that it may be real, and that the national or local flood map should be checked.
+- **An asset on water.** Neighbouring cells with such a rise are left out. If any was left out and none of the others is
+  wet, the asset keeps the 1 km map with the same note.
+- **Near the asset.** Such a cell still counts as flooding within about 1 km (score 2), because that test uses no depth.
+- **Whose rule.** The rule and the 6.0 m are AFC's own. Neither is published anywhere.
+- **What they rest on.** One cell in Kinshasa (-4.32, 15.31) reads 0.7 m at 10 years and 8.8 m at 100, with neither of
+  JRC's flags. JRC warns that very high depths may come from limits of its modelling. JRC's spurious-depth mask covers
+  only channels under 3,000 km2.
+- **What the rule does not show.** It does not show that a caught depth is wrong. A rise that large may be real in some
+  valleys, AFC has not tested the rule against gauges in confined reaches, and the 1 km map may read too low, or dry, at
+  such a cell. A cell that is very deep at both floods, or that jumps only at 200 or 500 years, is not caught, and its
+  deeper figures still enter the damage and can set a future score.
+- **Gauges.** At eleven river gauges on rivers over 500 km2 the level rises 0.43 to 2.59 m between the two floods
+  (Flynn 2008, Tables 1 and 5). All are in New Hampshire and none is described as a confined reach.
+- **How many cells.** In a sample of 72 of JRC's 271 source files, 0.54% of flooded land cells with no flag rise 6 m or
+  more (48,748 of 9,091,147).
+- **Where the note does not appear.** The text report, the short summary and the portfolio PDF do not carry it. For an
+  asset on water where another neighbouring cell is wet, no note says that a caught one was left out.
+- Tests: `test/unit/c219-depth-jump.test.mjs`. No existing test or pinned value changed.
 ### Fixed: the demo embedded on a website says what to do when a download does not start (c218)
 
 Where `/demo` is shown in another site's frame that does not allow downloads, as on AFC's own web page, the download
@@ -81,6 +107,7 @@ score, band, curve, constant or tool definition changes, and with nothing unread
   totals and shares of value) will change or go. Where a figure goes, write it in full and above zero.
 - Existing tests change: c214's `-5`, `-£5`, `£-5`, -5 as a number, `-1.2e+07` and `−5` now want no figure, and its two
   quoted lines have the new end.
+
 ### Added: insurers' Open Exposure Data (OED) files load with names, values and types (c157)
 
 Insurers keep their locations in the Open Exposure Data format (OED 5.0.0, Oasis Loss Modelling Framework, CC0 1.0). The
@@ -129,6 +156,7 @@ The table is AFC's own reading of OED's names, not Oasis's, and no loss data tes
 - **The other 94 codes** include unknown, services, leisure, schools, religion, transport, marine cargo, pipelines and
   offshore.
 - Tests: `test/unit/c157-oed-headers.test.mjs`. No existing test and no pinned value changes.
+
 ### Documented: the Foster et al. (2021) reference, and how hot days become working days lost (c141)
 
 Documents only: no score, impact, value at risk or text that the tool returns changes.
@@ -142,6 +170,7 @@ Documents only: no score, impact, value at risk or text that the tool returns ch
 - **References.** Six are added: Brimicombe et al. (2023), Kong and Huber (2024), Lancet Countdown (2026), K. Parsons
   (2013), L. A. Parsons et al. (2021) and Vanos et al. (2020).
 - **c132's entry** now names the phrase it meant: the one about c004's `notes` in c005's entry.
+
 ### Changed: the river flood squares follow the map the river score reads, at 90 m where it does (c053)
 
 No score, depth, damage or downtime changes. Without the `FLOOD_JRC` binding, which is the state of the live server, the

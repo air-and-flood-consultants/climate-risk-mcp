@@ -26,6 +26,15 @@ export function depthByte(d) {
   return b;
 }
 
+// A depth that rises this much or more from the 10-year to the 100-year flood is not relied on (c219), in the tile's
+// decimetres: 6.0 m. The rule and the figure are AFC's own; neither is published anywhere. It does not show that such a
+// depth is wrong: it may be real.
+export const JRC_JUMP_DM = 60;
+const J100 = JRC_RPS.indexOf(100);
+// d: a cell's seven depth bytes at JRC_RPS. The rise is taken after rule 1 (the running maximum): from the 10-year byte to
+// the largest byte up to the 100-year one. Apart from cellUsed: a caught cell stays in the ring and counts as mapped.
+export const depthJump = (d) => Math.max(...d.slice(0, J100 + 1)) - d[0] >= JRC_JUMP_DM;
+
 // Which 90 m curve an asset gets, from its window (Reader.jrcCells) and Aqueduct's 1980 100-year depth at the asset.
 // { J, clear }: J is the asset's depths in metres at JRC_RPS and clear the window's cells that are used; or { reason }:
 // why the asset keeps Aqueduct's map.
@@ -37,9 +46,13 @@ export function jrcPick(win, hist100) {
   if (own.f & 6) {                                   // permanent water or not modelled (an address on the river): the deepest clear neighbour
     const near = clear.filter((x) => Math.abs(x.dr) <= 1 && Math.abs(x.dc) <= 1);
     if (!near.length) return { reason: own.f & 2 ? "water" : "no_data" };
-    J = JRC_RPS.map((_, i) => Math.max(...near.map((x) => x.d[i])) / 10);
+    const kept = near.filter((x) => !depthJump(x.d));   // a neighbour with a steep rise is left out (c219)
+    // One was left out and none of the others is wet: the asset would read dry with no word about the deep water beside it.
+    if (kept.length < near.length && !kept.some((x) => x.d.some((b) => b > 0))) return { reason: "depth_jump" };
+    J = JRC_RPS.map((_, i) => Math.max(...kept.map((x) => x.d[i])) / 10);
   } else {
     if (own.f & 1) return { reason: "spurious" };    // a spurious depth area (a channel under 3,000 km2 with depths over 10 m, and 2 km round it)
+    if (depthJump(own.d)) return { reason: "depth_jump" };
     J = own.d.map((b) => b / 10);
   }
   // JRC maps rivers over 500 km2 only: no water of any kind and no flood in the window, where Aqueduct is wet, means the maps
@@ -75,6 +88,7 @@ const MAP_REASON = {
   water: "the 90 m map shows permanent water here",
   no_data: "the 90 m map has no data here",
   spurious: "the 90 m map flags this area as a possible modelling artefact",
+  depth_jump: "the 90 m map reads deep water here, with a depth that rises steeply between the 1-in-10-year and the 1-in-100-year flood; AFC does not rely on it, but it may be real, so check the national or local flood map",
   not_mapped: "the 90 m map shows no river here, where the 1 km map does",
   unavailable: "the 90 m tiles could not be read",
 };
