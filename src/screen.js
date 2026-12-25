@@ -3,7 +3,8 @@
 import { Reader, GRIDS } from "./grids.js";
 import { HAZARDS, MONEY_HAZARDS, FLOOD_RINGS, scoreLocation, overall } from "./hazards.js";
 import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRIBUTION, APP, LIMITS, VAR, partsText } from "./config.js";
-import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL, FLOOD_RPS, JRC_RPS, jrcDepthAt, jrcRiverDepths } from "./impacts.js";
+import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL } from "./impacts.js";
+import { jrcPick, riverReading, cellDepth, mapNote, NO_CHANGE_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
 import { cleanAssets } from "./input.js";
 import { unreadNote } from "./sums.js";
 import { locateAll, countryCode, centreNote, problemText } from "./geocode.js";
@@ -92,66 +93,26 @@ function country(a) {
 }
 
 // ---------------------------------------------------------------- river depths from the JRC 90 m maps
-// Rules 4 and 5 of docs/METHODOLOGY.md, "River flood at 90 m". The window is the cells within 11 rows and columns of the
-// asset's cell (23 x 23, 1.019 km north to south), the same "within about 1 km" as the score's band 2.
-const JRC_WINDOW = 11;
-const I100 = FLOOD_RPS.indexOf(100);
-
-// Which 90 m curve an asset gets, from its window (Reader.jrcCells) and Aqueduct's 1980 100-year depth at the asset.
-// { J, clear }: J is the asset's depths in metres at JRC_RPS and clear the window's cells with no flag; or { reason }:
-// why the asset keeps Aqueduct's map.
-export function jrcPick(win, hist100) {
-  const own = win.cells.find((x) => x.dr === 0 && x.dc === 0);
-  if (!own) return { reason: "outside" };
-  const clear = win.cells.filter((x) => x.f === 0);
-  let J;
-  if (own.f & 6) {                                   // permanent water or not modelled (an address on the river): the deepest clear neighbour
-    const near = clear.filter((x) => Math.abs(x.dr) <= 1 && Math.abs(x.dc) <= 1);
-    if (!near.length) return { reason: own.f & 2 ? "water" : "no_data" };
-    J = JRC_RPS.map((_, i) => Math.max(...near.map((x) => x.d[i])) / 10);
-  } else {
-    if (own.f & 1) return { reason: "spurious" };    // a spurious depth area (a channel under 3,000 km2 with depths over 10 m, and 2 km round it)
-    J = own.d.map((b) => b / 10);
-  }
-  // JRC maps rivers over 500 km2 only: no water of any kind and no flood in the window, where Aqueduct is wet, means the maps
-  // disagree about whether there is a river. A flagged cell (a modelled channel, lake or the sea) counts as mapped.
-  // Wet at any return period counts as flood: a cell wet at 100 years but no data at 500 is not dry (rule 1 takes the running maximum).
-  if (!win.cells.some((x) => x.f & 3) && clear.every((x) => x.d.every((b) => b === 0)) && hist100 > 0) return { reason: "not_mapped" };
-  return { J, clear };
-}
+// The choice of map and the rules are river.js's, which the flood window of the card and the PDFs asks too.
+export { jrcPick };
 
 // Gives one asset its river depths: the 90 m map where rules 4 and 5 allow it (f.r and f1.riv_<layer> are replaced for
 // every layer), else Aqueduct's as read. covered: the asset lies in a source tile's box; win: its window, null if the read failed.
 function riverMap(f, f1, binding, covered, win) {
-  if (!binding) return { map: "aqueduct1km", reason: "no_tiles" };
-  if (!covered) return { map: "aqueduct1km", reason: "outside" };
-  if (!win) return { map: "aqueduct1km", reason: "unavailable" };
-  const hist = (f.r.hist || []).map((x) => (x == null ? 0 : x));
-  const pick = jrcPick(win, hist[I100] || 0);
-  if (pick.reason) return { map: "aqueduct1km", reason: pick.reason };
-  const cells = pick.clear.map((x) => x.d.map((b) => b / 10));
+  const reading = riverReading(f, binding, covered, win);
+  if (reading.map !== "jrc90") return reading;
   for (const layer of GRIDS.flood.layers) {
-    const { depths, rho } = jrcRiverDepths(pick.J, hist, f.r[layer] || []);
+    const { depths, rho100 } = reading.layers[layer];
     f.r[layer] = depths;
-    f1[`riv_${layer}`] = cells.reduce((m, J) => Math.max(m, jrcDepthAt(rho[I100], J)), 0);
+    f1[`riv_${layer}`] = reading.clear.reduce((m, x) => Math.max(m, cellDepth(x, rho100)), 0);
   }
-  return { map: "jrc90", flat: !hist.some((x) => x > 0) };
+  return { map: "jrc90", flat: reading.flat };
 }
-
-const MAP_REASON = {
-  outside: "this point is outside the 90 m map",
-  water: "the 90 m map shows permanent water here",
-  no_data: "the 90 m map has no data here",
-  spurious: "the 90 m map flags this area as a possible modelling artefact",
-  not_mapped: "the 90 m map shows no river here, where the 1 km map does",
-  unavailable: "the 90 m tiles could not be read",
-};
 
 // The river flood score of each view gains one note. A copy of the notes: the coastal score shares the array.
 function noteRiver(a) {
   const { riverMap: map, riverReason: reason, riverFlat: flat } = a.ctx;
-  const line = map === "jrc90" ? (flat ? "River flood: no 1 km change available here; today's 90 m depths are shown for every future" : null)
-    : MAP_REASON[reason] ? `River flood: the 1 km Aqueduct map is used here (${MAP_REASON[reason]})` : null;
+  const line = map === "jrc90" ? (flat ? NO_CHANGE_NOTE : null) : mapNote(reason);
   if (!line) return;
   for (const h of HORIZONS) {
     if (map === "jrc90" && !h.family) continue;                  // the missing change matters to the futures only
@@ -420,7 +381,7 @@ export function buildResult(run, today) {
       class: a.ctx ? { key: a.ctx.cls.key, label: a.ctx.cls.label, hazus: a.ctx.cls.hazus, recapture: a.ctx.cls.recapture } : null,
       region: a.ctx ? { flood_curve: CONTINENT_LABEL[a.ctx.region], wind_region: a.ctx.tcRegion, v_half: a.ctx.vHalf,
         river_protection: a.ctx.protRiv || 0, coastal_protection: a.ctx.protCoast || 0,
-        river_map: a.ctx.riverMap === "jrc90" ? "JRC 90 m" : "Aqueduct 1 km", ...(a.ctx.riverReason ? { river_map_reason: a.ctx.riverReason } : {}) } : null,
+        river_map: RIVER_MAP[a.ctx.riverMap], ...(a.ctx.riverReason ? { river_map_reason: a.ctx.riverReason } : {}) } : null,
     })),
     method: METHOD,
     attribution: ATTRIBUTION,
