@@ -6,7 +6,7 @@ import { SWAP } from "./ascii.js";
 import { GRIDS } from "./grids.js";
 import { HAZARDS, CLIMATE_IDS } from "./hazards.js";
 import { BANDS, HORIZON } from "./config.js";
-import { cellTip, floodTip, floodGrey, river90Label, SPURIOUS_GREY } from "./charts.js";
+import { cellTip, floodTip, floodGrey, river90Label, SPURIOUS_GREY, floodJump, floodJumps, waterWords, JUMP_INK, JUMP_LEGEND } from "./charts.js";
 import { floodWindowReply, hazardWindow, CC_BY } from "./window.js";
 import { RIVER_MAP } from "./river.js";
 import BASEMAP from "./basemap.generated.js";
@@ -527,7 +527,6 @@ const FLOOD_SUBTITLE = "squares of about 1 km, 41 x 41, about 38 km north to sou
 const CLIM_SUBTITLE = "squares of about 28 km, 17 x 17, about 470 km north to south";    // 17 x 0.25 x 111.1949 = 472.6 km
 const FINE_SUBTITLE = "squares of about 90 m, 41 x 41, about 3.8 km north to south";      // 41 / 1200 x 111.1949 = 3.80 km
 const RIVER_JRC = RIVER_MAP.jrc90;
-const WATER_NOTE = " (on permanent water: the deepest of the squares next to it)";          // the own square of a 90 m asset on the river (rule 4)
 
 // The card's floodMapLabel (app.html): which map a flood layer is.
 function floodMapLabel(key, what, year) {
@@ -548,7 +547,7 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
   const X = (lon_) => BOX / 2 + (lon_ - f.lonC) * f.kx, Y = (lat_) => (f.north - lat_) * f.k;
   const rows = grid === "clim" ? win.rows : GRIDS[fine ? "flood-jrc" : "flood"].rows;
   const rowOk = (i) => win.r0 + i >= 0 && win.r0 + i < rows;                         // rows outside the grid are left out
-  let colourOf, own;
+  let colourOf, own, caught = () => false;                                           // caught(i, j): a wet square with a line through it
   if (grid === "clim") {
     const bands = win.views[view].bands;
     colourOf = (i, j) => { const d = Number(bands[i * n + j]); return d ? BANDS[d].colour : WHITE; };
@@ -563,10 +562,13 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
       const how = answers.get(`${Math.floor((win.r0 + i) / GRIDS.flood.tile)},${Math.floor((win.c0 + j) / GRIDS.flood.tile)}`);
       return how === "sea" || (how === "coastal" && win.coastal[base + i * n + j] === GRIDS.flood.nodata) ? GREY_BLUE : WHITE;
     };
+    // A caught square (c220) that is wet in this view: grey, not its band. Dry in this view, it is drawn dry.
+    caught = (i, j) => { const v = bytes[base + i * n + j]; return v >= 1 && v <= 254 && floodJump(win, i, j); };
     colourOf = (i, j) => {
       const v = bytes[base + i * n + j];
       if (v === 0) return noDepth(i, j);
       if (v === 255) return floodGrey(win, i, j) ? SPURIOUS_GREY : GREY_BLUE;          // grey: only a 90 m window has flags
+      if (caught(i, j)) return SPURIOUS_GREY;
       return sea ? BANDS[v >= cut[1] ? 5 : 4].colour : BANDS[v >= cut[2] ? 5 : v >= cut[1] ? 4 : 3].colour;
     };
     own = bytes[base + half * n + half];
@@ -582,6 +584,12 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
       while (e < n && colourOf(i, e) === c) e++;
       if (c !== WHITE) items.push({ t: "rect", x: f.x0 + j * colW, y: i * rowH, w: (e - j) * colW, h: rowH, fill: c });
       j = e;
+    }
+  }
+  // The line through each caught square, south-west corner to north-east, over the squares and under the coast (c220).
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; rowOk(i) && j < n; j++) {
+      if (caught(i, j)) items.push({ t: "line", x1: f.x0 + j * colW, y1: (i + 1) * rowH, x2: f.x0 + (j + 1) * colW, y2: i * rowH, stroke: JUMP_INK, sw: 1 });
     }
   }
   const lineItems = (list, stroke, sw, dash) => {
@@ -616,7 +624,8 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
     const wet = (sea ? [4, 5] : [3, 4, 5]).map(band);
     const dry = fine
       ? [{ label: "White: dry, or open sea (the 90 m map does not tell them apart)", colour: WHITE, shape: "rect" }, { label: "Grey-blue: permanent water, or outside the 90 m map", colour: GREY_BLUE, shape: "rect" },
-        { label: "depths JRC marks as possibly spurious: not used", colour: SPURIOUS_GREY, shape: "rect" }]
+        { label: "depths JRC marks as possibly spurious: not used", colour: SPURIOUS_GREY, shape: "rect" },
+        ...(floodJumps(win) ? [{ label: JUMP_LEGEND, colour: SPURIOUS_GREY, shape: "rect", slash: JUMP_INK }] : [])]
       : [{ label: "White: dry in this map", colour: WHITE, shape: "rect" }, { label: "Grey-blue: sea, or no flood data", colour: GREY_BLUE, shape: "rect" }];
     const rings = sea
       ? [{ label: "Dashed: the squares within about 1 km (band 3)", colour: "#111111", shape: "outline", dash: [3, 2] }, { label: "Dotted: the squares within about 10 km (band 2)", colour: "#111111", shape: "outline", dash: [1, 2] }]
@@ -625,14 +634,16 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
   }
   const caption = grid === "clim"
     ? `Squares: AFC's ${hz.label.toLowerCase()} score for each 0.25 degree square (about 28 km), worked out as for the asset. Data: ${win.source}. ${(win.licences || []).map(licenceText).join(", ")}. Changed by AFC: ${win.changed}.`
-    : fine ? "Each square is about 90 m. The score uses the asset's square and the unmarked squares within about 1 km. " +
+    : fine ? "Each square is about 90 m. " + (floodJumps(win)
+        ? "The score uses the depth at the asset's square, and looks for flooding in the squares within about 1 km: squares with a line through them count there, plain grey ones do not. "
+        : "The score uses the asset's square and the unmarked squares within about 1 km. ") +
       "Future views apply the change at the asset's own 1 km square to every square. Very high depths can come from the flood model itself (JRC). " +
       `Depths today: Baugh et al. (2024), JRC, Copernicus Emergency Management Service, CC BY 4.0 (${CC_BY}), modified. Change: WRI Aqueduct Floods v2, CC BY 4.0. ` +
       "Changed by AFC: 1-in-100-year depths in tenths of a metre."
     : (sea ?"Each square is about 1 km. Bands 4 and 5 are squares in the 1-in-100-year coastal flood area once sea level rise is added; the score also looks at the squares within about 1 km (band 3) and about 10 km (band 2). "
       : "Each square is about 1 km. The score uses the square the asset is in and the squares within about 1 km. ") +
       `Flood depths: WRI Aqueduct Floods v2, CC BY 4.0 (${CC_BY}). Changed by AFC: 1-in-100-year depths on a 30 arc-second grid, in tenths of a metre; future river maps are the median of five climate models; coastal maps are the 50th percentile, with land subsidence in the future maps.`;
-  const water = fine && (win.mask[half * n + half] & 2) ? WATER_NOTE : "";
+  const water = fine ? waterWords(win) : "";                                          // a 90 m asset on the river (rule 4)
   let ownLine;
   if (grid === "clim") {
     const tip = cellTip(win, half * n + half, view, { bands: BAND_NAMES, view: h.label });
@@ -705,11 +716,13 @@ export function pngLayout(draw, scale = 2) {
 }
 
 // A legend swatch as primitives, its top left at (x, y) points: a 7 x 7 square filled with the colour and a one-pixel muted border,
-// or (shape "outline") an unfilled 7 x 7 square stroked in the colour, width 1, dashed by `dash` when the entry has one.
+// with a line from corner to corner in `slash` when the entry has one (a caught square), or (shape "outline") an unfilled 7 x 7
+// square stroked in the colour, width 1, dashed by `dash` when the entry has one.
 export function legendSwatch(entry, x, y, scale = 2) {
   if (entry.shape === "outline") return [{ t: "rect", x, y, w: 7, h: 7, stroke: entry.colour, sw: 1, ...(entry.dash ? { dash: entry.dash } : {}) }];
   const e = 0.5 / scale;
-  return [{ t: "rect", x, y, w: 7, h: 7, fill: entry.colour }, { t: "rect", x: x + e, y: y + e, w: 7 - 2 * e, h: 7 - 2 * e, stroke: MUTED, sw: 2 * e }];
+  return [{ t: "rect", x, y, w: 7, h: 7, fill: entry.colour }, { t: "rect", x: x + e, y: y + e, w: 7 - 2 * e, h: 7 - 2 * e, stroke: MUTED, sw: 2 * e },
+    ...(entry.slash ? [{ t: "line", x1: x, y1: y + 7, x2: x + 7, y2: y, stroke: entry.slash, sw: 1 }] : [])];
 }
 
 // The map as a PNG: the title and subtitle, the box, the legend and the note, on a white page (title in ink, the rest muted).

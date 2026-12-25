@@ -6,7 +6,7 @@ import { GRIDS } from "./grids.js";
 import { viewOf, climateOf, climateScores, bandMeasures, wildfireRaised, HAZARDS, BAND_MEASURES, FLOOD_DEPTH_BANDS_M, FLOOD_RINGS, SEA_LEVEL_DEPTH_BAND_M } from "./hazards.js";
 import { HORIZONS } from "./config.js";
 import { FLOOD_RPS } from "./impacts.js";
-import { riverReading, cellUsed, cellDepth, depthByte, mapNote, NO_CHANGE_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
+import { riverReading, cellUsed, cellDepth, depthByte, depthJump, mapNote, NO_CHANGE_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
 
 // The flood layer draws 41 x 41 squares (20 either side of the asset's own), and the score's ring is the 3 x 3 around it.
 export const FLOOD_WINDOW_HALF = 20, FLOOD_RING = FLOOD_RINGS.near;
@@ -60,7 +60,8 @@ const RIVER90_SOURCE = "Baugh et al. (2024), JRC, Copernicus Emergency Managemen
 // The river part of the reply when the binding is there. One read of the 90 m cells within 20 rows and columns serves both:
 // the middle 23 x 23 is the score's own window, so riverReading (river.js) decides as it did for the score, and the squares
 // are read from the same curve at the same return period. A square is the asset's (the depth the score read), another cell
-// that is used (its own curve at the asset's return period), or 255 (flagged, or outside the 90 m grid: mask 4).
+// that is used (its own curve at the asset's return period), or 255 (flagged, or outside the 90 m grid: mask 4). A used
+// cell whose depth is not relied on (c219) keeps its depth in its byte and gets mask 8 (c220).
 async function river90Reply(reader, lat, lon, reply) {
   const half = FLOOD_WINDOW_HALF, covered = reader.jrcAvailable(lat, lon);
   const [f, wide] = await Promise.all([reader.floodPoint(lat, lon), covered ? reader.jrcCells(lat, lon, half).catch(() => null) : null]);
@@ -71,7 +72,7 @@ async function river90Reply(reader, lat, lon, reply) {
   const river = new Uint8Array(reply.layers.length * n * n).fill(reply.nodata), mask = new Uint8Array(n * n).fill(4);
   for (const x of wide.cells) {
     const k = (x.dr + half) * n + (x.dc + half), own = x.dr === 0 && x.dc === 0;
-    mask[k] = x.f;
+    mask[k] = x.f | (cellUsed(x) && depthJump(x.d) ? 8 : 0);   // the asset's own never gets 8: caught, it has no 90 m window
     if (!own && !cellUsed(x)) continue;
     reply.layers.forEach((name, li) => {
       const s = reading.layers[name];

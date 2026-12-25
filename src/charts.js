@@ -273,7 +273,8 @@ function chartArrows(r, hid, opt) {
 // functions are the whole drawing rule: one places every square, the asset's outline and the dashed ring, one colours them
 // with the bands the flood score uses, one words the popup. `win` is the window with its bytes decoded to Uint8Arrays of
 // 7 layers x n x n (decimetres: 0 dry, 1 to 254 depth, 255 sea or no data), laid out layer, row, column. A 90 m window
-// also has `mask`, n x n flag bytes (1 spurious depths, 2 permanent water, 4 not modelled or outside the grid).
+// also has `mask`, n x n flag bytes (1 spurious depths, 2 permanent water, 4 not modelled or outside the grid, 8 a cell
+// whose depth AFC does not rely on, though its byte in `river` is still the depth).
 
 // [west, south, east, north] of window square (i, j), counted from the window's north-west corner. Longitudes are not
 // wrapped at 180 degrees, so a window across the antimeridian stays continuous.
@@ -290,9 +291,20 @@ function floodGrey(win, i, j) {
   return (f & 1) !== 0 && (f & 2) === 0;
 }
 
+// Whether square (i, j) is caught (c220): AFC does not rely on its depth, which rises steeply (river.js's depthJump: mask
+// bit 8). Never the asset's own square. floodJumps: whether the window holds one.
+function floodJump(win, i, j) {
+  const half = (win.n - 1) / 2;
+  if (!win.mask || (i === half && j === half)) return false;
+  return (win.mask[i * win.n + j] & 8) !== 0;
+}
+function floodJumps(win) {
+  return !!win.mask && [...win.mask].some((_, k) => floodJump(win, Math.floor(k / win.n), k % win.n));
+}
+
 // A GeoJSON FeatureCollection of the squares that are 1 to 254 in at least one layer (a square dry or sea in the layer
 // shown is kept, so the layer can change without new data). Each feature has i, j and the raw byte of every layer. A grey
-// square (floodGrey) is kept too, with m: 1.
+// square (floodGrey) is kept too, with m: 1, and a caught square (floodJump) has m: 2.
 function floodSquares(win, fam) {
   const n = win.n, bytes = win[fam], rows = Math.round(180 / win.res), features = [];
   for (let i = 0; i < n; i++) {
@@ -308,11 +320,28 @@ function floodSquares(win, fam) {
       const grey = floodGrey(win, i, j);
       if (!wet && !grey) continue;
       if (grey) props.m = 1;
+      else if (floodJump(win, i, j)) props.m = 2;
       const [w, s, e, nth] = floodSquare(win, i, j);
       features.push({ type: "Feature", properties: props, geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, nth], [w, nth], [w, s]]] } });
     }
   }
   return { type: "FeatureCollection", features };
+}
+
+// The line through each caught square of a 90 m window, south-west corner to north-east: a feature of the card's frame
+// layer, with kind "jump", i, j and the raw byte of every layer (jumpStroke draws it only where the square is wet).
+function jumpLines(win) {
+  const n = win.n, rows = Math.round(180 / win.res), out = [];
+  for (let i = 0; i < n; i++) {
+    if (win.r0 + i < 0 || win.r0 + i >= rows) continue;
+    for (let j = 0; j < n; j++) {
+      if (!floodJump(win, i, j)) continue;
+      const [w, s, e, nth] = floodSquare(win, i, j), props = { kind: "jump", i, j };
+      win.layers.forEach((key, li) => { props[key] = win.river[li * n * n + i * n + j]; });
+      out.push({ type: "Feature", properties: props, geometry: { type: "LineString", coordinates: [[w, s], [e, nth]] } });
+    }
+  }
+  return out;
 }
 
 // The MapLibre fill-color expression for the layer `key`: colours = [band 3, band 4, band 5], bandsDm = the bands in
@@ -331,10 +360,28 @@ function floodTip(v, what, viewLabel, mapLabel) {
   return `${depth} in a 1-in-100-year ${what} flood (${viewLabel}; ${mapLabel})`;
 }
 
-// The grey of a 90 m square whose depths are not used (floodGrey).
+// The grey of a 90 m square whose depths are not used (floodGrey), and of a caught one (floodJump), which also has a line
+// through it in JUMP_INK: the two differ without colour (c220).
 const SPURIOUS_GREY = "#A9B1BA";
-// The fill-color of the 90 m river squares: grey where the square has m: 1, else `expr` (floodFill's).
-function riverFill(expr) { return ["case", ["==", ["get", "m"], 1], SPURIOUS_GREY, expr]; }
+const JUMP_INK = "#111111";
+// What a caught square says, on the card and the still maps: its popup and its legend row.
+const JUMP_TIP = "Flooded in the 90 m map, but the depth rises steeply between the 1-in-10-year and the 1-in-100-year flood. AFC does not rely on it, so no depth is shown. It may be real: check the national or local flood map. Inside the dashed line it still counts as flooding nearby.";
+const JUMP_LEGEND = "flooded, but AFC does not rely on the depth; inside the dashed line it still counts as flooding nearby";
+// `colour` where the byte of layer `key` is 1 to 254 (wet), else clear.
+function whereWet(key, colour) { return ["step", ["get", key], "rgba(0,0,0,0)", 0.5, colour, 254.5, "rgba(0,0,0,0)"]; }
+// The fill-color of the 90 m river squares: grey where the square has m: 1, and where it has m: 2 and is wet in layer
+// `key`; else `expr` (floodFill's). jumpStroke: the line-color of the lines through the caught squares.
+function riverFill(expr, key) { return ["case", ["==", ["get", "m"], 1], SPURIOUS_GREY, ["==", ["get", "m"], 2], whereWet(key, SPURIOUS_GREY), expr]; }
+function jumpStroke(key) { return whereWet(key, JUMP_INK); }
+// The end of the own-square line of a 90 m asset on permanent water (rule 4), "" for any other. Where a square next to it
+// is marked (spurious or caught), its depth is the deepest of the unmarked ones (c220).
+function waterWords(win) {
+  const half = (win.n - 1) / 2;
+  if (!win.mask || !(win.mask[half * win.n + half] & 2)) return "";
+  let marked = false;
+  for (let i = half - 1; i <= half + 1; i++) for (let j = half - 1; j <= half + 1; j++) if (floodGrey(win, i, j) || floodJump(win, i, j)) marked = true;
+  return ` (on permanent water: the deepest of the ${marked ? "unmarked " : ""}squares next to it)`;
+}
 
 // Which map a view of a 90 m window reads, for the popup: today's 90 m depths, or those with Aqueduct's change applied, or,
 // where Aqueduct has no change to carry (the view's notes say so), today's again. `year` is the view's own ("2100").
@@ -450,4 +497,5 @@ function compareDefault(fam, scenKeys, horizonA, chronic) {
 
 export { DOWNTIME_NOTE, chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows, chartNum, chartPct, chartTextW, chartFit, HAZ_COLOURS, SCEN_COLOURS,
   floodSquare, floodSquares, floodFill, floodTip, floodGrey, riverFill, river90Label, SPURIOUS_GREY, climSquares, bandFill,
-  seaLevelFill, figureText, cellTip, swipeColumn, swipeEdge, swipeFill, compareDefault };
+  seaLevelFill, figureText, cellTip, swipeColumn, swipeEdge, swipeFill, compareDefault,
+  floodJump, floodJumps, jumpLines, jumpStroke, waterWords, JUMP_INK, JUMP_TIP, JUMP_LEGEND };

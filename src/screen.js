@@ -4,7 +4,7 @@ import { Reader, GRIDS } from "./grids.js";
 import { HAZARDS, MONEY_HAZARDS, FLOOD_RINGS, scoreLocation, overall } from "./hazards.js";
 import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRIBUTION, APP, LIMITS, VAR, partsText } from "./config.js";
 import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL } from "./impacts.js";
-import { jrcPick, riverReading, cellDepth, mapNote, NO_CHANGE_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
+import { jrcPick, riverReading, cellDepth, mapNote, jumpLine, LEFT_NOTE, NO_CHANGE_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
 import { cleanAssets } from "./input.js";
 import { unreadNote } from "./sums.js";
 import { locateAll, countryCode, centreNote, problemText } from "./geocode.js";
@@ -107,18 +107,18 @@ function riverMap(f, f1, binding, covered, win) {
     f.r[layer] = depths;
     f1[`riv_${layer}`] = reading.clear.reduce((m, x) => Math.max(m, cellDepth(x, rho100)), 0);
   }
-  return { map: "jrc90", flat: reading.flat };
+  return { map: "jrc90", flat: reading.flat, ...(reading.left && { left: true }) };
 }
 
-// The river flood score of each view gains one note. A copy of the notes: the coastal score shares the array.
+// The river flood score of each view gains the notes on its map. A copy of the notes: the coastal score shares the array.
 function noteRiver(a) {
-  const { riverMap: map, riverReason: reason, riverFlat: flat } = a.ctx;
-  const line = map === "jrc90" ? (flat ? NO_CHANGE_NOTE : null) : mapNote(reason);
-  if (!line) return;
+  const { riverMap: map, riverReason: reason, riverFlat: flat, riverLeft: left } = a.ctx;
   for (const h of HORIZONS) {
-    if (map === "jrc90" && !h.family) continue;                  // the missing change matters to the futures only
+    const lines = (map === "jrc90"
+      ? [left ? LEFT_NOTE : null, flat && h.family ? NO_CHANGE_NOTE : null]   // the missing change matters to the futures only
+      : [mapNote(reason)]).filter(Boolean);
     const s = a.scores.river_flood[h.id];
-    if (s) s.notes = [...(s.notes || []), line];
+    if (s && lines.length) s.notes = [...(s.notes || []), ...lines];
   }
 }
 
@@ -180,7 +180,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
     const tcr = tcRegion(code, row[3]);
     const river = riverMap(f, f1, !!env?.FLOOD_JRC, covered, win);
     a.ctx = { cls, region, vHalf: tcr.v_half, tcRegion: tcr.name, protRiv: c.prot_riv || 0, protCoast: c.prot_coast || 0,
-      riverMap: river.map, riverReason: river.reason || null, riverFlat: !!river.flat };
+      riverMap: river.map, riverReason: river.reason || null, riverFlat: !!river.flat, riverLeft: !!river.left };
     a.scores = scoreLocation(c, f, f1, f10, a.ctx);
     noteRiver(a);
     a.overall = overall(a.scores);
@@ -439,6 +439,8 @@ function modelText(r) {
     lines.push("Highest in 2050 under SSP5-8.5: " + worst.map((a) => `${a.name} (${L(a.overall["ssp585_2050"].score)}: ${a.overall["ssp585_2050"].drivers.map((d) => HAZARDS.find((z) => z.id === d).short).join(", ") || "no hazard above Low"}; expected damage ${a.risk.per.ssp585_2050.ead_pct.toFixed(2)}% of value a year, ${Math.round(a.risk.per.ssp585_2050.downtime_days * 10) / 10} downtime days, ${Math.round(a.risk.per.ssp585_2050.heat_lost_days * 10) / 10} working days lost to heat)`).join("; ") + ".");
     lines.push(DOWNTIME_NOTE);
   }
+  const jump = jumpLine(r.assets);
+  if (jump) lines.push(jump);
   const centre = centreNote(r.assets);
   if (centre) lines.push(centre);
   const bad = r.assets.filter((a) => a.problem);

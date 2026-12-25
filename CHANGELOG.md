@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Changed: what is shown and said where the 90 m river depth is not relied on (c220)
+
+Nothing changes until the 90 m tiles are bound to the Worker. No score, depth, damage, downtime or money figure changes,
+with the tiles or without them. The card's file differs, because it carries the new drawing code and words.
+
+- **Squares.** A 90 m square whose depth rises too steeply to be relied on (c219), and is not the asset's own, is grey with
+  a line through it, on the card and on the still maps. No depth is printed for it. Its popup and legend say that it still
+  counts as flooding nearby, inside the dashed line, and the caption says which grey squares count. A square that is dry in
+  a view is drawn dry. In the flood window's `mask` it has the value 8.
+- **Text answers.** The text report, the short summary and the portfolio PDF's method pages carry one line for the whole
+  list: how many assets, which ones (up to five of each kind), that AFC does not rely on the depth, what was done, and that
+  the reading may be real, so the national or local flood map should be checked. Page 1 of the portfolio PDF has a short
+  pointer to it.
+- **An asset on water.** Where leaving a neighbouring cell out lowers a depth at any of the seven return periods, a note on
+  the river flood score says so. Where the asset's own square is next to a marked square, its own-square line now says
+  "the deepest of the unmarked squares next to it".
+- **One sentence.** The reason for keeping the 1 km map now says "reads deep water here or next to it".
+- Tests: `test/unit/c220-caught-cells.test.mjs`. One expected sentence in `c219-depth-jump.test.mjs` follows the new
+  wording.
+
 ### Changed: flood downtime is said to be the time to full restoration where the days are printed (c186)
 
 Wording only. No score, band, depth, damage, downtime, operations lost or money figure changes, and no JSON field or
@@ -50,8 +70,6 @@ Nothing changes until the 90 m tiles are bound to the Worker. Until then every r
   (Flynn 2008, Tables 1 and 5). All are in New Hampshire and none is described as a confined reach.
 - **How many cells.** In a sample of 72 of JRC's 271 source files, 0.54% of flooded land cells with no flag rise 6 m or
   more (48,748 of 9,091,147).
-- **Where the note does not appear.** The text report, the short summary and the portfolio PDF do not carry it. For an
-  asset on water where another neighbouring cell is wet, no note says that a caught one was left out.
 - Tests: `test/unit/c219-depth-jump.test.mjs`. No existing test or pinned value changed.
 ### Fixed: the demo embedded on a website says what to do when a download does not start (c218)
 
