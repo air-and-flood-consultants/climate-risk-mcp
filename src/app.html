@@ -1497,8 +1497,10 @@ window.__AFC__ = __CONFIG__;
     var assets = S.result.assets.map(function (a) {
       return { ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem, refused_point: a.refused_point };
     });
+    var unread = S.result.unread; // money figures not read, taken with the list they belong to (the map capture takes a moment)
     (fmt === "pdf" || fmt === "zip" ? captureMap() : Promise.resolve(null)).then(function (img) {
       var body = { format: fmt, assets: assets };
+      if (unread) body.unread = unread;
       if (img) body.image = img.replace(/^data:image\/jpeg;base64,/, "");
       return api("/api/export", body);
     }).then(function (res) {

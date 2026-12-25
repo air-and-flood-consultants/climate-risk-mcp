@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+### Fixed: multiples such as "12 mdr kr" were read as plain numbers (c216)
+
+Any three letters the reader did not know were taken for a currency code, so "12 mdr kr" (12 milliard kroner) was read as
+12, with no warning. Three letters are now a currency code only if they are on the JavaScript runtime's own list of ISO
+4217 codes or on AFC's own list (`src/sums.js`). A negative value or revenue gives no figure, where before it lowered a
+portfolio's totals. The CSV, Excel, PDF and ZIP now say when a figure was not read, in the words the text answer uses. No
+score, band, curve, constant or tool definition changes, and with nothing unread every download is as before.
+
+- **Multiples and other words now give no figure:** `1200 eFt`, `12 MFt`, `1200 bin TL`, `1200 mii lei`, `12 mdr kr`,
+  `1.5 mjd`, `1200 thd`, `1200 xyz` and `Skr 1200` (no source was found for `Skr`).
+- **Negative sums now give no figure and are named:** `-1200000`, `-5`, `-£5`, `£-5`, `−5`, `-1.2e+07`, and a negative
+  number given as a number. That includes a negative net operating income, which the tool cannot use.
+- **Read again, after c214 stopped reading them:** `1 200 000 Ft`, `CN¥1,200,000`, `SG$1,200,000`, `SR 1,200,000` and
+  `GH₵1,200,000`. `Ft` is read in that spelling only: `1200 ft` and `1200 FT` (a length) and `12 M Ft` give no figure.
+- **Names read as before, now because they are listed:** `RMB`, `NIS`, `NTD`, `STG`, `CFA`, `Dhs`, `KSh`, `TSh`, `USh`,
+  `NKr`, `DKr`, `GGP`, `JEP`, `IMP`, `SFr`, `Afs`, `PRs`, `NRs`, `MRs`, `SRs`, `Rls`, `FBu`, `FRw`, `yen`, `won`, `lei`,
+  `leu`, `lek`, `som`, `sum` and `hrn`.
+- **Dollar marks read as before, now because they are listed:** `Can$`, `CDN$`, `Mex$`, `Bds$`, `Ber$`, `Arg$` and `Col$`,
+  before or after the sum. Only the listed letters may stand before `$`, so `12 mdr$` gives no figure.
+- **Codes in use that the runtime's list lacks, read as before because AFC's list adds them:** `CLF` (the Chilean Unidad de
+  Fomento), `COU`, `MXV`, `UYI`, `UYW`, `VED`, `BOV`, `CHE`, `CHW` and `USN`. Neither Node 22 nor Node 26 has any of them.
+- **Also now give no figure, though read before:** `AUS$`, `Shs`, `Frs`, the unofficial codes `BDS` (without `$`), `CNH`,
+  `CNT`, `KID`, `PRB`, `SLS` and `TVD`, and codes for metals and funds such as `XAU`. So do any other three letters that are
+  neither a code on the runtime's list nor a name on AFC's.
+- **Read as before:** codes on the list (`1,200,000 SEK`, `chf 1'200'000`), and `1.2e-07` or `1.2e−07`. `0`, `-0` and `-`
+  are still not counted.
+- **Some withdrawn codes now give no figure.** The runtime's list holds some and not others. On Node 26 it holds `HRK` and
+  `BGN`, but not the older currencies the euro replaced (such as `DEM`, `FRF`, `ITL`, `ESP` and `NLG`), so
+  `DEM 1,200,000`, read before, is now named as not read.
+- **Still misread:** `12 lak` meant as 12 lakh is read as 12, because LAK is the Lao kip. `850.000` is still read as 850.
+- **The downloads:** one row in the CSV, one paragraph on the workbook's Summary, one on page 1 of the PDF summary and one
+  line in the ZIP's README. The hazard PDFs say nothing. `/api/export` takes an optional `unread`, which the card now sends.
+- **The line** now ends "in full and above zero, like 12000000 or 1,200,000.50, and give revenue for a full year."
+- The upload box uses the browser's list and the answer uses the server's, so an old browser can warn about a figure that
+  is then read.
+- **If you run such a file again,** its money figures (annual loss, present values, 1-in-100 event damage, the portfolio's
+  totals and shares of value) will change or go. Where a figure goes, write it in full and above zero.
+- Existing tests change: c214's `-5`, `-£5`, `£-5`, -5 as a number, `-1.2e+07` and `−5` now want no figure, and its two
+  quoted lines have the new end.
 ### Added: insurers' Open Exposure Data (OED) files load with names, values and types (c157)
 
 Insurers keep their locations in the Open Exposure Data format (OED 5.0.0, Oasis Loss Modelling Framework, CC0 1.0). The
@@ -219,19 +258,20 @@ A value or revenue given as text was read by deleting every character except dig
 was read as 1.207, "1.2m" as 1.2 and "1200000,00" as 120,000,000, with no warning. A text is now read only when the whole
 of it is one sum (`src/sums.js`). Any other text gives no figure, and the text answers and the card's upload box say how
 many figures were not read and quote the first. A result has a new key, `unread` (`{ count, first }`), only when there is
-such a figure. A number given as a number is read as before. No score, curve, constant or tool definition changes.
+such a figure. A number given as a number is read as before, unless it is negative (c216). No score, curve, constant or
+tool definition changes.
 
-- **Now read right:** scientific notation (`1.2e+07`, `1.2E7`, `1.2e-07`, `1e+05`, `£1.2e+07`, `-1.2e+07`),
-  `Rs. 1,200,000`, `c. 1200000`, `£85,000 p.a.` and a true minus sign (`−5`).
+- **Now read right:** scientific notation (`1.2e+07`, `1.2E7`, `1.2e-07`, `1e+05`, `£1.2e+07`), `Rs. 1,200,000`,
+  `c. 1200000` and `£85,000 p.a.`.
 - **Read as before:** digits with or without commas, spaces, apostrophes or underscores between thousands, Indian grouping,
-  a currency symbol, code or word (such as `US$`, `FCFA`, `euros`, `Rp`, `TL`), "about" and "approx", and "a year" in its
-  usual forms.
+  a currency symbol, a currency code, or a word or mark on the reader's list (such as `US$`, `FCFA`, `euros`, `Rp`, `TL`),
+  "about" and "approx", and "a year" in its usual forms.
 - **Give no figure:** points between thousands (`1.200.000`); a decimal comma (`1200000,00`, `12,5`, `1,2E+07`);
   `1200,000` and `1, 200, 000`; multiples (`1.2m`, `$2.5m`, `12 million`, `1.2bn`, `1.2 MIO`, `TEUR 1200`, `10 Tkr`,
   `12 mkr`, `5 CRS`); a rent by the day or month (`£1,200 pcm`, `£1,200 per month`, `£1,200 per mth`, `£1,200 per day`);
   brackets (`(1,200)`); a footnote mark (`£1,200,000*`); units and shares (`1200000 m2`, `1200 SQM`, `20%`, `$250 psf`);
   two numbers (`1,200,000 (2023)`); a text that is not a number or is too large (`1e`, `e7`, `1e400`); a word the reader
-  does not know, other than three letters (taken as a currency code); and a text over 60 characters.
+  does not know; and a text over 60 characters.
 - **If you run such a file again,** its money figures (annual loss, present values, 1-in-100 event damage, the portfolio's
   totals and shares of value) will change or go. Where a figure goes, write it in full, like 12000000 or 1,200,000.50.
 - **Still misread:** a point is always the decimal point, so in a file with points between thousands a sum under a million
