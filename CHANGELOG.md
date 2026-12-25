@@ -20,8 +20,8 @@ score, band, curve, constant or tool definition changes. An asset that now gets 
   `Avinguda del Port` in Valencia (the street), as in `samples/sample-with-addresses.csv`.
 - **Right before and lost:** a right address is not located where the town's name fits two places and the match names
   neither (a road in Tigard given with the town Portland), and a full postal code alone (`SW1A 1AA`) now needs the country
-  or the town. A right address far outside its town, or one whose town alone is read as another place of that name, would
-  go to that centre or not be located.
+  or the town. A right address that does not name its town would also go to a centre or not be located if it is far
+  outside the town, if the town alone is read as another place of that name, or if the town is not found.
 - **Not caught:** a wrong match within 30 km of the town's box (`Bahnhofstrasse 45` in Dielsdorf is still found in a
   village 4.6 km away). A town written only in the address text is not checked.
 - **Searches:** a row may need one more, for the town alone, so at most three an address and 75 a screening (before: 50),
