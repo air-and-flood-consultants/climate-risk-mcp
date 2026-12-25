@@ -29,6 +29,27 @@ Nothing changes until the 90 m tiles are bound to the Worker. Until then every r
   asset on water where another neighbouring cell is wet, no note says that a caught one was left out.
 - Tests: `test/unit/c219-depth-jump.test.mjs`. No existing test or pinned value changed.
 
+### Changed: the river flood squares follow the map the river score reads, at 90 m where it does (c053)
+
+No score, depth, damage or downtime changes. Without the `FLOOD_JRC` binding, which is the state of the live server, the
+card, its replies and every download read as before; the card's file differs, because it carries the new code.
+
+- **With the binding**, where an asset's river flood score reads the 90 m JRC map, the river squares are now drawn from
+  that map: 41 x 41 squares of about 90 m (about 3.8 km north to south) in the card, the hazard PDFs and the ZIP. Before,
+  they stayed on the 1 km map, so a square could contradict the score above it. The asset's square and the dashed outline
+  now give the scored band. Squares JRC marks as possibly spurious are grey; permanent water is not coloured in the card
+  and grey-blue on the still maps.
+- **Where the asset keeps the 1 km map**, the squares stay 1 km and the card and the map say why. If the score and the
+  squares come from different maps (a read that failed, or a result screened before the switch), they say that too.
+- **Future views** apply the change at the asset's own 1 km square to every square, as the score does, so a square away
+  from the asset is not the score of an asset standing there. The caption says so.
+- `POST /api/flood-window` gains `river_map`, and `river_map_reason` with `river_note`, or `river90` (see README). Its
+  earlier fields are unchanged.
+- The scale bar of a still map can now read 0.5 km. Coastal flooding and sea level stay at 1 km.
+- The rules that choose the map moved to `src/river.js`, unchanged, so the score and the squares cannot choose apart.
+- The 90 m looks have been tested on made-up tiles only; nobody has yet seen them on the real ones or in a browser.
+- Tests: `test/unit/c053-river-window.test.mjs`.
+
 ### Fixed: an asset that was not scored shows the point that was read, and a download from the card no longer scores it (c175)
 
 No asset that the card scores changes by any figure. A file downloaded from the card can change for an asset that the card

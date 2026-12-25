@@ -1,6 +1,6 @@
 // c219: a 90 m cell whose depth rises 6.0 m or more from the 10-year to the 100-year flood is not relied on. Spec:
 // Climate/specs/c219 (Formula and Test plan). Windows and tiles are made up, in memory: nothing here needs the real 90 m
-// tiles. The squares of c053 (part B of the spec) are not on main, so test 8 of the plan is not here.
+// tiles. The grey squares (part B of the spec) are item c220's, so test 8 of the plan is not here.
 //
 // The asset of the whole screening is Jakarta P12's point, not Kinshasa: the test tiles (scripts/tile-set.mjs) hold no
 // Aqueduct or climate tile at Kinshasa. The Kinshasa cell itself is read through the reader in test 1.
@@ -8,8 +8,9 @@ import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { GRIDS, Reader } from "../../src/grids.js";
 import { HORIZONS, REPORT } from "../../src/config.js";
-import { jrcPick, depthJump, JRC_JUMP_DM, screenPortfolio, buildResult } from "../../src/screen.js";
-import { buildHazardPdf } from "../../src/report.js";
+import { jrcPick, depthJump, JRC_JUMP_DM } from "../../src/river.js";
+import { screenPortfolio, buildResult } from "../../src/screen.js";
+import { buildHazardPdf, hazardPdfMaps } from "../../src/report.js";
 import { ok, eq, sample, HAZARD_PDF_PAGES } from "./check.mjs";
 
 const NOTE = "River flood: the 1 km Aqueduct map is used here (the 90 m map reads deep water here, with a depth that rises steeply between the 1-in-10-year and the 1-in-100-year flood; AFC does not rely on it, but it may be real, so check the national or local flood map)";
@@ -116,7 +117,8 @@ const views = (run) => HORIZONS.map((h) => run.assets[0].scores.river_flood[h.id
   eq(res.full.assets.map((a) => a.region.river_map_reason), Array(12).fill("no_tiles"), "c219: the 12 sample assets give no_tiles without the binding");
   // recorded on main at 4848bae8, before this item changed any code
   eq(shaRound(res.full.assets.map((a) => [a.ref, HORIZONS.map((h) => a.scores?.river_flood?.[h.id] ?? null)])), "f280490faceea05db590fa5f79e6b8842149a986a3e90db4fdef6bc4a8a8c2d5",
-    "c219: river flood of the 12 sample assets in 19 views is as on main without the binding");}
+    "c219: river flood of the 12 sample assets in 19 views is as on main without the binding");
+}
 
 // ---------------------------------------------------------------- 7. the words
 {
@@ -127,9 +129,13 @@ const views = (run) => HORIZONS.map((h) => run.assets[0].scores.river_flood[h.id
 }
 
 // ---------------------------------------------------------------- 9. the river flood PDF of a caught asset
+// With its two maps drawn: they are the 1 km ones, and each prints the reason sentence, the longest of the reasons (c053).
 {
   const full = buildResult(caught, "2026-12-24").full, stats = {};
-  await buildHazardPdf({ result: full, asset: full.assets[0], hazard: "river_flood", maps: [null, null], reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example", stats });
+  const maps = await hazardPdfMaps(new Reader(withJrc(cellAt(office.latitude, office.longitude, CAUGHT))), full.assets[0], "river_flood");
+  eq(maps.map((m) => [m?.meta.river_map, m?.meta.res > 0.001, m?.note.filter((t) => t === `${NOTE}.`).length]), Array(2).fill(["Aqueduct 1 km", true, 1]),
+    "c219: both maps of a caught asset are the 1 km ones and print the reason sentence once");
+  await buildHazardPdf({ result: full, asset: full.assets[0], hazard: "river_flood", maps, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example", stats });
   ok(HAZARD_PDF_PAGES.includes(stats.pages), `c219: the river flood PDF of a caught asset keeps its page limit (${stats.pages} pages)`);
   eq(stats.dropped, [0, 0], "c219: the river flood PDF of a caught asset drops no line");
 }

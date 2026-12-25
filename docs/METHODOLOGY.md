@@ -62,17 +62,28 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    ten-degree tiles with coordinates rounded to 1/2000 degree (about 56 m). If a tile the map needs cannot be read, the
    map draws neither and says "Coast and borders not drawn". For river and coastal flooding, a map and the table agree
    for bands 3 to 5, because both read the same squares and bands; bands 1 and 2 come from the squares round the
-   asset's, which the dashed outline marks. The one exception is river flood for an asset that uses the 90 m map: the
-   squares stay Aqueduct's 1 km map, so its square can show a different band, and the map says so. For sea level rise
+   asset's, which the dashed outline marks. For sea level rise
    they agree for bands 4 and 5; band 3 comes from the squares within about 1 km (dashed) and bands 1 and 2 from those
-   within about 10 km (dotted). For the six climate hazards they agree in every band. On the river, coastal and sea level
-   maps, white means dry in the map and grey-blue means sea or no flood data (AFC's drawing rule, code from 24 December
-   2026). A 2 degree square with no flood tile is read as dry for the score. A square with neither a river nor a coastal
+   within about 10 km (dotted). For the six climate hazards they agree in every band. On the 1 km river, coastal and sea
+   level maps, white means dry in the map and grey-blue means sea or no flood data (AFC's drawing rule, code from 24
+   December 2026). A 2 degree square with no flood tile is read as dry for the score. A square with neither a river nor a coastal
    tile is drawn grey-blue where the whole of it is open sea (no Natural Earth coast in it, no country near its middle and
    no population figure inside it). Where a coast crosses a square that has a coastal tile and no river tile, the river
    map is grey-blue where the coastal map marks sea. Otherwise a square with no tile for the map is white, so the sea off
    some islands and steep coasts can still show white. The asset's own square is always drawn as the score reads it.
    Drawing a map changes no score.
+   Where the river flood score reads the 90 m map (below), the river squares are read from that map too (code from 24
+   December 2026; before it they stayed on the 1 km map): 41 x 41 squares of about 90 m, about 3.8 km north to south, in
+   the card, the hazard PDFs and the ZIP. The asset's square holds the depth the score read, so it agrees with the table
+   for bands 3 to 5, and the dashed outline is the score's own 23 x 23 cells, which hold a coloured square exactly when
+   the score is band 2 or more. A square's byte is the depth in tenths of a metre, held on the score's side of 0.5 and
+   1.5 m (0.47 m is drawn as 0.4 m, in band 3). Every square carries the change at the asset's own 1 km square (section
+   4, rule 3), so in a future view a square away from the asset is not the score of an asset standing there. A square
+   JRC marks as a spurious-depth area is grey, because its depths are not used; one that is also permanent water counts
+   as water, and the asset's own square is never grey. On the 90 m maps white means dry or open sea, which the JRC files
+   do not tell apart, and grey-blue means permanent water or outside the 90 m map; the card leaves both uncoloured. The
+   top colour has no upper end: it means 1.5 m or deeper, and JRC itself warns that very high depths can come from the
+   flood model (section 7). Where an asset keeps the 1 km map, so do its squares, and the card and the map say why.
    A PDF for one asset and one hazard (code from 17 December 2026, made when a user asks for it) holds the same scores,
    figures and flags as the table, two of these maps and the limits that apply to that hazard; it changes no score.
    From 24 December 2026, its method pages print the scenario text and the data credits that bear on that hazard; the
@@ -89,9 +100,11 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    `flood-jrc/v2.1.2/` and add `"r2_buckets": [{ "binding": "FLOOD_JRC", "bucket_name": "<your bucket>" }]` to
    `wrangler.jsonc`. Without the binding (the stdio server too, unless `CLIMATE_RISK_JRC_DIR` names a folder of tiles), and
    wherever an asset falls back (section 4), the river maps are Aqueduct's 1 km maps. The JSON result says which map each
-   asset used (`region.river_map`, and `region.river_map_reason` for Aqueduct). The card, the PDF and the Excel method sheet
-   print the hazard's source line instead, which names the 90 m map "where the 90 m map is used, else WRI Aqueduct Floods
-   v2"; with no tiles at all they print that line and nothing more per asset.
+   asset used (`region.river_map`, and `region.river_map_reason` for Aqueduct). The card's river layer and the river maps
+   of the hazard PDFs and the ZIP say which map they draw and, where the server has the tiles and the asset kept the 1 km
+   map, why. Otherwise the card, the PDF and the Excel method sheet print the hazard's source line, which names the 90 m map
+   "where the 90 m map is used, else WRI Aqueduct Floods v2"; with no tiles at all they print that line and nothing more per
+   asset.
 3. **Score.** Each of nine hazards gets a band from 1 (Very low) to 5 (Very high) for each of 19 views: today, and
    2030, 2050 and 2100 under three SSP and three RCP scenarios. The overall score is the worst hazard, leaving out
    temperature rise.
@@ -628,20 +641,23 @@ STORM winds, not from these layers.
   2026, c219). Where the 90 m depth rises 6.0 m or more from the 10-year to the 100-year flood, the engine keeps the 1 km
   map (section 4, rule 4). The rule and the 6.0 m are AFC's own choice; neither is published anywhere. They rest on three
   things. One cell in Kinshasa (-4.32, 15.31) reads 0.7 m at 10 years and 8.8 m at 100, with neither of JRC's flags. JRC
-  warns: "Very high water depths may result from limitations in the hydraulic modelling approach" (README v2.1.2, Note).
+  warns: "Very high water depths may result from limitations in the hydraulic modelling approach ..." (README v2.1.2,
+  Note).
   And JRC's spurious-depth mask covers only channels under 3,000 km2, so great rivers are not screened. The rule does not
   show that a depth is wrong. A rise that large may be real in some valleys, and there the 1 km map may read too low, or
   dry. At eleven river gauges on rivers over 500 km2 the level rises 0.43 to 2.59 m between the two floods (Flynn 2008,
   Tables 1 and 5), but all are in New Hampshire and none is described as a confined reach. Those levels come from FEMA's
   modelled flood profiles, and at least one of the gauges is below a flood-control dam, which narrows the rise. AFC has
-  not tested the rule against gauges in confined reaches. In a sample of 72 of JRC's 271 source files, one cell in 36,
-  48,748 of 9,091,147 flooded land cells with no flag (0.54%) rise 6 m or more. The rule looks at the 10-year and 100-year
-  depths only: a cell that is very deep at both, or that jumps only at 200 or 500 years, is not caught. A depth above the
-  100-year flood in such a cell still reaches the results: it enters the damage (rule 2), and it can set a future view's
-  score, which may be read at a rarer return period (rule 3). The note that reports a caught depth is in the card's detail,
-  the CSV and Excel files, the hazard PDF and the ZIP's map index. The text report, the short summary and the portfolio PDF
-  do not carry it. For an asset on water where another neighbour is wet, the asset reads that neighbour and no note says
-  that a caught one was left out.
+  not tested the rule against gauges in confined reaches. In a sample, taking one cell in 36 from each of 72 of JRC's 271
+  source files, 48,748 of 9,091,147 flooded land cells with no flag (0.54%) rise 6 m or more. That was counted on
+  unrounded source depths before rule 1, so the share the engine catches can differ slightly. The rule looks at the
+  10-year and 100-year depths only: a cell that is very deep at both, or that jumps only at 200 or 500 years, is not
+  caught. A depth above the 100-year flood in such a cell still reaches the results: it enters the damage (rule 2), and it
+  can set a future view's score, which may be read at a rarer return period (rule 3). The note that reports a caught depth
+  is in the card's detail, the CSV and Excel files, the hazard PDF and the ZIP's map index, and its reason also shows on
+  the card's river layer and with the river maps of the hazard PDF and the ZIP. The text report, the short summary and the
+  portfolio PDF do not carry it. For an asset on water where another neighbour is wet, the asset reads that neighbour and
+  no note says that a caught one was left out.
 - **River flood: small rivers are in neither map.** The 90 m map (from the release that binds the tiles) models only
   rivers with an upstream area over 500 km2 (CEMS wiki, "Flood Inundation Simulation"). It also leaves out small islands.
   Aqueduct's 1 km river maps come from the GLOFRIS framework (a conference abstract, EGU 2017 EGU2017-9669, seen as a
@@ -681,8 +697,10 @@ STORM winds, not from these layers.
 - **River flood at 90 m: the future** (from the release that binds the tiles). The return-period shift is AFC's own rule. JRC does not state the years behind its
   maps (the GloFAS reanalysis starts in 1979) while Aqueduct's change runs from 1980, so part of the change to 2030 may be
   counted twice. The 1000-year depth is the 500-year one, so the rarest tail is understated where it still grows. The
-  card's flood squares stay Aqueduct's 1 km maps, so a square can disagree with a 90 m score. Servers without the tiles use
-  Aqueduct's 1 km river maps.
+  90 m squares of the card and the maps carry the asset's own 1 km change to every square (section 2), which makes
+  them no better founded than the rule itself. The squares and a score can come from different maps if a read of the
+  tiles fails, or for a result screened before the server had the tiles; the card and the map say so. Servers without the
+  tiles use Aqueduct's 1 km river maps.
 - **Shallow flooding.** Any depth scores Medium and 0.5 m High; Moody's and ThinkHazard! draw a line at 0.2 m, so
   shallow flooding may be under-rated.
 - **No surface water, groundwater or local defences** beyond the FLOPROS protection standards, and those lower only damage, downtime and days affected: the flood scores use the mapped depths without defences. Where a unit has no FLOPROS value, the grid takes one from the nearest recorded cells up to 0.75 degree away, on land as well as at sea (`build_flopros.py`, whose docstring says sea cells only), else none.
