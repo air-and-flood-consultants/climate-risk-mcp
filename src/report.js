@@ -304,7 +304,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     d.y = hy - 26;
   };
   newPage("Assets and scores");
-  para(`Overall scores for today and 2050; damage (% of value a year), downtime and working days lost to heat, and each hazard's score, for 2050 under SSP5-8.5 (very high emissions). Every scenario (SSP and RCP) and horizon to 2100 is in the Excel and CSV downloads.`, { color: C.muted });
+  para(`Overall scores for today and 2050; damage (% of value a year), downtime (floods: to full restoration) and working days lost to heat, and each hazard's score, for 2050 under SSP5-8.5 (very high emissions). Every scenario (SSP and RCP) and horizon to 2100 is in the Excel and CSV downloads.`, { color: C.muted });
   d.y -= 6;
   tableHead();
   r.assets.forEach((a, i) => {
@@ -390,10 +390,13 @@ const impN = (k) => (s) => s.impact?.[k] ?? null;
 const DAMAGE_PCT = col("Damage, % of value a year", (s) => (s.impact?.ead ?? 0) * 100, fix(3));
 const DAMAGE_A_YEAR = col("Damage a year", (s, a) => (a.value ? (s.impact?.ead ?? 0) * a.value : null), (v) => Math.round(v).toLocaleString("en-GB"));
 const DOWNTIME = col("Downtime days a year", imp0("downtime_days"), fix(1));
+// The flood PDFs name what their days are (c186): Hazus's time to full restoration, as their method page says. A short label, so
+// that the header stays on one line. Cyclones and wildfire keep "downtime": a recovery time.
+const RESTORATION = col("Restoration days a year", imp0("downtime_days"), fix(1));
 export const FIGURES = {
   river_flood: null,                                                  // filled below: the same columns as coastal flood
   coastal_flood: [col("1-in-100 depth (m)", imp0("d100"), fix(1)), DAMAGE_PCT, col("Without defences", (s) => (s.impact?.ead_unprotected ?? s.impact?.ead ?? 0) * 100, fix(3)),
-    DAMAGE_A_YEAR, DOWNTIME, col("Days affected a year", imp0("days_affected"), fix(1))],
+    DAMAGE_A_YEAR, RESTORATION, col("Days affected a year", imp0("days_affected"), fix(1))],
   tropical_cyclone: [col("Hurricane-force passes within 100 km a year, 1980-2024", (s) => s.value ?? null, fix(2)),
     col("1-in-100 wind, 1-minute (m/s)", (s) => (s.impact?.w100 != null ? s.impact.w100 / 0.88 : null), whole), DAMAGE_PCT, DAMAGE_A_YEAR, DOWNTIME],
   wildfire: [col("Land burnt a year, 2001-2020 (%)", (s) => s.value ?? null, fix(2)), col("Fire weather days, x 1995-2014", impN("fwi_ratio"), fix(1)),
