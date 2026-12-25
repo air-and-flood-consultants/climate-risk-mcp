@@ -41,6 +41,54 @@ score, band, curve, constant or tool definition changes, and with nothing unread
   totals and shares of value) will change or go. Where a figure goes, write it in full and above zero.
 - Existing tests change: c214's `-5`, `-£5`, `£-5`, -5 as a number, `-1.2e+07` and `−5` now want no figure, and its two
   quoted lines have the new end.
+### Added: insurers' Open Exposure Data (OED) files load with names, values and types (c157)
+
+Insurers keep their locations in the Open Exposure Data format (OED 5.0.0, Oasis Loss Modelling Framework, CC0 1.0). The
+upload box now reads these column names. No score, curve, constant or tool definition changes, and a file without them loads
+as before.
+
+| OED column | Fills | Before |
+| --- | --- | --- |
+| `LocName` | name | the street address, or "Asset 1", "Asset 2" |
+| `LocNumber` | reference | empty |
+| `CountryCode` | country | taken from the map |
+| `BuildingTIV` | asset value | empty, so no money figures |
+| `OccupancyCode` | asset type, in a file with no type column | the assumed office |
+
+- **A new name never replaces another column.** It fills a field only where no other column gave it.
+- **The value is the building sum insured.** `OtherTIV`, `ContentsTIV` and `BITIV` are not used, so money figures leave out
+  contents and business interruption. `BITIV` is not read as revenue: OED does not say what its yearly amount measures.
+  `LocCurrency` is not read, so keep one currency per file.
+- **Repeated rows.** A location on more than one row is counted once for each row, as any repeated row is.
+- **Two ways a country code can change a result.** A typed country comes before the map's, so where `CountryCode` disagrees
+  with the map at the asset's point, the cyclone region or the flood curve's continent can change. And an address with no
+  coordinates is looked up inside that country, so it can be placed somewhere else, or found at all.
+- **The type from the code** reads, for example, "Industrial (OED 1154)", and damage, downtime and operations lost follow
+  that class, which can differ a lot from the office figures. A code that is not in the table below is screened as the office
+  and labelled "type not recognised". For API users, a row without a `type` may carry the code as `oed_occupancy`.
+
+The table is AFC's own reading of OED's names, not Oasis's, and no loss data tests it. It maps 123 of OED's 217 codes:
+
+| Class | OED codes | Count | What OED calls them |
+| --- | --- | --- | --- |
+| Hotel | 1053, 1115, 1116 | 3 | temporary lodging, hotels |
+| Data centre | 2306 | 1 | data center |
+| Warehouse and logistics | 1102, 1122 | 2 | wholesale trade, warehouse |
+| Care and nursing home | 1107 | 1 | nursing home |
+| Residential | 1050-1052, 1054-1058, 1070-1073 | 12 | dwellings, apartments, group housing |
+| Industrial | 1150-1159, 1300-1303, 1305, 2000, 2050-2058, 2100-2111, 2150-2154, 2200-2208, 2250-2253, 2300-2305, 2350-2352, 2400-2404, 2450, 2460, 2461, 2500, 2505, 2510, 2515, 2520, 2521, 2530, 2541-2543, 2550, 2560, 2600, 2610-2613, 2760, 2780 | 91 | industry, utilities except telephone, plants, contractors, mines, refineries, wells, power, water, gas, port and airport systems |
+| Agricultural | 1351, 1352, 1360, 1370, 2155, 2700 | 6 | agriculture, greenhouse, crops, livestock, wineries |
+| Retail | 1101 | 1 | retail trade |
+| Hospital | 1106 | 1 | hospital |
+| Clinic and medical office | 1105 | 1 | health care services, not hospitals |
+| Office | 1100, 1104, 1125, 1210 | 4 | general commercial, professional, banks, general government offices |
+
+- **The weakest matches.** 1057 (Renter) stays residential, as the building is a dwelling whoever insures it, although OED
+  says a renter's cover leaves out the structure. 1102 (wholesale trade) is read as a warehouse, 1100 (general commercial)
+  as an office and 1157 (construction) as industrial.
+- **The other 94 codes** include unknown, services, leisure, schools, religion, transport, marine cargo, pipelines and
+  offshore.
+- Tests: `test/unit/c157-oed-headers.test.mjs`. No existing test and no pinned value changes.
 ### Documented: the Foster et al. (2021) reference, and how hot days become working days lost (c141)
 
 Documents only: no score, impact, value at risk or text that the tool returns changes.
