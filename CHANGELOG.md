@@ -18,12 +18,17 @@ score, band, curve, constant or tool definition changes. An asset that now gets 
   match names neither; and a postal code with no town and no country, such as `75008` (was Paris; Estonia has it too).
 - **Located now**, not before: `2903` in Providence and `350 Fifth Avenue` in New York (both at the centre), and
   `Avinguda del Port` in Valencia (the street), as in `samples/sample-with-addresses.csv`.
+- **Still not located, as before:** where the search gives several places that fit about equally well, all with the
+  town's name or a longer form of it and none in or near the town, as `Jefferson Avenue` in Newport (roads in Newport,
+  New Hampshire and Newport, Tennessee, while `Newport` alone is read as Rhode Island).
 - **Right before and lost:** a right address is not located where the town's name fits two places and the match names
   neither (a road in Tigard given with the town Portland), and a full postal code alone (`SW1A 1AA`) now needs the country
   or the town. A right address that does not name its town would also go to a centre or not be located if it is far
-  outside the town, if the town alone is read as another place of that name, or if the town is not found.
+  outside the town, if the town alone is read as another place of that name, or if the town is not found or is found
+  only as a region that the match is not in or near.
 - **Not caught:** a wrong match within 30 km of the town's box (`Bahnhofstrasse 45` in Dielsdorf is still found in a
-  village 4.6 km away). A town written only in the address text is not checked.
+  village 4.6 km away), or one in another place with the same name as the town or a longer form of it, however far away.
+  A town written only in the address text is not checked.
 - **Searches:** a row may need one more, for the town alone, so at most three an address and 75 a screening (before: 50),
   one a second. The limit of 25 addresses a screening is unchanged.
 

@@ -22,15 +22,20 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    fits two places about equally well (Cambridge: England or Massachusetts) is not guessed, and the user is asked for
    the country or state. Where the row names a town, a street, house or postal code match is used only if its own
    address names that town, in full or in a longer form (Kingston upon Thames for Kingston), or it lies inside the
-   town's box on OpenStreetMap or within 30 km of the box. Otherwise the centre of the town is used and the result says
-   "address not found", which means that no match was found in or near that town. If the town's name fits two places,
-   as Portland does, and the match does not name it, the asset is not located even when the address is complete: give
-   the suburb or town the address is really in, add the state or region, or give coordinates. If the town is known only
-   as a region, as Tokyo is, the match must be in that region or within 30 km of its point. A postal code alone, with no
-   town and no country, is not located (AFC's rule, code from December 2026). The check catches a match in another part
-   of the country. It does not catch one in a neighbouring town, so read the place found. It reads the town from its own
-   column or field only, not from the address text. Results coarser than a town are refused, and points at sea are
-   reported, not scored. A point
+   town's box on OpenStreetMap or within 30 km of the box. Otherwise, where the town alone is a city, town or village,
+   its centre is used and the result says "address not found", which means that the address search gave no one best
+   match in or near that town, and no other match that both names the town and is near it. Where the town alone is not a
+   city, town or village, the asset is not located. It is also not located where the search found several places that
+   fit about equally well, all with the town's name or a longer form of it and none in or near the town (for Jefferson
+   Avenue in Newport, roads in two other towns called Newport): the user is asked for the state, region or country.
+   If the town's name fits two places, as Portland does, and the match does not name it, the asset is not located even
+   when the address is complete: give the suburb or town the address is really in, add the state or region, or give
+   coordinates. If the town is known only as a region, as Tokyo is, the match must be in that region or within 30 km of
+   its point. A postal code alone, with no town and no country, is not located (AFC's rule, code from December 2026).
+   The check is for a match in another part of the country. It does not catch one in a neighbouring town, or in another
+   place with the same name or a longer form of it, so read the place found. It reads the town from its own column or
+   field only, not from the address text. Results coarser than a town are refused, and points at sea are reported, not
+   scored. A point
    counts as at sea where there is no climate tile, or where its 0.25 degree cell holds none of three signs of land:
    a country, a population figure or a drought index (SPEI-12) value (AFC's rule, code from 23 December 2026). The
    drought index is the grid's own mark of land: a climate tile is made only where it has a value. The country and

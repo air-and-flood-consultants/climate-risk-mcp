@@ -10,9 +10,10 @@
 //    Matches coarser than a town (a state, a county) are refused.
 // 4. Where the row names a town, a street, house or postal code match is used only if its own address names that town or it
 //    lies in or near the town's box ("2108, Boston" was found in Baltimore). Otherwise the town's centre is used and the
-//    precision says "address not found". The address fields read for the town, the four prefixes dropped from a name, the
-//    longer form of a name, the box and the 30 km are AFC's own choices. A postal code with no town and no country is not
-//    guessed.
+//    precision says "address not found"; but where several matches fit about equally well and all name the town (another
+//    place of that name), the asset is not located. The address fields read for the town, the four prefixes dropped from a
+//    name, the longer form of a name, the box and the 30 km are AFC's own choices. A postal code with no town and no
+//    country is not guessed.
 import { getJson, sleep } from "./http.js";
 import { LIMITS } from "./config.js";
 
@@ -240,7 +241,9 @@ async function inTown(a, res, pick, searched, filter, towns) {
   const known = [...names, bare(T.r.name || "")].filter(Boolean);
   const others = choosePlace(res.filter((r) => Number(r.place_rank) >= 13 && !settlementOf(r) && namesTown(r, known) && nearTown(r, T)));
   if (others) return { pick: others };
-  // none: the town's centre, where the town alone is a city, town or village
+  // none, and every place the first answer offered names the town (another place of that name): still not guessed
+  if (pick.offered?.every((r) => namesTown(r, names))) return { pick };
+  // otherwise the town's centre, where the town alone is a city, town or village
   if (!settlementOf(T.r)) return { problem: NOT_FOUND };
   return { pick: { r: T.r, precision: T.precision + NOT_THERE } };
 }

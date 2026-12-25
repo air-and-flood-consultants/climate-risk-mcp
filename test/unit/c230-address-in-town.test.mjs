@@ -140,6 +140,22 @@ const town = [cityAt("Madeville", 50, 0)];
     '"1 Made Street, Madeville" matches more than one place (South, Madeland; North, Madeland). Add the state or region, or coordinates.',
     "c230 step 9: two such matches far apart give the first search's message");
 }
+// every place the first answer offered names the town and none is near it: not guessed (code review, round 0). Made to
+// the shape of the review's searches for "Jefferson Avenue, Newport" (roads in Newport, New Hampshire and Newport,
+// Tennessee, about equally heavy; the town alone is read as Newport, Rhode Island). The weights are the review's, the
+// points are made.
+{
+  const road = (state, lat, lon, importance, city = "Newport") => ({ lat: String(lat), lon: String(lon), category: "highway", type: "residential", addresstype: "road",
+    place_rank: 26, importance, name: "Jefferson Avenue", address: { city, state, country: "United States", country_code: "us" } });
+  const rhodeIsland = [cityAt("Newport", 41.5, -71.3, undefined, { importance: 0.61169 })];
+  const nh = road("New Hampshire", 43.4, -72.2, 0.0533852), tn = road("Tennessee", 36, -83.2, 0.05338397);
+  const row = { address: "Jefferson Avenue", city: "Newport", country: "US" };
+  const both = await made([nh, tn], rhodeIsland, row);
+  eq([both.is, both.asked], ['"Jefferson Avenue, Newport" matches more than one place (Jefferson Avenue, New Hampshire, United States; Jefferson Avenue, Tennessee, United States). Add the state or region, or coordinates.',
+    ["Jefferson Avenue, Newport|us", "Newport|us"]], "c230 two places named like the town: not located, as before");
+  const one = await made([nh, road("Tennessee", 36, -83.2, 0.05338397, "Elsewhere")], rhodeIsland, row);
+  eq(one.is, [41.5, -71.3, LOST], "c230 one of the places offered is in another town: the town's centre");
+}
 // the town is not found, or alone is no city, town or village
 {
   const as = (addresstype, place_rank) => [{ ...town[0], addresstype, type: addresstype, category: "boundary", place_rank }];
