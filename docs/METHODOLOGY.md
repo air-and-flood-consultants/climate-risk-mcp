@@ -532,7 +532,8 @@ comparison with US insurance claims above settles none of them.
   height and construction are not read. Only the downtime differs by type.
 - **Wildfire and heat.** A fire at the asset costs 11% of value whatever the building. Heat uses a work intensity and a share
   of air-conditioned space set by type (section 8).
-- **The type comes from the text the user gives** (section 7). An empty or unrecognised type is treated as an office.
+- **The type comes from the text the user gives, or from an OED occupancy code** (section 7). An empty or unrecognised type
+  is treated as an office.
 
 How much the flood assumptions matter, at the sample assets with flooding in the flood maps the engine uses. Each column
 changes one thing and gives the new figure as a multiple of the engine's own. Futures are 2050 under SSP5-8.5. The
@@ -883,6 +884,13 @@ STORM winds, not from these layers.
   may understate their lost income. Any other text that names two classes takes the first match in the order ("Farm
   shop" is agricultural, "Energy company office" industrial), so give the main use and check the class label (c167,
   c205).
+- **Insurers' files (OED), from 24 December 2026.** The upload box reads the Open Exposure Data names `LocName`,
+  `LocNumber`, `CountryCode` and `BuildingTIV`, where no other column gives that field. The asset value is the building sum
+  insured. A location on more than one row is counted once for each row. Other structures (`OtherTIV`), contents
+  (`ContentsTIV`) and business interruption (`BITIV`) are not used: the damage share is applied to the building, and OED
+  does not say what `BITIV`'s yearly amount measures, so it is not read as revenue (c157). In a file with no type column,
+  `OccupancyCode` gives the asset class through a table of 123 of OED's 217 codes, AFC's own reading of OED's names; any
+  other code is screened as the assumed office.
 
 ## 8. Reference: bands, impacts and limits, from the code
 
