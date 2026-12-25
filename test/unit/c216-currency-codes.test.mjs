@@ -69,6 +69,10 @@ eq(["USD", "EUR", "GBP", "JPY", "SEK", "HUF", "CNY"].filter((c) => !codes.includ
 eq(["EFT", "MFT", "BIN", "MII", "MDR", "MJD", ...REFUSED].filter((c) => codes.includes(c)), [], "c216: it has none of the six multiples and none of the 37 refused triples");
 eq(REFUSED.length, 37, "c216: all 37 refused triples are checked");
 
+// Which codes in use (code review round 0), metal and fund codes and unofficial codes this runtime's list lacks, printed at exit.
+const ASKED = "CLF COU MXV UYI UYW VED BOV CHE CHW USN XAU XAG XPT XPD XUA XTS XXX XBA XBB XBC XBD BDS CNH CNT KID PRB SLS TVD".split(" ");
+process.on("exit", () => console.log(`c216 for the build notes, Node ${process.version}, not on the runtime's list: ${ASKED.filter((c) => !codes.includes(c)).join(" ")}`));
+
 // ---------------- 3: every code on the list is read
 const unreadCodes = codes.flatMap((c) => [c, c.toLowerCase()]).flatMap((c) => [`${c} 1200`, `1200 ${c}`]).filter((t) => one({ value: t }).value !== 1200);
 ok(codes.length > 100, `c216: the list is a list (${codes.length} codes)`);
