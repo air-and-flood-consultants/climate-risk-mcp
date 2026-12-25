@@ -9,6 +9,7 @@ import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
 import { portfolioFlags, PORTFOLIO_FLAG_COUNTS } from "./report.js";
 import { unreadNote } from "./sums.js";
 import { DOWNTIME_NOTE } from "./charts.js";
+import { jumpLine } from "./river.js";
 
 const band = (s) => (s ? `${s} ${BANDS[s].label}` : "n/a");
 const num = (v, dp = 0) => (v == null || !Number.isFinite(v) ? "n/a" : v.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp }));
@@ -134,6 +135,8 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
     }
   }
 
+  const jump = jumpLine(full.assets);   // 90 m depths AFC does not rely on (c220): a paragraph of its own
+  if (jump) out.push(`\n${jump}`);
   const centre = centreNote(full.assets);
   if (centre) out.push(`\n${centre}`);
   const bad = full.assets.filter((a) => a.problem);

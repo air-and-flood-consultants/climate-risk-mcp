@@ -342,8 +342,9 @@ Where the server has the 90 m river tiles (the optional `FLOOD_JRC` binding), th
 river score reads (`river_map`: "JRC 90 m" or "Aqueduct 1 km"). For the 1 km map it says why (`river_map_reason`, and
 `river_note` in words). For the 90 m map it adds `river90`: a 41 x 41 window of the 90 m cells (about 3.8 km north to
 south) with the same kind of fields, `river` as base64 bytes (255 also for a cell whose depths are not used) and `mask`,
-one flag byte a cell (1 spurious depths, 2 permanent water, 4 not modelled or outside the map). `river` and `coastal`
-above stay the 1 km windows. That reply is about 55 kB.
+one flag byte a cell (1 spurious depths, 2 permanent water, 4 not modelled or outside the map, 8 a cell whose depth AFC
+does not rely on, though its byte in `river` is still the depth). `river` and `coastal` above stay the 1 km windows. That
+reply is about 55 kB.
 
 `POST /api/hazard-window` with `{"lat": 25.7617, "lon": -80.1918, "hazard": "extreme_heat"}` returns AFC's band for each
 square of the 17 x 17 window of 0.25 degree climate cells round that point (about 470 km north to south), which the

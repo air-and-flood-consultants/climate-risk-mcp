@@ -703,6 +703,7 @@ window.__AFC__ = __CONFIG__;
     if (k === "clim") return cellTip(r, Number(p.k), view, { bands: bandNames(), view: horizon(view).label });
     if (k === "sea" && view === "today") return null;
     if (Number(p.m) === 1) return "JRC marks the depths here as possibly spurious, so they are not used.";   // a grey 90 m square
+    if (Number(p.m) === 2) { var v = Number(p[viewLayer(r, view)]); return v >= 1 && v <= 254 ? JUMP_TIP : null; }   // a caught 90 m square: no depth
     return floodSquareTip(r, Number(p[viewLayer(r, view)]), view);
   }
   // The asset's own square in words (c028) in `view`: the same figures as its popup. `who` opens the sentence.
@@ -716,7 +717,7 @@ window.__AFC__ = __CONFIG__;
       return t ? who + ": " + t : who + " has no score in this view";
     }
     var n = r.n, m = (n - 1) / 2, v = r[layFam()][r.layers.indexOf(viewLayer(r, view)) * n * n + m * n + m];
-    var water = r.mask && (r.mask[m * n + m] & 2) ? " (on permanent water: the deepest of the squares next to it)" : "";   // a 90 m asset on the river (rule 4)
+    var water = r.mask ? waterWords(r) : "";   // a 90 m asset on the river (rule 4)
     if (v === 0) return who + " is dry in this view" + water;
     if (v === 255) return who + " is sea or has no data in this view";
     return who + ": " + floodSquareTip(r, v, view) + water;
@@ -745,7 +746,9 @@ window.__AFC__ = __CONFIG__;
     function edge(km) { return '<span><i class="ol edge"></i>grey frame: the squares stop here (about ' + km + ' km north to south)</span>'; }
     var cmp = S.cmp.on ? '<span>Left of the divider: ' + esc(horizon(S.horizon).label) + '. Right: ' + esc(horizon(viewB()).label) + '. The circles and the table show the left side.</span>' : "";
     var km = r && r.res ? Number((r.n * r.res * 111.1949).toPrecision(2)) : 38;                 // the flood window: 38 km of 1 km squares, 3.8 of 90 m ones
-    var fine = r && r.mask ? '<span><i class="sw sq" style="background:' + SPURIOUS_GREY + '"></i>depths JRC marks as possibly spurious: not used</span><span>Not coloured: dry, open sea or permanent water</span>' : "";
+    var fine = r && r.mask ? '<span><i class="sw sq" style="background:' + SPURIOUS_GREY + '"></i>depths JRC marks as possibly spurious: not used</span>' +
+      (floodJumps(r) ? '<span><i class="sw sq" style="flex:none;background:linear-gradient(to bottom right,' + SPURIOUS_GREY + ' 43%,' + JUMP_INK + ' 43%,' + JUMP_INK + ' 57%,' + SPURIOUS_GREY + ' 57%)"></i>' + JUMP_LEGEND + '</span>' : "") +
+      '<span>Not coloured: dry, open sea or permanent water</span>' : "";
     if (k === "flood") return [3, 4, 5].map(sw).join("") + '<span><i class="ol"></i>solid outline: the asset’s square</span><span><i class="ol dash"></i>dashed: the squares the score looks at (within about 1 km)</span>' + fine + edge(km) + cmp;
     if (k === "sea") return [4, 5].map(sw).join("") + '<span><i class="ol"></i>solid outline: the asset’s square</span><span><i class="ol dash"></i>dashed: the squares within about 1 km (band 3)</span><span><i class="ol dot"></i>dotted: the squares within about 10 km (band 2)</span>' + edge(km) + cmp;
     return [1, 2, 3, 4, 5].map(sw).join("") + '<span><i class="ol"></i>solid outline: the asset’s square; the score reads this square only</span>' + edge(470) + cmp;
@@ -758,7 +761,9 @@ window.__AFC__ = __CONFIG__;
         (r.licences || []).map(function (l) { return link(l.url, l.name); }).join(", ") + '. Changed by AFC: ' + esc(r.changed) + '.';
     }
     var by = link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0");
-    if (k === "flood" && r && r.mask) return 'Each square is about 90 m. The score uses the asset’s square and the unmarked squares within about 1 km. ' +   // the 90 m river squares
+    if (k === "flood" && r && r.mask) return 'Each square is about 90 m. ' + (floodJumps(r)                                            // the 90 m river squares
+      ? 'The score uses the depth at the asset’s square, and looks for flooding in the squares within about 1 km: squares with a line through them count there, plain grey ones do not. '
+      : 'The score uses the asset’s square and the unmarked squares within about 1 km. ') +
       'Future views apply the change at the asset’s own 1 km square to every square. Very high depths can come from the flood model itself (JRC). ' +
       'Depths today: Baugh et al. (2024), JRC, Copernicus Emergency Management Service, ' + by + ', modified. Change: WRI Aqueduct Floods v2, ' + by + '. ' +
       'Changed by AFC: 1-in-100-year depths in tenths of a metre.';
@@ -925,7 +930,7 @@ window.__AFC__ = __CONFIG__;
     }
     if (k !== "flood") return null;
     var fill = floodFill(viewLayer(r, view), floodColours(), r.bands_dm);
-    return { key: viewLayer(r, view), expr: r.mask ? riverFill(fill) : fill };                     // 90 m squares: the grey ones too
+    return { key: viewLayer(r, view), expr: r.mask ? riverFill(fill, viewLayer(r, view)) : fill };   // 90 m squares: the grey ones too
   }
   // The status line: view A's empty-window line; with Compare on, either that both sides draw alike (a climate layer: the same view; a flood
   // or sea level layer: the same map, named) or view B's empty-window line.
@@ -955,7 +960,13 @@ window.__AFC__ = __CONFIG__;
     if (a) {
       var key = lay.id + "|" + a.key, expr = a.expr;
       if (cmpJx !== null) { var b = fillFor(r, viewB()); key += "|" + b.key + "|" + cmpJx; expr = swipeFill(a.expr, b.expr, cmpJx, r.n); }
-      if (lay.painted !== key) { lay.painted = key; map.setPaintProperty("cells", "fill-color", expr); }
+      if (lay.painted !== key) {
+        lay.painted = key; map.setPaintProperty("cells", "fill-color", expr);
+        if (r.mask) {                                                  // 90 m squares: the lines through the caught ones, the same way
+          var la = jumpStroke(viewLayer(r, S.horizon));
+          map.setPaintProperty("frame-jump", "line-color", cmpJx === null ? la : swipeFill(la, jumpStroke(viewLayer(r, viewB())), cmpJx, r.n));
+        }
+      }
     }
     cmpPlace(x);
   }
@@ -974,6 +985,7 @@ window.__AFC__ = __CONFIG__;
     var f = [line("asset", box(c[0], c[1], c[2], c[3])), line("edge", box(nw[0], se[1], se[2], nw[3]))];
     if (k !== "clim") f.push(line("ring", ring(r.rings.near)));
     if (k === "sea") f.push(line("far", ring(r.rings.far)));
+    if (r.mask) f = f.concat(jumpLines(r));                        // 90 m squares: a line through each caught one
     return { type: "FeatureCollection", features: f };
   }
   function fitWindow(r, k) {
@@ -1177,6 +1189,8 @@ window.__AFC__ = __CONFIG__;
       map.addSource("cells", { type: "geojson", data: EMPTY });
       map.addSource("frame", { type: "geojson", data: EMPTY });
       map.addLayer({ id: "cells", type: "fill", source: "cells", paint: { "fill-color": CLEARC, "fill-color-transition": { duration: 0 }, "fill-opacity": 0.6, "fill-antialias": false } }, "assets-halo");
+      map.addLayer({ id: "frame-jump", type: "line", source: "frame", filter: ["==", ["get", "kind"], "jump"],     // just above the squares
+        paint: { "line-color": CLEARC, "line-color-transition": { duration: 0 }, "line-width": 1 } }, "assets-halo");
       map.addLayer({ id: "frame-edge", type: "line", source: "frame", filter: ["==", ["get", "kind"], "edge"],
         paint: { "line-color": "#666666", "line-width": 1, "line-opacity": 0.8 } }, "assets-halo");
       map.addLayer({ id: "frame-far", type: "line", source: "frame", filter: ["==", ["get", "kind"], "far"],
@@ -1460,7 +1474,7 @@ window.__AFC__ = __CONFIG__;
   // The map picture for the PDF. With a layer on, the picture is of the whole portfolio coloured by overall score, as the PDF's
   // caption says, with no squares and no hazard colours (maps in the PDF are a later item); the squares, the circles' hazard
   // colours and the camera come back afterwards. With Overall chosen it is the current view, as before.
-  var LAYER_LAYERS = ["cells", "frame-asset", "frame-ring", "frame-far", "frame-edge"];
+  var LAYER_LAYERS = ["cells", "frame-jump", "frame-asset", "frame-ring", "frame-far", "frame-edge"];
   function captureMap() {
     return new Promise(function (resolve) {
       if (!map) { resolve(null); return; }

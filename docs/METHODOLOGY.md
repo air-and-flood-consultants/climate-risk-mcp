@@ -92,12 +92,14 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    Where the river flood score reads the 90 m map (below), the river squares are read from that map too (code from 24
    December 2026; before it they stayed on the 1 km map): 41 x 41 squares of about 90 m, about 3.8 km north to south, in
    the card, the hazard PDFs and the ZIP. The asset's square holds the depth the score read, so it agrees with the table
-   for bands 3 to 5, and the dashed outline is the score's own 23 x 23 cells, which hold a coloured square exactly when
-   the score is band 2 or more. A square's byte is the depth in tenths of a metre, held on the score's side of 0.5 and
+   for bands 3 to 5, and the dashed outline is the score's own 23 x 23 cells, which hold a coloured square, or a grey one
+   with a line through it, exactly when the score is band 2 or more. A square's byte is the depth in tenths of a metre, held on the score's side of 0.5 and
    1.5 m (0.47 m is drawn as 0.4 m, in band 3). Every square carries the change at the asset's own 1 km square (section
    4, rule 3), so in a future view a square away from the asset is not the score of an asset standing there. A square
    JRC marks as a spurious-depth area is grey, because its depths are not used; one that is also permanent water counts
-   as water, and the asset's own square is never grey. On the 90 m maps white means dry or open sea, which the JRC files
+   as water, and the asset's own square is never grey. A square whose depth AFC does not rely on (section 4, rule 4) is
+   grey with a line through it. No depth is printed for it, and inside the dashed outline it still counts as flooding
+   (c220). On the 90 m maps white means dry or open sea, which the JRC files
    do not tell apart, and grey-blue means permanent water or outside the 90 m map; the card leaves both uncoloured. The
    top colour has no upper end: it means 1.5 m or deeper, and JRC itself warns that very high depths can come from the
    flood model (section 7). Where an asset keeps the 1 km map, so do its squares, and the card and the map say why.
@@ -187,8 +189,9 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   use borrowed data, and its method pages list the flags of those seven views (changed 23 December 2026, c036). The text
   report stars the views in its portfolio table and lists the flags of all 19 views (added 24 December 2026, c162). The
   short summary for ChatGPT's model does not print flags; the card, or the full result that `POST /api/screen` returns
-  with it, carries them. One figure is filled in without a flag: local sea level in 2030 is interpolated between 2020
-  and 2050 of the same scenario. The cyclone score is the 1980 to 2024 storm count in every view, as its text says.
+  with it, carries them. It does print one line on 90 m depths AFC does not rely on (section 7, c220). One figure is
+  filled in without a flag: local sea level in 2030 is interpolated between 2020 and 2050 of the same scenario. The
+  cyclone score is the 1980 to 2024 storm count in every view, as its text says.
 - **Which way the stand-ins err (c018).** The flags give no direction. For coasts one can be argued. AR5's likely range
   for global sea level rise in 2081-2100 is 0.26 to 0.55 m under RCP2.6 and 0.32 to 0.63 m under RCP4.5, on 1986-2005
   (Lee et al. 2021, pages 575 and 576), so RCP4.5 maps lean high for a low-emissions view, though the ranges overlap.
@@ -237,8 +240,10 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
      area keeps Aqueduct's map. So does an asset whose cell has no flag but whose depth rises 6.0 m or more from the
      10-year to the 100-year flood, after rule 1 (60 or more in the tile's decimetres; `depth_jump`). For an asset on
      water, such neighbours are left out; if any was left out and none of the others is wet, the asset keeps Aqueduct's map
-     too. A cell of this kind near the asset still counts as flooding within about 1 km (rule 5), because that test uses no
-     depth. This limit is AFC's own (section 7; added 24 December 2026, c219).
+     too. If another one is wet, the asset reads the others on the 90 m map. Where that lowers a depth at any of the seven
+     return periods (after rule 1), a note on its river flood score says so (c220). A cell of this kind near the asset
+     still counts as flooding within about 1 km (rule 5), because that test uses no depth. This limit is AFC's own
+     (section 7; added 24 December 2026, c219).
      An asset also keeps Aqueduct's map where Aqueduct is wet at 100 years but the 23 x 23 window below holds no
      cell flagged as permanent water or a spurious-depth area, and no cell wet at any return period: the two maps then
      disagree about whether there is a river at all.
@@ -739,11 +744,12 @@ STORM winds, not from these layers.
   on unrounded source depths before rule 1, so the share the engine catches can differ slightly. The rule looks at the
   10-year and 100-year depths only: a cell that is very deep at both, or that jumps only at 200 or 500 years, is not
   caught. A depth above the 100-year flood in such a cell still reaches the results: it enters the damage (rule 2), and it
-  can set a future view's score, which may be read at a rarer return period (rule 3). The note that reports a caught depth
-  is in the card's detail, the CSV and Excel files, the hazard PDF and the ZIP's map index, and its reason also shows on
-  the card's river layer and with the river maps of the hazard PDF and the ZIP. The text report, the short summary and the
-  portfolio PDF do not carry it. For an asset on water where another neighbour is wet, the asset reads that neighbour and
-  no note says that a caught one was left out.
+  can set a future view's score, which may be read at a rarer return period (rule 3). A note reports a caught depth in the
+  card's detail, the CSV and Excel files, the hazard PDF and the ZIP's map index; where the asset keeps the 1 km map, its
+  reason also shows on the card's river layer and with the river maps of the hazard PDF and the ZIP. The text report, the
+  short summary and the portfolio PDF carry one line for the whole list, which names up to five assets of each kind (c220).
+  For an asset on water the note also appears where a caught neighbour is left out and the asset's own depths are lower
+  for it.
 - **River flood: small rivers are in neither map.** The 90 m map (from the release that binds the tiles) models only
   rivers with an upstream area over 500 km2 (CEMS wiki, "Flood Inundation Simulation"). It also leaves out small islands.
   Aqueduct's 1 km river maps come from the GLOFRIS framework (a conference abstract, EGU 2017 EGU2017-9669, seen as a

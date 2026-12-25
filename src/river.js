@@ -35,14 +35,18 @@ const J100 = JRC_RPS.indexOf(100);
 // the largest byte up to the 100-year one. Apart from cellUsed: a caught cell stays in the ring and counts as mapped.
 export const depthJump = (d) => Math.max(...d.slice(0, J100 + 1)) - d[0] >= JRC_JUMP_DM;
 
+// The deepest of the cells at return period i or any shorter one: rule 1 on the deepest curve (c220).
+const deepest = (cells, i) => Math.max(...cells.flatMap((x) => x.d.slice(0, i + 1)));
+
 // Which 90 m curve an asset gets, from its window (Reader.jrcCells) and Aqueduct's 1980 100-year depth at the asset.
 // { J, clear }: J is the asset's depths in metres at JRC_RPS and clear the window's cells that are used; or { reason }:
-// why the asset keeps Aqueduct's map.
+// why the asset keeps Aqueduct's map. An asset on water whose depths are lower because a caught neighbour is left out
+// also gets left: true (c220).
 export function jrcPick(win, hist100) {
   const own = win.cells.find((x) => x.dr === 0 && x.dc === 0);
   if (!own) return { reason: "outside" };
   const clear = win.cells.filter(cellUsed);
-  let J;
+  let J, left = false;
   if (own.f & 6) {                                   // permanent water or not modelled (an address on the river): the deepest clear neighbour
     const near = clear.filter((x) => Math.abs(x.dr) <= 1 && Math.abs(x.dc) <= 1);
     if (!near.length) return { reason: own.f & 2 ? "water" : "no_data" };
@@ -50,6 +54,7 @@ export function jrcPick(win, hist100) {
     // One was left out and none of the others is wet: the asset would read dry with no word about the deep water beside it.
     if (kept.length < near.length && !kept.some((x) => x.d.some((b) => b > 0))) return { reason: "depth_jump" };
     J = JRC_RPS.map((_, i) => Math.max(...kept.map((x) => x.d[i])) / 10);
+    left = kept.length < near.length && JRC_RPS.some((_, i) => deepest(near, i) > deepest(kept, i));
   } else {
     if (own.f & 1) return { reason: "spurious" };    // a spurious depth area (a channel under 3,000 km2 with depths over 10 m, and 2 km round it)
     if (depthJump(own.d)) return { reason: "depth_jump" };
@@ -59,7 +64,7 @@ export function jrcPick(win, hist100) {
   // disagree about whether there is a river. A flagged cell (a modelled channel, lake or the sea) counts as mapped.
   // Wet at any return period counts as flood: a cell wet at 100 years but no data at 500 is not dry (rule 1 takes the running maximum).
   if (!win.cells.some((x) => x.f & 3) && clear.every((x) => x.d.every((b) => b === 0)) && hist100 > 0) return { reason: "not_mapped" };
-  return { J, clear };
+  return { J, clear, ...(left && { left }) };
 }
 
 // The reading of one point. f: its Aqueduct depths (Reader.floodPoint). binding: the FLOOD_JRC binding is there. covered:
@@ -67,6 +72,7 @@ export function jrcPick(win, hist100) {
 // f is not changed. Gives { map: "aqueduct1km", reason }, or { map: "jrc90", flat, clear, layers }: layers[name] is
 // { depths, rho100 } for each Aqueduct layer (the asset's depths at FLOOD_RPS and the return period read at 100 years),
 // clear the window's used cells, and flat says that Aqueduct maps no river flood here, so every future equals today.
+// left (jrcPick's) is there only where it is true.
 export function riverReading(f, binding, covered, win) {
   if (!binding) return { map: "aqueduct1km", reason: "no_tiles" };
   if (!covered) return { map: "aqueduct1km", reason: "outside" };
@@ -79,7 +85,7 @@ export function riverReading(f, binding, covered, win) {
     const { depths, rho } = jrcRiverDepths(pick.J, hist, f.r[layer] || []);
     layers[layer] = { depths, rho100: rho[I100] };
   }
-  return { map: "jrc90", flat: !hist.some((x) => x > 0), clear: pick.clear, layers };
+  return { map: "jrc90", flat: !hist.some((x) => x > 0), clear: pick.clear, layers, ...(pick.left && { left: true }) };
 }
 
 // The sentences that say which map was read: the score's notes and the flood window use the same words.
@@ -88,10 +94,44 @@ const MAP_REASON = {
   water: "the 90 m map shows permanent water here",
   no_data: "the 90 m map has no data here",
   spurious: "the 90 m map flags this area as a possible modelling artefact",
-  depth_jump: "the 90 m map reads deep water here, with a depth that rises steeply between the 1-in-10-year and the 1-in-100-year flood; AFC does not rely on it, but it may be real, so check the national or local flood map",
+  depth_jump: "the 90 m map reads deep water here or next to it, with a depth that rises steeply between the 1-in-10-year and the 1-in-100-year flood; AFC does not rely on it, but it may be real, so check the national or local flood map",
   not_mapped: "the 90 m map shows no river here, where the 1 km map does",
   unavailable: "the 90 m tiles could not be read",
 };
 export const NO_CHANGE_NOTE = "River flood: no 1 km change available here; today's 90 m depths are shown for every future";
 // Why the 1 km map is used, or null where there is nothing to say (no binding).
 export const mapNote = (reason) => (MAP_REASON[reason] ? `River flood: the 1 km Aqueduct map is used here (${MAP_REASON[reason]})` : null);
+
+// The note on the river score of an asset on water whose depths are lower because a caught neighbour is left out (c220).
+// The opening words are fixed: jumpLine and report.js's borrowedNote tell the note by them.
+export const LEFT_OPENING = "River flood: deep water in the 90 m map next to this asset is left out";
+export const LEFT_NOTE = `${LEFT_OPENING}, which lowers the depths read for it (the depth there rises steeply between the 1-in-10-year and the 1-in-100-year flood; AFC does not rely on it, but it may be real, so check the national or local flood map)`;
+
+// The line about the caught depths of a whole list, for the outputs that print no map note: the text report, the short
+// summary and the portfolio PDF (c220). assets: buildResult(...).full.assets. An asset kept on the 1 km map says so in its
+// region; one with a neighbour left out says so in its river score's Today notes.
+const jumpGroups = (assets) => ({
+  kept: assets.filter((a) => a.region?.river_map_reason === "depth_jump"),
+  left: assets.filter((a) => a.scores?.river_flood?.today?.notes?.some((n) => n.startsWith(LEFT_OPENING))),
+});
+export function jumpCount(assets) {
+  const { kept, left } = jumpGroups(assets);
+  return kept.length + left.length;
+}
+// AFC's own choices, to keep the line short: five names of each kind, and a name over 60 characters cut to 57 and "...".
+const JUMP_NAMES = 5, JUMP_NAME_MAX = 60;
+const jumpNames = (group) => group.slice(0, JUMP_NAMES).map((a) => {
+  const name = String(a.name);
+  return name.length > JUMP_NAME_MAX ? `${name.slice(0, JUMP_NAME_MAX - 3)}...` : name;
+}).join("; ") + (group.length > JUMP_NAMES ? `; and ${group.length - JUMP_NAMES} more` : "");
+// "" where no asset has either.
+export function jumpLine(assets) {
+  const { kept, left } = jumpGroups(assets), n = kept.length + left.length;
+  if (!n) return "";
+  return [
+    `River flood: for ${n} asset${n === 1 ? "" : "s"} the 90 m map reads deep water, at the asset or next to it, that AFC does not rely on, because the depth rises steeply between the 1-in-10-year and the 1-in-100-year flood. It may be real, so check the national or local flood map.`,
+    kept.length ? `The 1 km map is used instead at: ${jumpNames(kept)}.` : "",
+    left.length ? `The deep water next to the asset is left out, which lowers the depths read, at: ${jumpNames(left)}.` : "",
+    kept.length > JUMP_NAMES || left.length > JUMP_NAMES ? "The Notes columns of the Excel and CSV downloads show every one." : "",
+  ].filter(Boolean).join(" ");
+}

@@ -10,6 +10,7 @@ import { LIMIT_HAZARDS, scenariosFor } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
 import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
 import { unreadNote } from "./sums.js";
+import { jumpLine, jumpCount, LEFT_OPENING } from "./river.js";
 
 const hex = (h) => { const n = parseInt(h.replace("#", ""), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 const C = { blue: hex("#357CA2"), blueDark: hex("#2B6585"), blueLight: hex("#ABC9DE"), stripe: hex("#E6EDF4"), line: hex("#D9E3EB"),
@@ -139,9 +140,10 @@ export const PDF_CHARTS = [
 export const PORTFOLIO_FLAG_COUNTS ="Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
 const PORTFOLIO_NO_FLAGS = "No view on page 1 uses data borrowed from another scenario or year. Flags for the other views are in the Notes columns of the Excel and CSV downloads.";
 
-// Whether a score's note means the view uses a value borrowed from another scenario or year (c036). Two kinds of note do not:
-// which river map the asset uses (written in every view, Today included) and the note that a scenario scored lower than another.
-const borrowedNote = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && !n.includes(": scored lower than under ");
+// Whether a score's note means the view uses a value borrowed from another scenario or year (c036). Three kinds of note do not:
+// which river map the asset uses (written in every view, Today included), that deep water beside it is left out (c220) and the
+// note that a scenario scored lower than another.
+const borrowedNote = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && !n.startsWith(LEFT_OPENING) && !n.includes(": scored lower than under ");
 
 // The flags of the portfolio PDF, for the views `H` of page 1: for each borrowed-value note, the views that carry it and the
 // located assets it applies to (in at least one of those views), in order of first sight over views, then assets, then hazards.
@@ -226,6 +228,9 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     return `${x.label} ${num(p.value_2050)} (${num(p.climate_value_2050)})`;
   })).join(" · ");
   para(`Present value of losses ${r.var.startYear} to 2050, Green Book declining discount; total (of which climate change): ${pvLine}.`, { width: image ? tw : W, size: 7.8, color: C.muted });
+  // Where a 90 m depth is not relied on (c220): a pointer only, so that the list below keeps its rows; the names are under Flags.
+  const jumps = jumpCount(r.assets);
+  if (jumps) para(`River flood, ${jumps} asset${jumps === 1 ? "" : "s"}: the 90 m map reads deep water that AFC does not rely on; see Flags.`, { width: image ? tw : W, size: 7.8 });
   d.y -= 8;
   text("Most exposed assets, 2050 under SSP5-8.5", M, d.y, { f: bold, size: 9.5, color: C.blueDark });
   d.y -= 4;
@@ -330,6 +335,8 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
   para("Flags", { f: bold, size: 9, color: C.blueDark });
   for (const f of flags.list) para(`* ${f.note} (${f.assets} of ${flags.located} asset${flags.located === 1 ? "" : "s"}): ${f.views.map((h) => h.short).join("; ")}`, { size: 8 });
   para(flags.list.length ? PORTFOLIO_FLAG_COUNTS : PORTFOLIO_NO_FLAGS, { size: 8 });
+  const jump = jumpLine(r.assets);
+  if (jump) para(jump, { size: 8 });          // not borrowed data: no star
   d.y -= 4;
   para(r.method.impacts); d.y -= 4; para(r.method.var); d.y -= 8;
   for (const z of Z) {
@@ -478,13 +485,15 @@ export async function hazardPdfMaps(reader, asset, hazard) {
 }
 
 // A 7 x 7 legend swatch with its bottom left at (x, yy): an unfilled square for "outline" (dashed by the entry's `dash`), a short
-// line for "line", a dot for "circle", else a filled square (with a thin edge, so a white one shows).
+// line for "line", a dot for "circle", else a filled square (with a thin edge, so a white one shows), with a line from corner to
+// corner in `slash` when the entry has one.
 function swatch(d, e, x, yy) {
   const colour = hex(e.colour);
   if (e.shape === "outline") d.page.drawRectangle({ x, y: yy, width: 7, height: 7, borderColor: colour, borderWidth: 1, borderDashArray: e.dash });
   else if (e.shape === "line") d.page.drawLine({ start: { x, y: yy + 3.5 }, end: { x: x + 10, y: yy + 3.5 }, thickness: 2, color: colour });
   else if (e.shape === "circle") d.page.drawCircle({ x: x + 3.5, y: yy + 3.5, size: 3.2, color: colour });
   else d.page.drawRectangle({ x, y: yy, width: 7, height: 7, color: colour, borderColor: C.line, borderWidth: 0.5 });
+  if (e.slash) d.page.drawLine({ start: { x, y: yy }, end: { x: x + 7, y: yy + 7 }, thickness: 1, color: hex(e.slash) });
 }
 
 // The hazard PDF as bytes. `maps` is hazardPdfMaps' pair (null for a map that could not be drawn). If `stats` is an object it is
