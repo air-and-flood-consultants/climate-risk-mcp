@@ -403,7 +403,7 @@ window.__AFC__ = __CONFIG__;
     var money = '';
     if (by.eal != null) money = 'Expected damage <strong>' + fmtN(by.eal) + '</strong> a year (' + fmtP(by.ead_pct_of_value, 3) + ' of value)';
     else money = 'Average expected damage ' + fmtP(by.mean_ead_pct, 3) + ' of value a year';
-    money += '; downtime ' + fmtD(by.downtime_days) + ' days and ' + fmtD(by.heat_lost_days) + ' working days lost to heat a year across the portfolio.';
+    money += '; downtime ' + fmtD(by.downtime_days) + ' days (floods: to full restoration) and ' + fmtD(by.heat_lost_days) + ' working days lost to heat a year across the portfolio.';
     if (hh.family) {
       var pv = r.summary.pv[hh.family + hh.scenario];
       if (pv && pv.value_2050 != null) money += ' Present value of losses to 2050: <strong>' + fmtN(pv.value_2050) + '</strong> (climate change ' + fmtN(pv.climate_value_2050) + '); to 2100: ' + fmtN(pv.value_2100) + ' (climate change ' + fmtN(pv.climate_value_2100) + '), Green Book declining discount.';
@@ -463,7 +463,7 @@ window.__AFC__ = __CONFIG__;
       out.push('</tr>');
     });
     out.push('</tbody></table></div>');
-    if (S.view === "impacts") out.push('<p class="hint" style="margin-top:6px">Expected annual damage as a share of value, downtime days a year and working days lost to heat, from generic published curves for each asset type. ' + (hasMoney ? 'Annual loss = damage x value, plus operations lost x annual revenue where given.' : 'Add a value column (and annual revenue) to see them in money.') + '</p>');
+    if (S.view === "impacts") out.push('<p class="hint" style="margin-top:6px">Expected annual damage as a share of value, downtime days a year and working days lost to heat, from generic published curves for each asset type. ' + (hasMoney ? 'Annual loss = damage x value, plus operations lost x annual revenue where given.' : 'Add a value column (and annual revenue) to see them in money.') + '</p><p class="hint" style="margin-top:4px">' + esc(DOWNTIME_NOTE) + '</p>');
     else if (h === "today") out.push('<p class="hint" style="margin-top:6px">Chronic hazards are changes from 1995-2014, so they have scores for 2030, 2050 and 2100 only.</p>');
     else if (HZ.some(function (z) { return z.indicator; })) out.push('<p class="hint" style="margin-top:6px">Overall is the highest hazard score, leaving out temperature rise (Warming), which is shown as an indicator of background warming.</p>');
     return out.join("");
@@ -502,7 +502,7 @@ window.__AFC__ = __CONFIG__;
       var m = s && s.impact, il = [];
       if (m) {
         if (m.ead != null) il.push('damage ' + fmtP(m.ead * 100, 3) + ' of value a year' + (m.ead_unprotected > m.ead + 1e-9 ? ' (' + fmtP(m.ead_unprotected * 100, 3) + ' without the defences, which hold to 1 in ' + (z.id === "river_flood" ? a.region.river_protection : a.region.coastal_protection) + ' years)' : ''));
-        if (m.downtime_days != null) il.push('downtime ' + fmtD(m.downtime_days) + ' days a year');
+        if (m.downtime_days != null) il.push((z.id === "river_flood" || z.id === "coastal_flood" ? 'downtime to full restoration ' : 'downtime ') + fmtD(m.downtime_days) + ' days a year');
         if (m.days_affected != null && z.id !== "drought") il.push((z.id === "extreme_heat" ? 'hot days ' : 'affected ') + fmtD(m.days_affected) + ' days a year');
         if (m.lost_days != null) il.push(fmtD(m.lost_days) + ' working days lost (' + fmtP(m.hours_lost_pct, 1) + ' of hours)');
         if (z.id === "extreme_heat" && m.hd30 != null) il.push('days above 30/35/40 C: ' + Math.floor(m.hd30 + 1e-9) + ' / ' + Math.floor((m.hd35 || 0) + 1e-9) + ' / ' + Math.floor((m.hd40 || 0) + 1e-9) + (m.tr != null ? '; tropical nights ' + Math.floor(m.tr + 1e-9) : ''));
