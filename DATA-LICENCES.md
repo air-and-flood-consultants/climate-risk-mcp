@@ -56,7 +56,7 @@ Team for developing and hosting the IPCC AR6 Sea Level Projection Tool.
 
 | Service | When | Terms |
 | --- | --- | --- |
-| OpenStreetMap Nominatim (OpenStreetMap Foundation) | Only for assets given as addresses: at most 25 a screening, one a second, cached 24 hours | Data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/). Follow the [usage policy](https://operations.osmfoundation.org/policies/nominatim/): set `NOMINATIM_USER_AGENT` to your own app and contact when you run your own copy |
+| OpenStreetMap Nominatim (OpenStreetMap Foundation) | Only for assets given as addresses: at most 25 addresses a screening, up to three searches each, one a second, cached 24 hours | Data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/). Follow the [usage policy](https://operations.osmfoundation.org/policies/nominatim/): set `NOMINATIM_USER_AGENT` to your own app and contact when you run your own copy |
 | OpenFreeMap base map (result card only) | Background map in the ChatGPT or MCP Apps card | © OpenMapTiles © OpenStreetMap contributors |
 | Hosted tiles (stdio build) | When no local tiles are configured, tiles are fetched once from the Air & Flood Consultants endpoint and cached | Same data terms as above |
 

@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Fixed: an address could be placed in another town with no warning (c230)
+
+The address search took the heaviest match OpenStreetMap Nominatim gave and never compared it with the town in the row.
+`2108, Boston` (02108 without its zero) was placed at a house in Baltimore, about 577 km away, with the label "address".
+Where the row names a town, a street, house or postal code match is now used only if its own address names that town, in
+full or in a longer form, or it lies inside the town's box on OpenStreetMap or within 30 km of the box. These rules and
+the 30 km are AFC's own choices (`docs/METHODOLOGY.md`, section 2). Nothing changes for an asset with coordinates, and no
+score, band, curve, constant or tool definition changes. An asset that now gets another place gets that place's figures.
+
+- **Placed at the town's centre**, marked "city centre (address not found)" (or town or village centre): `2108` in Boston
+  (was Baltimore), and `100 Main Street` in Washington (was Montpelier, Vermont). The summary says the address was not
+  found there.
+- **Not located now:** `100 Main Street` in Portland (was Westbrook, Maine), because Portland is in Oregon or Maine and the
+  match names neither; and a postal code with no town and no country, such as `75008` (was Paris; Estonia has it too).
+- **Located now**, not before: `2903` in Providence and `350 Fifth Avenue` in New York (both at the centre), and
+  `Avinguda del Port` in Valencia (the street), as in `samples/sample-with-addresses.csv`.
+- **Right before and lost:** a right address is not located where the town's name fits two places and the match names
+  neither (a road in Tigard given with the town Portland), and a full postal code alone (`SW1A 1AA`) now needs the country
+  or the town. A right address far outside its town, or one whose town alone is read as another place of that name, would
+  go to that centre or not be located.
+- **Not caught:** a wrong match within 30 km of the town's box (`Bahnhofstrasse 45` in Dielsdorf is still found in a
+  village 4.6 km away). A town written only in the address text is not checked.
+- **Searches:** a row may need one more, for the town alone, so at most three an address and 75 a screening (before: 50),
+  one a second. The limit of 25 addresses a screening is unchanged.
+
 ### Fixed: the demo embedded on a website says what to do when a download does not start (c218)
 
 Where `/demo` is shown in another site's frame that does not allow downloads, as on AFC's own web page, the download
