@@ -1,6 +1,6 @@
 // HTTP API the result card calls.
 //   POST /api/screen  { assets: [...] }                         -> full result (assets uploaded or pasted in the card)
-//   POST /api/export  { format: csv|xlsx|pdf|zip, assets: [...located], image?, bounds? } -> private link, kept 24 h (zip: the three files, the charts, the maps and the per-hazard PDFs in one ZIP)
+//   POST /api/export  { format: csv|xlsx|pdf|zip, assets: [...located], image?, bounds?, unread? } -> private link, kept 24 h (zip: the three files, the charts, the maps and the per-hazard PDFs in one ZIP)
 //   POST /api/export  { format: hazard-pdf, hazard, assets: [one located asset] }   -> one asset's one hazard as a PDF, same private link
 //   POST /api/flood-window { lat, lon }                          -> the 1-in-100-year flood depths round one point (the card's flood layer)
 //   POST /api/hazard-window { lat, lon, hazard }                 -> AFC's band, and the figures behind it, for the 17 x 17 climate squares round one point (the card's map layers for the six climate hazards)
@@ -96,6 +96,13 @@ function jpeg(body) {
   } catch { return null; }
 }
 
+// The card's count of money figures not read (c216). The card sends back the numbers the first screening read, so the server
+// cannot count the texts again. Checked, not trusted: anything malformed is ignored.
+function unreadOf(u) {
+  const first = typeof u?.first === "string" ? u.first.replace(/[\u0000-\u001f\s]+/g, " ").trim().slice(0, 30) : "";
+  return Number.isInteger(u?.count) && u.count >= 1 && u.count <= 2 * LIMITS.maxAssets && first ? { count: u.count, first } : null;
+}
+
 export async function handleApi(path, request, env, origin) {
   try {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: API_CORS });
@@ -122,6 +129,8 @@ export async function handleApi(path, request, env, origin) {
       const re = await rescore(body.assets, env, origin);
       if (re.error) return json({ error: re.error }, 422);
       const out = re.out;
+      const unread = out.unread || unreadOf(body.unread);   // the server's own count first: a text sent straight to this route
+      if (unread) out.unread = unread;
       const id = randomId();
       if (fmt === "zip") return await zipExport(out, id, jpeg(body), env, origin);   // awaited, so its own catch answers a throw
       let bytes;
