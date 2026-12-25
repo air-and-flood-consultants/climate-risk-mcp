@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Fixed: the demo embedded on a website says what to do when a download does not start (c218)
+
+Where `/demo` is shown in another site's frame that does not allow downloads, as on AFC's own web page, the download
+buttons did nothing and said nothing. In any frame the demo now shows one line under them: "If a download does not start
+here, copy this address into a new browser tab and download from there:", then the demo's address as text. On the upload
+screen the line sits under the template CSV link.
+
+- **An address, not a link.** By the HTML standard a tab opened from such a frame keeps the frame's restrictions, so its
+  downloads would fail too. A tab the visitor opens by hand has none (the standard's popup sandboxing flag set starts
+  empty, and "determine the creation sandboxing flags" gives a top-level tab only those).
+- **Where it shows.** Only at `/demo` in a frame. That includes a frame which does allow downloads, where it is not
+  needed: the page cannot read its frame's list.
+- **What does not change.** The assistants' cards, the saved report, every score, export file and tool definition. The
+  download buttons stay as they were.
+
 ### Added: insurers' Open Exposure Data (OED) files load with names, values and types (c157)
 
 Insurers keep their locations in the Open Exposure Data format (OED 5.0.0, Oasis Loss Modelling Framework, CC0 1.0). The
