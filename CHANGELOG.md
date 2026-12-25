@@ -23,6 +23,19 @@ CSV column is renamed. The card's file differs, because it carries the new words
 - Four small corrections in section 5's account of what the damage figures assume about the building.
 - Tests: `test/unit/c186-downtime-wording.test.mjs`; one pinned header in `c036-exports-wording.test.mjs`.
 
+### Documented: the Foster et al. (2021) reference, and how hot days become working days lost (c141)
+
+Documents only: no score, impact, value at risk or text that the tool returns changes.
+
+- **Reference.** `docs/METHODOLOGY.md` gave doi:10.1007/s00484-021-02105-0 a title that is not the paper's. It now gives
+  the paper's title, authors, volume 65 and pages 1215-1229.
+- **Heat impact (section 5).** A new item sets out the chain as the code runs it, from hot days to a wet bulb globe
+  temperature, to work lost, to money. It says that Foster et al. publish one curve, for one work rate, and that the light
+  (35.6 C) and heavy (30.6 C) curves are AFC's shifts of it, and compares both shifts with published curves.
+- **Section 2.** The sentence on figures that are put back on their grid now says which three of them set a score.
+- **References.** Six are added: Brimicombe et al. (2023), Kong and Huber (2024), Lancet Countdown (2026), K. Parsons
+  (2013), L. A. Parsons et al. (2021) and Vanos et al. (2020).
+- **c132's entry** now names the phrase it meant: the one about c004's `notes` in c005's entry.
 ### Changed: the river flood squares follow the map the river score reads, at 90 m where it does (c053)
 
 No score, depth, damage or downtime changes. Without the `FLOOD_JRC` binding, which is the state of the live server, the
@@ -936,7 +949,8 @@ only: no score, impact, value at risk, card control or route changes.
   three the line names. No existing test changes: none names the old wording.
 - **Not in this change.** The Today stop label in the card works for a person. The control the card check cannot click is the
   hidden "Today" of the Compare "Right side" row, so that fix belongs to the check, not the card (spec c132). The other points
-  of the idea (a map picture that fails to encode, test 9's date, the c004 CHANGELOG phrase) were done in c005's round 1.
+  of the idea (a map picture that fails to encode, test 9's date, the phrase about c004's `notes` in c005's entry) were done
+  in c005's round 1.
 ### Fixed: a score at an exact band cut no longer comes out one band low (c137)
 
 Drought, extreme heat (RCP views), changing rainfall (SSP views) and, through the warmer-and-drier rule, wildfire scores rise
