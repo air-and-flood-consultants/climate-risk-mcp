@@ -29,6 +29,109 @@ Nothing changes until the 90 m tiles are bound to the Worker. Until then every r
   asset on water where another neighbouring cell is wet, no note says that a caught one was left out.
 - Tests: `test/unit/c219-depth-jump.test.mjs`. No existing test or pinned value changed.
 
+### Fixed: multiples such as "12 mdr kr" were read as plain numbers (c216)
+
+Any three letters the reader did not know were taken for a currency code, so "12 mdr kr" (12 milliard kroner) was read as
+12, with no warning. Three letters are now a currency code only if they are on the JavaScript runtime's own list of ISO
+4217 codes or on AFC's own list (`src/sums.js`). A negative value or revenue gives no figure, where before it lowered a
+portfolio's totals. The CSV, Excel, PDF and ZIP now say when a figure was not read, in the words the text answer uses. No
+score, band, curve, constant or tool definition changes, and with nothing unread every download is as before.
+
+- **Multiples and other words now give no figure:** `1200 eFt`, `12 MFt`, `1200 bin TL`, `1200 mii lei`, `12 mdr kr`,
+  `1.5 mjd`, `1200 thd`, `1200 xyz` and `Skr 1200` (no source was found for `Skr`).
+- **Negative sums now give no figure and are named:** `-1200000`, `-5`, `-£5`, `£-5`, `−5`, `-1.2e+07`, and a negative
+  number given as a number. That includes a negative net operating income, which the tool cannot use.
+- **Read again, after c214 stopped reading them:** `1 200 000 Ft`, `CN¥1,200,000`, `SG$1,200,000`, `SR 1,200,000` and
+  `GH₵1,200,000`. `Ft` is read in that spelling only: `1200 ft` and `1200 FT` (a length) and `12 M Ft` give no figure.
+- **Names read as before, now because they are listed:** `RMB`, `NIS`, `NTD`, `STG`, `CFA`, `Dhs`, `KSh`, `TSh`, `USh`,
+  `NKr`, `DKr`, `GGP`, `JEP`, `IMP`, `SFr`, `Afs`, `PRs`, `NRs`, `MRs`, `SRs`, `Rls`, `FBu`, `FRw`, `yen`, `won`, `lei`,
+  `leu`, `lek`, `som`, `sum` and `hrn`.
+- **Dollar marks read as before, now because they are listed:** `Can$`, `CDN$`, `Mex$`, `Bds$`, `Ber$`, `Arg$` and `Col$`,
+  before or after the sum. Only the listed letters may stand before `$`, so `12 mdr$` gives no figure.
+- **Codes in use that the runtime's list lacks, read as before because AFC's list adds them:** `CLF` (the Chilean Unidad de
+  Fomento), `COU`, `MXV`, `UYI`, `UYW`, `VED`, `BOV`, `CHE`, `CHW` and `USN`. Neither Node 22 nor Node 26 has any of them.
+- **Also now give no figure, though read before:** `AUS$`, `Shs`, `Frs`, the unofficial codes `BDS` (without `$`), `CNH`,
+  `CNT`, `KID`, `PRB`, `SLS` and `TVD`, and codes for metals and funds such as `XAU`. So do any other three letters that are
+  neither a code on the runtime's list nor a name on AFC's.
+- **Read as before:** codes on the list (`1,200,000 SEK`, `chf 1'200'000`), and `1.2e-07` or `1.2e−07`. `0`, `-0` and `-`
+  are still not counted.
+- **Some withdrawn codes now give no figure.** The runtime's list holds some and not others. On Node 26 it holds `HRK` and
+  `BGN`, but not the older currencies the euro replaced (such as `DEM`, `FRF`, `ITL`, `ESP` and `NLG`), so
+  `DEM 1,200,000`, read before, is now named as not read.
+- **Still misread:** `12 lak` meant as 12 lakh is read as 12, because LAK is the Lao kip. `850.000` is still read as 850.
+- **The downloads:** one row in the CSV, one paragraph on the workbook's Summary, one on page 1 of the PDF summary and one
+  line in the ZIP's README. The hazard PDFs say nothing. `/api/export` takes an optional `unread`, which the card now sends.
+- **The line** now ends "in full and above zero, like 12000000 or 1,200,000.50, and give revenue for a full year."
+- The upload box uses the browser's list and the answer uses the server's, so an old browser can warn about a figure that
+  is then read.
+- **If you run such a file again,** its money figures (annual loss, present values, 1-in-100 event damage, the portfolio's
+  totals and shares of value) will change or go. Where a figure goes, write it in full and above zero.
+- Existing tests change: c214's `-5`, `-£5`, `£-5`, -5 as a number, `-1.2e+07` and `−5` now want no figure, and its two
+  quoted lines have the new end.
+
+### Added: insurers' Open Exposure Data (OED) files load with names, values and types (c157)
+
+Insurers keep their locations in the Open Exposure Data format (OED 5.0.0, Oasis Loss Modelling Framework, CC0 1.0). The
+upload box now reads these column names. No score, curve, constant or tool definition changes, and a file without them loads
+as before.
+
+| OED column | Fills | Before |
+| --- | --- | --- |
+| `LocName` | name | the street address, or "Asset 1", "Asset 2" |
+| `LocNumber` | reference | empty |
+| `CountryCode` | country | taken from the map |
+| `BuildingTIV` | asset value | empty, so no money figures |
+| `OccupancyCode` | asset type, in a file with no type column | the assumed office |
+
+- **A new name never replaces another column.** It fills a field only where no other column gave it.
+- **The value is the building sum insured.** `OtherTIV`, `ContentsTIV` and `BITIV` are not used, so money figures leave out
+  contents and business interruption. `BITIV` is not read as revenue: OED does not say what its yearly amount measures.
+  `LocCurrency` is not read, so keep one currency per file.
+- **Repeated rows.** A location on more than one row is counted once for each row, as any repeated row is.
+- **Two ways a country code can change a result.** A typed country comes before the map's, so where `CountryCode` disagrees
+  with the map at the asset's point, the cyclone region or the flood curve's continent can change. And an address with no
+  coordinates is looked up inside that country, so it can be placed somewhere else, or found at all.
+- **The type from the code** reads, for example, "Industrial (OED 1154)", and damage, downtime and operations lost follow
+  that class, which can differ a lot from the office figures. A code that is not in the table below is screened as the office
+  and labelled "type not recognised". For API users, a row without a `type` may carry the code as `oed_occupancy`.
+
+The table is AFC's own reading of OED's names, not Oasis's, and no loss data tests it. It maps 123 of OED's 217 codes:
+
+| Class | OED codes | Count | What OED calls them |
+| --- | --- | --- | --- |
+| Hotel | 1053, 1115, 1116 | 3 | temporary lodging, hotels |
+| Data centre | 2306 | 1 | data center |
+| Warehouse and logistics | 1102, 1122 | 2 | wholesale trade, warehouse |
+| Care and nursing home | 1107 | 1 | nursing home |
+| Residential | 1050-1052, 1054-1058, 1070-1073 | 12 | dwellings, apartments, group housing |
+| Industrial | 1150-1159, 1300-1303, 1305, 2000, 2050-2058, 2100-2111, 2150-2154, 2200-2208, 2250-2253, 2300-2305, 2350-2352, 2400-2404, 2450, 2460, 2461, 2500, 2505, 2510, 2515, 2520, 2521, 2530, 2541-2543, 2550, 2560, 2600, 2610-2613, 2760, 2780 | 91 | industry, utilities except telephone, plants, contractors, mines, refineries, wells, power, water, gas, port and airport systems |
+| Agricultural | 1351, 1352, 1360, 1370, 2155, 2700 | 6 | agriculture, greenhouse, crops, livestock, wineries |
+| Retail | 1101 | 1 | retail trade |
+| Hospital | 1106 | 1 | hospital |
+| Clinic and medical office | 1105 | 1 | health care services, not hospitals |
+| Office | 1100, 1104, 1125, 1210 | 4 | general commercial, professional, banks, general government offices |
+
+- **The weakest matches.** 1057 (Renter) stays residential, as the building is a dwelling whoever insures it, although OED
+  says a renter's cover leaves out the structure. 1102 (wholesale trade) is read as a warehouse, 1100 (general commercial)
+  as an office and 1157 (construction) as industrial.
+- **The other 94 codes** include unknown, services, leisure, schools, religion, transport, marine cargo, pipelines and
+  offshore.
+- Tests: `test/unit/c157-oed-headers.test.mjs`. No existing test and no pinned value changes.
+
+### Documented: the Foster et al. (2021) reference, and how hot days become working days lost (c141)
+
+Documents only: no score, impact, value at risk or text that the tool returns changes.
+
+- **Reference.** `docs/METHODOLOGY.md` gave doi:10.1007/s00484-021-02105-0 a title that is not the paper's. It now gives
+  the paper's title, authors, volume 65 and pages 1215-1229.
+- **Heat impact (section 5).** A new item sets out the chain as the code runs it, from hot days to a wet bulb globe
+  temperature, to work lost, to money. It says that Foster et al. publish one curve, for one work rate, and that the light
+  (35.6 C) and heavy (30.6 C) curves are AFC's shifts of it, and compares both shifts with published curves.
+- **Section 2.** The sentence on figures that are put back on their grid now says which three of them set a score.
+- **References.** Six are added: Brimicombe et al. (2023), Kong and Huber (2024), Lancet Countdown (2026), K. Parsons
+  (2013), L. A. Parsons et al. (2021) and Vanos et al. (2020).
+- **c132's entry** now names the phrase it meant: the one about c004's `notes` in c005's entry.
+
 ### Changed: the river flood squares follow the map the river score reads, at 90 m where it does (c053)
 
 No score, depth, damage or downtime changes. Without the `FLOOD_JRC` binding, which is the state of the live server, the
@@ -185,19 +288,20 @@ A value or revenue given as text was read by deleting every character except dig
 was read as 1.207, "1.2m" as 1.2 and "1200000,00" as 120,000,000, with no warning. A text is now read only when the whole
 of it is one sum (`src/sums.js`). Any other text gives no figure, and the text answers and the card's upload box say how
 many figures were not read and quote the first. A result has a new key, `unread` (`{ count, first }`), only when there is
-such a figure. A number given as a number is read as before. No score, curve, constant or tool definition changes.
+such a figure. A number given as a number is read as before, unless it is negative (c216). No score, curve, constant or
+tool definition changes.
 
-- **Now read right:** scientific notation (`1.2e+07`, `1.2E7`, `1.2e-07`, `1e+05`, `£1.2e+07`, `-1.2e+07`),
-  `Rs. 1,200,000`, `c. 1200000`, `£85,000 p.a.` and a true minus sign (`−5`).
+- **Now read right:** scientific notation (`1.2e+07`, `1.2E7`, `1.2e-07`, `1e+05`, `£1.2e+07`), `Rs. 1,200,000`,
+  `c. 1200000` and `£85,000 p.a.`.
 - **Read as before:** digits with or without commas, spaces, apostrophes or underscores between thousands, Indian grouping,
-  a currency symbol, code or word (such as `US$`, `FCFA`, `euros`, `Rp`, `TL`), "about" and "approx", and "a year" in its
-  usual forms.
+  a currency symbol, a currency code, or a word or mark on the reader's list (such as `US$`, `FCFA`, `euros`, `Rp`, `TL`),
+  "about" and "approx", and "a year" in its usual forms.
 - **Give no figure:** points between thousands (`1.200.000`); a decimal comma (`1200000,00`, `12,5`, `1,2E+07`);
   `1200,000` and `1, 200, 000`; multiples (`1.2m`, `$2.5m`, `12 million`, `1.2bn`, `1.2 MIO`, `TEUR 1200`, `10 Tkr`,
   `12 mkr`, `5 CRS`); a rent by the day or month (`£1,200 pcm`, `£1,200 per month`, `£1,200 per mth`, `£1,200 per day`);
   brackets (`(1,200)`); a footnote mark (`£1,200,000*`); units and shares (`1200000 m2`, `1200 SQM`, `20%`, `$250 psf`);
   two numbers (`1,200,000 (2023)`); a text that is not a number or is too large (`1e`, `e7`, `1e400`); a word the reader
-  does not know, other than three letters (taken as a currency code); and a text over 60 characters.
+  does not know; and a text over 60 characters.
 - **If you run such a file again,** its money figures (annual loss, present values, 1-in-100 event damage, the portfolio's
   totals and shares of value) will change or go. Where a figure goes, write it in full, like 12000000 or 1,200,000.50.
 - **Still misread:** a point is always the decimal point, so in a file with points between thousands a sum under a million
@@ -942,7 +1046,8 @@ only: no score, impact, value at risk, card control or route changes.
   three the line names. No existing test changes: none names the old wording.
 - **Not in this change.** The Today stop label in the card works for a person. The control the card check cannot click is the
   hidden "Today" of the Compare "Right side" row, so that fix belongs to the check, not the card (spec c132). The other points
-  of the idea (a map picture that fails to encode, test 9's date, the c004 CHANGELOG phrase) were done in c005's round 1.
+  of the idea (a map picture that fails to encode, test 9's date, the phrase about c004's `notes` in c005's entry) were done
+  in c005's round 1.
 ### Fixed: a score at an exact band cut no longer comes out one band low (c137)
 
 Drought, extreme heat (RCP views), changing rainfall (SSP views) and, through the warmer-and-drier rule, wildfire scores rise
