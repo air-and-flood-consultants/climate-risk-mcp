@@ -482,8 +482,9 @@ window.__AFC__ = __CONFIG__;
     // value at risk box
     var R = a.risk.per[cur], hh = horizon(cur);
     var vr = '<div class="varbox"><div><span class="hint">Expected damage a year</span><strong>' + fmtP(R.ead_pct) + '</strong>' + (R.eal != null ? '<small>' + fmtN(R.eal) + '</small>' : '') + '</div>' +
-      '<div><span class="hint">Downtime a year</span><strong>' + fmtD(R.downtime_days) + ' days</strong><small>' + fmtP(R.ops_loss_pct, 2) + ' of operations</small></div>' +
-      '<div><span class="hint">Lost to heat</span><strong>' + fmtD(R.heat_lost_days) + ' days</strong><small>working days a year</small></div>';
+      '<div><span class="hint">Downtime a year</span><strong>' + fmtD(R.downtime_days) + ' days</strong></div>' +
+      '<div><span class="hint">Lost to heat</span><strong>' + fmtD(R.heat_lost_days) + ' days</strong><small>working days a year</small></div>' +
+      '<div><span class="hint">Operations lost</span><strong>' + fmtP(R.ops_loss_pct, 2) + '</strong><small>a year, downtime and heat together</small></div>';
     if (hh.family) {
       var pv = a.risk.pv[hh.family + hh.scenario];
       vr += '<div><span class="hint">Present value of damage</span><strong>' + fmtP(pv.damage_pct_2050, 1) + '</strong><small>of value to 2050 (climate change ' + fmtP(pv.climate_pct_2050, 1) + '); ' + fmtP(pv.damage_pct_2100, 1) + ' to 2100 (climate change ' + fmtP(pv.climate_pct_2100, 1) + ')' + (pv.value_2050 != null ? '; ' + fmtN(pv.value_2050) + ' / ' + fmtN(pv.value_2100) + ' incl. disruption' : '') + '</small></div>';

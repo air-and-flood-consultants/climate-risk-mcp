@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed: the asset box printed operations lost under "Downtime a year" (c229)
+
+The figure always held downtime and working days lost to heat together. It now has its own place, "Operations lost". No
+figure changes. If you copied "N% of operations" into a report as the downtime share, correct its name.
 ### Changed: the 90 m river map is not relied on where its depth rises 6 m or more between the 10-year and 100-year flood (c219)
 
 Nothing changes until the 90 m tiles are bound to the Worker. Until then every result is as before.
