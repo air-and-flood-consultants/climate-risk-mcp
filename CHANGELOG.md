@@ -14,6 +14,7 @@ Words only: no depth, score, damage, downtime or money figure changes, and there
 - METHODOLOGY: "Nobody has shown the zeros outside the United States to be wrong" was no longer true and is gone. The sea level grid is 1 degree
   at source, not 0.25. Jakarta's damage is "not checked", not "consistent". `build_flopros.py`'s docstring no longer says that only sea cells are
   filled, and METHODOLOGY's line on it is cut to match. Section 7 has two dated tables of coastal checks.
+- Tests: the pins in the c149 and c064 tests that held the old coastal strings now hold the new ones.
 
 ### Fixed: a file with an Activity or Occupancy column was screened as offices (c196)
 
