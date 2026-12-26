@@ -22,6 +22,7 @@ const NO_DATA = "No river flood data at this point (the 1 km river flood map has
 const QUALIFIED = "Not in the mapped 1-in-100-year river flood area (smaller rivers and streams are not mapped)";
 const JUST_OUTSIDE = "Just outside the mapped 1-in-100-year river flood area (within about 1 km)";
 const COASTAL_BAND_1 = "Not in the mapped 1-in-100-year coastal flood area (the 1 km map can miss low built-up coasts; check the national or local flood map)";
+const COASTAL_NO_VALUE = "No coastal flood data here (the 1 km map has no value, as over water); scored Very low by default; check the national or local flood map";   // c242
 const { env, res, A } = await sample();
 const full = res.full;
 
@@ -47,7 +48,7 @@ eq([b.score, b.value, b.text], [1, 0, QUALIFIED], "river, dry at the cell (0, no
 eq([c.score, c.value, c.text], [2, 0, JUST_OUTSIDE], "river, no value at the cell but flood within about 1 km: Low, the text as it was");
 eq([d.score, d.value, d.text], [1, 0, QUALIFIED], "river, no layer at all (not null): the qualified text");
 const e = today(zeros, 0, nulls).coastal_flood.today, e0 = today(zeros, 0, zeros).coastal_flood.today;
-eq([e.score, e.text, e0.score, e0.text], [1, COASTAL_BAND_1, 1, COASTAL_BAND_1], "coastal, no value or 0: coastal band 1's text, whether the cell was null or not");
+eq([e.score, e.text, e0.score, e0.text], [1, COASTAL_NO_VALUE, 1, COASTAL_BAND_1], "coastal: no value takes c242's no-data text, 0 keeps coastal band 1's text; both score 1");
 const f = today([null, null, null, null, null, 2.6], 0).river_flood.today, f0 = today([0, 0, 0, 0, 0, 2.6], 0).river_flood.today;
 eq([f.text, f.score, f.value, f.impact], [NO_DATA, f0.score, f0.value, f0.impact], "river, no value at 100 years but 2.6 m at 1000: the no-data text; score, value and impact as with every null written as 0");
 ok(f.impact.ead > 0, `river, 2.6 m at 1000 years: the damage is still counted (ead ${f.impact.ead})`);

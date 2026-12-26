@@ -170,7 +170,8 @@ function windsOf(c, h, shift = 0) {
 // 90 m or 1 km (c053).
 export const FLOOD_DEPTH_BANDS_M = { 4: 0.5, 5: 1.5 };
 
-// d is the raw 1-in-100-year depth: null where the 1 km river map has no value at the asset's cell (c064), which scores as 0.
+// d is the raw 1-in-100-year depth: null where the 1 km river or coastal map has no value at the asset's cell (c064, c242), which
+// scores as 0.
 function floodScore(d, near, what) {
   const none = d === null;
   if (d == null) d = 0;
@@ -183,8 +184,10 @@ function floodScore(d, near, what) {
     return none ? { score: 1, value: 0, text: "No river flood data at this point (the 1 km river flood map has no value here, as on water or at the shore); scored Very low by default" }
       : { score: 1, value: 0, text: "Not in the mapped 1-in-100-year river flood area (smaller rivers and streams are not mapped)" };
   }
-  // Coastal only from here. A dry square is not a safe site: the 1 km map reads dry on some low built-up coasts (c149).
-  return { score: 1, value: 0, text: `Not in the mapped 1-in-100-year ${what} flood area (the 1 km map can miss low built-up coasts; check the national or local flood map)` };
+  // Coastal only from here. A square with no value has its own text, as a river square has (c242). A dry square is not a safe
+  // site: the 1 km map reads dry on some low built-up coasts (c149).
+  return none ? { score: 1, value: 0, text: "No coastal flood data here (the 1 km map has no value, as over water); scored Very low by default; check the national or local flood map" }
+    : { score: 1, value: 0, text: `Not in the mapped 1-in-100-year ${what} flood area (the 1 km map can miss low built-up coasts; check the national or local flood map)` };
 }
 
 function cyclone(c) {

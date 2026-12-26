@@ -143,8 +143,8 @@ A screening of 250 assets takes well under a second once the tiles are read.
 | --- | --- | --- | --- | --- |
 | River flooding, today | JRC/CEMS global river flood hazard maps v2.1.2 (Baugh et al. 2024): water depth, return periods 10, 20, 50, 75, 100, 200, 500 years, with permanent water and spurious-depth masks | 3 arc-sec (about 90 m) | present climate (GloFAS v4 reanalysis; the years are not stated) | CC BY 4.0 (`copyright.txt`; the README still says ODbL v1.0) |
 | River flooding, change and fallback | WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020): inundation depth, return periods 2, 5, 10, 25, 100, 1000 years, median of 5 GCMs. It gives the change to each future view and the river depths where the 90 m map is not used | 30 arc-sec (about 1 km) | 1980 baseline; 2030, 2050, 2080 under RCP4.5 and RCP8.5 | CC BY 4.0 |
-| Coastal flooding | WRI Aqueduct Floods v2 coastal maps, with subsidence in the 2030, 2050 and 2080 maps, 50th percentile sea level rise | about 1 km | present sea level; 2030, 2050, 2080 under RCP4.5 and RCP8.5 | CC BY 4.0 |
-| Flood protection | FLOPROS (Scussolini et al. 2016): river from the merged layer, coastal from the larger of the design and policy layers; for both layers, empty cells take the highest value among the nearest recorded cells up to 3 cells (0.75 degree) away | sub-national units, gridded to 0.25 degree | present | CC BY 3.0 |
+| Coastal flooding | WRI Aqueduct Floods v2 coastal maps, with subsidence in the 2030, 2050 and 2080 maps, 50th percentile sea level rise (from a projection earlier than AR6: Tiggeloven et al. 2020, p. 1028) | about 1 km | present sea level; 2030, 2050, 2080 under RCP4.5 and RCP8.5 | CC BY 4.0 |
+| Flood protection | FLOPROS (Scussolini et al. 2016): river from the merged layer; coastal from the design and policy layers, taking the top of each layer's published range and then the larger of the two (FLOPROS itself puts design before policy, p. 1051, and gives both ends of the range, p. 1057); for both, empty cells take the highest value among the nearest recorded cells up to 3 cells (0.75 degree) away. On coasts, taking the top of the range, the larger layer and the highest neighbour each lean towards lower damage. Van Maanen et al. (2025, p. 2076) count 54 coastal data points from 14 countries in FLOPROS and advise caution in using it on coasts | sub-national units, gridded to 0.25 degree | present | CC BY 3.0 |
 | Tropical cyclones (score) | NOAA NCEI IBTrACS v04r01 best tracks (Knapp et al. 2010), passages within 100 km; the since-1980 file of 13 December 2026, SHA-256 `5ac8e5fe...168e` (`DATA-LICENCES.md` gives it in full) | 0.25 degree | 1980-2024 | Public domain (NOAA) |
 | Tropical cyclones (damage) | STORM 10-minute wind speed return periods (Bloemendaal et al. 2020a, 2020b, 2022), present and the median of four future HighResMIP models | 10 km, regridded | present; future scaled by global warming (IPCC AR6 WG1 Table 4.5) up to STORM's own change (SSP5-8.5, 2015-2050) and held there | CC0 |
 | Wildfire | GFED5 burned area (Chen et al. 2023), non-crop fires | 0.25 degree cells, averaged 2 x 2 round each square (about 0.5 degree) | 2001-2020 | CC BY 4.0 |
@@ -152,7 +152,7 @@ A screening of 250 assets takes well under a second once the tiles are read.
 | Population density | GPW v4 rev 11 (CIESIN) via the World Bank CCKP, to damp the 25 km burned fraction in dense urban areas and to say in the wildfire note where a square is dense | 0.25 degree | 1995-2014 | CC BY 4.0 |
 | Heat, temperature, rainfall, drought (SSP) | World Bank Climate Change Knowledge Portal, CMIP6 downscaled ensemble medians: tas, hd30, hd35, hd40, heat index days, tropical nights, pr, Rx5day, SPEI-12, longest dry spell | 0.25 degree | 1995-2014; SSP1-2.6, SSP2-4.5, SSP5-8.5 for 2020-2039, 2040-2059, 2080-2099 | CC BY 4.0 |
 | Same indicators (RCP) | IPCC AR6 Interactive Atlas CMIP5 dataset (Iturbide et al. 2022): median of 21 to 29 models' change on 1995-2014, added to the CCKP baseline | 2 degree, interpolated | RCP2.6, RCP4.5, RCP8.5, same windows | CC BY 4.0 |
-| Sea level rise | NASA Sea Level Projection Tool / IPCC AR6 WG1 regional projections (Fox-Kemper et al. 2021; Garner et al. 2021; Kopp et al. 2023) via the World Bank CCKP, with the Aqueduct coastal maps | 0.25 degree | SSP scenarios to 2100 | CC BY 4.0 |
+| Sea level rise | NASA Sea Level Projection Tool / IPCC AR6 WG1 regional projections (Fox-Kemper et al. 2021; Garner et al. 2021; Kopp et al. 2023) via the World Bank CCKP, with the Aqueduct coastal maps | source grid 1 degree, interpolated to 0.25 degree, with empty cells filled from their neighbours up to 8 cells (2 degrees) away; the Aqueduct maps about 1 km | SSP scenarios to 2100 | CC BY 4.0 |
 | Countries | Natural Earth 1:50m admin 0 | 0.25 degree | n/a | Public domain |
 | Damage and disruption | JRC global depth-damage functions (Huizinga et al. 2017); FEMA Hazus flood and hurricane technical manuals; Emanuel (2011) wind curve with Eberenz et al. (2021) regional calibration; Foster et al. (2021) work capacity | curves | n/a | CC BY 4.0 / US public domain |
 | Address search | OpenStreetMap Nominatim | address | n/a | ODbL 1.0 |
@@ -667,7 +667,7 @@ Against known history:
 | Houston (Ship Channel) | 0.15 a year (7 storms): High | Alicia 1983 to Beryl 2024; Harvey 2017 correctly out (its hurricane-force winds stayed near Rockport) | Consistent |
 | Manila (Makati) | Hurricane-force 0.35 a year, major 0.11: Very high | 15 typhoons at 64 kt or more within 100 km 1980-2024, including Xangsane 2006, Rammasun 2014 and Goni 2020 | Consistent |
 | Phoenix | 141 days above 35 C today, 169 by 2050 (SSP5-8.5): Very high heat | Phoenix averages over 100 days a year at 100 F (37.8 C) or more | Consistent |
-| Jakarta (Tanjung Priok) | Coastal 1.3 m today, 2.0 m by 2050 (SSP5-8.5); damage 0.44% a year once protection applies (16-21% without) | Tidal flooding and subsidence of several cm a year are well documented | Consistent |
+| Jakarta (Tanjung Priok) | Coastal 1.3 m today, 2.0 m by 2050 (SSP5-8.5); damage 0.352% a year today and 0.435% in 2050 once protection applies (16% and 21% without) | Tidal flooding and subsidence of several cm a year are well documented. The damage rests on one 100-year standard in FLOPROS | Depth: fits the record of tidal flooding. Damage: not checked |
 | Santa Rosa (Fountaingrove) | 1% of the land burns a year: Medium | Tubbs fire 2017 and Glass fire 2020 burnt Fountaingrove | Consistent, arguably low |
 
 The test suite (`test/unit.mjs`) pins a few scores of the 12-asset sample portfolio on six continents exactly, holds a few
@@ -710,7 +710,7 @@ STORM winds, not from these layers.
   too low as well: its ground is about 1 m above datum, and FEMA's lower risk zone there credits the levees, which this map
   leaves out. Charleston and Fort Myers agree with FEMA at 1 in 100 years only. Houston is open. The zero looks right at Santa
   Rosa, which is inland, and at Wilmington City Hall, whose ground is about 3.4 m above the 1% flood level nearby. The points were
-  chosen as test sites and are not a sample, so four in ten is not an error rate. FEMA's zones were read on 19, 20 and 23 December
+  chosen as test sites and are not a sample, so four in ten is not an error rate. FEMA's zones were read between 18 and 23 December
   2026 from a copy of its map dated October 2022, not from FEMA's own server.
   The cause is the depth map, not the protection standard: a wet 1-in-1,000-year depth would give some damage whatever the
   standard. The nearest square that is wet at 1 in 100 years is 5.6 km from the Miami point, 5.0 km from Galveston City Hall,
@@ -719,8 +719,11 @@ STORM winds, not from these layers.
   2024, Table 6), modelled sea levels that hold too few tropical cyclones (Dullaart et al. 2021), or the 1 km square with the 0.5 m
   of level taken off per km inland (Tiggeloven et al. 2020). The same pattern is seen elsewhere: of the eight sample assets outside
   the United States only Jakarta is wet at its own square, and Exchange Square in Hong Kong and Marina Bay in Singapore are on dry
-  squares. Nobody has shown the zeros outside the United States to be wrong. The sea level rise score reads the same map, so it can
-  be Very low for the same reason.
+  squares. Two reviewed checks outside the United States, in Norway and Italy, show no flood where official levels put water
+  (24 December 2026). A wet square can also be too shallow, as at several of the eight English sites in "Coastal checks", at the
+  end of this section. That section also lists 25 United States points from AFC's benchmark (26 December 2026). The map can err
+  the other way too: at one reviewed check in Norway it reads wet where the official level is below the ground (25 December 2026).
+  The sea level rise score reads the same map, so it can be Very low for the same reason.
   A finer grid alone is not the cure. The Deltares Global Flood Maps, named here before as a candidate fix, were read on 23
   December 2026 at 1 km and 90 m, each on two terrain models. At 1 in 100 years all four versions are dry at Miami, Galveston
   City Hall, Annapolis and Norfolk. At 1 in 250 years both 1 km versions are wet at Galveston (0.75 m and 2.08 m), and squares next
@@ -839,7 +842,7 @@ STORM winds, not from these layers.
   tiles use Aqueduct's 1 km river maps.
 - **Shallow flooding.** Any depth scores Medium and 0.5 m High; Moody's and ThinkHazard! draw a line at 0.2 m, so
   shallow flooding may be under-rated.
-- **No surface water, groundwater or local defences** beyond the FLOPROS protection standards, and those lower only damage, downtime and days affected: the flood scores use the mapped depths without defences. Where a unit has no FLOPROS value, the grid takes one from the nearest recorded cells up to 0.75 degree away, on land as well as at sea (`build_flopros.py`, whose docstring says sea cells only), else none.
+- **No surface water, groundwater or local defences** beyond the FLOPROS protection standards, and those lower only damage, downtime and days affected: the flood scores use the mapped depths without defences. Where a unit has no FLOPROS value, the grid takes one from the nearest recorded cells up to 0.75 degree away, on land as well as at sea (`build_flopros.py`), else none.
 - **Beyond the protection standard: all or nothing.** `floodImpact` counts no damage at return periods up to the FLOPROS
   standard and the full mapped depth at every return period beyond it, with the depth at the standard as the point where
   defences are overtopped. A defence that is overtopped but still holds back some water is therefore counted as absent.
@@ -886,7 +889,9 @@ STORM winds, not from these layers.
   (p. 7478). The stored figures show both sides of this: Houston's rise is 0.21 to 0.22 m above Miami's in 2100 in all
   three SSPs, while Jakarta's is 0.80 m under SSP5-8.5, 0.03 m above the global mean of 0.77 m, although it is well
   documented to be sinking by several cm a year (section 6). AFC infers from these figures that the layers include land
-  motion; the files' own attributes have not been read.
+  motion; the files' own attributes have not been read. The rise is read from a 1 degree grid, interpolated to 0.25 degree, so it
+  is a smoothed value and need not equal the IPCC's value at the nearest tide gauge. The mapped depth does not follow from it: the
+  coastal maps were made with an earlier projection (Tiggeloven et al. 2020, p. 1028).
 - **Cyclone futures** in the score are held at today's frequency; only the damage uses future winds. Beyond STORM's
   mid-century run the wind change is held, not projected: no open dataset gives local cyclone winds for 2100, so 2100
   cyclone damage under SSP2-4.5 and SSP5-8.5 is STORM's 2015-2050 result. Where STORM's winds rise, that makes 2100
@@ -1001,6 +1006,59 @@ STORM winds, not from these layers.
   add a `Type` column. The upload box and the result name the columns that were not read, such as `Postal code`; the
   downloads do not (c196).
 
+### Coastal checks (26 December 2026)
+
+**Eight sites in England.** The Environment Agency's 1-in-100-year extreme sea level at a point on or near the coast (Environment Agency 2019), less the ground height from its 1 m lidar (Environment Agency 2022), beside the engine's 1-in-100-year depth today. "Level point" is the Agency's own number for the point, which lies 2 to 5 km from the site. Levels and ground were read on 24 December 2026, the engine on 26 December 2026.
+
+| Site | Lat, lon | Level point | Level, 1 in 100 (m above Ordnance Datum) | Ground (m above Ordnance Datum) | Depth from the Agency's level (m) | Engine, today (m) | Difference (m) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Dymchurch | 51.0242, 0.9955 | 4436 | 4.74 | 2.40 | 2.34 | 2.0 | -0.34 |
+| Heacham | 52.9035, 0.4699 | 4028 | 5.38 | 3.60 | 1.78 | 1.8 | +0.02 |
+| Highbridge | 51.2281, -2.9822 | 334 | 7.79 | 5.18 | 2.61 | 0.6 | -2.01 |
+| Jaywick | 51.7727, 1.0949 | 4266 | 4.00 | 1.42 | 2.58 | 1.8 | -0.78 |
+| Kingston Seymour | 51.3975, -2.8627 | 362 | 8.36 | 6.01 | 2.35 | 0.1 | -2.25 |
+| Mablethorpe | 53.3369, 0.2674 | 3938 | 4.57 | 1.91 | 2.66 | 0.1 | -2.56 |
+| Skegness | 53.1509, 0.3307 | 3960 | 4.79 | 2.11 | 2.68 | 0.1 | -2.58 |
+| Sutton-on-Sea | 53.3141, 0.2830 | 3940 | 4.57 | 2.62 | 1.95 | 1.9 | -0.05 |
+
+The depth from the Agency's level leans high: it carries the level inland with no loss, where the Aqueduct maps take off 0.5 m for each km from the coast (Tiggeloven et al. 2020, p. 1028). At Highbridge a nearer Agency point, in the estuary, gives a level 0.07 m higher than the one used. Neither column counts defences. The lidar's stated vertical accuracy is +/-15 cm (RMSE), and a second reading of the ground differed by up to 5 cm. The Agency's own lower confidence level is 0.10 to 0.29 m below the level used. The dataset's page gives the levels as for 2018; all eight records give 2017 as the base year. The eight were chosen as test sites, so four in eight at 2 m or more is not an error rate.
+
+Sea levels: © Environment Agency copyright and/or database right 2019. All rights reserved. Copyright Associated British Ports 2010-2014. Ground: © Environment Agency copyright and/or database right 2022. All rights reserved. Both under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+
+**25 United States coastal points from AFC's benchmark, 26 December 2026.** The engine today, beside FEMA's flood zone at the point (FEMA 2022).
+
+| Point | Lat, lon | Depth at 2, 5, 10, 25, 100 and 1,000 years (m) | Score | Nearest square wet at 1 in 100 | FEMA zone |
+| --- | --- | --- | --- | --- | --- |
+| Annapolis, City Dock | 38.9779, -76.4872 | 0 at all six | 1 | 12.95 km | AE |
+| Charleston | 32.7767, -79.9308 | 0 at all six | 1 | 4.75 km | X, 0.2% a year |
+| Fort Myers | 26.6419, -81.8689 | 0 at all six | 1 | 16.87 km | none returned |
+| Galveston, City Hall | 29.3008, -94.7951 | 0 at all six | 1 | 5.01 km | AE |
+| Houston, Ship Channel | 29.7355, -95.2700 | 0 at all six | 1 | 29.26 km | none returned |
+| Miami, Brickell | 25.7617, -80.1918 | 0 at all six | 1 | 5.62 km | AE |
+| New Orleans, City Hall | 29.9521, -90.0773 | 0 at all six | 1 | 2.24 km | X, reduced risk due to levee |
+| Norfolk, Chrysler Museum | 36.8564, -76.2930 | 0 at all six | 1 | 11.03 km | AE |
+| Santa Rosa | 38.4740, -122.7300 | 0 at all six | 1 | 30.52 km | none returned |
+| Wilmington, City Hall | 34.2463, -77.9496 | 0 at all six | 1 | 12.74 km | none returned |
+| Alviso, Mayne School | 37.4245, -121.9670 | 0 at all six | 2 | 0.62 km | AE |
+| Cedar Key, City Hall | 29.1364, -83.0320 | 0 at all six | 2 | 0.85 km | AE |
+| Crisfield, library | 37.9852, -75.8544 | 0.1, 0.1, 0.2, 0.2, 0.3, 0.4 | 3 | its own square | AE |
+| Gulfport, Casino | 27.7375, -82.7079 | 0 at all six | 1 | 4.66 km | VE |
+| Longport, Borough Hall | 39.3120, -74.5273 | 0 at all six | 1 | 8.73 km | AE |
+| Mystic Seaport | 41.3618, -71.9644 | 0 at all six | 1 | 6.78 km | AE |
+| Naples, Tin City | 26.1413, -81.7905 | 0 at all six | 1 | 19.50 km | AE |
+| New York, South Street Seaport | 40.7066, -74.0037 | 0 at all six | 1 | 3.03 km | AE |
+| Boston, Old North Church | 42.3663, -71.0544 | 0 at all six | 1 | 5.39 km | none returned |
+| New York, Chelsea Market | 40.7421, -74.0049 | 0 at all six | 1 | 6.41 km | none returned |
+| Portland, Observatory | 43.6654, -70.2483 | 0 at all six | 1 | 5.79 km | none returned |
+| San Diego, Santa Fe Depot | 32.7169, -117.1696 | 0 at all six | 1 | 4.52 km | none returned |
+| San Francisco, Coit Tower | 37.8024, -122.4058 | 0 at all six | 2 | 1.14 km | none returned |
+| San Francisco, Transamerica Pyramid | 37.7952, -122.4028 | 0 at all six | 1 | 1.93 km | none returned |
+| Seattle, King Street Station | 47.5984, -122.3299 | 0 at all six | 1 | 1.71 km | none returned |
+
+The points were chosen as test sites, so the table gives no rate. The benchmark also has cases held back for testing, which are not listed here. The table does not say why the two maps differ, or that a site floods. FEMA's zones were read between 18 and 26 December 2026 from a copy of its map dated October 2022, not from FEMA's own server. "None returned" means that this copy holds no zone at the point. The copy leaves out FEMA's areas of minimal flood hazard, open water and areas with no determination, so it can mean minimal hazard or not mapped. It does not mean that the point is safe.
+
+Most site points in both tables are from OpenStreetMap, © OpenStreetMap contributors (ODbL), rounded to four decimals.
+
 ## 8. Reference: bands, impacts and limits, from the code
 
 <!-- generated:start (npm run docs) -->
@@ -1046,10 +1104,10 @@ Value at risk: expected annual damage x asset value, plus operations lost x annu
 
 - Indicative screening for portfolio prioritisation, of the kind used in TCFD and ISSB (IFRS S2) disclosures. It is not a site-specific risk assessment, a flood risk assessment or a valuation.
 - Each asset is a single point. Flood maps are on a 90 m grid for rivers (1 km where it is not used) and a 1 km grid for coasts, and climate indicators on a 25 km grid, so local features (defences, drainage, ground levels, building design) are not represented.
-- River and coastal flood maps show depths without local defences, and the flood scores use those depths. FLOPROS protection standards lower only the flood damage, downtime, days affected and value at risk: for rivers, the recorded design or policy standard, else in most places one modelled from national income and flood risk; for coasts, a recorded design or policy standard, else one taken from a recorded area within 0.75 degree (about 80 km), else none (which can mean no record rather than no defences). Surface water (pluvial) flooding and groundwater are not included, so an asset outside the mapped flood areas can still flood. In every future view the protection standard stays at today's return period, which assumes defences are raised as floods grow; where floods grow, defences kept at today's height would give higher future damage than shown. Damage counts nothing up to the protection standard and the full mapped depth beyond it, so an overtopped defence that still holds back water is counted as absent. A preprint finds that, against a hydraulic model, this overstates flooding, most just above the design level (Lasch et al. 2026: mainly flooded urban area, not damage). For rivers in Europe FLOPROS can be optimistic, which would make damage too low: it gives 100 years for England outside London, while the Environment Agency's own standards for England average 30 by dike length (Paprotny et al. 2025). That study's model gives damaging flooding somewhere in a region about once every 22 years on average, against 186 in FLOPROS; this is not a design standard or the chance at one site, its skill is moderate and it covers Europe only. Neither effect has been sized.
+- River and coastal flood maps show depths without local defences, and the flood scores use those depths. FLOPROS protection standards lower only the flood damage, downtime, days affected and value at risk: for rivers, the recorded design or policy standard, else in most places one modelled from national income and flood risk; for coasts, the higher of the recorded design and policy standards, each at the top of its published range, else the highest among the nearest recorded areas within 0.75 degree (about 80 km), else none (which can mean no record rather than no defences). On coasts, taking the top of the range, the higher standard and the highest neighbour each lean towards lower damage. Surface water (pluvial) flooding and groundwater are not included, so an asset outside the mapped flood areas can still flood. In every future view the protection standard stays at today's return period, which assumes defences are raised as floods grow; where floods grow, defences kept at today's height would give higher future damage than shown. Damage counts nothing up to the protection standard and the full mapped depth beyond it, so an overtopped defence that still holds back water is counted as absent. A preprint finds that, against a hydraulic model, this overstates flooding, most just above the design level (Lasch et al. 2026: mainly flooded urban area, not damage). For rivers in Europe FLOPROS can be optimistic, which would make damage too low: it gives 100 years for England outside London, while the Environment Agency's own standards for England average 30 by dike length (Paprotny et al. 2025). That study's model gives damaging flooding somewhere in a region about once every 22 years on average, against 186 in FLOPROS; this is not a design standard or the chance at one site, its skill is moderate and it covers Europe only. Neither effect has been sized.
 - Small rivers and streams are not in the river flood maps. The 90 m map (JRC) models only rivers that drain more than 500 km2, and the 1 km map (WRI Aqueduct), used where the 90 m map is not, floods land only from rivers above a size threshold, so a Very low river flood score can mean the nearby river is not modelled, not that it cannot flood. For scale, a finer global model (SFINCS, 30 m terrain) found on average 42% of the observed flooded pixels in basins with an upstream area under 50 km2, against 62% at 1,000 km2 or more (Sadana et al. 2026). It includes many of these rivers and the engine's maps do not, so they are likely to find less; their own figure has not been measured. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level flood mapping, for flat lowland rivers (the simplified method leaves out backwater) or for assessing the effect of bridges, levees and weirs. Where the 1 km river map has no value at a point (on water or at the shore) and no flood is mapped within about 1 km, the river score is Very low by default and its text says there is no river flood data.
-- Coastal flood maps use modelled extreme sea levels on a global 1 km terrain model and leave out waves. Today's coastal map includes no land subsidence; the 2030, 2050 and 2080 maps add subsidence modelled from groundwater extraction, not measured, so a coastal city sinking faster than modelled can flood sooner and deeper than shown. A Very low coastal flood score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km, or has no value there, as over water. It does not mean that the site cannot flood. The map is dry at all ten United States points listed in section 7 of AFC's methodology, and FEMA's flood map puts four of them, in Miami, Galveston, Annapolis and Norfolk, in the 1% a year flood area (Zone AE). Why the map misses them is not known. The sea level rise score reads the same map. Check the national or local flood map.
-- The local sea level rise figure is the median of the IPCC AR6 projections. It includes long-term land motion as one constant rate at each place, estimated from tide gauges, so fast local sinking, for example where groundwater is pumped, can be missing and the rise there can be greater than shown. The sea level rise score does not use this figure: it comes from the coastal flood maps, whose subsidence is modelled separately.
+- Coastal flood maps use modelled extreme sea levels on a global 1 km terrain model and leave out waves. Today's coastal map includes no land subsidence; the 2030, 2050 and 2080 maps add subsidence modelled from groundwater extraction, not measured, so a coastal city sinking faster than modelled can flood sooner and deeper than shown. A Very low coastal flood score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km, or has no value there, as over water. It does not mean that the site cannot flood. The map is dry at points in Miami, Galveston, Annapolis and Norfolk that FEMA's flood map puts in the 1% a year flood area (Zone AE). A wet square can also be too shallow: at some places on the English coast it reads about 2 m or more below the depth that the Environment Agency's 1-in-100-year sea level gives at the same ground height. A mapped depth of more than 1 cm and under 15 cm is stored as 0.1 m and scores Medium. Section 7 of AFC's methodology lists the points checked. The cause is not known. The sea level rise score reads the same map. Check the national or local flood map.
+- The local sea level rise figure is the median of the IPCC AR6 projections. It includes long-term land motion as one constant rate at each place, estimated from tide gauges, so fast local sinking, for example where groundwater is pumped, can be missing and the rise there can be greater than shown. The sea level rise score does not use this figure: it comes from the coastal flood maps, whose subsidence is modelled separately. The figure is a smoothed value from a 1 degree grid, so it need not equal the IPCC's value at the nearest tide gauge. The coastal flood maps were made with an earlier sea level projection, as their method paper describes, so the mapped depth does not follow from this figure.
 - Wind covers tropical cyclones only. Extratropical windstorms, such as the European winter storms that are a major cause of insurance losses, are not modelled, so a Very low tropical cyclone score says nothing about wind risk in Europe or at other high latitudes.
 - Climate projections are the median of the model ensemble; individual models and years vary widely around it.
 - Damage and disruption use generic published curves for the asset type, not the building's own design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (AFC's methodology, section 5, sizes each). Treat results as orders of magnitude for comparing assets, not loss estimates.
@@ -1081,7 +1139,9 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Eberenz, S., Lüthi, S. and Bresch, D. N. (2021) Regional tropical cyclone impact functions for globally consistent risk assessments. *Natural Hazards and Earth System Sciences* 21, 393-415. doi:10.5194/nhess-21-393-2021.
 - Emanuel, K. (2011) Global warming effects on U.S. hurricane damage. *Weather, Climate, and Society* 3, 261-268.
 - Endendijk, T., Botzen, W. J. W., de Moel, H., Aerts, J. C. J. H., Duijndam, S. J., Slager, K., Kolen, B. and Kok, M. (2023) Experience From the 2021 Floods in the Netherlands: Household Survey Results on Impacts and Responses. *Journal of Coastal and Riverine Flood Risk* 2, paper 9. doi:10.59490/jcrfr.2023.0009.
-- FEMA (2022) National Flood Hazard Layer, data of October 2022 (zones read 19, 20 and 23 December 2026). https://www.fema.gov/flood-maps/national-flood-hazard-layer.
+- Environment Agency (2019) Coastal Design Sea Levels: Coastal Flood Boundary Extreme Sea Levels (2018). Open Government Licence v3.0. https://www.data.gov.uk/dataset/coastal-design-sea-levels-coastal-flood-boundary-extreme-sea-levels-2018 (page opened 26 December 2026).
+- Environment Agency (2022) LIDAR Composite Digital Terrain Model (DTM), 1 m. Open Government Licence v3.0. https://environment.data.gov.uk/dataset/13787b9a-26a4-4775-8523-806d13af58fc (page opened 26 December 2026).
+- FEMA (2022) National Flood Hazard Layer, data of October 2022 (zones read between 18 and 26 December 2026). https://www.fema.gov/flood-maps/national-flood-hazard-layer.
 - FEMA, Hazus Flood Model Technical Manual 2.1 and Hazus Hurricane Model Technical Manual 4.2.3.
 - Flynn, R. H. (2008) Flood of April 2007 in New Hampshire. U.S. Geological Survey Scientific Investigations Report 2008-5120. doi:10.3133/sir20085120.
 - Foster, J., Smallcombe, J. W., Hodder, S., Jay, O., Flouris, A. D., Nybo, L. and Havenith, G. (2021) An advanced empirical model for quantifying the impact of heat and climate change on human physical work capacity. *International Journal of Biometeorology* 65, 1215-1229. doi:10.1007/s00484-021-02105-0.
@@ -1114,6 +1174,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Scott, J. H. et al. (2024) Wildfire Risk to Communities: Spatial datasets of landscape-wide wildfire risk components for the United States, 2nd edition. Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2. Cited for comparison in section 5; not used by the engine.
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.
 - Tiggeloven, T. et al. (2020) Global-scale benefit-cost analysis of coastal flood adaptation to different flood risk drivers using structural measures. *Natural Hazards and Earth System Sciences* 20, 1025-1044. doi:10.5194/nhess-20-1025-2020.
+- van Maanen, N. et al. (2025) Brief communication: Bridging the data gap: a call to enhance the representation of global coastal flood protection. *Natural Hazards and Earth System Sciences* 25, 2075-2080. doi:10.5194/nhess-25-2075-2025.
 - Vanos, J. K. et al. (2020) Simplicity lacks robustness when projecting heat-health outcomes in a changing climate. *Nature Communications* 11, 6079. doi:10.1038/s41467-020-19994-1.
 - van Vuuren, D. P. et al. (2026) The Scenario Model Intercomparison Project for CMIP7 (ScenarioMIP-CMIP7). *Geoscientific Model Development* 19, 2627-2656. doi:10.5194/gmd-19-2627-2026.
 - Ward, P. J. et al. (2020) Aqueduct Floods Methodology. World Resources Institute technical note.
