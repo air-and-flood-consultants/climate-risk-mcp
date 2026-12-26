@@ -112,7 +112,7 @@ function chartHazardBars(r, hid, opt) {
     const counts = [0, 0, 0, 0, 0, 0];
     A.forEach((a) => { const s = a.scores[z.id] && a.scores[z.id][hid]; if (s && s.score) counts[s.score]++; });
     const scored = counts.reduce((t, c) => t + c, 0);
-    if (!scored) { items.push({ t: "text", x: L + 4, y: y + 13, text: hid === "today" && z.type === "chronic" ? "Changes from 1995-2014: pick a future horizon" : "No data", size: 9, fill: CHART_MUTED }); return; }
+    if (!scored) { items.push({ t: "text", x: L + 4, y: y + 13, text: hid === "today" && z.type === "chronic" ? (z.id === "sea_level_rise" ? "Read from the future coastal maps: pick a future horizon" : "Changes from 1995-2014: pick a future horizon") : "No data", size: 9, fill: CHART_MUTED }); return; }
     [5, 4, 3, 2, 1].forEach((b) => {
       if (!counts[b]) return;
       const w = ((W - L - R) * counts[b]) / n;
