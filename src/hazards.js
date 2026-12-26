@@ -38,7 +38,7 @@ export const HAZARDS = [
     id: "wildfire", label: "Wildfire", short: "Wildfire", type: "acute",
     measure: "Average share of the land within about 25 km (the 2 x 2 GFED5 0.25 degree cells round the square, about 0.5 degree) burnt each year by non-agricultural fires, 2001 to 2020",
     bands: ["Almost no fire recorded", "0.05% to 0.5% a year, or fires in 8 of 20 years", "0.5% to 1.5% a year", "1.5% to 5% a year", "5% a year or more"],
-    impact: "Expected annual damage = chance of burning a year x 11% loss given fire (USDA Forest Service response function, built-up share). The chance is the 25 km burned fraction, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve",
+    impact: "Expected annual damage = chance of burning a year x 11% loss given fire (an AFC screening assumption). The chance is the 25 km burned fraction, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve",
     source: "GFED5 burned area (Chen et al. 2023); fire weather days from the Canadian Fire Weather Index in 14-16 CMIP6 models (Quilcaille et al. 2023). Future scores go up one band where fire weather days rise by half or more",
   },
   {
@@ -170,7 +170,8 @@ function windsOf(c, h, shift = 0) {
 // 90 m or 1 km (c053).
 export const FLOOD_DEPTH_BANDS_M = { 4: 0.5, 5: 1.5 };
 
-// d is the raw 1-in-100-year depth: null where the 1 km river map has no value at the asset's cell (c064), which scores as 0.
+// d is the raw 1-in-100-year depth: null where the 1 km river or coastal map has no value at the asset's cell (c064, c242), which
+// scores as 0.
 function floodScore(d, near, what) {
   const none = d === null;
   if (d == null) d = 0;
@@ -183,8 +184,10 @@ function floodScore(d, near, what) {
     return none ? { score: 1, value: 0, text: "No river flood data at this point (the 1 km river flood map has no value here, as on water or at the shore); scored Very low by default" }
       : { score: 1, value: 0, text: "Not in the mapped 1-in-100-year river flood area (smaller rivers and streams are not mapped)" };
   }
-  // Coastal only from here. A dry square is not a safe site: the 1 km map reads dry on some low built-up coasts (c149).
-  return { score: 1, value: 0, text: `Not in the mapped 1-in-100-year ${what} flood area (the 1 km map can miss low built-up coasts; check the national or local flood map)` };
+  // Coastal only from here. A square with no value has its own text, as a river square has (c242). A dry square is not a safe
+  // site: the 1 km map reads dry on some low built-up coasts (c149).
+  return none ? { score: 1, value: 0, text: "No coastal flood data here (the 1 km map has no value, as over water); scored Very low by default; check the national or local flood map" }
+    : { score: 1, value: 0, text: `Not in the mapped 1-in-100-year ${what} flood area (the 1 km map can miss low built-up coasts; check the national or local flood map)` };
 }
 
 function cyclone(c) {

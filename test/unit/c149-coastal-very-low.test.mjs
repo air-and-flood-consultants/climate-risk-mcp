@@ -18,7 +18,8 @@ const EM_DASH = String.fromCharCode(0x2014);
 const NEW = "Not in the mapped 1-in-100-year coastal flood area (the 1 km map can miss low built-up coasts; check the national or local flood map)";
 const BAND_1 = "Not in the mapped flood area and none within about 1 km (the 1 km map can miss low built-up coasts)";
 const JUST_OUTSIDE = "Just outside the mapped 1-in-100-year coastal flood area (within about 1 km)";
-const REPORT_SENTENCE = "A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km; it can miss low built-up coasts, so check the national or local flood map.";
+const REPORT_SENTENCE = "A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km; it can miss low built-up coasts, and a wet square can be too shallow, so check the national or local flood map.";
+const NO_VALUE = "No coastal flood data here (the 1 km map has no value, as over water); scored Very low by default; check the national or local flood map";   // c242
 const coastBands = HAZARDS.find((h) => h.id === "coastal_flood").bands;
 const missing = (text, parts) => parts.filter((s) => !text.includes(s));
 const { res, A } = await sample();
@@ -32,7 +33,7 @@ const coast = (depths, near) => flood(depths, near).coastal_flood.today;
 const nulls = Array(6).fill(null), at100 = (v) => [0, 0, 0, 0, v, v];
 const dry = coast(at100(0), 0), none = coast(nulls, 0);
 eq([dry.score, dry.value, dry.text, dry.impact.ead, dry.impact.ead_unprotected], [1, 0, NEW, 0, 0], "c149 coastal, depth 0 and none near: Very low, the new text, no damage");
-eq([none.score, none.value, none.text, none.impact.ead], [1, 0, NEW, 0], "c149 coastal, no value and none near: the same");
+eq([none.score, none.value, none.text, none.impact.ead], [1, 0, NO_VALUE, 0], "c149 coastal, no value and none near: the same score, value and damage, with c242's no-data text");
 const near = coast(at100(0), 0.5);
 eq([near.score, near.value, near.text], [2, 0, JUST_OUTSIDE], "c149 coastal, depth 0 with 0.5 m within about 1 km: Low, its old text");
 eq([0.3, 0.5, 1.5].map((v) => { const s = coast(at100(v), v); return [s.score, s.text]; }),
@@ -70,7 +71,7 @@ const limCoast = METHOD.limits[4];
 ok(limCoast.startsWith("Coastal flood maps use modelled extreme sea levels on a global 1 km terrain model and leave out waves. Today's coastal map includes no land subsidence; the 2030, 2050 and 2080 maps add subsidence modelled from groundwater extraction, not measured, so a coastal city sinking faster than modelled can flood sooner and deeper than shown. A Very low coastal flood score "),
   "c149 limit: the coastal item keeps its old text and goes on to the Very low score");
 eq(missing(limCoast, ["leave out waves", "shows no 1-in-100-year flood", "within about 1 km", "has no value there", "does not mean that the site cannot flood",
-  "all ten United States points listed in section 7 of AFC's methodology", "four of them, in Miami, Galveston, Annapolis and Norfolk", "1% a year flood area", "Zone AE", "is not known",
+  "The map is dry at points in Miami, Galveston, Annapolis and Norfolk", "1% a year flood area", "Zone AE", "is not known",
   "The sea level rise score reads the same map", "Check the national or local flood map"]), [], "c149 limit: what it says");
 eq(["Hong Kong", "Singapore", "will flood"].filter((s) => limCoast.includes(s)), [], "c149 limit: it names no site outside the United States record and claims no flood");
 eq([METHOD.limits.length, LIMIT_HAZARDS.length, LIMIT_HAZARDS[4]], [11, 11, ["coastal_flood", "sea_level_rise"]], "c149 limit: the coastal item keeps its place and tags (the eleventh item is c209's)");
@@ -83,7 +84,7 @@ const flat = (s) => s.replace(/\s+/g, " ");
 const bullet = flat((read("docs/METHODOLOGY.md").split("- **Built-up coastal cities can be under-rated.**")[1] || "").split("\n- **")[0]);
 eq(missing(bullet, ["Annapolis", "Charleston", "Fort Myers", "Galveston", "Houston", "Miami", "New Orleans", "Norfolk", "Santa Rosa", "Wilmington"]), [], "c149 METHODOLOGY: the coastal bullet names all ten points");
 eq(missing(bullet, ["no 1-in-100-year flood", "Zone AE (FEMA 2022)", "four in ten is not an error rate", "not from FEMA's own server", "What keeps the map dry is not known",
-  "of the eight sample assets outside the United States only Jakarta is wet at its own square", "Nobody has shown the zeros outside the United States to be wrong"]), [], "c149 METHODOLOGY: what the record holds and what it does not");
+  "of the eight sample assets outside the United States only Jakarta is wet at its own square"]), [], "c149 METHODOLOGY: what the record holds and what it does not");
 const candidates = (bullet.split("still to be tested")[1] || "").split("Two others")[0];
 eq([missing(candidates, ["DeltaDTM", "COAST-RP"]), ["Deltares", "Low Elevation", "AR6"].filter((s) => candidates.includes(s))], [[], []], "c149 METHODOLOGY: one candidate is still to be tested, DeltaDTM with COAST-RP, and no other");
 const readme = flat(read("README.md")), readmeSentence = "A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km. It can miss low built-up coasts, so check the national or local flood map.";

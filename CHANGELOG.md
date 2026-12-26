@@ -13,6 +13,28 @@ Words only: no score, figure, card, download or tool text changes.
 - Clearer words: North America's shallow flood damage (section 5), when open sea is drawn grey-blue (section 2), and which
   storage and distribution texts set a class (section 7). c182's and c205's entries below name a few more cases.
 
+### Changed: the coastal limits say that a wet square can be too shallow, and four lines are corrected (c242)
+
+Words only: no depth, score, damage, downtime or money figure changes, and there is no new field.
+
+- The coastal limit and the text report say that a wet square on the 1 km map can be too shallow. The limit also says that a mapped depth of
+  more than 1 cm and under 15 cm is stored as 0.1 m and scores Medium.
+- A coastal square with no value has its own text, as river squares have. It still scores Very low by default.
+- The limits say how the coastal protection standard is chosen, that the local sea level rise is a smoothed value from a 1 degree grid, and that
+  the coastal maps were made with an earlier projection.
+- METHODOLOGY: "Nobody has shown the zeros outside the United States to be wrong" was no longer true and is gone. The sea level grid is 1 degree
+  at source, not 0.25. Jakarta's damage is "not checked", not "consistent". `build_flopros.py`'s docstring no longer says that only sea cells are
+  filled, and METHODOLOGY's line on it is cut to match. Section 7 has two dated tables of coastal checks.
+- Tests: the pins in the c149 and c064 tests that held the old coastal strings now hold the new ones.
+
+### Fixed: the 11% wildfire loss given fire is credited to AFC, not to the USDA Forest Service (c021)
+
+Since version 2.0.0 the method text, the source lists and the exports credited the 11% loss given fire to the USDA
+Forest Service's Wildfire Risk to Communities response function. That credit was wrong: the function rates loss by
+flame length, from 10 to 100, and none of its values is 11%. AFC's notes get from it to 11% only with a factor of
+AFC's own that has no source. The 11% is AFC's screening assumption, and the texts now say so. The engine uses no
+Forest Service data, so the product leaves the source lists and `DATA-LICENCES.md`. METHODOLOGY section 5 explains
+the figure. No figure, score or band changes.
 ### Added: a 1-in-200 event damage beside the 1-in-100, in the files and the text report (c085)
 
 No existing figure changes: every score, annual damage, depth, wind, downtime and present value is as before.
