@@ -42,6 +42,30 @@ sinking faster than modelled can flood sooner and deeper than shown. Check the n
   no-Today cell and map; c042's before-and-after table is now computed with temperature rise alone left out, so its
   figures are as published; the sentences on the overall score, also in c162's and c186's tests; and the README sentence
   on a Very low coastal score, in c149's test.
+### Documented: how STORM's winds reach an asset, and other corrections to the documents (c189)
+
+Words only: no score, figure, card, download or tool text changes.
+
+- METHODOLOGY said that STORM's cyclone winds are interpolated to the asset. An asset reads one 0.1 degree STORM pixel, the one
+  kept at the nearest 0.25 degree grid point. The text and the data table now say so.
+- The 12 sample assets are on five continents, not six (METHODOLOGY, README).
+- The README says that the ChatGPT app is in the directory.
+- Clearer words: North America's shallow flood damage (section 5), when open sea is drawn grey-blue (section 2), and which
+  storage and distribution texts set a class (section 7). c182's and c205's entries below name a few more cases.
+
+### Changed: the coastal limits say that a wet square can be too shallow, and four lines are corrected (c242)
+
+Words only: no depth, score, damage, downtime or money figure changes, and there is no new field.
+
+- The coastal limit and the text report say that a wet square on the 1 km map can be too shallow. The limit also says that a mapped depth of
+  more than 1 cm and under 15 cm is stored as 0.1 m and scores Medium.
+- A coastal square with no value has its own text, as river squares have. It still scores Very low by default.
+- The limits say how the coastal protection standard is chosen, that the local sea level rise is a smoothed value from a 1 degree grid, and that
+  the coastal maps were made with an earlier projection.
+- METHODOLOGY: "Nobody has shown the zeros outside the United States to be wrong" was no longer true and is gone. The sea level grid is 1 degree
+  at source, not 0.25. Jakarta's damage is "not checked", not "consistent". `build_flopros.py`'s docstring no longer says that only sea cells are
+  filled, and METHODOLOGY's line on it is cut to match. Section 7 has two dated tables of coastal checks.
+- Tests: the pins in the c149 and c064 tests that held the old coastal strings now hold the new ones.
 
 ### Fixed: the 11% wildfire loss given fire is credited to AFC, not to the USDA Forest Service (c021)
 
@@ -452,17 +476,19 @@ farm, shop, hospital, clinic or office no longer sets the class. No class, class
     agricultural, and "Office and electricity distribution site" from industrial to office.
   - "Energy storages" moves from industrial to the assumed office: "energy" before "storage" is now read only where the
     two words end as written, as "battery" and "electricity" already were.
-  - "Battery farm and BESS" moves from industrial to agricultural, through `farm`. "Power transmission and distribution
-    equipment", which can be a supplier's store, becomes industrial.
+  - "Battery farm and BESS" and "Turbine farm and BESS" move from industrial to agricultural, through `farm`. "Power
+    transmission and distribution equipment", which can be a supplier's store, becomes industrial.
 - **Left alone.**
   - Still warehouses: "Power supply and distribution" (a power supply is also a product), "Transmission and distribution",
     "Electrical distribution", "Electrical distribution company", "Electrical distribution centre", "Energy distribution",
     "Energy distribution company" and "Energy distribution centre" (each can be a wholesaler or a store of goods), "Solar
     farm with large-scale storage" and "Solar thermal plant with storage" (any other word before "storage"), "Solar power
     generation plant site with storage" (more than two of the listed words), "Power plant with storage" (a plant can store
-    goods) and the texts c167 lists under "Left alone".
+    goods) and the texts c167 lists under "Left alone". So are "Solar farm storage", "Wind farm storage", "Solar park
+    storage" and "Solar (PV) storage".
   - "Electricity transmission" on its own matches nothing and stays the assumed office.
-  - Still industrial, where the battery rule does not reach: "Office tower and BESS", "Hospital wing and BESS",
+  - Still industrial, where the battery rule does not reach: "Office tower and BESS", "Retail warehouse and BESS",
+    "Hospital wing and BESS",
     "Office/BESS", "Office, BESS", "Bank and BESS", "Drugstore and battery storage", "Supermall and BESS" and "Minimall and
     BESS". The list is matched from the start of a word, as matching inside words would also move "Small site and BESS"
     and "Small unit and BESS" from industrial to the assumed office ("small" ends in "mall").
@@ -516,14 +542,16 @@ or tool definition changes: `/api/flood-window` replies as before, and only the 
   tiles, the river map marks as sea 99.6% of the cells that the coastal map marks as sea, and 87.8% of those beside a cell
   that is not sea.
 - What can still show white over sea: a square with neither tile that a coast crosses (561) or that has no climate tile
-  (6,184: open ocean away from land, and inland Antarctica); on the coastal and sea level maps, a square with a river tile
+  (6,184: open ocean away from land, and inland Antarctica) or that has a population figure but no coast (13); on the
+  coastal and sea level maps, a square with a river tile
   and no coastal tile (a coast crosses 144 of them); on the river map, a square with a coastal tile and no river tile that
   no coast crosses.
 - What can wrongly show grey-blue: an island that is not in Natural Earth's 1:10m coast and has no population figure and
   no country near, in a square with neither tile; a 2 degree square wholly inside the Caspian; on the river map, a shore
   square on land where the coastal map has no value. The 2 degree squares centred at 13 N, 71 E and 13 N, 73 E (Arabian
   Sea) are drawn as sea although a cell on their edge has a population figure and no coast line is in any square touching
-  that cell.
+  that cell. The first holds Cherbaniani Reef (12.30 N, 71.88 E, by Wikipedia's coordinates), three small uninhabited
+  islands.
 - Tests: `test/unit/c182-missing-flood-tiles.test.mjs`. No other test or expected value changes.
 ### Changed: the heat text and limits say that today's hot day count can read low (wording only, c209)
 
