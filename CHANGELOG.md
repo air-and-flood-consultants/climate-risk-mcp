@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added: licences of four benchmark sources (c247)
+
+Documents only. `DATA-LICENCES.md` lists the terms and credits of four sources AFC may check the engine against: climate normals of
+Canada, fire perimeters of British Columbia, and station normals and design wind speeds of Taiwan. None is in the engine or its tiles.
+No score, damage, downtime or tool text changes.
+
 ### Changed: sea level rise is shown and scored, not counted in the overall score (c243)
 
 **Warning: overall scores at coastal sites can fall by one band in 2030, 2050 and 2100.** Nothing changes for today. If
