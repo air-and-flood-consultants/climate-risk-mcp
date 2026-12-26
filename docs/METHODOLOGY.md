@@ -320,11 +320,14 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   year although the map had not changed. At the 12 sample sites it alone set the overall score in 10 of 216 future views,
   all at Rotterdam (3 Medium, now 2 Low), and in all 10 the same rule on today's map would have given the same 3. That
   count is the sample portfolio read on the maps that ship with the server, without the 90 m river maps, whose river
-  flood scores can differ at a site. The rise itself is still counted: the future coastal flood maps include it, and
-  coastal flooding is scored on them. What leaves the overall score is the sign that the mapped flood area is within
-  about 10 km, which coastal flooding does not use. A lower overall score is not a finding that the site is safer from
-  the sea: the coastal flood map can miss low built-up coasts, and a coastal city sinking faster than modelled can flood
-  sooner and deeper than shown. Check the national or local flood map. No published method was found for this choice.
+  flood scores can differ at a site. At a site with mapped water under 0.5 m deep the change can turn 4 High into 3
+  Medium. This happens at 3 of the 47 public coastal benchmark sites, and at all three the map reads shallower than AFC's
+  checks give (section 7). The rise itself is still counted: the future coastal flood maps include it, and coastal
+  flooding is scored on them. What leaves the overall score is the sign that the mapped flood area is within about 10 km,
+  which coastal flooding does not use. A lower overall score is not a finding that the site is safer from the sea: the
+  coastal flood map can miss low built-up coasts, a wet square can be too shallow, and a coastal city sinking faster than
+  modelled can flood sooner and deeper than shown. Check the national or local flood map. No published method was found
+  for this choice.
 - **Scenarios and horizons.** A low, a middle and a high pathway (SSP1-2.6, SSP2-4.5, SSP5-8.5, or the RCP
   equivalents) at 2030, 2050 and 2100. Scenarios barely separate by 2030, as Moody's notes; all are shown anyway.
   The SSP temperature is the CMIP6 model median at the asset's location, not the IPCC's assessed global warming. For the

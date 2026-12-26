@@ -249,7 +249,8 @@ local knowledge, and commission site assessments where the screening points to h
   has no land subsidence. The flood scores use the mapped depths. FLOPROS protection standards, not the defences at a
   site, lower only the damage, downtime and days affected; on the coast they apply only where FLOPROS records a standard
   within 0.75 degree. A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or
-  within about 1 km. It can miss low built-up coasts, so check the national or local flood map.
+  within about 1 km. It can miss low built-up coasts, and a wet square can be too shallow, so check the national or
+  local flood map.
 - Small rivers and streams are not in the river flood maps: the 90 m map (JRC) models rivers that drain more than
   500 km2, and the 1 km map (WRI Aqueduct) only rivers above a size threshold. A Very low river score can mean the river
   is not modelled. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level
