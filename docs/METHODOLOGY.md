@@ -890,7 +890,9 @@ STORM winds, not from these layers.
   (`Intl.supportedValuesOf`) or on a short list of AFC's own in `src/sums.js`, which also holds other currency names and
   marks. The runtime's list holds only some withdrawn codes (on Node 26, HRK and BGN but not DEM or FRF). It also lacks
   some codes in use: on Node 22 and 26 it lacks CLF, COU, MXV, UYI, UYW, VED, BOV, CHE, CHW and USN, which AFC's list
-  adds, and codes for metals and funds such as XAU, which it does not. A sum in a currency on neither list is not read.
+  adds, and codes for metals and funds such as XAU, which it does not. From 26 December 2026 AFC's list also adds CNH,
+  a code used for the renminbi traded offshore that is not an ISO 4217 code (c196). A sum in a currency on neither list
+  is not read.
   Anything else, such as "1.2m", "12 mdr kr", a decimal comma, brackets or a negative sum, is not read, and the answer and
   the portfolio downloads (CSV, Excel, PDF and ZIP) say how many figures were not. A negative number given as a number is
   not read either. An asset with no value read has no damage in money, and one with no revenue read has no disruption in
@@ -974,11 +976,18 @@ STORM winds, not from these layers.
   c205).
 - **Insurers' files (OED), from 24 December 2026.** The upload box reads the Open Exposure Data names `LocName`,
   `LocNumber`, `CountryCode` and `BuildingTIV`, where no other column gives that field. The asset value is the building sum
-  insured. A location on more than one row is counted once for each row. Other structures (`OtherTIV`), contents
+  insured. A location on more than one row is counted once for each row, so its value is added each time. Other structures (`OtherTIV`), contents
   (`ContentsTIV`) and business interruption (`BITIV`) are not used: the damage share is applied to the building, and OED
   does not say what `BITIV`'s yearly amount measures, so it is not read as revenue (c157). In a file with no type column,
   `OccupancyCode` gives the asset class through a table of 123 of OED's 217 codes, AFC's own reading of OED's names; any
   other code is screened as the assumed office.
+- **Other names for the type, from 26 December 2026.** Where no other column and no `OccupancyCode` gives the type, the
+  upload box reads `Activity`, `Occupancy type`, `Building type`, `Line of business` or `Occupancy`, in that order, if more
+  than half of the column's filled cells are words. Numbers and percentages are not, since occupancy can mean the share
+  let: a cell holding a percentage is not counted as words. The rule and the order are AFC's own. A column of words that
+  are not the building's use can give a wrong class; the upload box shows which column gave the type; rename the header or
+  add a `Type` column. The upload box and the result name the columns that were not read, such as `Postal code`; the
+  downloads do not (c196).
 
 ## 8. Reference: bands, impacts and limits, from the code
 

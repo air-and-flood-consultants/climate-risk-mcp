@@ -13,7 +13,7 @@ const SUM_NOT_CODES = "MIO|MLN|MIL|MLD|MRD|MLR|MLJ|MIA|BIO|BIL|BLN|TRN|TSD|THS|T
   "PER|MTH|QTR|DAY|PSF|PSM|TKR|MKR|KKR|MNS|BNS";
 const SUM_WORDS = "euros?|pounds?|dollars?|rupees?|francs?|yuan|rand|kron(?:a|or|er)|pesos?|(?:F ?)?CFA|Rs\\.?|kr\\.?|Fr\\.?|RM|R|zł|Kč|Rp|TL|" +
   "Ft|SR|RMB|NIS|NTD|STG|Dhs|KSh|TSh|USh|NKr|DKr|yen|won|lei|leu|lek|GGP|JEP|IMP|SFr|Afs|PRs|NRs|MRs|SRs|Rls|som|sum|hrn|FBu|FRw|" +
-  "CLF|COU|MXV|UYI|UYW|VED|BOV|CHE|CHW|USN";
+  "CLF|COU|MXV|UYI|UYW|VED|BOV|CHE|CHW|USN|CNH";
 // Only the letters listed here may stand before "$": any three would read "12 mdr$" as 12.
 const SUM_MARK = "(?:\\p{Sc}|(?:US|AU|CA|NZ|HK|NT|MX|SG|CAN|CDN|MEX|BDS|BER|ARG|COL|A|C|S|R) ?\\$|\\$(?:US|AU|CA|NZ|HK)(?!\\p{L})|CN ?¥|GH ?₵|" +
   "(?!" + SUM_NOT_CODES + ")(?:" + SUM_CODES + ")(?!\\p{L})|(?:" + SUM_WORDS + ")(?!\\p{L}))";

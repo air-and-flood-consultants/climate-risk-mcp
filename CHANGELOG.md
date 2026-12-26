@@ -27,6 +27,32 @@ No existing figure changes: every score, annual damage, depth, wind, downtime an
 - The card and the PDFs do not show the new figure. The method text in the card and the portfolio PDF says what it is.
 - Tests: `test/unit/c085-event-200.test.mjs`; the pinned headers in `test/unit.mjs` and
   `test/unit/c036-exports-wording.test.mjs` now include the new columns.
+### Fixed: a file with an Activity or Occupancy column was screened as offices (c196)
+
+The upload box did not read a type column headed `Activity`, `Occupancy type`, `Building type`, `Line of business` or
+`Occupancy`, so every asset in such a file was screened as an office. It now reads these five names. No score, curve,
+constant, address search or tool definition changes.
+
+- **What moves.** A file with one of the five headers and no other type column is now screened by its own types, and its
+  damage, downtime and operations lost can differ greatly from an earlier screening of the same file. For example, at a
+  10% cyclone loss the share of operations lost for a home is 50 times an office's (wind multipliers 0.5 and 0.1, output
+  recapture 0 and 0.9, `src/impacts.js`). A file whose type was already read, or that has none of the five headers, is
+  screened as before.
+- **The names, in this order,** and only where no other column and no `OccupancyCode` gave the type: `Activity`,
+  `Occupancy type`, `Building type`, `Line of business`, `Occupancy`. A column is read only when more than half of its
+  filled cells are words: two letters in a row, and not written as a percentage. So an `Occupancy` column that holds the
+  share let is passed over. The order and the one half are AFC's own choices.
+- **Words that are not a use.** A column of words that are not the building's use can give a wrong class; the upload box
+  shows which column gave the type; rename the header or add a `Type` column. Words that match no class are screened as
+  the office, marked "type not recognised".
+- **The upload box says what it did not read:** the columns not read; a line when no type column was read, naming any
+  column passed over; and, for a `BuildingTIV` file, that the value of a location on more than one row is added each time.
+  The result's summary names the columns not read too. The downloads do not.
+- **Address columns headed `Postal code`, `Post code`, `Street 1` or `Street1`** are still not read; they are now named
+  as not read.
+- **`CNH`** (the renminbi traded offshore) is read as a currency code again: `CNH 1,200,000` had given no figure since
+  c216. It is not an ISO 4217 code, so AFC's own list adds it.
+- Tests: `test/unit/c196-column-names.test.mjs`. In `c216-currency-codes.test.mjs` the `CNH` row now wants the figure.
 
 ### Changed: what is shown and said where the 90 m river depth is not relied on (c220)
 
@@ -161,8 +187,9 @@ score, band, curve, constant or tool definition changes, and with nothing unread
 - **Dollar marks read as before, now because they are listed:** `Can$`, `CDN$`, `Mex$`, `Bds$`, `Ber$`, `Arg$` and `Col$`,
   before or after the sum. Only the listed letters may stand before `$`, so `12 mdr$` gives no figure.
 - **Codes in use that the runtime's list lacks, read as before because AFC's list adds them:** `CLF` (the Chilean Unidad de
-  Fomento), `COU`, `MXV`, `UYI`, `UYW`, `VED`, `BOV`, `CHE`, `CHW` and `USN`. Neither Node 22 nor Node 26 has any of them.
-- **Also now give no figure, though read before:** `AUS$`, `Shs`, `Frs`, the unofficial codes `BDS` (without `$`), `CNH`,
+  Fomento), `COU`, `MXV`, `UYI`, `UYW`, `VED`, `BOV`, `CHE`, `CHW`, `USN` and `CNH` (added by c196). Neither Node 22 nor
+  Node 26 has any of them.
+- **Also now give no figure, though read before:** `AUS$`, `Shs`, `Frs`, the unofficial codes `BDS` (without `$`),
   `CNT`, `KID`, `PRB`, `SLS` and `TVD`, and codes for metals and funds such as `XAU`. So do any other three letters that are
   neither a code on the runtime's list nor a name on AFC's.
 - **Read as before:** codes on the list (`1,200,000 SEK`, `chf 1'200'000`), and `1.2e-07` or `1.2e−07`. `0`, `-0` and `-`
@@ -199,7 +226,8 @@ as before.
 - **The value is the building sum insured.** `OtherTIV`, `ContentsTIV` and `BITIV` are not used, so money figures leave out
   contents and business interruption. `BITIV` is not read as revenue: OED does not say what its yearly amount measures.
   `LocCurrency` is not read, so keep one currency per file.
-- **Repeated rows.** A location on more than one row is counted once for each row, as any repeated row is.
+- **Repeated rows.** A location on more than one row is counted once for each row, so its value is added each time, as any
+  repeated row is.
 - **Two ways a country code can change a result.** A typed country comes before the map's, so where `CountryCode` disagrees
   with the map at the asset's point, the cyclone region or the flood curve's continent can change. And an address with no
   coordinates is looked up inside that country, so it can be placed somewhere else, or found at all.
