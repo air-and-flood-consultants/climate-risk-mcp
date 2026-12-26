@@ -27,7 +27,7 @@ const full = res.full;
 
 // 1. The wording
 const [, , limProtect, limRiver] = METHOD.limits;
-eq(METHOD.limits.length, 11, "METHOD.limits has eleven items");
+eq(METHOD.limits.length, 13, "METHOD.limits has thirteen items");
 ok(["500 km2", "a Very low river flood score can mean", "Earth Engine data catalogue advises", "not suitable for", "backwater", "bridges, levees and weirs",
   "no flood is mapped within about 1 km", "no river flood data"].every((s) => limRiver.includes(s)), "limits item 4 says small rivers are not modelled, the catalogue's advice, and the no-data rule");
 ok(!limRiver.includes("WRI says") && !limRiver.includes("The data provider"), "limits item 4 does not credit the advice to WRI or to the data provider");
@@ -110,7 +110,7 @@ const dashed = [...HAZARDS.flatMap((h) => h.bands), ...METHOD.limits, a.text, b.
 eq(dashed, [], "no em dash in any hazard band label, the eleven limits items or the two new river band 1 texts");
 
 // 6. The hazard PDFs print the limits that apply to their hazard (LIMIT_HAZARDS, c004's tags by position), so a new limit has to be tagged
-eq(LIMIT_HAZARDS.length, METHOD.limits.length, "LIMIT_HAZARDS has a tag for each of the eleven limits");
+eq(LIMIT_HAZARDS.length, METHOD.limits.length, "LIMIT_HAZARDS has a tag for each of the thirteen limits");
 eq(LIMIT_HAZARDS[3], ["river_flood"], "LIMIT_HAZARDS: the small rivers item applies to river flooding only");
 const assets = full.assets.filter((x) => x.overall), pdfLimits = (h) => R.hazardPdfModel(full, assets[0], h).limits;
 eq(HAZARD_IDS.filter((h) => pdfLimits(h).includes(limRiver)), ["river_flood"], "the small rivers item is printed by the river flood PDF and by no other hazard's");

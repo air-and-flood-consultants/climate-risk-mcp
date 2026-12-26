@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Changed: the method text says what the screening leaves out (c106)
+
+Words only. No score, band, damage, downtime or money figure moves, and no field or column is renamed.
+
+- **The asset's own losses only.** Damage, downtime and value at risk do not include losses at suppliers, customers,
+  utilities or other sites, or from a cut access road, power or water supply. A new limit (printed in the river,
+  coastal, cyclone and wildfire PDFs), a sentence after the value at risk formula, and the text report say so.
+- **Hazards not screened.** A new limit names hail, extreme cold, landslides, ground movement under the building
+  (shrink-swell clay, mining, sinkholes), surface water and groundwater flooding, and extratropical windstorms. No
+  hazard PDF prints it: its tag is `"portfolio"`, for a limit about the whole screening. The limits go from 11 to 13.
+- **Rainfall.** The scenario text (card, method page, Excel, portfolio and rainfall PDFs) says that the wettest 5 days
+  do not measure short downpours and that their change may read low. METHODOLOGY section 7 gives the figures
+  (Seneviratne et al. 2021, doi:10.1017/9781009157896.013; Kahana et al. 2024, doi:10.3389/fclim.2024.1419704; Kendon
+  et al. 2019, doi:10.1038/s41467-019-09776-9).
+- **Portfolio percentages.** METHODOLOGY section 2 says that they are value-weighted means over the located assets.
+
 ### Added: a 1-in-200 event damage beside the 1-in-100, in the files and the text report (c085)
 
 No existing figure changes: every score, annual damage, depth, wind, downtime and present value is as before.
