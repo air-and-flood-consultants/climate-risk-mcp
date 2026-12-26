@@ -16,6 +16,39 @@ Words only: no depth, score, damage, downtime or money figure changes, and there
   filled, and METHODOLOGY's line on it is cut to match. Section 7 has two dated tables of coastal checks.
 - Tests: the pins in the c149 and c064 tests that held the old coastal strings now hold the new ones.
 
+### Fixed: the 11% wildfire loss given fire is credited to AFC, not to the USDA Forest Service (c021)
+
+Since version 2.0.0 the method text, the source lists and the exports credited the 11% loss given fire to the USDA
+Forest Service's Wildfire Risk to Communities response function. That credit was wrong: the function rates loss by
+flame length, from 10 to 100, and none of its values is 11%. AFC's notes get from it to 11% only with a factor of
+AFC's own that has no source. The 11% is AFC's screening assumption, and the texts now say so. The engine uses no
+Forest Service data, so the product leaves the source lists and `DATA-LICENCES.md`. METHODOLOGY section 5 explains
+the figure. No figure, score or band changes.
+### Added: a 1-in-200 event damage beside the 1-in-100, in the files and the text report (c085)
+
+No existing figure changes: every score, annual damage, depth, wind, downtime and present value is as before.
+
+- **What it is.** The damage at the 1-in-200-year river or coastal flood depth, or cyclone wind, at the asset, after
+  flood protection, as a share of value: the worst of the three, never their sum. It is one event at one asset, not a
+  portfolio's 1-in-200 loss. It is indicative and not validated.
+- **New fields** in the full result: `dr200_pct` for river flood, coastal flood and cyclone, and `tail_200_pct`.
+- **New columns.** CSV: "Damage % in a 1-in-200 event after flood protection, to two significant figures (...)", last
+  before "Notes". Excel: "Damage % in a 1-in-200 event at this asset, ..." on the Impacts sheet, last before "Notes", and
+  "1-in-200 event damage % today, ..." at the far right of "Value at risk". "Notes" is one column further right in the CSV
+  and on Impacts. The text report's asset table has one more column after the 1-in-100 event damage, and a sentence under
+  it on what a 0 can mean.
+- **Printed** to two significant figures, and never below the 1-in-100 figure beside it: there the 1-in-100's printed
+  value is shown.
+- **The 1 km maps have no 200-year map,** so the depth is read between the 100 and 1000-year maps. The 90 m river map
+  has one.
+- **Zeros.** A flood damage of 0 can mean that the map is dry at the asset, or that the protection standard is that
+  return period or higher. It does not mean the asset cannot flood. An event rarer than the standard is counted as if
+  the defences were not there, and the standard is one figure for a region.
+- **What a client will see.** In the sample portfolio the Jakarta warehouse's coastal flood reads 0 at 1 in 100 and 35%
+  at 1 in 200 today (standard 100 years). Rotterdam stays 0: the map is dry at its point.
+- The card and the PDFs do not show the new figure. The method text in the card and the portfolio PDF says what it is.
+- Tests: `test/unit/c085-event-200.test.mjs`; the pinned headers in `test/unit.mjs` and
+  `test/unit/c036-exports-wording.test.mjs` now include the new columns.
 ### Fixed: a file with an Activity or Occupancy column was screened as offices (c196)
 
 The upload box did not read a type column headed `Activity`, `Occupancy type`, `Building type`, `Line of business` or
