@@ -98,8 +98,9 @@ claude mcp add climate-risk -- npx -y github:air-and-flood-consultants/climate-r
 
 Air & Flood Consultants publishes this engine as the **Climate Risk Screener** app for ChatGPT, with an interactive
 result card: a world map coloured by risk, a sortable table, charts, CSV or Excel upload of up to 250 assets, and
-downloads. It has been submitted to OpenAI and will appear in the ChatGPT app directory once review is complete.
-Until then, ChatGPT users with developer mode turned on can add the hosted endpoint as a custom connector.
+downloads. It is in the ChatGPT app directory:
+[Climate Risk Screener](https://chatgpt.com/plugins/plugin_asdk_app_6b12da079ec08191b78168de14289c40). ChatGPT users with
+developer mode turned on can also add the hosted endpoint as a custom connector.
 
 ### OpenAI Codex
 
@@ -397,7 +398,7 @@ npm run test:unit
 npm run test:stdio
 ```
 
-The unit suite (no network once the tiles are there) pins a few of the scores of a 12-asset sample portfolio on six
+The unit suite (no network once the tiles are there) pins a few of the scores of a 12-asset sample portfolio on five
 continents exactly, holds a few more to lower bounds and checks rules that every asset must meet; it also checks the
 impact curves against published reference values, and covers the exports, the HTTP API and MCP for both card and text
 clients. `npm run test:e2e` runs the official MCP client against a running Worker.
