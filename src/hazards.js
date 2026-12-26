@@ -437,8 +437,9 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
       const raw = fl[fam][v.flood] || [];
       const depths = raw.map((x) => (x == null ? 0 : x));
       const sc = floodScore(raw[i100], f1[`${key}_${v.flood}`], what);
-      const imp = floodImpact(depths, { cls: ctx.cls, region: ctx.region, protection: prot || 0, duration: dur });
-      out[id][h.id] = { ...sc, impact: { ...money(imp), ead_unprotected: imp.ead_unprotected, protection: prot || 0, d100: r1(imp.d100 || 0), dr100: imp.dr100 },
+      // fl.r200: the 90 m river map's 200-year depth by layer, where that map is used (screen.js riverMap)
+      const imp = floodImpact(depths, { cls: ctx.cls, region: ctx.region, protection: prot || 0, duration: dur, d200: id === "river_flood" ? fl.r200?.[v.flood] : undefined });
+      out[id][h.id] = { ...sc, impact: { ...money(imp), ead_unprotected: imp.ead_unprotected, protection: prot || 0, d100: r1(imp.d100 || 0), dr100: imp.dr100, dr200: imp.dr200 },
         notes: notes.length ? notes : undefined };
     }
     if (!land) { for (const id of HAZARD_IDS.slice(2)) out[id][h.id] = null; continue; }
@@ -454,7 +455,7 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
     // every future view with STORM winds borrows its one future run, at any score (c018)
     const scaled = h.family && winds && STORM_RPS.some((rp) => c[`storm_${rp}_fut`] != null);
     out.tropical_cyclone[h.id] = tc ? {
-      score: tc.score, value: tc.value, text: tc.text, impact: { ...money(wimp), w100: wimp.w100 != null ? r1(wimp.w100) : null, dr100: wimp.dr100 },
+      score: tc.score, value: tc.value, text: tc.text, impact: { ...money(wimp), w100: wimp.w100 != null ? r1(wimp.w100) : null, dr100: wimp.dr100, dr200: wimp.dr200 },
       ...(tcNote?.trend ? { trend: tcNote.trend } : {}), ...(tcNote ? { note: tcNote.note } : {}),
       ...(scaled ? { notes: [h.family === "rcp"
         ? "RCP: cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by the matching SSP's warming, up to that run's own change"

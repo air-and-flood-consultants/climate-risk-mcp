@@ -10,6 +10,14 @@ const rd = (v, n) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 1
 const famLabel = (r, h) => (h.family ? r.families[h.family] : "Baseline");
 const scenLabel = (r, h) => (h.family ? r.scenarios[h.family][h.scenario].label : "Today");
 const pvOf = (a, h) => (h.family ? a.risk?.pv?.[`${h.family}${h.scenario}`] : null);
+// The 1-in-200 event damage as every place prints it (c085): two significant figures, then at most 3 decimals, and never below
+// the 1-in-100 figure beside it as that place prints it (p100, already in that place's rounding). Where rounding would take it
+// below, the 1-in-100's printed value stands (held), which can then show more than two figures. text.js uses it too.
+export function event200(v200, p100) {
+  if (v200 == null) return { value: null, held: false };
+  const value = rd(Number(v200.toPrecision(2)), 3), held = p100 != null && value != null && value < p100;
+  return { value: held ? p100 : value, held };
+}
 // "Located from" for a point that was refused (refused_point), in the CSV and the "Not located" sheet.
 const refusedFrom = (p) => (p.precision == null ? "coordinates (not usable)" : `${p.precision} (refused)`);
 
@@ -22,7 +30,9 @@ function rowsFor(r) {
     "Damage % in a 1-in-100 event after flood protection (worst of flood and cyclone)",
     "Downtime days a year", "Working days lost to heat", "Operations lost %", "Expected annual damage (value)", "Disruption (revenue)", "Annual loss",
     "PV of losses to 2050", "PV of losses to 2100", "Of which climate change, PV to 2050", "Of which climate change, PV to 2100",
-    "Undiscounted losses to 2050", "Undiscounted losses to 2100", "Notes"];
+    "Undiscounted losses to 2050", "Undiscounted losses to 2100",
+    "Damage % in a 1-in-200 event after flood protection, to two significant figures (worst of flood and cyclone; one event at this asset; 0 can mean a dry flood map, or defences to 1 in 200 years or more)",
+    "Notes"];
   const rows = [];
   for (const a of r.assets) {
     const at = a.location || a.refused_point, from = a.location ? a.location.precision : a.refused_point && refusedFrom(a.refused_point);
@@ -36,7 +46,8 @@ function rowsFor(r) {
         rd(k.ead_pct, 4), ...MONEY.map((id) => rd(k.by[id]?.ead_pct ?? 0, 4)), rd(k.tail_100_pct, 3),
         rd(k.downtime_days, 2), rd(k.heat_lost_days, 2), rd(k.ops_loss_pct, 3), rd(k.eal, 0), rd(k.disruption, 0), rd(k.annual_loss, 0),
         pv ? rd(pv.value_2050, 0) : null, pv ? rd(pv.value_2100, 0) : null, pv ? rd(pv.climate_value_2050, 0) : null, pv ? rd(pv.climate_value_2100, 0) : null,
-        pv ? rd(pv.undiscounted_value_2050, 0) : null, pv ? rd(pv.undiscounted_value_2100, 0) : null, notes || null]);
+        pv ? rd(pv.undiscounted_value_2050, 0) : null, pv ? rd(pv.undiscounted_value_2100, 0) : null,
+        event200(k.tail_200_pct, rd(k.tail_100_pct, 3)).value, notes || null]);
     }
   }
   return { head, rows };
@@ -140,6 +151,8 @@ export function xlsxSheets(r, footerUrl) {
   const n0 = (v) => (v == null ? null : [Math.round(v), 11]);
   const n3 = (v) => (v == null ? null : [rd(v, 4), 12]);
   const n1 = (v) => (v == null ? null : [rd(v, 2), 13]);
+  // the 1-in-200 cell beside a 1-in-100 cell n3(v100): that cell's own value and style where the print rule holds it (c085)
+  const n200 = (v200, v100) => { const x = event200(v200, v100 == null ? null : rd(v100, 4)); return x.held ? [x.value, 12] : x.value; };
   const tl = S.by_horizon.today.tail_largest;   // null when no asset has a value and a 1-in-100 event damage
   // The two sheets with paragraphs: their column widths, and a paragraph over A to H of Summary or A to F of Method.
   const sumWidths = [30, 10, 10, 10, 10, 10, 12, 16, 18, 18, 14, 18, 18, 18];
@@ -199,10 +212,10 @@ export function xlsxSheets(r, footerUrl) {
   }
   // 3. Impacts: asset x view x hazard. The 1-in-100 wind is the 1-minute wind, as the card and the hazard PDFs give it: STORM's
   // 10-minute w100 divided by 0.88 (Bloemendaal et al. 2020b). Drought's days_affected is its longest dry spell, not days a year,
-  // so it has a column of its own (c036). A reader by position keeps columns A to M.
+  // so it has a column of its own (c036). A reader by position keeps columns A to M. The 1-in-200 damage is last before Notes (c085).
   const imp = [["Asset", "View", "Hazard", "Score", "What it means", "Expected annual damage %", "Damage % without defences", "Downtime days a year (floods: to full restoration)", "Days affected a year",
     "Working days lost to heat", "1-in-100 flood depth (m)", "Damage % in a 1-in-100 event after flood protection", "Protection (1 in N years)",
-    "1-in-100 wind, 1-minute (m/s)", "Longest dry spell (days)", "Notes"].map((t) => [t, 1])];
+    "1-in-100 wind, 1-minute (m/s)", "Longest dry spell (days)", "Damage % in a 1-in-200 event at this asset, after flood protection, to two significant figures", "Notes"].map((t) => [t, 1])];
   for (const a of r.assets) {
     if (!a.scores) continue;
     for (const h of H) for (const z of Z) {
@@ -216,14 +229,15 @@ export function xlsxSheets(r, footerUrl) {
         m.ead != null ? n3(m.ead * 100) : null, m.ead_unprotected != null && m.ead_unprotected !== m.ead ? n3(m.ead_unprotected * 100) : null,
         m.downtime_days != null ? n1(m.downtime_days) : null, z.id === "drought" ? null : affected,
         m.lost_days != null ? n1(m.lost_days) : null, depth ?? null, n3(a.risk?.per[h.id]?.by[z.id]?.dr100_pct), (z.id === "river_flood" ? a.region?.river_protection : z.id === "coastal_flood" ? a.region?.coastal_protection : null) || null,
-        wind, z.id === "drought" ? affected : null, (s.notes || []).join("; ") || null]);
+        wind, z.id === "drought" ? affected : null, n200(a.risk?.per[h.id]?.by[z.id]?.dr200_pct, a.risk?.per[h.id]?.by[z.id]?.dr100_pct), (s.notes || []).join("; ") || null]);
     }
   }
   // 4. Value at risk: one row per asset
   const scen = Object.entries(r.scenarios).flatMap(([f, sc]) => Object.entries(sc).map(([k, x]) => ({ key: `${f}${k}`, label: x.label })));
   const varHead = ["Ref", "Asset", "Treated as", "Value", "Annual revenue", "Damage % today", "Annual loss today", "1-in-100 event damage % today (after flood protection)", "1-in-100 event loss today (after flood protection)",
     ...scen.flatMap((x) => [`Damage % 2050 ${x.label}`, `Annual loss 2050 ${x.label}`, `PV to 2050 ${x.label}`, `PV to 2100 ${x.label}`,
-      `1-in-100 event damage % 2050 ${x.label} (after flood protection)`, `Of which climate change, PV to 2050 ${x.label}`, `Of which climate change, PV to 2100 ${x.label}`])];
+      `1-in-100 event damage % 2050 ${x.label} (after flood protection)`, `Of which climate change, PV to 2050 ${x.label}`, `Of which climate change, PV to 2100 ${x.label}`]),
+    "1-in-200 event damage % today, to two significant figures (one event at this asset, after flood protection; 0 can mean a dry flood map, or defences to 1 in 200 years or more)"];
   const vr = [varHead.map((t) => [t, 1])];
   for (const a of r.assets) {
     if (!a.risk) continue;
@@ -234,6 +248,7 @@ export function xlsxSheets(r, footerUrl) {
       row.push(n3(a.risk.per[k].ead_pct), n0(a.risk.per[k].annual_loss), n0(a.risk.pv[x.key].value_2050), n0(a.risk.pv[x.key].value_2100),
         n3(a.risk.per[k].tail_100_pct), n0(a.risk.pv[x.key].climate_value_2050), n0(a.risk.pv[x.key].climate_value_2100));
     }
+    row.push(n200(a.risk.per.today.tail_200_pct, a.risk.per.today.tail_100_pct));
     vr.push(row);
   }
   // 5. Method
@@ -248,8 +263,8 @@ export function xlsxSheets(r, footerUrl) {
   const sheets = [
     { name: "Summary", xml: sheet(sum, { widths: sumWidths, ...layout(sum) }) },
     { name: "Scores", xml: sheet(scores, { widths: [10, 30, 16, 22, 9, ...Z.map(() => 11), 60], freeze: [2, 1] }) },
-    { name: "Impacts", xml: sheet(imp, { widths: [28, 22, 18, 8, 60, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 50], freeze: [1, 1] }) },
-    { name: "Value at risk", xml: sheet(vr, { widths: [10, 30, 22, 14, 14, 12, 14, 12, 14, ...scen.flatMap(() => [12, 14, 14, 14, 12, 14, 14])], freeze: [2, 1] }) },
+    { name: "Impacts", xml: sheet(imp, { widths: [28, 22, 18, 8, 60, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 50], freeze: [1, 1] }) },
+    { name: "Value at risk", xml: sheet(vr, { widths: [10, 30, 22, 14, 14, 12, 14, 12, 14, ...scen.flatMap(() => [12, 14, 14, 14, 12, 14, 14]), 14], freeze: [2, 1] }) },
     { name: "Method", xml: sheet(meth, { widths: methodWidths, ...layout(meth) }) },
   ];
   const missing = r.assets.filter((a) => a.problem);

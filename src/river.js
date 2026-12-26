@@ -70,8 +70,9 @@ export function jrcPick(win, hist100) {
 // The reading of one point. f: its Aqueduct depths (Reader.floodPoint). binding: the FLOOD_JRC binding is there. covered:
 // the point lies in a source tile's box. win: the cells within JRC_WINDOW (Reader.jrcCells), null if the read failed.
 // f is not changed. Gives { map: "aqueduct1km", reason }, or { map: "jrc90", flat, clear, layers }: layers[name] is
-// { depths, rho100 } for each Aqueduct layer (the asset's depths at FLOOD_RPS and the return period read at 100 years),
-// clear the window's used cells, and flat says that Aqueduct maps no river flood here, so every future equals today.
+// { depths, rho100, d200 } for each Aqueduct layer (the asset's depths at FLOOD_RPS, the return period read at 100 years
+// and the asset's 200-year depth, c085), clear the window's used cells, and flat says that Aqueduct maps no river flood
+// here, so every future equals today.
 // left (jrcPick's) is there only where it is true.
 export function riverReading(f, binding, covered, win) {
   if (!binding) return { map: "aqueduct1km", reason: "no_tiles" };
@@ -82,8 +83,8 @@ export function riverReading(f, binding, covered, win) {
   if (pick.reason) return { map: "aqueduct1km", reason: pick.reason };
   const layers = {};
   for (const layer of GRIDS.flood.layers) {
-    const { depths, rho } = jrcRiverDepths(pick.J, hist, f.r[layer] || []);
-    layers[layer] = { depths, rho100: rho[I100] };
+    const { depths, rho, d200 } = jrcRiverDepths(pick.J, hist, f.r[layer] || []);
+    layers[layer] = { depths, rho100: rho[I100], d200 };
   }
   return { map: "jrc90", flat: !hist.some((x) => x > 0), clear: pick.clear, layers, ...(pick.left && { left: true }) };
 }
