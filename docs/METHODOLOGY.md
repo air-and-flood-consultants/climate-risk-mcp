@@ -713,6 +713,21 @@ and SSP5-8.5. AR6 gives a global mean of 0.44 (likely range 0.32 to 0.62), 0.56 
 ocean, so the two are not the same quantity, and a global mean says nothing about one coast. This was measured once, in
 the build of this change; the tests do not repeat it.
 
+Drought index against the IPCC's drying regions (25 December 2026): averaged over the IPCC's reference regions, the
+SPEI-12 index falls by 0.1 or more, the first cut of the drought score, from 1995-2014 to 2040-2059 under SSP2-4.5 in all
+16 regions that AR6 pools as drying at 2 C of warming (Seneviratne et al. 2021, Figure 11.18), but it also does so in 14
+of the other 28 land regions (the Caribbean, which AR6 puts in the same class but leaves out of the figure, and 13 where
+AR6 gives no increase at medium confidence or higher, which does not mean it expects none), and in 34 of all 44 by
+2080-2099 under SSP5-8.5, so an index that dries widely would pass much of this check. It checks the direction by
+region, not the size, not any one site, and it does not validate the drought score; nor are the two sides alike, because
+AR6 rests mainly on soil moisture against 1850-1900 and the engine on SPEI over 12 months against 1995-2014, and AFC has
+not confirmed how the engine's source works out evaporation. This was counted once, on main `4d1a066` (AFC's lab L036;
+the tests do not repeat it), from the shipped climate tiles: `spei_245_2050` or `spei_585_2100` less `spei_hist` in each
+0.25 degree square that has a country, weighted by the cosine of latitude, in the 44 land regions outside Antarctica
+(less the Russian Arctic's small piece east of 180 degrees), whose published corners (Iturbide et al. 2020, version 4)
+were joined by straight lines; a few regions lie close to the cut, so another outline could change the counts of 14 and
+34 slightly.
+
 Against known history:
 
 | Asset | Screener | Check | Verdict |
@@ -947,6 +962,14 @@ STORM winds, not from these layers.
   motion; the files' own attributes have not been read. The rise is read from a 1 degree grid, interpolated to 0.25 degree, so it
   is a smoothed value and need not equal the IPCC's value at the nearest tide gauge. The mapped depth does not follow from it: the
   coastal maps were made with an earlier projection (Tiggeloven et al. 2020, p. 1028).
+- **Drying and drought: a high score in dry land does not mean less rain (25 December 2026).** By AFC's count on the
+  engine's own layers (main `4d1a066`, the land and weights of the drought check in section 6), 14.4% of land is in the
+  top drought band in 2050 (2040-2059) under SSP2-4.5; 79% of that land gets under 250 mm of rain a year in 1995-2014
+  (AFC's line for dry land here), and the engine's annual rainfall rises, by any amount, on about three quarters of the
+  top band's land, dry or not, which means on at least two thirds of its dry part. The score rates the fall in SPEI-12,
+  an index driven by rainfall and by the evaporative demand of the air, so a high score there does not mean less rain,
+  and it may reflect warming in a place that is already dry. This does not show that such a score is right or wrong:
+  read it beside the rainfall row (in RCP views the two rows come from different sets of models).
 - **Cyclone futures** in the score are held at today's frequency; only the damage uses future winds. Beyond STORM's
   mid-century run the wind change is held, not projected: no open dataset gives local cyclone winds for 2100, so 2100
   cyclone damage under SSP2-4.5 and SSP5-8.5 is STORM's 2015-2050 result. Where STORM's winds rise, that makes 2100
@@ -1214,6 +1237,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Huizinga, J., de Moel, H. and Szewczyk, W. (2017) Global flood depth-damage functions. JRC Technical Report, European Commission. doi:10.2760/16510.
 - JRC (2017) Global flood depth-damage functions: database, `copy_of_global_flood_depth-damage_functions__30102017.xlsx`. JRC Publications Repository, record JRC105688. https://publications.jrc.ec.europa.eu/repository/bitstream/JRC105688/copy_of_global_flood_depth-damage_functions__30102017.xlsx. The source of the flood curve points; read by AFC in December 2026 and checked against the CLIMADA Petals and OS-Climate physrisk copies (section 5).
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629.
+- Iturbide, M. et al. (2020) An update of IPCC climate reference regions for subcontinental analysis of climate model data: definition and aggregated datasets. *Earth System Science Data* 12, 2959-2970. doi:10.5194/essd-12-2959-2020.
 - Knapp, K. R. et al. (2010) The International Best Track Archive for Climate Stewardship (IBTrACS). *Bulletin of the American Meteorological Society* 91, 363-376. Data: doi:10.25921/82ty-9e16.
 - Kong, Q. and Huber, M. (2024) A new, zero-iteration analytic implementation of wet-bulb globe temperature: development, validation, and comparison with other methods. *GeoHealth* 8(10), e2024GH001068. doi:10.1029/2024GH001068.
 - Kopp, R. E. et al. (2023) The Framework for Assessing Changes To Sea-level (FACTS) v1.0. *Geoscientific Model Development* 16, 7461-7489. doi:10.5194/gmd-16-7461-2023.
@@ -1232,6 +1256,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Sadana, T. et al. (2026) Validation of the open-source hydrodynamic model SFINCS on historical river floods at the global scale. *Hydrology and Earth System Sciences* 30, 5491-5519. doi:10.5194/hess-30-5491-2026.
 - Scott, J. H. et al. (2024) Wildfire Risk to Communities: Spatial datasets of landscape-wide wildfire risk components for the United States, 2nd edition. Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2. Cited for comparison in section 5; not used by the engine.
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.
+- Seneviratne, S. I. et al. (2021) Weather and Climate Extreme Events in a Changing Climate. In: *Climate Change 2021: The Physical Science Basis* (IPCC AR6 WG1), Chapter 11, 1513-1766. Cambridge University Press. doi:10.1017/9781009157896.013.
 - Tiggeloven, T. et al. (2020) Global-scale benefit-cost analysis of coastal flood adaptation to different flood risk drivers using structural measures. *Natural Hazards and Earth System Sciences* 20, 1025-1044. doi:10.5194/nhess-20-1025-2020.
 - van Maanen, N. et al. (2025) Brief communication: Bridging the data gap: a call to enhance the representation of global coastal flood protection. *Natural Hazards and Earth System Sciences* 25, 2075-2080. doi:10.5194/nhess-25-2075-2025.
 - Vanos, J. K. et al. (2020) Simplicity lacks robustness when projecting heat-health outcomes in a changing climate. *Nature Communications* 11, 6079. doi:10.1038/s41467-020-19994-1.
