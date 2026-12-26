@@ -4,7 +4,7 @@
 import { PDFDocument, StandardFonts, rgb, PDFString } from "pdf-lib";
 import { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows } from "./charts.js";
 import { SWAP } from "./ascii.js";
-import { HAZARDS, heatDays, toward0 } from "./hazards.js";
+import { HAZARDS, heatDays, toward0, noTodayText } from "./hazards.js";
 import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT, attributionFor } from "./config.js";
 import { LIMIT_HAZARDS, scenariosFor } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
@@ -171,7 +171,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
   // ---------- page 1: overview
   newPage(info.title);
   // Size 7.8 and a gap of 5 (c036): the longer paragraph then costs the "Most exposed assets" list no row.
-  para(`${S.assets} asset${S.assets === 1 ? "" : "s"} screened, ${S.located} located. Scores run from 1 (Very low) to 5 (Very high) for each hazard; an asset's overall score is its highest hazard score, leaving out temperature rise (shown as an indicator). ${BASIS_NOTE}`, { width: image ? W * 0.5 : W, size: 7.8, color: C.muted });
+  para(`${S.assets} asset${S.assets === 1 ? "" : "s"} screened, ${S.located} located. Scores run from 1 (Very low) to 5 (Very high) for each hazard; an asset's overall score is its highest hazard score, leaving out temperature rise and sea level rise (shown as indicators). ${BASIS_NOTE}`, { width: image ? W * 0.5 : W, size: 7.8, color: C.muted });
   // The money figures not read, when there are some (c216), in the answer's words. It takes room from the list below.
   if (r.unread) para(unreadNote(r.unread), { width: image ? W * 0.5 : W, size: 7.8 });
   d.y -= 5;
@@ -243,7 +243,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     chip(M, d.y, a.overall[F].score, 16, 12);
     const drivers = a.overall[F].drivers.map((dr) => Z.find((z) => z.id === dr).label).join(", ");
     text(fit(`${a.name}${a.country ? ` (${a.country})` : ""}`, bold, 8.5, tw * 0.44), M + 22, d.y + 3, { f: bold, size: 8.5 });
-    text(fit(`${drivers || "No hazard above Low"}; damage ${pc(a.risk.per[F].ead_pct)} a year`, font, 8, tw * 0.52), M + 22 + tw * 0.46, d.y + 3, { size: 8, color: C.muted });
+    text(fit(`${drivers || "No counted hazard above Low"}; damage ${pc(a.risk.per[F].ead_pct)} a year`, font, 8, tw * 0.52), M + 22 + tw * 0.46, d.y + 3, { size: 8, color: C.muted });
   }
   if (shown < worst.length) {
     d.y -= 9;
@@ -365,7 +365,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
 // Spec: Climate/specs/c004 (Formula, rules 1 to 5).
 // =====================================================================================================================
 export const HAZARD_PDF_SUBJECT = "Indicative physical climate risk screening of one asset for one hazard, today and in 2030, 2050 and 2100 under SSP and RCP scenarios";
-const NO_TODAY = "No Today score: changes are measured from 1995-2014";
+const noTodayScore = (z) => `No Today score: ${noTodayText(z)}`;    // chronic hazards: why the Today cell is empty
 const NO_FLAGS = "No view of this hazard uses data borrowed from another scenario or year.";
 const CYCLONE_SAME = "The cyclone score is held at today's in every view (tracks 1980 to 2024), so these squares repeat the Today map. The change is in the damage, from STORM's winds scaled by warming: see Figures on page 1.";
 
@@ -436,7 +436,7 @@ export function hazardPdfModel(result, asset, hazard) {
   const noteOf = Object.fromEntries(HORIZONS.map((h) => [h.id, hazardViewNotes(asset, hazard, h.id)]));
   const cell = (v, c) => ({ col: c, view: v, score: s(v)?.score ?? null, star: noteOf[v].length > 0 });
   const grid = GRID_ROWS.map((row, i) => ({ label: row.label,
-    cells: i === 0 ? [chronic ? { col: 0, view: "today", score: null, star: false, why: NO_TODAY } : cell("today", 0)] : row.views.map((v, j) => cell(v, j + 1)) }));
+    cells: i === 0 ? [chronic ? { col: 0, view: "today", score: null, star: false, why: noTodayScore(z) } : cell("today", 0)] : row.views.map((v, j) => cell(v, j + 1)) }));
   const why = KEY_HORIZONS.filter((v) => !(chronic && v === "today")).map((v) => {
     const x = s(v);
     return { view: v, label: HORIZON[v].short, score: x?.score ?? null, text: x ? x.text + (x.note ? `. ${x.note}` : "") : "No data at this location." };

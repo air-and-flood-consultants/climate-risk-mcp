@@ -104,7 +104,7 @@ export async function hazardWindow(reader, lat, lon, hazard, viewIds) {
   const hz = HAZARDS.find((z) => z.id === hazard), measures = BAND_MEASURES[hazard], centre = (win.n * win.n - 1) / 2;
   const fixed = {}, views = {}, notes = {};
   for (const h of HORIZONS) {
-    if (hz.type === "chronic" && !h.family) continue;                    // changes are measured from 1995-2014: no view for today
+    if (hz.type === "chronic" && !h.family) continue;                    // changes are measured from 1995-2014: no view for today (sea level rise, not a change, is drawn from the flood window)
     if (viewIds && !viewIds.includes(h.id)) continue;
     const bands = [], raised = [], cols = Object.fromEntries(measures.map((m) => [m.key, []]));
     let mid = null;

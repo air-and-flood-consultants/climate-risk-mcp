@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
-import { HAZARDS } from "../src/hazards.js";
+import { HAZARDS, noMoneyText } from "../src/hazards.js";
 import { METHOD } from "../src/screen.js";
 import { ATTRIBUTION, SCENARIOS, YEARS, APP } from "../src/config.js";
 
@@ -24,7 +24,7 @@ export function generated() {
   out.push("### Hazards, bands and sources", "");
   out.push("| Hazard | Type | What is measured | 1 Very low | 2 Low | 3 Medium | 4 High | 5 Very high | Impact | Source |");
   out.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
-  for (const h of HAZARDS) out.push(`| **${cell(h.label)}** | ${h.type} | ${cell(h.measure)} | ${h.bands.map(cell).join(" | ")} | ${cell(h.impact || "Shown as a change; not converted to money")} | ${cell(h.source)} |`);
+  for (const h of HAZARDS) out.push(`| **${cell(h.label)}** | ${h.type} | ${cell(h.measure)} | ${h.bands.map(cell).join(" | ")} | ${cell(noMoneyText(h))} | ${cell(h.source)} |`);
   out.push("", "### Impacts", "", METHOD.impacts, "", "### Value at risk", "", METHOD.var, "", "### Limits", "");
   for (const l of METHOD.limits) out.push(`- ${l}`);
   out.push("", "### Attribution", "", ATTRIBUTION, "", END);

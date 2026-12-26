@@ -87,7 +87,7 @@ eq(missing(bullet, ["no 1-in-100-year flood", "Zone AE (FEMA 2022)", "four in te
   "of the eight sample assets outside the United States only Jakarta is wet at its own square"]), [], "c149 METHODOLOGY: what the record holds and what it does not");
 const candidates = (bullet.split("still to be tested")[1] || "").split("Two others")[0];
 eq([missing(candidates, ["DeltaDTM", "COAST-RP"]), ["Deltares", "Low Elevation", "AR6"].filter((s) => candidates.includes(s))], [[], []], "c149 METHODOLOGY: one candidate is still to be tested, DeltaDTM with COAST-RP, and no other");
-const readme = flat(read("README.md")), readmeSentence = "A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km. It can miss low built-up coasts, so check the national or local flood map.";
+const readme = flat(read("README.md")), readmeSentence = "A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km. It can miss low built-up coasts, and a wet square can be too shallow, so check the national or local flood map.";
 ok(readme.includes(readmeSentence), "c149 README: the limits say what a Very low coastal score means");
 ok(readme.includes("Better coastal flooding for built-up low ground (corrected terrain with new storm tide levels).") && !readme.includes("Low Elevation Coastal Zone"), "c149 README: the roadmap names the one candidate left");
 
