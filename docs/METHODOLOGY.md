@@ -84,10 +84,12 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    within about 10 km (dotted). For the six climate hazards they agree in every band. On the 1 km river, coastal and sea
    level maps, white means dry in the map and grey-blue means sea or no flood data (AFC's drawing rule, code from 24
    December 2026). A 2 degree square with no flood tile is read as dry for the score. A square with neither a river nor a coastal
-   tile is drawn grey-blue where the whole of it is open sea (no Natural Earth coast in it, no country near its middle and
-   no population figure inside it). Where a coast crosses a square that has a coastal tile and no river tile, the river
+   tile is drawn grey-blue where the whole of it is open sea (a climate tile covers it, no Natural Earth coast is in it,
+   no country is near its middle and no population figure is inside it). Where a coast crosses a square that has a coastal
+   tile and no river tile, the river
    map is grey-blue where the coastal map marks sea. Otherwise a square with no tile for the map is white, so the sea off
-   some islands and steep coasts can still show white. The asset's own square is always drawn as the score reads it.
+   some islands and steep coasts and open ocean with no climate tile can still show white. The asset's own square is always
+   drawn as the score reads it.
    Drawing a map changes no score.
    Where the river flood score reads the 90 m map (below), the river squares are read from that map too (code from 24
    December 2026; before it they stayed on the 1 km map): 41 x 41 squares of about 90 m, about 3.8 km north to south, in
@@ -146,7 +148,7 @@ A screening of 250 assets takes well under a second once the tiles are read.
 | Coastal flooding | WRI Aqueduct Floods v2 coastal maps, with subsidence in the 2030, 2050 and 2080 maps, 50th percentile sea level rise (from a projection earlier than AR6: Tiggeloven et al. 2020, p. 1028) | about 1 km | present sea level; 2030, 2050, 2080 under RCP4.5 and RCP8.5 | CC BY 4.0 |
 | Flood protection | FLOPROS (Scussolini et al. 2016): river from the merged layer; coastal from the design and policy layers, taking the top of each layer's published range and then the larger of the two (FLOPROS itself puts design before policy, p. 1051, and gives both ends of the range, p. 1057); for both, empty cells take the highest value among the nearest recorded cells up to 3 cells (0.75 degree) away. On coasts, taking the top of the range, the larger layer and the highest neighbour each lean towards lower damage. Van Maanen et al. (2025, p. 2076) count 54 coastal data points from 14 countries in FLOPROS and advise caution in using it on coasts | sub-national units, gridded to 0.25 degree | present | CC BY 3.0 |
 | Tropical cyclones (score) | NOAA NCEI IBTrACS v04r01 best tracks (Knapp et al. 2010), passages within 100 km; the since-1980 file of 13 December 2026, SHA-256 `5ac8e5fe...168e` (`DATA-LICENCES.md` gives it in full) | 0.25 degree | 1980-2024 | Public domain (NOAA) |
-| Tropical cyclones (damage) | STORM 10-minute wind speed return periods (Bloemendaal et al. 2020a, 2020b, 2022), present and the median of four future HighResMIP models | 10 km, regridded | present; future scaled by global warming (IPCC AR6 WG1 Table 4.5) up to STORM's own change (SSP5-8.5, 2015-2050) and held there | CC0 |
+| Tropical cyclones (damage) | STORM 10-minute wind speed return periods (Bloemendaal et al. 2020a, 2020b, 2022), present and the median of four future HighResMIP models | 0.1 degree (about 10 km), one pixel kept at each 0.25 degree grid point | present; future scaled by global warming (IPCC AR6 WG1 Table 4.5) up to STORM's own change (SSP5-8.5, 2015-2050) and held there | CC0 |
 | Wildfire | GFED5 burned area (Chen et al. 2023), non-crop fires | 0.25 degree cells, averaged 2 x 2 round each square (about 0.5 degree) | 2001-2020 | CC BY 4.0 |
 | Fire weather | Canadian Fire Weather Index extremes in 14 to 16 CMIP6 models (Quilcaille et al. 2023), as a ratio to 1995-2014, capped at 3 | 0.25 degree | SSP1-2.6, SSP2-4.5, SSP5-8.5 | CC BY 4.0 |
 | Population density | GPW v4 rev 11 (CIESIN) via the World Bank CCKP, to damp the 25 km burned fraction in dense urban areas and to say in the wildfire note where a square is dense | 0.25 degree | 1995-2014 | CC BY 4.0 |
@@ -255,8 +257,13 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   Where the 90 m map is not used (no binding, no source tile at the point, or one of the cases in rule 4, or a tile that
   could not be read) the asset gets Aqueduct's river depths exactly as before, with the reason in `region.river_map_reason`
   and a note on its river flood score.
-- **Cyclone winds.** STORM's present winds and the median of its four future models are interpolated to the asset;
-  futures are scaled by the global warming of each scenario and horizon, up to STORM's own change and no further
+- **Cyclone winds.** An asset takes its STORM winds from one STORM pixel; nothing is interpolated or averaged
+  (corrected in December 2026, c189: this text said interpolated). At each point of the 0.25 degree grid the tiles keep
+  the 0.1 degree pixel that the point falls in (on an edge, the one to the south or east), for the present winds and for
+  the median of the four future models, which is taken first, pixel by pixel. An asset reads the grid point nearest to
+  it. That point can be up to 0.125 degree away in latitude and in longitude (0.125 degree of latitude is about 14 km),
+  so the pixel is usually not the one the asset stands in (the pixels kept cover about a sixth of the area). Futures are
+  scaled by the global warming of each scenario and horizon, up to STORM's own change and no further
   (changed 17 December 2026, c038). STORM's one future run is SSP5-8.5 for 2015-2050, which the engine takes as 1.5 C of
   warming, the SSP5-8.5 central estimate for 2041-2060 in IPCC AR6 WG1 Table 4.5 (the paper states no warming level; c080
   holds that question), so the wind at each return period is the present wind plus STORM's change times
@@ -481,7 +488,8 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   point cannot know whether a building has a basement or how high its floor sits. Where the 90 m river map is used,
   depths between the mapped return periods are interpolated and can be a few centimetres, and JRC does not say how far
   above 0 m its first value applies, so that choice alone would set much of a shallow-flood result. No observation can
-  yet tell the two forms apart. US insurance claims for one-storey homes without basements give mean structural damage
+  yet tell whether 0 at 0 m or JRC's first value is closer to real losses. US insurance claims for one-storey homes
+  without basements give mean structural damage
   of 16% to 24% of building value at 1 ft above the first floor, in the four Corps districts the paper reports; the
   national median is 11% (Wing et al. 2020). At 0.3 m above the ground the engine gives 15.9% for structure and
   contents of a North American home with 0 at 0 m, and 20.7% with JRC's value kept from 0.01 m. The two depths are not
@@ -670,8 +678,8 @@ Against known history:
 | Jakarta (Tanjung Priok) | Coastal 1.3 m today, 2.0 m by 2050 (SSP5-8.5); damage 0.352% a year today and 0.435% in 2050 once protection applies (16% and 21% without) | Tidal flooding and subsidence of several cm a year are well documented. The damage rests on one 100-year standard in FLOPROS | Depth: fits the record of tidal flooding. Damage: not checked |
 | Santa Rosa (Fountaingrove) | 1% of the land burns a year: Medium | Tubbs fire 2017 and Glass fire 2020 burnt Fountaingrove | Consistent, arguably low |
 
-The test suite (`test/unit.mjs`) pins a few scores of the 12-asset sample portfolio on six continents exactly, holds a few
-more to lower bounds, and checks rules that every asset must meet (for example, the overall score is the highest score of
+The test suite (`test/unit.mjs`) pins a few scores of the 12-asset sample portfolio on five continents (Europe, North
+America, Asia, Africa and Oceania) exactly, holds a few more to lower bounds, and checks rules that every asset must meet (for example, the overall score is the highest score of
 the hazards that count). It does not pin every score. The benchmark scorecard compares every change with main, so a change
 that moves a benchmark result shows up in review.
 
@@ -900,7 +908,8 @@ STORM winds, not from these layers.
   scaling either its rises or its falls past its own run.
 - **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself. Section 5 ("What
   the damage figures assume about the building") lists the assumptions and what the main ones do to flood damage.
-- **How a value or revenue is read (changed 24 December 2026, and again the same day).** A sum given as text is read only
+- **How a value or revenue is read (changed 24 December 2026, and again on 24 and 25 December 2026).** A sum given as
+  text is read only
   when the whole text is one number above zero: digits, with commas, spaces, apostrophes or underscores between thousands
   if wanted, a point for decimals, a currency mark, "about" or "approx", "a year", or scientific notation (1.2e+07). Three
   letters are taken as a currency code only if they are on the list of ISO 4217 codes that the JavaScript runtime holds
@@ -914,7 +923,7 @@ STORM winds, not from these layers.
   the portfolio downloads (CSV, Excel, PDF and ZIP) say how many figures were not. A negative number given as a number is
   not read either. An asset with no value read has no damage in money, and one with no revenue read has no disruption in
   money. A point is always read as the decimal point, so "850.000" is 850. The first change was on 24 December 2026 (c214).
-  Until then the other characters were dropped, so 1.2e+07 was read as 1.207. The second, on 24 December 2026 (c216),
+  Until then the other characters were dropped, so 1.2e+07 was read as 1.207. The second, on 24 and 25 December 2026 (c216),
   limited the codes to these two lists and stopped reading negative sums: before it "12 mdr kr" was read as 12.
 - **The climate change part and the 1-in-100 and 1-in-200 event damages are not validated.** No source checks the size of
   the climate change part: it inherits every assumption of the expected annual damage, and its baseline is not the same
@@ -975,14 +984,16 @@ STORM winds, not from these layers.
   "photovoltaic", "agriPV", "agrivoltaic" or "renewable"), or joined to a solar word by "and", "with" or "plus". Before
   the joining word the solar word may carry "power" or "energy", up to two of "panel", "turbine", "array", "site",
   "project", "plant", "station", "system", "facility", "installation" and "generation", and "farm" or "park"; after it,
-  "on-site" or "co-located" may stand before "storage". With any other word between them the text stays a warehouse
+  "a" or "an", and then "on-site" or "co-located", may stand before "storage". With any other word between them the text
+  stays a warehouse
   ("Solar farm with large-scale storage"). Nor does "distribution" read as a warehouse directly after "electricity" or
   "power"; after "generation and" or "transmission and" that follow "electricity", "electrical", "power" or "energy"; in
   "electrical distribution" or "energy distribution" followed by "site", "network" or "system"; or before "substation".
   A site named by these words, or by "BESS", is industrial, except that storage or "BESS" named with "agriPV",
   "agrivoltaic" or "agri-PV" is agricultural unless the text also holds an industrial word ("AgriPV plant with storage"
-  is industrial). Battery or energy storage, or "BESS", named after "with" does not set the class, nor does it when "and"
-  or "plus" joins it to a farm, shop, hospital, clinic or office word that stands directly before the joining word (or
+  is industrial). Battery, energy, electricity, pumped, hydro, solar, wind, PV or renewable storage, electricity
+  distribution, electrical distribution followed by "site", "network" or "system", or "BESS", named after "with" does not
+  set the class, nor does it when "and" or "plus" joins it to a farm, shop, hospital, clinic or office word that stands directly before the joining word (or
   with "building", "block", "park", "centre", "site", "unit" or "complex" between): "Office with battery storage" and
   "Office and BESS" are offices, "Office tower and BESS" and "Bank and BESS" are industrial, and "Site with battery
   storage" matches nothing and is screened as the assumed office. "Solar with battery storage" is industrial, as the text
