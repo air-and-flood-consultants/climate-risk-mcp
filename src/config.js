@@ -155,7 +155,6 @@ export const ATTRIBUTION_PARTS = [
     { text: "FEMA Hazus flood and hurricane technical manuals", hazards: ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"] },
     { text: "Emanuel (2011) and Eberenz et al. (2021) wind impact functions (CC BY 4.0)", hazards: ["tropical_cyclone"] },
     { text: "Foster et al. (2021) work capacity function (CC BY 4.0)", hazards: ["extreme_heat"] },
-    { text: "USDA Forest Service Wildfire Risk to Communities", hazards: ["wildfire"] },
   ] },
   { text: "Address search © OpenStreetMap contributors (ODbL), via Nominatim.", hazards: "all" },
   { text: "Country boundaries: Natural Earth (public domain).", hazards: "all" },

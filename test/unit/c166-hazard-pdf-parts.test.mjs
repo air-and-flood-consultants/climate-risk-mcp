@@ -49,7 +49,6 @@ const NAMES = {
   A8b: ["Hazus"],
   A8c: ["Emanuel (2011)", "Eberenz"],
   A8d: ["Foster"],
-  A8e: ["USDA Forest Service"],
   A9: ["OpenStreetMap contributors (ODbL)"],
   A10: ["Natural Earth"],
 };
@@ -57,7 +56,7 @@ const CREDITS = {
   river_flood: ["A1", "A2", "A3", "A8a", "A8b", "A9", "A10"],
   coastal_flood: ["A1", "A3", "A8a", "A8b", "A9", "A10"],
   tropical_cyclone: ["A5", "A8b", "A8c", "A9", "A10"],
-  wildfire: ["A4", "A6", "A8b", "A8e", "A9", "A10"],
+  wildfire: ["A4", "A6", "A8b", "A9", "A10"],
   extreme_heat: ["A4", "A8d", "A9", "A10"],
   temperature_rise: ["A4", "A9", "A10"],
   precipitation_change: ["A4", "A9", "A10"],

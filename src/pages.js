@@ -48,7 +48,7 @@ a particular site, <a href="${LINKS.quote}">ask Air &amp; Flood Consultants for 
 <li>JRC global flood depth-damage functions (Huizinga, de Moel and Szewczyk 2017), European Commission, reused under CC BY 4.0 and rescaled by AFC.</li>
 <li>FEMA Hazus Flood (2.1) and Hurricane (4.2.3) technical manuals: restoration times, recovery times and recapture factors (none for data centres: an AFC judgement).</li>
 <li>Emanuel (2011) and Eberenz, Lüthi and Bresch (2021) tropical cyclone impact functions, CC BY 4.0.</li>
-<li>Foster et al. (2021) physical work capacity function, CC BY 4.0; USDA Forest Service Wildfire Risk to Communities response function.</li>
+<li>Foster et al. (2021) physical work capacity function, CC BY 4.0.</li>
 <li>OpenStreetMap Nominatim for address search (ODbL); Natural Earth country boundaries (public domain).</li>
 </ul>
 <h2>Why it is built this way</h2>

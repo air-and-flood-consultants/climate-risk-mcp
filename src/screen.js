@@ -46,12 +46,16 @@ export const scenariosFor = (hazard) => partsText(SCENARIO_PARTS, hazard);
 export const METHOD = {
   scale: "Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon, leaving out two indicators, which are scored and shown but not counted: temperature rise (background warming) and sea level rise (where the site stands in the coastal flood map of that view, which coastal flooding already scores).",
   scenarios: partsText(SCENARIO_PARTS),
-  impacts: `Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. ` +
+  impacts: `Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an assumed 11% loss given fire. ` +
     `Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x ${VAR.heatLabourShare * 100}% (a typical labour share of revenue). Flood downtime is the time to full restoration, not days closed: a building may be used, or trade, before then, and operations lost still counts every one of those days, net of recapture. Days affected by a flood count only the days the water is assumed to stay (3 for rivers, 1 for coasts), times the yearly chance of a flood.`,
   var: `Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. Present value to 2050 and to 2100 sums the expected annual losses from ${VAR.startYear}, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at the ${VAR.discountText}; damage over a horizon is capped at the asset's value. ` +
     "That total includes the loss the asset already faces at today's climate. The climate change part is the total minus what today's annual loss would add up to over the same years; the files also give the sums undiscounted. " +
     "The climate change part is measured from each dataset's baseline (1980 for the flood maps), so it includes change that has already happened, and for coastal flooding it also includes the land subsidence in the future maps. " +
     "The 1-in-100 event damage is the damage at the 1-in-100-year river or coastal flood depth, or cyclone wind, at the asset (after flood protection), for the worst of those hazards: a single severe event, not an annual average; it leaves out wildfire and heat, and it is not added across hazards or assets. " +
+    "The 1-in-200 event damage is the same figure at 1 in 200 years, given in the files to two significant figures and never below the 1-in-100 figure beside it. The 1 km flood maps have no 200-year map, so there the depth is read between the 100 and 1000-year maps and is less certain. " +
+    "A flood damage of 0 in either figure can mean that the map is dry at the asset, or that the protection standard is that return period or higher; it does not mean the asset cannot flood. " +
+    "A flood event rarer than the protection standard is counted as if the defences were not there, and the standard is one figure for a region. " +
+    "Each is one event at one asset, not a forecast, and not a portfolio's 1-in-100 or 1-in-200 loss. " +
     "Portfolio figures are simple sums; they do not allow for one event hitting several assets.",
   limits: [
     "Indicative screening for portfolio prioritisation, of the kind used in TCFD and ISSB (IFRS S2) disclosures. It is not a site-specific risk assessment, a flood risk assessment or a valuation.",
@@ -98,13 +102,15 @@ function country(a) {
 export { jrcPick };
 
 // Gives one asset its river depths: the 90 m map where rules 4 and 5 allow it (f.r and f1.riv_<layer> are replaced for
-// every layer), else Aqueduct's as read. covered: the asset lies in a source tile's box; win: its window, null if the read failed.
+// every layer, and f.r200 holds each layer's 200-year depth), else Aqueduct's as read. covered: the asset lies in a source tile's box; win: its window, null if the read failed.
 function riverMap(f, f1, binding, covered, win) {
   const reading = riverReading(f, binding, covered, win);
   if (reading.map !== "jrc90") return reading;
+  f.r200 = {};
   for (const layer of GRIDS.flood.layers) {
-    const { depths, rho100 } = reading.layers[layer];
+    const { depths, rho100, d200 } = reading.layers[layer];
     f.r[layer] = depths;
+    f.r200[layer] = d200;
     f1[`riv_${layer}`] = reading.clear.reduce((m, x) => Math.max(m, cellDepth(x, rho100)), 0);
   }
   return { map: "jrc90", flat: reading.flat, ...(reading.left && { left: true }) };
@@ -194,14 +200,14 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
 
 const YEAR_AT = { today: VAR.startYear, "2030": 2030, "2050": 2050, "2100": 2090 };
 const HEAT_LABOUR_SHARE = VAR.heatLabourShare;   // lost working time valued at a typical labour share of revenue
-const TAIL_HAZARDS = ["river_flood", "coastal_flood", "tropical_cyclone"];   // the hazards with a 1-in-100 damage ratio (dr100)
+const TAIL_HAZARDS = ["river_flood", "coastal_flood", "tropical_cyclone"];   // the hazards with event damage ratios (dr100, dr200)
 
 // Annual damage, disruption and value at risk for each view, and present values for each scenario.
 export function riskOf(a) {
   const V = a.value || null, R = a.revenue || null, cls = a.ctx.cls;
   const per = {};
   for (const h of HORIZONS) {
-    let ead = 0, down = 0, net = 0, tail = 0, tailHazard = null;
+    let ead = 0, down = 0, net = 0, tail = 0, tailHazard = null, tail200 = 0;
     const by = {};
     for (const id of MONEY_HAZARDS) {
       const im = a.scores[id]?.[h.id]?.impact;
@@ -210,7 +216,9 @@ export function riskOf(a) {
       by[id] = { ead_pct: (im.ead || 0) * 100, downtime_days: im.downtime_days || 0, days_affected: im.days_affected || 0 };
       if (TAIL_HAZARDS.includes(id)) {
         by[id].dr100_pct = (im.dr100 || 0) * 100;
+        by[id].dr200_pct = (im.dr200 || 0) * 100;
         if ((im.dr100 || 0) > tail) { tail = im.dr100; tailHazard = id; }   // the worst hazard, never a sum
+        tail200 = Math.max(tail200, im.dr200 || 0);                        // the same at 1 in 200 (c085)
       }
     }
     const heat = a.scores.extreme_heat?.[h.id]?.impact?.lost_days || 0;
@@ -220,7 +228,7 @@ export function riskOf(a) {
     per[h.id] = {
       ead_pct: ead * 100, downtime_days: down, heat_lost_days: heat, ops_loss_pct: ops * 100,
       eal, disruption: dis, annual_loss: V != null || R != null ? (eal || 0) + (dis || 0) : null,
-      tail_100_pct: tail * 100, tail_100_hazard: tailHazard, tail_100_loss: V != null ? V * tail : null, by,
+      tail_100_pct: tail * 100, tail_100_hazard: tailHazard, tail_100_loss: V != null ? V * tail : null, tail_200_pct: tail200 * 100, by,
     };
   }
   const pv = {};
@@ -330,7 +338,7 @@ function slimScores(scores) {
       if (t.impact) {
         const m = {};
         for (const [k, v] of Object.entries(t.impact)) {
-          if (k === "dr100" || k === "protection") continue;
+          if (k === "dr100" || k === "dr200" || k === "protection") continue;
           if (k === "ead" || (v != null && v !== 0 && !(k === "ead_unprotected" && v === t.impact.ead))) m[k] = v;
         }
         t.impact = m;
@@ -344,7 +352,7 @@ function slimRisk(risk) {
   const per = {};
   for (const [h, k] of Object.entries(risk.per)) {
     const by = {};
-    for (const [id, b] of Object.entries(k.by)) if (b.ead_pct || b.downtime_days) by[id] = slim({ ead_pct: b.ead_pct, downtime_days: b.downtime_days, ...(b.dr100_pct != null && { dr100_pct: b.dr100_pct }) });
+    for (const [id, b] of Object.entries(k.by)) if (b.ead_pct || b.downtime_days) by[id] = slim({ ead_pct: b.ead_pct, downtime_days: b.downtime_days, ...(b.dr100_pct != null && { dr100_pct: b.dr100_pct }), ...(b.dr200_pct != null && { dr200_pct: b.dr200_pct }) });
     per[h] = slim({ ...k, by });
   }
   return { per, pv: slim(risk.pv) };

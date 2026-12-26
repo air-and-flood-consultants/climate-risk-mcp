@@ -348,6 +348,14 @@ window.__AFC__ = __CONFIG__;
       h.push('<p class="hint">Columns used: ' + (used.join(" ") || "none recognised") + '</p>');
       if (m.value != null && normH(u.headers[m.value]) === "buildingtiv") h.push('<p class="hint">Value is the building sum insured (BuildingTIV). OtherTIV, ContentsTIV and BITIV are not used, so money figures leave out contents and business interruption. A location on more than one row is counted once for each row.' + (m.revenue == null ? ' To put downtime in money, add a revenue column.' : '') + ' LocCurrency is not read: keep one currency per file.</p>');
       if (m.oed_occupancy != null) h.push('<p class="hint">Type comes from OccupancyCode. A code with no matching class is screened as an office and marked \'type not recognised\'.</p>');
+      // What was not read, and what that means for the type (c196)
+      if (u.notRead) h.push('<p class="hint" style="overflow-wrap:anywhere">' + esc(u.notRead) + '</p>');
+      if (m.type == null && m.oed_occupancy == null) {
+        var skipped = (u.passed || []).map(function (i) { return u.headers[i].slice(0, 40); }).join(", ");
+        h.push('<p class="hint" style="overflow-wrap:anywhere">' + esc("No type column was read, so every asset is screened as an office. " +
+          (skipped ? "Passed over, because no more than half of the filled cells are words without a percentage: " + skipped + "." : "Add a type column to change this.")) + '</p>');
+      }
+      if (m.value != null && normH(u.headers[m.value]) === "buildingtiv") h.push('<p class="hint">Where a location is on more than one row, its value is added each time.</p>');
       var un = unreadSums(u.rows.slice(0, CFG.maxAssets)); // money figures the server will not read either (src/sums.js)
       if (un) h.push('<p class="hint">' + esc(unreadNote(un)) + '</p>');
       if (m.name == null && m.address == null && m.latitude == null) h.push('<p class="status error">No name, address or latitude column found. Check the header row.</p>');
@@ -412,7 +420,8 @@ window.__AFC__ = __CONFIG__;
       '<div style="font-size:12.5px;margin-top:4px">' + money + '</div>' +
       '<div class="bandbar">' + bar + '</div><div class="legend">' + [5, 4, 3, 2, 1].map(function (b) {
         return '<span><i class="sw" style="background:' + BANDS[b].colour + '"></i>' + esc(BANDS[b].label) + ' ' + c[b] + '</span>';
-      }).join("") + '</div></div>';
+      }).join("") + '</div>' +
+      (r.columns_not_read ? '<p class="hint" style="margin:6px 0 0;overflow-wrap:anywhere">' + esc(r.columns_not_read) + '</p>' : '') + '</div>';
   }
 
   // `disabled` is true for every button, or a function of a button's value.
@@ -1387,9 +1396,19 @@ window.__AFC__ = __CONFIG__;
     revenue: ["revenue", "annual revenue", "turnover", "annual turnover", "sales", "income", "rent", "rental income", "noi", "net operating income", "gross profit"]
   };
   function normH(h) { return String(h || "").toLowerCase().replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim(); }
-  function mapHeaders(headers) {
+  function mapHeaders(headers, rows, passed) {
     // Open Exposure Data (OED 5.0.0) location file names, after normH(). They only fill a field no other column gave (c157).
     var OED_ALIASES = { name: ["locname"], ref: ["locnumber"], country: ["countrycode"], value: ["buildingtiv"] };
+    // Other names for the type, tried last and in this order (c196). The same list and rule as src/input.js.
+    var LATE_TYPES = ["activity", "occupancy type", "building type", "line of business", "occupancy"];
+    var SHARE = /%|\d\s*pc(?!\p{L})|(?:^|[^\p{L}])(?:per ?cent|pct)(?!\p{L})/iu;
+    // Whether more than half of the filled cells of column i are words. A column that holds something else goes into `passed`.
+    function holdsWords(i) {
+      var filled = (rows || []).map(function (r) { return String(r[i] == null ? "" : r[i]).trim(); }).filter(Boolean);
+      var words = filled.filter(function (v) { return /\p{L}{2}/u.test(v) && !SHARE.test(v); }).length * 2 > filled.length;
+      if (!words && filled.length && passed) passed.push(i);
+      return words;
+    }
     var map = {};
     headers.forEach(function (h, i) {
       var n = normH(h);
@@ -1410,6 +1429,10 @@ window.__AFC__ = __CONFIG__;
     });
     // The occupancy code is read only when the file has no type column at all; the server turns it into a type
     if (map.type == null) headers.forEach(function (h, i) { if (map.oed_occupancy == null && normH(h) === "occupancycode") map.oed_occupancy = i; });
+    // Last: a type only where no other column gave one (c196)
+    if (map.type == null && map.oed_occupancy == null) LATE_TYPES.forEach(function (name) {
+      headers.forEach(function (h, i) { if (map.type == null && normH(h) === name && holdsWords(i)) map.type = i; });
+    });
     return map;
   }
   function takeRows(rows, fileName) {
@@ -1417,7 +1440,7 @@ window.__AFC__ = __CONFIG__;
     u.error = null; u.rows = null;
     if (!rows || rows.length < 2) { u.error = "That file has no rows under a header row."; render(); return; }
     var headers = rows[0].map(function (x) { return String(x).trim(); });
-    var map = mapHeaders(headers);
+    var passed = [], map = mapHeaders(headers, rows.slice(1), passed);
     var out = rows.slice(1).map(function (r) {
       var o = {};
       Object.keys(map).forEach(function (k) { o[k] = r[map[k]] == null ? "" : String(r[map[k]]).trim(); });
@@ -1425,6 +1448,14 @@ window.__AFC__ = __CONFIG__;
     }).filter(function (o) { return o.name || o.address || o.latitude; });
     if (!out.length) { u.error = "No usable rows: each asset needs a name, an address, or a latitude and longitude."; render(); return; }
     u.rows = out; u.headers = headers; u.map = map; u.file = fileName;
+    // The columns that hold something and went into no field are named, so nothing is left out in silence (c196). The first
+    // eight, each cut to 40 characters.
+    var taken = Object.keys(map).map(function (k) { return map[k]; });
+    var left = headers.filter(function (h, i) {
+      return h && taken.indexOf(i) < 0 && rows.slice(1).some(function (r) { return String(r[i] == null ? "" : r[i]).trim() !== ""; });
+    }).map(function (h) { return h.slice(0, 40); });
+    u.notRead = left.length ? "Columns not read: " + left.slice(0, 8).join(", ") + (left.length > 8 ? " and " + (left.length - 8) + " more." : ".") : "";
+    u.passed = passed.sort(function (a, b) { return a - b; });
     render();
   }
   function readFile(file) {
@@ -1455,9 +1486,11 @@ window.__AFC__ = __CONFIG__;
     var geo = rows.filter(function (r) { return !(r.latitude && r.longitude); }).length;
     u.busy = true; u.note = geo ? "Looking up " + Math.min(geo, CFG.maxGeocode) + " address" + (geo === 1 ? "" : "es") + " takes about " + Math.min(geo, CFG.maxGeocode) + " seconds." : "";
     render();
+    var notRead = u.notRead; // taken with the list it belongs to: another file can be dropped while this one is screened (c196)
     api("/api/screen", { assets: rows }).then(function (res) {
       u.busy = false;
       if (!res || res.error || !res.structured) { u.error = (res && res.error && res.error.message) || "The screening didn't work. Please try again."; render(); return; }
+      if (notRead) res.structured.columns_not_read = notRead;
       setResult(res.structured);
       host.modelContext("The user uploaded an asset list in the card and screened it. Use this result:\n" + res.text);
     }).catch(function (e) { u.busy = false; u.error = "The screening didn't work (" + (e && e.message || "error") + "). Please try again."; render(); });

@@ -5,7 +5,7 @@
 import { BANDS, KEY_HORIZONS, SCENARIOS, VAR, MCP_LINKS, REPO, LIMITS } from "./config.js";
 import { HAZARDS } from "./hazards.js";
 import { centreNote, problemText } from "./geocode.js";
-import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
+import { BASIS_NOTE, SCORE_NOTE, event200 } from "./exports.js";
 import { portfolioFlags, PORTFOLIO_FLAG_COUNTS } from "./report.js";
 import { unreadNote } from "./sums.js";
 import { DOWNTIME_NOTE } from "./charts.js";
@@ -14,6 +14,12 @@ import { jumpLine } from "./river.js";
 const band = (s) => (s ? `${s} ${BANDS[s].label}` : "n/a");
 const num = (v, dp = 0) => (v == null || !Number.isFinite(v) ? "n/a" : v.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp }));
 const pct = (v, dp = 2) => (v == null || !Number.isFinite(v) ? "n/a" : `${v.toFixed(dp)}%`);
+// The 1-in-200 event damage cell beside the 1-in-100's 1 decimal (c085): the 1-in-100's own text where the print rule holds it.
+const pct200 = (v200, v100) => {
+  const x = event200(v200, v100 == null ? null : Number(v100.toFixed(1)));
+  return x.value == null ? "n/a" : x.held ? pct(v100, 1) : `${x.value}%`;
+};
+const EVENT_ZEROS = "A 0 in the event damage columns can mean that the flood map is dry at the asset, or that the flood protection standard is that return period or higher. It does not mean the asset cannot flood.";
 const cell = (s) => String(s ?? "").replace(/\|/g, "/").replace(/\s+/g, " ").trim();
 const row = (cells) => `| ${cells.map(cell).join(" | ")} |`;
 const table = (head, rows) => [row(head), row(head.map(() => "---")), ...rows.map(row)].join("\n");
@@ -101,7 +107,8 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
     const head = ["#", "Asset", "Country", "Type", ...key.map((k) => `Overall ${H[k].short}`), "Main hazards " + H[late].short,
       "Expected damage % of value", "Downtime days", "Working days lost to heat"];
     if (hasMoney) head.push("Annual loss");
-    if (s.total_value) head.push("1-in-100 event damage today (after flood protection)");
+    if (s.total_value) head.push("1-in-100 event damage today (after flood protection)",
+      "1-in-200 event damage today, % of value to two significant figures (one event at this asset, after flood protection)");
     out.push(table(head, located.map((a) => {
       const today = a.risk.per.today, fut = a.risk.per[late];
       const drivers = a.overall[late].drivers.map((d) => HAZARDS.find((z) => z.id === d)?.short).filter(Boolean).join(", ") || "none counted above Low";
@@ -109,9 +116,11 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
         `${pct(today.ead_pct, 3)} → ${pct(fut.ead_pct, 3)}`, `${num(today.downtime_days, 1)} → ${num(fut.downtime_days, 1)}`,
         `${num(today.heat_lost_days, 1)} → ${num(fut.heat_lost_days, 1)}`];
       if (hasMoney) r.push(today.annual_loss == null ? "n/a" : `${num(today.annual_loss)} → ${num(fut.annual_loss)}`);
-      if (s.total_value) r.push(today.tail_100_loss == null ? "n/a" : `${num(today.tail_100_loss)} (${pct(today.tail_100_pct, 1)})`);
+      // an asset with no value is "n/a" in both, as the 1-in-100 column has it
+      if (s.total_value) r.push(...(today.tail_100_loss == null ? ["n/a", "n/a"] : [`${num(today.tail_100_loss)} (${pct(today.tail_100_pct, 1)})`, pct200(today.tail_200_pct, today.tail_100_pct)]));
       return r;
     })));
+    if (s.total_value) out.push(`\n${EVENT_ZEROS}`);
 
     // ---- hazard by hazard
     const views = ["today", "ssp585_2050", "ssp585_2100"];
