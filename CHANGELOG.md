@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed: the 11% wildfire loss given fire is credited to AFC, not to the USDA Forest Service (c021)
+
+Since version 2.0.0 the method text, the source lists and the exports credited the 11% loss given fire to the USDA
+Forest Service's Wildfire Risk to Communities response function. That credit was wrong: the function rates loss by
+flame length, from 10 to 100, and none of its values is 11%. AFC's notes get from it to 11% only with a factor of
+AFC's own that has no source. The 11% is AFC's screening assumption, and the texts now say so. The engine uses no
+Forest Service data, so the product leaves the source lists and `DATA-LICENCES.md`. METHODOLOGY section 5 explains
+the figure. No figure, score or band changes.
 ### Added: a 1-in-200 event damage beside the 1-in-100, in the files and the text report (c085)
 
 No existing figure changes: every score, annual damage, depth, wind, downtime and present value is as before.
