@@ -624,6 +624,53 @@ comparison with US insurance claims above settles none of them.
 - **Wind: one curve for each region, for every type of building.** The curves were fitted to damage reported by country, on
   a 10 km grid of asset value that does not resolve single buildings (Eberenz et al. 2021, sections 2.2.2 to 2.2.4). Roof,
   height and construction are not read. Only the downtime differs by type.
+- **Which region a site is in (changed 26 December 2026, c250).** Eberenz et al. (2021) fit nine regions and list the
+  countries of each (Table A1, p. 409). The half-damage speeds are Table A2's, column (c), for 1-minute wind. The engine
+  follows the list in six of the nine. The full result gives each asset's `wind_region` and `v_half`.
+  - *As the paper lists them:* NA2 (United States and Canada, 89.2 m/s); NI (North Indian Ocean, with the Middle East,
+    Central Asia and the Horn of Africa, Somalia and Djibouti among them (Somaliland, which the map draws without a
+    country code, counts as Somalia), 70.8); SI (South Indian Ocean, 52.4: Madagascar, Mozambique, Mauritius, Comoros,
+    South Africa, Tanzania, Malawi, Zimbabwe, Eswatini, DR Congo and Mali); WP2 (Philippines, 188.4); WP3 (mainland
+    China, 112.8); WP4 (Hong Kong, Japan, South Korea, Macao and Taiwan, 190.5). WP1 holds the paper's six countries
+    (Cambodia, Indonesia, Laos, Malaysia, Thailand and Vietnam, 66.4) and two more, below. One exception is AFC's choice:
+    Mayotte, which the table does not list, takes SI (next point), also where the country given or found is France, by a
+    latitude and longitude box. A place the table does not list, such as Brazil, Kenya, North Korea, Singapore, Brunei,
+    Reunion or Seychelles, takes the paper's global fit, 110.1 (`ROW`).
+  - *Not yet as the paper lists them.* (1) Seventeen places of NA1 (66.3) take the global fit: Argentina, Bolivia, Cabo
+    Verde, Chile, Colombia, Ecuador, the Falkland Islands, French Guiana, Guadeloupe, Guyana, Martinique, Paraguay, Peru,
+    Saint Helena, Suriname, Uruguay and Venezuela. Where the wind is above the damage threshold, damage there is lower
+    than the paper's region would give, by up to 9.0 times. (2) Of OC (Oceania, 64.1), Nauru, Norfolk Island, Pitcairn
+    and Tokelau take the global fit (lower by up to 10.7 times), and Papua New Guinea and Timor-Leste take WP1 (South East
+    Asia, 66.4; lower by up to 1.2 times). (3) A site in a listed United States, French or Dutch territory takes the
+    parent's curve or the global fit where the country given or found is the parent. Damage is then lower by up to 3.9
+    times in Puerto Rico and the US Virgin Islands, 4.6 in Guam, the Northern Marianas and American Samoa, 9.0 in
+    Guadeloupe, Martinique, French Guiana, Aruba and Sint Maarten, and 10.7 in New Caledonia, French Polynesia, and Wallis
+    and Futuna. (4) A British territory given as United Kingdom takes the global fit. A Hong Kong or Macao site given or
+    found as China takes mainland China's curve, which can make damage up to 6.8 times higher. (5) Curacao, Saint-Martin
+    and Saint-Barthelemy are not in the table and take NA1 when given or found as themselves.
+  - *Sites given by coordinates only* take the country of their 0.25 degree map square. On a small island that can be a
+    neighbour's, or none, and with none the site takes the global fit, except in Somaliland and in Mayotte's box. Hagatna,
+    Mata-Utu, Funafuti and Willemstad all take the global fit this way.
+  - *Why NA1 and OC wait.* AFC measured both curves on 26 December 2026 (engine at commit `49d916f587`), in expected
+    annual damage today. They already give 1.38% of value a year at San Juan and 1.35% at Charlotte Amalie (NA1), and
+    0.31% at Noumea and 0.685% at Pago Pago (OC), for sites given by coordinates. That is above the limits AFC had set
+    itself, 1% in NA1 and 0.2% in OC. Extending the curves would put more islands there, 3.0% at Hagatna among them. AFC
+    has not yet compared these figures with a recorded loss on such an island, so it does not know whether the curves or
+    the limits are wrong.
+- **Why Mayotte and Reunion differ (AFC's check, one event for each island).** Cyclones Chido (Mayotte, 14 December 2024)
+  and Garance (Reunion, 28 February 2025) brought gusts of 226 and 213 km/h to the two airports (Meteo Paris;
+  Meteo-France). At a 10-minute wind of 43 m/s the SI curve gives a loss of about 40% of value and the global fit about 2%.
+  The reported cost was about 90% of a year's GDP on Mayotte (about EUR 3.5 billion, the overseas minister, 3 February
+  2025) and about 4% on Reunion (EUR 905 million for every place the storm hit, Aon as cited by Wikipedia), against
+  Insee's provisional GDP for 2024. If buildings and equipment are worth one to four times GDP, which is AFC's assumption,
+  the loss was about 20 to 90% of value on Mayotte, where the SI curve is the closer, and 1 to 4% on Reunion, where the
+  global fit is. The winds are not measured alike: Reunion's is an estimate for the storm, Mayotte's a station reading,
+  and estimates for the storm at Mayotte are higher.
+- **How firm the regional fits are.** Some rest on few events: SI on 2 countries and 19 events, NI on 6 countries and 31
+  (Table A2). The paper assigns the other countries by ocean basin. None of the 33 countries added to NI and SI on 26
+  December 2026 gave an event to the fit. Inland, STORM's winds may be too high, as its authors say (Bloemendaal et al.
+  2020b, p. 6). That matters in Malawi, Zimbabwe and Eswatini, where some map squares pass the damage threshold in the
+  1-in-1000-year wind. Single events are poorly reproduced, so read the damage as an order of magnitude.
 - **Wildfire and heat.** A fire at the asset costs 11% of value whatever the building. Heat uses a work intensity and a share
   of air-conditioned space set by type (section 8).
 - **The type comes from the text the user gives, or from an OED occupancy code** (section 7). An empty or unrecognised type

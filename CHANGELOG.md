@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Fixed: cyclone damage uses the paper's own country lists for the North and South Indian Ocean regions (c250)
+
+**Warning: cyclone damage, downtime and value at risk change in the places below, and so does the 1-in-100 and 1-in-200
+event damage where that wind is above the damage threshold.** Scores and winds do not change. "Up to" is the exact limit
+for damage, reached at winds just above the threshold. Figures are expected annual damage today, in % of value, for an
+office. Downtime can rise by more: at Mamoudzou given as France it goes from 0.0046 to 0.152 days a year, 33 times.
+
+- **Up to 6.6 times as high in Iran, Somalia (with Somaliland), Saudi Arabia and the United Arab Emirates.** Chabahar goes
+  from 0.0069 to 0.042, Bosaso from 0.0011 to 0.0072, and Fujairah, given with its country, from 0.00010 to 0.00065. No
+  Saudi town tried has damage.
+- **Up to 31.6 times in Malawi, Zimbabwe and Eswatini,** from very small figures: Nsanje 0.0000057 to 0.00018, Chipinge
+  0.000019 to 0.00059, Siteki 0.00024 to 0.0074. These are inland, where STORM's authors say its winds may be too high.
+- **Up to 31.6 times in Mayotte, where the country given or found is France or the map square has none.** Mamoudzou goes
+  from 0.0055 to 0.141, the figure it already had by coordinates.
+- **Up to 7.5 times in North Korea,** which the paper does not list and which now takes its global fit. Wonsan goes from
+  0.0018 to 0.013.
+- **Lower in Reunion, where the country was given by its code, RE.** Saint-Denis goes from 1.63 to 0.073, the figure it
+  already had by coordinates.
+- 26 more countries of the paper's two lists change region, as do Seychelles, Singapore and Brunei, which it does not
+  list. Today's modelled cyclone wind is not above the damage threshold in any map square that carries their code, so
+  today's damage stays at zero. (Singapore has no map square of its own. It lies outside the modelled cyclone basins.) In
+  Djibouti, Mali and Bhutan the 1-in-1000-year wind is close to the threshold, so a future view may show a very small
+  figure.
+- **Not changed:** the Caribbean, the Americas and Oceania, where the engine still differs from the paper for 23 places
+  and for some territories. METHODOLOGY section 5 names them and says why.
+
 ### Changed: sea level rise is shown and scored, not counted in the overall score (c243)
 
 **Warning: overall scores at coastal sites can fall by one band in 2030, 2050 and 2100.** Nothing changes for today. If
@@ -50,8 +76,9 @@ Words only: no score, figure, card, download or tool text changes.
   kept at the nearest 0.25 degree grid point. The text and the data table now say so.
 - The 12 sample assets are on five continents, not six (METHODOLOGY, README).
 - The README says that the ChatGPT app is in the directory.
-- Clearer words: North America's shallow flood damage (section 5), when open sea is drawn grey-blue (section 2), and which
-  storage and distribution texts set a class (section 7). c182's and c205's entries below name a few more cases.
+- Clearer words: North America's shallow flood damage (section 5), when open sea is drawn grey-blue (section 2), which
+  storage and distribution texts set a class (section 7) and the dates of c216's change (section 7). c182's and c205's
+  entries below name a few more cases.
 
 ### Changed: the coastal limits say that a wet square can be too shallow, and four lines are corrected (c242)
 
