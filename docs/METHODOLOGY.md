@@ -615,6 +615,38 @@ comparison with US insurance claims above settles none of them.
   the 40% by itself, and both also rest on JRC's own building values, which the engine does not use (the report says its
   construction costs for US homes are about 30% too high, p. 66). OS-Climate physrisk's copies of the curves also level off
   at 0.6; CLIMADA Petals uses them unscaled.
+- **The value is used whole, as given.** Damage in money is one share for each hazard, times the value the user gives. The
+  engine does not know what the value holds, so it cannot split it. If it holds land, damage is counted on the land. If it
+  leaves out equipment, stock or contents, their damage is left out. The percentages for a single asset do not depend on it.
+  - *What the flood curves were made for.* The JRC report defines its residential, commerce and industry classes as buildings
+    and their contents, and leaves out public areas, gardens and vehicles (p. 96), so land is not among the things they
+    count. It says that the damage values behind the curves of these classes all include inventory (pp. 11, 18 and 24, and
+    pp. 100 to 102 for Europe). Its industry values are for an industrial area as a whole, not for one plant (p. 24), so for
+    a single plant the curve is a looser match. Where the report builds values of its own from construction costs, it adds
+    contents at 50%, 100% and 150% of the damage to the building for homes, commerce and industry (p. 54). Crops are a
+    class of their own there (p. 56), which the engine does not use: it reads farms on the industry curve.
+  - *What the wind curves were made for.* They were fitted on national totals of asset value. The paper lists 62 countries
+    for the fit (53 are left in the final one). For 32 of the 62 the total is produced capital, which counts machinery,
+    equipment and physical structures; the dataset takes out the part added for built-up land by default. For the other 30
+    it is an estimate of non-financial wealth: GDP times a ratio from Credit Suisse's Global Wealth Report. The papers do not
+    say what that estimate holds, and it may count land. Neither paper mentions goods held as stock (Eberenz et al. 2020,
+    section 2.4.1; Eberenz et al. 2021, sections 2.2.2 and 2.3.1).
+  - *Wildfire.* The 11% is applied to the whole value given; nothing AFC has read says what kind of value it fits.
+  - *So the closest match,* on what to include for flood and wind, is the buildings with their equipment and contents,
+    without land. This is AFC's reading of the sources, not a tested result. No observed loss shows how much better it does
+    than another kind of value.
+  - *New or depreciated value.* For flood, the JRC report says, of the values it builds from construction costs, that most
+    analyses need depreciated values, and that full reconstruction cost is better when a single company is studied, or for
+    insurers whose policies pay replacement cost (p. 54). For wind, the two papers do not say which their totals are. The
+    engine makes no adjustment for either.
+  - *Other kinds of value.* This point is general guidance, not taken from the curves' sources. A market value usually
+    includes the land. A book value is usually after depreciation under accounting rules, and may or may not include land. An
+    insured sum normally leaves out land, but may cover the building alone, or contents and lost income too; the damage
+    share is not meant for lost income. Any of them can be used. The damage in money then carries the difference in full: a
+    value one third too high gives damage in money one third too high.
+  - *Across a portfolio,* use one kind of value. The share of value at High or above, the portfolio's damage as a share of
+    value and its present values as a share of value are all weighted by the values given. A mixture gives more weight to
+    the assets whose values are measured more generously.
 - **One curve for each use and continent.** Homes, commerce or industry, by continent. Storeys, age, material and basements
   are not read. JRC gives North America some damage at 0 m, which its report puts down to basements; the engine leaves it
   out (see "Flood damage curves", above).
@@ -1162,6 +1194,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Dijkstra, L. et al. (2021) Applying the Degree of Urbanisation to the globe: A new harmonised definition reveals a different picture of global urbanisation. *Journal of Urban Economics* 125, 103312. doi:10.1016/j.jue.2020.103312.
 - Dottori, F., Salamon, P., Bianchi, A., Alfieri, L., Hirpa, F. A. and Feyen, L. (2016) Development and evaluation of a framework for global flood hazard mapping. *Advances in Water Resources* 94, 87-102. doi:10.1016/j.advwatres.2016.05.002. The method paper of version 1 of the JRC maps; version 2 is not yet published (its paper is "under preparation", README R01).
 - Dullaart, J. C. M. et al. (2021) Accounting for tropical cyclones more than doubles the global population exposed to low-probability coastal flooding. *Communications Earth & Environment* 2, 135. doi:10.1038/s43247-021-00204-9.
+- Eberenz, S., Stocker, D., Röösli, T. and Bresch, D. N. (2020) Asset exposure data for global physical risk assessment. *Earth System Science Data* 12, 817-833. doi:10.5194/essd-12-817-2020.
 - Eberenz, S., Lüthi, S. and Bresch, D. N. (2021) Regional tropical cyclone impact functions for globally consistent risk assessments. *Natural Hazards and Earth System Sciences* 21, 393-415. doi:10.5194/nhess-21-393-2021.
 - Emanuel, K. (2011) Global warming effects on U.S. hurricane damage. *Weather, Climate, and Society* 3, 261-268.
 - Endendijk, T., Botzen, W. J. W., de Moel, H., Aerts, J. C. J. H., Duijndam, S. J., Slager, K., Kolen, B. and Kok, M. (2023) Experience From the 2021 Floods in the Netherlands: Household Survey Results on Impacts and Responses. *Journal of Coastal and Riverine Flood Risk* 2, paper 9. doi:10.59490/jcrfr.2023.0009.
