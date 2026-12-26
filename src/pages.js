@@ -1,6 +1,6 @@
 // Public pages for the Climate Risk Screener. Review the wording before publishing.
 import { LINKS } from "./config.js";
-import { HAZARDS } from "./hazards.js";
+import { HAZARDS, noMoneyText } from "./hazards.js";
 import { METHOD } from "./screen.js";
 import { page, privacyPage, termsPage, supportPage } from "./pages-core.js";
 
@@ -8,7 +8,7 @@ const P = "Climate Risk Screener";
 const META = "Screen a portfolio of assets anywhere in the world for physical climate risk in ChatGPT or Claude: flooding, cyclones, wildfire, heat, drought and sea level rise, today and to 2100, with expected damage, downtime and value at risk. Free screening by Air & Flood Consultants.";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-const hazardRows = HAZARDS.map((h) => `<tr><td><strong>${esc(h.label)}</strong><br><small>${h.type}</small></td><td>${esc(h.measure)}</td><td><ol>${h.bands.map((b) => `<li>${esc(b)}</li>`).join("")}</ol></td><td><small>${esc(h.impact || "Shown as a change; not converted to money")}</small></td><td><small>${esc(h.source)}</small></td></tr>`).join("");
+const hazardRows = HAZARDS.map((h) => `<tr><td><strong>${esc(h.label)}</strong><br><small>${h.type}</small></td><td>${esc(h.measure)}</td><td><ol>${h.bands.map((b) => `<li>${esc(b)}</li>`).join("")}</ol></td><td><small>${esc(noMoneyText(h))}</small></td><td><small>${esc(h.source)}</small></td></tr>`).join("");
 
 export const PAGES = {
   landing: page("Physical climate risk screening for asset portfolios", P, META, `<h1>Climate Risk Screener for ChatGPT and Claude</h1>
@@ -61,6 +61,9 @@ commercial physical risk providers report damage and value at risk.</p>
 <p>Temperature rise is shown as an indicator and left out of the overall score. This is AFC's choice (December 2026), not
 taken from a published method: mean warming is a regional signal, and by 2100 under SSP5-8.5 it put all 12 sites of the
 sample portfolio in its top band.</p>
+<p>Sea level rise is also shown and left out. Its score reads the same coastal flood map as coastal flooding, often one band
+higher, so counting both scored the same water twice. This too is AFC's choice (December 2026), not taken from a published
+method.</p>
 <h2>Limits</h2>
 <ul>${METHOD.limits.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`),
   privacy: privacyPage(P, META,

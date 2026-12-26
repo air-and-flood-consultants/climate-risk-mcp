@@ -53,7 +53,7 @@ const futures = HORIZONS.filter((h) => h.family).map((h) => h.id);
 {
   eq([times(md, BASIS_NOTE), times(md, SCORE_NOTE), md.includes("Damage and disruption come from published curves for the asset type.")], [1, 1, false],
     "c162: the report has the basis sentence and the score sentence once each, and the replaced sentence is gone");
-  ok(md.includes(`leaving out temperature rise (shown as an indicator). ${BASIS_NOTE}\n`), "c162: the sentence on the score scale stays, with the basis sentence after it");
+  ok(md.includes(`leaving out temperature rise and sea level rise (shown as indicators). ${BASIS_NOTE}\n`), "c162: the sentence on the score scale stays, with the basis sentence after it");
   ok(md.includes(`\n## Assets: overall score and impacts\nImpacts are a year, today and in 2050, SSP5-8.5.\n${SCORE_NOTE}\n\n| # | Asset |`), "c162: the score sentence is above the assets table, with an empty line between them");
 }
 

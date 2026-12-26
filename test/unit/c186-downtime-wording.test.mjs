@@ -43,7 +43,7 @@ ok(![METHOD.impacts, DOWNTIME_NOTE].some((t) => t.includes(String.fromCharCode(0
   ok(res.text.indexOf("Highest in 2050") >= 0 && res.text.indexOf("Highest in 2050") < res.text.indexOf(NOTE), "c186: after the assets whose downtime days it explains");
   const none = buildResult(await screenPortfolio([{ ref: "X1", name: "Nowhere" }], env, {}), "2026-12-03");
   eq([none.full.summary.located, times(none.text, NOTE)], [0, 0], "c186: no note in the short text when no asset is located");
-  eq([times(toCsv(full, URL_), NOTE), csvClosing(full).includes(`which is shown but not counted. ${NOTE} ${BASIS_NOTE}`)], [1, true], "c186: the CSV has the note once, before the basis sentence");
+  eq([times(toCsv(full, URL_), NOTE), csvClosing(full).includes(`which are shown but not counted. ${NOTE} ${BASIS_NOTE}`)], [1, true], "c186: the CSV has the note once, before the basis sentence");
 
   const unz = (buf) => {
     const b = Buffer.from(buf), files = {};
