@@ -92,7 +92,7 @@ const pdf = await pdfOf(full);
 }
 
 // ---------------------------------------------------------------- 2. the Impacts sheet
-const IMPACT_HEAD = ["Asset", "View", "Hazard", "Score", "What it means", "Expected annual damage %", "Damage % without defences", "Downtime days a year", "Days affected a year",
+const IMPACT_HEAD = ["Asset", "View", "Hazard", "Score", "What it means", "Expected annual damage %", "Damage % without defences", "Downtime days a year (floods: to full restoration)", "Days affected a year",
   "Working days lost to heat", "1-in-100 flood depth (m)", "Damage % in a 1-in-100 event after flood protection", "Protection (1 in N years)", "1-in-100 wind, 1-minute (m/s)", "Longest dry spell (days)",
   "Damage % in a 1-in-200 event at this asset, after flood protection, to two significant figures", "Notes"];     // c085: last before Notes
 const LETTERS = "ABCDEFGHIJKLMNOPQ".split("");

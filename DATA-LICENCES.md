@@ -49,13 +49,14 @@ Team for developing and hosting the IPCC AR6 Sea Level Projection Tool.
 | Foster, J. et al. (2021) *International Journal of Biometeorology*, doi:10.1007/s00484-021-02105-0 | Work capacity lost to heat | CC BY 4.0 |
 | Scott, J. H. et al. (2020) Wildfire Risk to Communities, USDA Forest Service, doi:10.2737/RDS-2020-0016-2 | Loss given fire | US Government work, public domain |
 | IPCC AR6 WG1 Table 4.5 | Global warming by scenario, used to scale STORM future winds | Cited figures |
+| Open Exposure Data (OED) 5.0.0, Oasis Loss Modelling Framework, github.com/OasisLMF/ODS_OpenExposureData | Occupancy codes in uploaded files, matched to asset classes by AFC | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | HM Treasury (2026) Green Book Discount Rate Review: HM Treasury response, Box 1.A (updated 28 October 2026), www.gov.uk/government/publications/green-book-discount-rate-review-2026 | Discount rate: the Green Book declining schedule (3.00% for years 1 to 30, 2.50% for years 31 to 75, 2.25% for years 76 to 125) | Crown copyright, Open Government Licence v3.0, attribution (a documentation link, not a service the software calls) |
 
 ## Services the software calls
 
 | Service | When | Terms |
 | --- | --- | --- |
-| OpenStreetMap Nominatim (OpenStreetMap Foundation) | Only for assets given as addresses: at most 25 a screening, one a second, cached 24 hours | Data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/). Follow the [usage policy](https://operations.osmfoundation.org/policies/nominatim/): set `NOMINATIM_USER_AGENT` to your own app and contact when you run your own copy |
+| OpenStreetMap Nominatim (OpenStreetMap Foundation) | Only for assets given as addresses: at most 25 addresses a screening, up to three searches each, one a second, cached 24 hours | Data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/). Follow the [usage policy](https://operations.osmfoundation.org/policies/nominatim/): set `NOMINATIM_USER_AGENT` to your own app and contact when you run your own copy |
 | OpenFreeMap base map (result card only) | Background map in the ChatGPT or MCP Apps card | © OpenMapTiles © OpenStreetMap contributors |
 | Hosted tiles (stdio build) | When no local tiles are configured, tiles are fetched once from the Air & Flood Consultants endpoint and cached | Same data terms as above |
 

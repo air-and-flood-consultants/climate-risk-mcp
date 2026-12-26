@@ -335,17 +335,19 @@ window.__AFC__ = __CONFIG__;
     var u = S.upload, h = [];
     h.push('<label class="drop" id="drop"><input type="file" id="file" accept=".csv,.xlsx,.txt,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">' +
       '<strong>Drop a CSV or Excel file here</strong><span class="hint">or click to choose one. One asset per row, with a header row: a name, and an address or latitude and longitude. Up to ' + CFG.maxAssets + ' assets.</span></label>');
-    h.push('<p class="hint" style="margin-top:8px"><button class="link" data-action="template">Download a template CSV</button> · Columns like <em>name, address, city, country, latitude, longitude, type, value, revenue</em> are recognised. Type sets the damage curves; value and annual revenue turn damage and downtime into money.</p>');
+    h.push('<p class="hint" style="margin-top:8px"><button class="link" data-action="template">Download a template CSV</button> · Columns like <em>name, address, city, country, latitude, longitude, type, value, revenue</em> are recognised. Open Exposure Data (OED) location files are read too. Type sets the damage curves; value and annual revenue turn damage and downtime into money.</p>');
     h.push('<details' + (u.pasteOpen ? ' open' : '') + ' id="pastebox"><summary class="hint">Or paste rows from a spreadsheet</summary>' +
       '<textarea class="paste" id="paste" placeholder="name,address,latitude,longitude&#10;Head office,1 Canada Square London UK,,&#10;Rotterdam DC,,51.95,4.05"></textarea>' +
       '<div class="row" style="margin-top:6px"><button class="btn ghost small" data-action="paste">Read these rows</button></div></details>');
     if (u.error) h.push('<p class="status error">' + esc(u.error) + '</p>');
     if (u.rows) {
       var m = u.map, used = [];
-      ["name", "address", "city", "country", "latitude", "longitude", "type", "value", "revenue", "ref"].forEach(function (k) { if (m[k] != null) used.push('<span class="maptag">' + k + ' ← ' + esc(u.headers[m[k]]) + '</span>'); });
+      ["name", "address", "city", "country", "latitude", "longitude", "type", "oed_occupancy", "value", "revenue", "ref"].forEach(function (k) { if (m[k] != null) used.push('<span class="maptag">' + (k === "oed_occupancy" ? "type" : k) + ' ← ' + esc(u.headers[m[k]]) + '</span>'); });
       var n = u.rows.length, withCoords = u.rows.filter(function (r) { return r.latitude !== "" && r.latitude != null && r.longitude !== "" && r.longitude != null; }).length;
       h.push('<div class="panelbox"><h3>' + esc(u.file || "Pasted rows") + ': ' + n + ' asset' + (n === 1 ? '' : 's') + '</h3>');
       h.push('<p class="hint">Columns used: ' + (used.join(" ") || "none recognised") + '</p>');
+      if (m.value != null && normH(u.headers[m.value]) === "buildingtiv") h.push('<p class="hint">Value is the building sum insured (BuildingTIV). OtherTIV, ContentsTIV and BITIV are not used, so money figures leave out contents and business interruption. A location on more than one row is counted once for each row.' + (m.revenue == null ? ' To put downtime in money, add a revenue column.' : '') + ' LocCurrency is not read: keep one currency per file.</p>');
+      if (m.oed_occupancy != null) h.push('<p class="hint">Type comes from OccupancyCode. A code with no matching class is screened as an office and marked \'type not recognised\'.</p>');
       var un = unreadSums(u.rows.slice(0, CFG.maxAssets)); // money figures the server will not read either (src/sums.js)
       if (un) h.push('<p class="hint">' + esc(unreadNote(un)) + '</p>');
       if (m.name == null && m.address == null && m.latitude == null) h.push('<p class="status error">No name, address or latitude column found. Check the header row.</p>');
@@ -401,7 +403,7 @@ window.__AFC__ = __CONFIG__;
     var money = '';
     if (by.eal != null) money = 'Expected damage <strong>' + fmtN(by.eal) + '</strong> a year (' + fmtP(by.ead_pct_of_value, 3) + ' of value)';
     else money = 'Average expected damage ' + fmtP(by.mean_ead_pct, 3) + ' of value a year';
-    money += '; downtime ' + fmtD(by.downtime_days) + ' days and ' + fmtD(by.heat_lost_days) + ' working days lost to heat a year across the portfolio.';
+    money += '; downtime ' + fmtD(by.downtime_days) + ' days (floods: to full restoration) and ' + fmtD(by.heat_lost_days) + ' working days lost to heat a year across the portfolio.';
     if (hh.family) {
       var pv = r.summary.pv[hh.family + hh.scenario];
       if (pv && pv.value_2050 != null) money += ' Present value of losses to 2050: <strong>' + fmtN(pv.value_2050) + '</strong> (climate change ' + fmtN(pv.climate_value_2050) + '); to 2100: ' + fmtN(pv.value_2100) + ' (climate change ' + fmtN(pv.climate_value_2100) + '), Green Book declining discount.';
@@ -461,7 +463,7 @@ window.__AFC__ = __CONFIG__;
       out.push('</tr>');
     });
     out.push('</tbody></table></div>');
-    if (S.view === "impacts") out.push('<p class="hint" style="margin-top:6px">Expected annual damage as a share of value, downtime days a year and working days lost to heat, from generic published curves for each asset type. ' + (hasMoney ? 'Annual loss = damage x value, plus operations lost x annual revenue where given.' : 'Add a value column (and annual revenue) to see them in money.') + '</p>');
+    if (S.view === "impacts") out.push('<p class="hint" style="margin-top:6px">Expected annual damage as a share of value, downtime days a year and working days lost to heat, from generic published curves for each asset type. ' + (hasMoney ? 'Annual loss = damage x value, plus operations lost x annual revenue where given.' : 'Add a value column (and annual revenue) to see them in money.') + '</p><p class="hint" style="margin-top:4px">' + esc(DOWNTIME_NOTE) + '</p>');
     else if (h === "today") out.push('<p class="hint" style="margin-top:6px">Chronic hazards are changes from 1995-2014, so they have scores for 2030, 2050 and 2100 only.</p>');
     else if (HZ.some(function (z) { return z.indicator; })) out.push('<p class="hint" style="margin-top:6px">Overall is the highest hazard score, leaving out temperature rise (Warming), which is shown as an indicator of background warming.</p>');
     return out.join("");
@@ -480,8 +482,9 @@ window.__AFC__ = __CONFIG__;
     // value at risk box
     var R = a.risk.per[cur], hh = horizon(cur);
     var vr = '<div class="varbox"><div><span class="hint">Expected damage a year</span><strong>' + fmtP(R.ead_pct) + '</strong>' + (R.eal != null ? '<small>' + fmtN(R.eal) + '</small>' : '') + '</div>' +
-      '<div><span class="hint">Downtime a year</span><strong>' + fmtD(R.downtime_days) + ' days</strong><small>' + fmtP(R.ops_loss_pct, 2) + ' of operations</small></div>' +
-      '<div><span class="hint">Lost to heat</span><strong>' + fmtD(R.heat_lost_days) + ' days</strong><small>working days a year</small></div>';
+      '<div><span class="hint">Downtime a year</span><strong>' + fmtD(R.downtime_days) + ' days</strong></div>' +
+      '<div><span class="hint">Lost to heat</span><strong>' + fmtD(R.heat_lost_days) + ' days</strong><small>working days a year</small></div>' +
+      '<div><span class="hint">Operations lost</span><strong>' + fmtP(R.ops_loss_pct, 2) + '</strong><small>a year, downtime and heat together</small></div>';
     if (hh.family) {
       var pv = a.risk.pv[hh.family + hh.scenario];
       vr += '<div><span class="hint">Present value of damage</span><strong>' + fmtP(pv.damage_pct_2050, 1) + '</strong><small>of value to 2050 (climate change ' + fmtP(pv.climate_pct_2050, 1) + '); ' + fmtP(pv.damage_pct_2100, 1) + ' to 2100 (climate change ' + fmtP(pv.climate_pct_2100, 1) + ')' + (pv.value_2050 != null ? '; ' + fmtN(pv.value_2050) + ' / ' + fmtN(pv.value_2100) + ' incl. disruption' : '') + '</small></div>';
@@ -499,7 +502,7 @@ window.__AFC__ = __CONFIG__;
       var m = s && s.impact, il = [];
       if (m) {
         if (m.ead != null) il.push('damage ' + fmtP(m.ead * 100, 3) + ' of value a year' + (m.ead_unprotected > m.ead + 1e-9 ? ' (' + fmtP(m.ead_unprotected * 100, 3) + ' without the defences, which hold to 1 in ' + (z.id === "river_flood" ? a.region.river_protection : a.region.coastal_protection) + ' years)' : ''));
-        if (m.downtime_days != null) il.push('downtime ' + fmtD(m.downtime_days) + ' days a year');
+        if (m.downtime_days != null) il.push((z.id === "river_flood" || z.id === "coastal_flood" ? 'downtime to full restoration ' : 'downtime ') + fmtD(m.downtime_days) + ' days a year');
         if (m.days_affected != null && z.id !== "drought") il.push((z.id === "extreme_heat" ? 'hot days ' : 'affected ') + fmtD(m.days_affected) + ' days a year');
         if (m.lost_days != null) il.push(fmtD(m.lost_days) + ' working days lost (' + fmtP(m.hours_lost_pct, 1) + ' of hours)');
         if (z.id === "extreme_heat" && m.hd30 != null) il.push('days above 30/35/40 C: ' + Math.floor(m.hd30 + 1e-9) + ' / ' + Math.floor((m.hd35 || 0) + 1e-9) + ' / ' + Math.floor((m.hd40 || 0) + 1e-9) + (m.tr != null ? '; tropical nights ' + Math.floor(m.tr + 1e-9) : ''));
@@ -622,9 +625,10 @@ window.__AFC__ = __CONFIG__;
 
   // ---------------- map layers: the chips in the map bar pick Overall or one hazard. A hazard colours the asset circles by its score
   // for the view and draws squares round the selected asset, each coloured by AFC's own band for that square: the 1 km flood
-  // squares for river flood, coastal flood and sea level (POST /api/flood-window, as bytes), and the 0.25 degree squares of the six
-  // climate hazards (POST /api/hazard-window, as digits). Where each square goes, its colour and its popup are floodSquare,
-  // floodSquares, floodFill, floodTip, climSquares, bandFill, seaLevelFill and cellTip in charts.js. Year and scenario are the
+  // squares for river flood, coastal flood and sea level (POST /api/flood-window, as bytes; for river flood the 90 m squares
+  // of the reply's river90, where the score reads the 90 m map), and the 0.25 degree squares of the six climate hazards
+  // (POST /api/hazard-window, as digits). Where each square goes, its colour and its popup are floodSquare, floodSquares,
+  // floodFill, riverFill, floodTip, climSquares, bandFill, seaLevelFill and cellTip in charts.js. Year and scenario are the
   // card's own S.year and S.scen, so the map, the table and the detail panel show the same view.
   var EMPTY = { type: "FeatureCollection", features: [] };
   var CLEARC = "rgba(0,0,0,0)";
@@ -654,7 +658,7 @@ window.__AFC__ = __CONFIG__;
   function be(id) { return barEl.querySelector("#" + id); }
   function layKind() { return lay.id === "off" ? "off" : lay.id === "river_flood" || lay.id === "coastal_flood" ? "flood" : lay.id === "sea_level_rise" ? "sea" : "clim"; }
   function layFam() { return lay.id === "river_flood" ? "river" : "coastal"; }                    // the flood tiles a flood or sea level layer reads
-  function curReply() { return lay.cur ? lay.replies[lay.cur] || null : null; }
+  function curReply() { var r = lay.cur ? lay.replies[lay.cur] || null : null; return r && r.river90 && lay.id === "river_flood" ? r.river90 : r; }   // the window drawn: the river layer's 90 m one where the reply has it
   function viewLayer(r, view) { var v = r.views[view]; return v ? v.layer : "hist"; }             // flood: which of the 7 layers this view reads
   function viewB() { return S.cmp.year === "today" ? "today" : S.fam + S.cmp.scen + "_" + S.cmp.year; }   // the compare swipe's right side
   function viewYear(view) { return view === "today" ? "today" : view.split("_")[1]; }
@@ -670,7 +674,8 @@ window.__AFC__ = __CONFIG__;
     return A.filter(function (a) { return a.i === S.sel; })[0] || A[0] || null;
   }
   function layKey(a) { var p = a.location.latitude + "," + a.location.longitude; return layKind() === "clim" ? "c|" + lay.id + "|" + p : "f|" + p; }
-  function floodMapLabel(key, view) {
+  function floodMapLabel(key, view, r) {                                                       // r: the window, a 90 m one if it has flags
+    if (r && r.mask) return river90Label(r, view, viewYear(view));
     if (key === "hist") return layFam() === "river" ? "1980 baseline map" : "present sea level map";
     var p = key.split("_");
     return "RCP" + p[0].charAt(0) + "." + p[0].charAt(1) + " map" + (p[1] !== viewYear(view) ? " for " + p[1] : "");
@@ -683,11 +688,11 @@ window.__AFC__ = __CONFIG__;
       if (Math.floor(k / per) === li) return "";
       any = true;
     }
-    return "No 1-in-100-year " + fam + " flooding is mapped in this window" + (any ? " for this view" : "") + " (about 38 km north to south).";
+    return "No 1-in-100-year " + fam + " flooding is mapped in this window" + (any ? " for this view" : "") + " (about " + (r.res ? Number((r.n * r.res * 111.1949).toPrecision(2)) : 38) + " km north to south).";
   }
   // The popup text for a flood or sea level square holding byte v in the layer `view` reads, or null for dry and for sea or no data.
   function floodSquareTip(r, v, view) {
-    var tip = floodTip(v, layFam(), horizon(view).label, floodMapLabel(viewLayer(r, view), view));
+    var tip = floodTip(v, layFam(), horizon(view).label, floodMapLabel(viewLayer(r, view), view, r));
     if (!tip || layKind() !== "sea") return tip;
     var b = v >= r.slr_bands_dm[1] ? 5 : 4, z = resultHazard("sea_level_rise");
     return BANDS[b].label + " (" + ((z && z.bands && z.bands[b - 1]) || "sea level rise") + "): " + tip;
@@ -697,6 +702,8 @@ window.__AFC__ = __CONFIG__;
     var k = layKind();
     if (k === "clim") return cellTip(r, Number(p.k), view, { bands: bandNames(), view: horizon(view).label });
     if (k === "sea" && view === "today") return null;
+    if (Number(p.m) === 1) return "JRC marks the depths here as possibly spurious, so they are not used.";   // a grey 90 m square
+    if (Number(p.m) === 2) { var v = Number(p[viewLayer(r, view)]); return v >= 1 && v <= 254 ? JUMP_TIP : null; }   // a caught 90 m square: no depth
     return floodSquareTip(r, Number(p[viewLayer(r, view)]), view);
   }
   // The asset's own square in words (c028) in `view`: the same figures as its popup. `who` opens the sentence.
@@ -710,9 +717,10 @@ window.__AFC__ = __CONFIG__;
       return t ? who + ": " + t : who + " has no score in this view";
     }
     var n = r.n, m = (n - 1) / 2, v = r[layFam()][r.layers.indexOf(viewLayer(r, view)) * n * n + m * n + m];
-    if (v === 0) return who + " is dry in this view";
+    var water = r.mask ? waterWords(r) : "";   // a 90 m asset on the river (rule 4)
+    if (v === 0) return who + " is dry in this view" + water;
     if (v === 255) return who + " is sea or has no data in this view";
-    return who + ": " + floodSquareTip(r, v, view);
+    return who + ": " + floodSquareTip(r, v, view) + water;
   }
   function emptyLine(r, view) {
     var k = layKind(), v;
@@ -732,13 +740,17 @@ window.__AFC__ = __CONFIG__;
     return nb.length ? notes.concat(["Right side: " + nb.join("; ")]) : notes;
   }
   function link(u, t) { return '<a data-href="' + esc(u) + '" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + '</a>'; }
-  function legendHtml() {
+  function legendHtml(r) {
     var k = layKind(), z = resultHazard(lay.id), names = (z && z.bands) || [];
     function sw(b) { return '<span><i class="sw sq" style="background:' + BANDS[b].colour + '"></i>' + esc(names[b - 1] || BANDS[b].label) + '</span>'; }
     function edge(km) { return '<span><i class="ol edge"></i>grey frame: the squares stop here (about ' + km + ' km north to south)</span>'; }
     var cmp = S.cmp.on ? '<span>Left of the divider: ' + esc(horizon(S.horizon).label) + '. Right: ' + esc(horizon(viewB()).label) + '. The circles and the table show the left side.</span>' : "";
-    if (k === "flood") return [3, 4, 5].map(sw).join("") + '<span><i class="ol"></i>solid outline: the asset’s square</span><span><i class="ol dash"></i>dashed: the squares the score looks at (within about 1 km)</span>' + edge(38) + cmp;
-    if (k === "sea") return [4, 5].map(sw).join("") + '<span><i class="ol"></i>solid outline: the asset’s square</span><span><i class="ol dash"></i>dashed: the squares within about 1 km (band 3)</span><span><i class="ol dot"></i>dotted: the squares within about 10 km (band 2)</span>' + edge(38) + cmp;
+    var km = r && r.res ? Number((r.n * r.res * 111.1949).toPrecision(2)) : 38;                 // the flood window: 38 km of 1 km squares, 3.8 of 90 m ones
+    var fine = r && r.mask ? '<span><i class="sw sq" style="background:' + SPURIOUS_GREY + '"></i>depths JRC marks as possibly spurious: not used</span>' +
+      (floodJumps(r) ? '<span><i class="sw sq" style="flex:none;background:linear-gradient(to bottom right,' + SPURIOUS_GREY + ' 43%,' + JUMP_INK + ' 43%,' + JUMP_INK + ' 57%,' + SPURIOUS_GREY + ' 57%)"></i>' + JUMP_LEGEND + '</span>' : "") +
+      '<span>Not coloured: dry, open sea or permanent water</span>' : "";
+    if (k === "flood") return [3, 4, 5].map(sw).join("") + '<span><i class="ol"></i>solid outline: the asset’s square</span><span><i class="ol dash"></i>dashed: the squares the score looks at (within about 1 km)</span>' + fine + edge(km) + cmp;
+    if (k === "sea") return [4, 5].map(sw).join("") + '<span><i class="ol"></i>solid outline: the asset’s square</span><span><i class="ol dash"></i>dashed: the squares within about 1 km (band 3)</span><span><i class="ol dot"></i>dotted: the squares within about 10 km (band 2)</span>' + edge(km) + cmp;
     return [1, 2, 3, 4, 5].map(sw).join("") + '<span><i class="ol"></i>solid outline: the asset’s square; the score reads this square only</span>' + edge(470) + cmp;
   }
   function captionHtml(r) {
@@ -748,6 +760,13 @@ window.__AFC__ = __CONFIG__;
       return 'Squares: AFC’s ' + esc(hz(lay.id).label.toLowerCase()) + ' score for each 0.25 degree square (about 28 km), worked out as for the asset. Data: ' + esc(r.source) + '. ' +
         (r.licences || []).map(function (l) { return link(l.url, l.name); }).join(", ") + '. Changed by AFC: ' + esc(r.changed) + '.';
     }
+    var by = link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0");
+    if (k === "flood" && r && r.mask) return 'Each square is about 90 m. ' + (floodJumps(r)                                            // the 90 m river squares
+      ? 'The score uses the depth at the asset’s square, and looks for flooding in the squares within about 1 km: squares with a line through them count there, plain grey ones do not. '
+      : 'The score uses the asset’s square and the unmarked squares within about 1 km. ') +
+      'Future views apply the change at the asset’s own 1 km square to every square. Very high depths can come from the flood model itself (JRC). ' +
+      'Depths today: Baugh et al. (2024), JRC, Copernicus Emergency Management Service, ' + by + ', modified. Change: WRI Aqueduct Floods v2, ' + by + '. ' +
+      'Changed by AFC: 1-in-100-year depths in tenths of a metre.';
     return (k === "sea" ? 'Each square is about 1 km. Bands 4 and 5 are squares in the 1-in-100-year coastal flood area once sea level rise is added; the score also looks at the squares within about 1 km (band 3) and about 10 km (band 2). '
       : 'Each square is about 1 km. The score uses the square the asset is in and the squares within about 1 km. ') +
       'Flood depths: WRI Aqueduct Floods v2, ' + link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0") + '. ' +
@@ -760,6 +779,18 @@ window.__AFC__ = __CONFIG__;
     return o;
   }
 
+  // The river layer's own notes (c053): why the squares are the 1 km map where the server could read 90 m tiles (river_note),
+  // and that the score and the squares come from different maps, where they do (a read that failed, or a result scored before
+  // the server had the tiles). A score with no river_map read the 1 km map. Nothing while the window on the map is another
+  // asset's.
+  function riverNotes() {
+    var w = lay.cur ? lay.replies[lay.cur] : null, a = layAsset(), out = [], fine;
+    if (lay.id !== "river_flood" || lay.busy || !w || !a || lay.cur !== layKey(a)) return out;
+    if (w.river_note) out.push(w.river_note);
+    fine = !!(a.region && a.region.river_map === "JRC 90 m");
+    if (fine !== !!w.river90) out.push("This asset’s score reads the " + (fine ? "90 m" : "1 km") + " map; these squares are the " + (fine ? "1 km" : "90 m") + " map, so they can differ");
+    return out;
+  }
   // Brings the bar in line with the card's state: the chips, the asset, the year readout and slider, the scenario buttons, the
   // legend, the asset's own square, the notes of the view, the status line, the caption, and the colour of the squares. It never
   // replaces the slider, so it runs on every render.
@@ -793,8 +824,8 @@ window.__AFC__ = __CONFIG__;
         segHtml("data-cmp-year", YEAR_STOPS.map(function (y) { return [y, y === "today" ? "Today" : y]; }), S.cmp.year, function (y) { return y === "today" && chronicLayer(); }) +
         segHtml("data-cmp-scen", Object.keys(sc).map(function (s) { return [s, sc[s].label, sc[s].plain]; }), S.cmp.scen, S.cmp.year === "today");
     }
-    var r = on ? curReply() : null, notes = barNotes(r);
-    be("mb-legend").innerHTML = on ? legendHtml() : "";
+    var r = on ? curReply() : null, notes = barNotes(r).concat(riverNotes());
+    be("mb-legend").innerHTML = on ? legendHtml(r) : "";
     be("mb-own").textContent = lay.busy ? "" : ownLine(r, S.horizon);
     be("mb-own2").textContent = cmp && !lay.busy ? ownLine(r, viewB(), "On the right, this asset's square") : "";
     be("mb-notes").textContent = notes.join("; ");
@@ -897,7 +928,9 @@ window.__AFC__ = __CONFIG__;
     if (k === "sea") {                                                                             // no squares at Today: changes are measured from 1995-2014
       return view === "today" ? { key: "none", expr: CLEARC } : { key: viewLayer(r, view), expr: seaLevelFill(viewLayer(r, view), seaColours(), r.slr_bands_dm) };
     }
-    return k === "flood" ? { key: viewLayer(r, view), expr: floodFill(viewLayer(r, view), floodColours(), r.bands_dm) } : null;
+    if (k !== "flood") return null;
+    var fill = floodFill(viewLayer(r, view), floodColours(), r.bands_dm);
+    return { key: viewLayer(r, view), expr: r.mask ? riverFill(fill, viewLayer(r, view)) : fill };   // 90 m squares: the grey ones too
   }
   // The status line: view A's empty-window line; with Compare on, either that both sides draw alike (a climate layer: the same view; a flood
   // or sea level layer: the same map, named) or view B's empty-window line.
@@ -905,7 +938,7 @@ window.__AFC__ = __CONFIG__;
     var out = [emptyLine(r, S.horizon)], eb = "";
     if (S.cmp.on) {
       if (!sameFill(r)) eb = emptyLine(r, viewB());
-      else out.push(layKind() === "clim" ? "Both sides show the same view." : "Both sides use the same " + (layKind() === "sea" ? "sea level" : "flood") + " map (" + floodMapLabel(viewLayer(r, S.horizon), S.horizon) + ").");
+      else out.push(layKind() === "clim" ? "Both sides show the same view." : "Both sides use the same " + (layKind() === "sea" ? "sea level" : "flood") + " map (" + floodMapLabel(viewLayer(r, S.horizon), S.horizon, r) + ").");
     }
     if (eb) out.push("Right side: " + eb);
     return out.filter(Boolean).join(" ");
@@ -927,7 +960,13 @@ window.__AFC__ = __CONFIG__;
     if (a) {
       var key = lay.id + "|" + a.key, expr = a.expr;
       if (cmpJx !== null) { var b = fillFor(r, viewB()); key += "|" + b.key + "|" + cmpJx; expr = swipeFill(a.expr, b.expr, cmpJx, r.n); }
-      if (lay.painted !== key) { lay.painted = key; map.setPaintProperty("cells", "fill-color", expr); }
+      if (lay.painted !== key) {
+        lay.painted = key; map.setPaintProperty("cells", "fill-color", expr);
+        if (r.mask) {                                                  // 90 m squares: the lines through the caught ones, the same way
+          var la = jumpStroke(viewLayer(r, S.horizon));
+          map.setPaintProperty("frame-jump", "line-color", cmpJx === null ? la : swipeFill(la, jumpStroke(viewLayer(r, viewB())), cmpJx, r.n));
+        }
+      }
     }
     cmpPlace(x);
   }
@@ -946,17 +985,19 @@ window.__AFC__ = __CONFIG__;
     var f = [line("asset", box(c[0], c[1], c[2], c[3])), line("edge", box(nw[0], se[1], se[2], nw[3]))];
     if (k !== "clim") f.push(line("ring", ring(r.rings.near)));
     if (k === "sea") f.push(line("far", ring(r.rings.far)));
+    if (r.mask) f = f.concat(jumpLines(r));                        // 90 m squares: a line through each caught one
     return { type: "FeatureCollection", features: f };
   }
   function fitWindow(r, k) {
     var nw = floodSquare(r, 0, 0), se = floodSquare(r, r.n - 1, r.n - 1);
     var lat = function (v) { return Math.max(-85, Math.min(85, v)); };                              // Web Mercator stops at 85 degrees
-    map.fitBounds([[nw[0], lat(se[1])], [se[2], lat(nw[3])]], { padding: 20, maxZoom: k === "clim" ? 8 : 12, duration: 600 });
+    map.fitBounds([[nw[0], lat(se[1])], [se[2], lat(nw[3])]], { padding: 20, maxZoom: k === "clim" ? 8 : r.mask ? 15 : 12, duration: 600 });   // the 90 m window is 3.8 km across
   }
   function drawLayer(key, fit) {
     var r = lay.replies[key], k = layKind();
     if (!r || !map || !map.getSource("cells") || k === "off") return;
     lay.cur = key;
+    r = curReply();
     map.getSource("cells").setData(k === "clim" ? climSquares(r) : floodSquares(r, layFam()));
     map.getSource("frame").setData(frameOf(r, k));
     lay.painted = "";
@@ -973,8 +1014,12 @@ window.__AFC__ = __CONFIG__;
   function decodeFlood(res) {
     function bytes(b64) { var s = atob(b64), out = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
     res.river = bytes(res.river); res.coastal = bytes(res.coastal);
-    var want = res.layers.length * res.n * res.n;
+    var want = res.layers.length * res.n * res.n, w = res.river90;
     if (res.river.length !== want || res.coastal.length !== want) throw new Error("flood window size");
+    if (w) {                                                                                       // the 90 m river squares (c053)
+      w.river = bytes(w.river); w.mask = bytes(w.mask);
+      if (w.river.length !== w.layers.length * w.n * w.n || w.mask.length !== w.n * w.n) throw new Error("flood window size");
+    }
     return res;
   }
   // Shows the window of the selected asset for the layer on: from memory, else from the Worker. A reply is drawn only if its
@@ -1144,6 +1189,8 @@ window.__AFC__ = __CONFIG__;
       map.addSource("cells", { type: "geojson", data: EMPTY });
       map.addSource("frame", { type: "geojson", data: EMPTY });
       map.addLayer({ id: "cells", type: "fill", source: "cells", paint: { "fill-color": CLEARC, "fill-color-transition": { duration: 0 }, "fill-opacity": 0.6, "fill-antialias": false } }, "assets-halo");
+      map.addLayer({ id: "frame-jump", type: "line", source: "frame", filter: ["==", ["get", "kind"], "jump"],     // just above the squares
+        paint: { "line-color": CLEARC, "line-color-transition": { duration: 0 }, "line-width": 1 } }, "assets-halo");
       map.addLayer({ id: "frame-edge", type: "line", source: "frame", filter: ["==", ["get", "kind"], "edge"],
         paint: { "line-color": "#666666", "line-width": 1, "line-opacity": 0.8 } }, "assets-halo");
       map.addLayer({ id: "frame-far", type: "line", source: "frame", filter: ["==", ["get", "kind"], "far"],
@@ -1340,6 +1387,8 @@ window.__AFC__ = __CONFIG__;
   };
   function normH(h) { return String(h || "").toLowerCase().replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim(); }
   function mapHeaders(headers) {
+    // Open Exposure Data (OED 5.0.0) location file names, after normH(). They only fill a field no other column gave (c157).
+    var OED_ALIASES = { name: ["locname"], ref: ["locnumber"], country: ["countrycode"], value: ["buildingtiv"] };
     var map = {};
     headers.forEach(function (h, i) {
       var n = normH(h);
@@ -1353,6 +1402,13 @@ window.__AFC__ = __CONFIG__;
       else if (map.name == null && /\bname\b/.test(n)) map.name = i;
       else if (map.address == null && /address/.test(n)) map.address = i;
     });
+    // OED's names, last, so no column mapped above can move (c157)
+    headers.forEach(function (h, i) {
+      var n = normH(h);
+      Object.keys(OED_ALIASES).forEach(function (f) { if (map[f] == null && OED_ALIASES[f].indexOf(n) >= 0) map[f] = i; });
+    });
+    // The occupancy code is read only when the file has no type column at all; the server turns it into a type
+    if (map.type == null) headers.forEach(function (h, i) { if (map.oed_occupancy == null && normH(h) === "occupancycode") map.oed_occupancy = i; });
     return map;
   }
   function takeRows(rows, fileName) {
@@ -1418,7 +1474,7 @@ window.__AFC__ = __CONFIG__;
   // The map picture for the PDF. With a layer on, the picture is of the whole portfolio coloured by overall score, as the PDF's
   // caption says, with no squares and no hazard colours (maps in the PDF are a later item); the squares, the circles' hazard
   // colours and the camera come back afterwards. With Overall chosen it is the current view, as before.
-  var LAYER_LAYERS = ["cells", "frame-asset", "frame-ring", "frame-far", "frame-edge"];
+  var LAYER_LAYERS = ["cells", "frame-jump", "frame-asset", "frame-ring", "frame-far", "frame-edge"];
   function captureMap() {
     return new Promise(function (resolve) {
       if (!map) { resolve(null); return; }
@@ -1456,8 +1512,10 @@ window.__AFC__ = __CONFIG__;
     var assets = S.result.assets.map(function (a) {
       return { ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem, refused_point: a.refused_point };
     });
+    var unread = S.result.unread; // money figures not read, taken with the list they belong to (the map capture takes a moment)
     (fmt === "pdf" || fmt === "zip" ? captureMap() : Promise.resolve(null)).then(function (img) {
       var body = { format: fmt, assets: assets };
+      if (unread) body.unread = unread;
       if (img) body.image = img.replace(/^data:image\/jpeg;base64,/, "");
       return api("/api/export", body);
     }).then(function (res) {

@@ -9,6 +9,8 @@ import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT, attributionF
 import { LIMIT_HAZARDS, scenariosFor } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
 import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
+import { unreadNote } from "./sums.js";
+import { jumpLine, jumpCount, LEFT_OPENING } from "./river.js";
 
 const hex = (h) => { const n = parseInt(h.replace("#", ""), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 const C = { blue: hex("#357CA2"), blueDark: hex("#2B6585"), blueLight: hex("#ABC9DE"), stripe: hex("#E6EDF4"), line: hex("#D9E3EB"),
@@ -138,9 +140,10 @@ export const PDF_CHARTS = [
 export const PORTFOLIO_FLAG_COUNTS ="Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
 const PORTFOLIO_NO_FLAGS = "No view on page 1 uses data borrowed from another scenario or year. Flags for the other views are in the Notes columns of the Excel and CSV downloads.";
 
-// Whether a score's note means the view uses a value borrowed from another scenario or year (c036). Two kinds of note do not:
-// which river map the asset uses (written in every view, Today included) and the note that a scenario scored lower than another.
-const borrowedNote = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && !n.includes(": scored lower than under ");
+// Whether a score's note means the view uses a value borrowed from another scenario or year (c036). Three kinds of note do not:
+// which river map the asset uses (written in every view, Today included), that deep water beside it is left out (c220) and the
+// note that a scenario scored lower than another.
+const borrowedNote = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && !n.startsWith(LEFT_OPENING) && !n.includes(": scored lower than under ");
 
 // The flags of the portfolio PDF, for the views `H` of page 1: for each borrowed-value note, the views that carry it and the
 // located assets it applies to (in at least one of those views), in order of first sight over views, then assets, then hazards.
@@ -169,6 +172,8 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
   newPage(info.title);
   // Size 7.8 and a gap of 5 (c036): the longer paragraph then costs the "Most exposed assets" list no row.
   para(`${S.assets} asset${S.assets === 1 ? "" : "s"} screened, ${S.located} located. Scores run from 1 (Very low) to 5 (Very high) for each hazard; an asset's overall score is its highest hazard score, leaving out temperature rise (shown as an indicator). ${BASIS_NOTE}`, { width: image ? W * 0.5 : W, size: 7.8, color: C.muted });
+  // The money figures not read, when there are some (c216), in the answer's words. It takes room from the list below.
+  if (r.unread) para(unreadNote(r.unread), { width: image ? W * 0.5 : W, size: 7.8 });
   d.y -= 5;
   const topY = d.y;
   const tw = image ? W * 0.5 : W * 0.62;
@@ -223,6 +228,9 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     return `${x.label} ${num(p.value_2050)} (${num(p.climate_value_2050)})`;
   })).join(" · ");
   para(`Present value of losses ${r.var.startYear} to 2050, Green Book declining discount; total (of which climate change): ${pvLine}.`, { width: image ? tw : W, size: 7.8, color: C.muted });
+  // Where a 90 m depth is not relied on (c220): a pointer only, so that the list below keeps its rows; the names are under Flags.
+  const jumps = jumpCount(r.assets);
+  if (jumps) para(`River flood, ${jumps} asset${jumps === 1 ? "" : "s"}: the 90 m map reads deep water that AFC does not rely on; see Flags.`, { width: image ? tw : W, size: 7.8 });
   d.y -= 8;
   text("Most exposed assets, 2050 under SSP5-8.5", M, d.y, { f: bold, size: 9.5, color: C.blueDark });
   d.y -= 4;
@@ -301,7 +309,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     d.y = hy - 26;
   };
   newPage("Assets and scores");
-  para(`Overall scores for today and 2050; damage (% of value a year), downtime and working days lost to heat, and each hazard's score, for 2050 under SSP5-8.5 (very high emissions). Every scenario (SSP and RCP) and horizon to 2100 is in the Excel and CSV downloads.`, { color: C.muted });
+  para(`Overall scores for today and 2050; damage (% of value a year), downtime (floods: to full restoration) and working days lost to heat, and each hazard's score, for 2050 under SSP5-8.5 (very high emissions). Every scenario (SSP and RCP) and horizon to 2100 is in the Excel and CSV downloads.`, { color: C.muted });
   d.y -= 6;
   tableHead();
   r.assets.forEach((a, i) => {
@@ -327,6 +335,8 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
   para("Flags", { f: bold, size: 9, color: C.blueDark });
   for (const f of flags.list) para(`* ${f.note} (${f.assets} of ${flags.located} asset${flags.located === 1 ? "" : "s"}): ${f.views.map((h) => h.short).join("; ")}`, { size: 8 });
   para(flags.list.length ? PORTFOLIO_FLAG_COUNTS : PORTFOLIO_NO_FLAGS, { size: 8 });
+  const jump = jumpLine(r.assets);
+  if (jump) para(jump, { size: 8 });          // not borrowed data: no star
   d.y -= 4;
   para(r.method.impacts); d.y -= 4; para(r.method.var); d.y -= 8;
   for (const z of Z) {
@@ -387,10 +397,13 @@ const impN = (k) => (s) => s.impact?.[k] ?? null;
 const DAMAGE_PCT = col("Damage, % of value a year", (s) => (s.impact?.ead ?? 0) * 100, fix(3));
 const DAMAGE_A_YEAR = col("Damage a year", (s, a) => (a.value ? (s.impact?.ead ?? 0) * a.value : null), (v) => Math.round(v).toLocaleString("en-GB"));
 const DOWNTIME = col("Downtime days a year", imp0("downtime_days"), fix(1));
+// The flood PDFs name what their days are (c186): Hazus's time to full restoration, as their method page says. A short label, so
+// that the header stays on one line. Cyclones and wildfire keep "downtime": a recovery time.
+const RESTORATION = col("Restoration days a year", imp0("downtime_days"), fix(1));
 export const FIGURES = {
   river_flood: null,                                                  // filled below: the same columns as coastal flood
   coastal_flood: [col("1-in-100 depth (m)", imp0("d100"), fix(1)), DAMAGE_PCT, col("Without defences", (s) => (s.impact?.ead_unprotected ?? s.impact?.ead ?? 0) * 100, fix(3)),
-    DAMAGE_A_YEAR, DOWNTIME, col("Days affected a year", imp0("days_affected"), fix(1))],
+    DAMAGE_A_YEAR, RESTORATION, col("Days affected a year", imp0("days_affected"), fix(1))],
   tropical_cyclone: [col("Hurricane-force passes within 100 km a year, 1980-2024", (s) => s.value ?? null, fix(2)),
     col("1-in-100 wind, 1-minute (m/s)", (s) => (s.impact?.w100 != null ? s.impact.w100 / 0.88 : null), whole), DAMAGE_PCT, DAMAGE_A_YEAR, DOWNTIME],
   wildfire: [col("Land burnt a year, 2001-2020 (%)", (s) => s.value ?? null, fix(2)), col("Fire weather days, x 1995-2014", impN("fwi_ratio"), fix(1)),
@@ -472,13 +485,15 @@ export async function hazardPdfMaps(reader, asset, hazard) {
 }
 
 // A 7 x 7 legend swatch with its bottom left at (x, yy): an unfilled square for "outline" (dashed by the entry's `dash`), a short
-// line for "line", a dot for "circle", else a filled square (with a thin edge, so a white one shows).
+// line for "line", a dot for "circle", else a filled square (with a thin edge, so a white one shows), with a line from corner to
+// corner in `slash` when the entry has one.
 function swatch(d, e, x, yy) {
   const colour = hex(e.colour);
   if (e.shape === "outline") d.page.drawRectangle({ x, y: yy, width: 7, height: 7, borderColor: colour, borderWidth: 1, borderDashArray: e.dash });
   else if (e.shape === "line") d.page.drawLine({ start: { x, y: yy + 3.5 }, end: { x: x + 10, y: yy + 3.5 }, thickness: 2, color: colour });
   else if (e.shape === "circle") d.page.drawCircle({ x: x + 3.5, y: yy + 3.5, size: 3.2, color: colour });
   else d.page.drawRectangle({ x, y: yy, width: 7, height: 7, color: colour, borderColor: C.line, borderWidth: 0.5 });
+  if (e.slash) d.page.drawLine({ start: { x, y: yy }, end: { x: x + 7, y: yy + 7 }, thickness: 1, color: hex(e.slash) });
 }
 
 // The hazard PDF as bytes. `maps` is hazardPdfMaps' pair (null for a map that could not be drawn). If `stats` is an object it is

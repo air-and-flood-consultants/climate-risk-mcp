@@ -3,11 +3,13 @@
 import { Reader, GRIDS } from "./grids.js";
 import { HAZARDS, MONEY_HAZARDS, FLOOD_RINGS, scoreLocation, overall } from "./hazards.js";
 import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRIBUTION, APP, LIMITS, VAR, partsText } from "./config.js";
-import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL, FLOOD_RPS, JRC_RPS, jrcDepthAt, jrcRiverDepths } from "./impacts.js";
+import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL } from "./impacts.js";
+import { jrcPick, riverReading, cellDepth, mapNote, jumpLine, LEFT_NOTE, NO_CHANGE_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
 import { cleanAssets } from "./input.js";
 import { unreadNote } from "./sums.js";
 import { locateAll, countryCode, centreNote, problemText } from "./geocode.js";
 import { BASIS_NOTE } from "./exports.js";
+import { DOWNTIME_NOTE } from "./charts.js";
 
 const COUNTRIES = GRIDS.clim.countries || [];
 const SHORT = { "United States of America": "United States", "Dem. Rep. Congo": "DR Congo", "Central African Rep.": "Central African Republic",
@@ -45,7 +47,7 @@ export const METHOD = {
   scale: "Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon, leaving out temperature rise, which is shown as an indicator of background warming but not counted.",
   scenarios: partsText(SCENARIO_PARTS),
   impacts: `Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. ` +
-    `Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x ${VAR.heatLabourShare * 100}% (a typical labour share of revenue).`,
+    `Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x ${VAR.heatLabourShare * 100}% (a typical labour share of revenue). Flood downtime is the time to full restoration, not days closed: a building may be used, or trade, before then, and operations lost still counts every one of those days, net of recapture. Days affected by a flood count only the days the water is assumed to stay (3 for rivers, 1 for coasts), times the yearly chance of a flood.`,
   var: `Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. Present value to 2050 and to 2100 sums the expected annual losses from ${VAR.startYear}, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at the ${VAR.discountText}; damage over a horizon is capped at the asset's value. ` +
     "That total includes the loss the asset already faces at today's climate. The climate change part is the total minus what today's annual loss would add up to over the same years; the files also give the sums undiscounted. " +
     "The climate change part is measured from each dataset's baseline (1980 for the flood maps), so it includes change that has already happened, and for coastal flooding it also includes the land subsidence in the future maps. " +
@@ -96,73 +98,33 @@ function country(a) {
 }
 
 // ---------------------------------------------------------------- river depths from the JRC 90 m maps
-// Rules 4 and 5 of docs/METHODOLOGY.md, "River flood at 90 m". The window is the cells within 11 rows and columns of the
-// asset's cell (23 x 23, 1.019 km north to south), the same "within about 1 km" as the score's band 2.
-const JRC_WINDOW = 11;
-const I100 = FLOOD_RPS.indexOf(100);
-
-// Which 90 m curve an asset gets, from its window (Reader.jrcCells) and Aqueduct's 1980 100-year depth at the asset.
-// { J, clear }: J is the asset's depths in metres at JRC_RPS and clear the window's cells with no flag; or { reason }:
-// why the asset keeps Aqueduct's map.
-export function jrcPick(win, hist100) {
-  const own = win.cells.find((x) => x.dr === 0 && x.dc === 0);
-  if (!own) return { reason: "outside" };
-  const clear = win.cells.filter((x) => x.f === 0);
-  let J;
-  if (own.f & 6) {                                   // permanent water or not modelled (an address on the river): the deepest clear neighbour
-    const near = clear.filter((x) => Math.abs(x.dr) <= 1 && Math.abs(x.dc) <= 1);
-    if (!near.length) return { reason: own.f & 2 ? "water" : "no_data" };
-    J = JRC_RPS.map((_, i) => Math.max(...near.map((x) => x.d[i])) / 10);
-  } else {
-    if (own.f & 1) return { reason: "spurious" };    // a spurious depth area (a channel under 3,000 km2 with depths over 10 m, and 2 km round it)
-    J = own.d.map((b) => b / 10);
-  }
-  // JRC maps rivers over 500 km2 only: no water of any kind and no flood in the window, where Aqueduct is wet, means the maps
-  // disagree about whether there is a river. A flagged cell (a modelled channel, lake or the sea) counts as mapped.
-  // Wet at any return period counts as flood: a cell wet at 100 years but no data at 500 is not dry (rule 1 takes the running maximum).
-  if (!win.cells.some((x) => x.f & 3) && clear.every((x) => x.d.every((b) => b === 0)) && hist100 > 0) return { reason: "not_mapped" };
-  return { J, clear };
-}
+// The choice of map and the rules are river.js's, which the flood window of the card and the PDFs asks too.
+export { jrcPick };
 
 // Gives one asset its river depths: the 90 m map where rules 4 and 5 allow it (f.r and f1.riv_<layer> are replaced for
 // every layer, and f.r200 holds each layer's 200-year depth), else Aqueduct's as read. covered: the asset lies in a source tile's box; win: its window, null if the read failed.
 function riverMap(f, f1, binding, covered, win) {
-  if (!binding) return { map: "aqueduct1km", reason: "no_tiles" };
-  if (!covered) return { map: "aqueduct1km", reason: "outside" };
-  if (!win) return { map: "aqueduct1km", reason: "unavailable" };
-  const hist = (f.r.hist || []).map((x) => (x == null ? 0 : x));
-  const pick = jrcPick(win, hist[I100] || 0);
-  if (pick.reason) return { map: "aqueduct1km", reason: pick.reason };
-  const cells = pick.clear.map((x) => x.d.map((b) => b / 10));
+  const reading = riverReading(f, binding, covered, win);
+  if (reading.map !== "jrc90") return reading;
   f.r200 = {};
   for (const layer of GRIDS.flood.layers) {
-    const { depths, rho, d200 } = jrcRiverDepths(pick.J, hist, f.r[layer] || []);
+    const { depths, rho100, d200 } = reading.layers[layer];
     f.r[layer] = depths;
     f.r200[layer] = d200;
-    f1[`riv_${layer}`] = cells.reduce((m, J) => Math.max(m, jrcDepthAt(rho[I100], J)), 0);
+    f1[`riv_${layer}`] = reading.clear.reduce((m, x) => Math.max(m, cellDepth(x, rho100)), 0);
   }
-  return { map: "jrc90", flat: !hist.some((x) => x > 0) };
+  return { map: "jrc90", flat: reading.flat, ...(reading.left && { left: true }) };
 }
 
-const MAP_REASON = {
-  outside: "this point is outside the 90 m map",
-  water: "the 90 m map shows permanent water here",
-  no_data: "the 90 m map has no data here",
-  spurious: "the 90 m map flags this area as a possible modelling artefact",
-  not_mapped: "the 90 m map shows no river here, where the 1 km map does",
-  unavailable: "the 90 m tiles could not be read",
-};
-
-// The river flood score of each view gains one note. A copy of the notes: the coastal score shares the array.
+// The river flood score of each view gains the notes on its map. A copy of the notes: the coastal score shares the array.
 function noteRiver(a) {
-  const { riverMap: map, riverReason: reason, riverFlat: flat } = a.ctx;
-  const line = map === "jrc90" ? (flat ? "River flood: no 1 km change available here; today's 90 m depths are shown for every future" : null)
-    : MAP_REASON[reason] ? `River flood: the 1 km Aqueduct map is used here (${MAP_REASON[reason]})` : null;
-  if (!line) return;
+  const { riverMap: map, riverReason: reason, riverFlat: flat, riverLeft: left } = a.ctx;
   for (const h of HORIZONS) {
-    if (map === "jrc90" && !h.family) continue;                  // the missing change matters to the futures only
+    const lines = (map === "jrc90"
+      ? [left ? LEFT_NOTE : null, flat && h.family ? NO_CHANGE_NOTE : null]   // the missing change matters to the futures only
+      : [mapNote(reason)]).filter(Boolean);
     const s = a.scores.river_flood[h.id];
-    if (s) s.notes = [...(s.notes || []), line];
+    if (s && lines.length) s.notes = [...(s.notes || []), ...lines];
   }
 }
 
@@ -224,7 +186,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
     const tcr = tcRegion(code, row[3]);
     const river = riverMap(f, f1, !!env?.FLOOD_JRC, covered, win);
     a.ctx = { cls, region, vHalf: tcr.v_half, tcRegion: tcr.name, protRiv: c.prot_riv || 0, protCoast: c.prot_coast || 0,
-      riverMap: river.map, riverReason: river.reason || null, riverFlat: !!river.flat };
+      riverMap: river.map, riverReason: river.reason || null, riverFlat: !!river.flat, riverLeft: !!river.left };
     a.scores = scoreLocation(c, f, f1, f10, a.ctx);
     noteRiver(a);
     a.overall = overall(a.scores);
@@ -428,7 +390,7 @@ export function buildResult(run, today) {
       class: a.ctx ? { key: a.ctx.cls.key, label: a.ctx.cls.label, hazus: a.ctx.cls.hazus, recapture: a.ctx.cls.recapture } : null,
       region: a.ctx ? { flood_curve: CONTINENT_LABEL[a.ctx.region], wind_region: a.ctx.tcRegion, v_half: a.ctx.vHalf,
         river_protection: a.ctx.protRiv || 0, coastal_protection: a.ctx.protCoast || 0,
-        river_map: a.ctx.riverMap === "jrc90" ? "JRC 90 m" : "Aqueduct 1 km", ...(a.ctx.riverReason ? { river_map_reason: a.ctx.riverReason } : {}) } : null,
+        river_map: RIVER_MAP[a.ctx.riverMap], ...(a.ctx.riverReason ? { river_map_reason: a.ctx.riverReason } : {}) } : null,
     })),
     method: METHOD,
     attribution: ATTRIBUTION,
@@ -483,7 +445,10 @@ function modelText(r) {
   const worst = r.assets.filter((a) => a.overall).sort((a, b) => b.overall["ssp585_2050"].score - a.overall["ssp585_2050"].score || b.risk.per.ssp585_2050.ead_pct - a.risk.per.ssp585_2050.ead_pct).slice(0, 5);
   if (worst.length) {
     lines.push("Highest in 2050 under SSP5-8.5: " + worst.map((a) => `${a.name} (${L(a.overall["ssp585_2050"].score)}: ${a.overall["ssp585_2050"].drivers.map((d) => HAZARDS.find((z) => z.id === d).short).join(", ") || "no hazard above Low"}; expected damage ${a.risk.per.ssp585_2050.ead_pct.toFixed(2)}% of value a year, ${Math.round(a.risk.per.ssp585_2050.downtime_days * 10) / 10} downtime days, ${Math.round(a.risk.per.ssp585_2050.heat_lost_days * 10) / 10} working days lost to heat)`).join("; ") + ".");
+    lines.push(DOWNTIME_NOTE);
   }
+  const jump = jumpLine(r.assets);
+  if (jump) lines.push(jump);
   const centre = centreNote(r.assets);
   if (centre) lines.push(centre);
   const bad = r.assets.filter((a) => a.problem);

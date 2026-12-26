@@ -37,8 +37,9 @@ on the Air & Flood Consultants website.
   RCP4.5 and RCP8.5 (CMIP5).
 - **Scores you can explain.** Every hazard is banded 1 (Very low) to 5 (Very high) from a named physical measure,
   such as the depth of a 1-in-100-year flood or days a year above 35 C, with the value and data source behind it.
-- **Impacts.** Expected annual damage as a share of value (flood, cyclone wind, wildfire), downtime days, days
-  affected and working days lost to heat, from published damage and disruption curves for the asset type.
+- **Impacts.** Expected annual damage as a share of value (flood, cyclone wind, wildfire), downtime days (for floods,
+  to full restoration), days affected and working days lost to heat, from published damage and disruption curves for
+  the asset type.
 - **Value at risk.** With asset values (and optionally revenue): annual losses and the present value of losses to
   2050 and 2100 for each scenario, discounted at the HM Treasury Green Book declining rate. The card shows the
   climate change part beside each total; the files and text report also give the sums undiscounted and a 1-in-100 and a
@@ -188,7 +189,7 @@ One read-only tool, `screen_climate_risk`. Pass up to 60 assets a call (the Chat
 | `address`, `city`, `country` | one of these or coordinates | Looked up on OpenStreetMap Nominatim (25 a screening at most) |
 | `type` | no | Office, retail, hotel, hospital, clinic, care or nursing home, residential, data centre, warehouse and logistics, industrial or agricultural (free text is matched to these); sets the damage curves and heat work intensity. Give the kind of asset, not its name: free text is matched in a fixed order, so a name such as "Millennium House office" can match an earlier class (here residential, from "house"). A bare "DC" is not read as a data centre, as it often means distribution centre: write "data centre" or "distribution centre". A type the engine does not recognise is screened as an office and shown as "Office (assumed: type not recognised)"; with no type it shows "Office (assumed: no type given)". |
 | `value` | no | Asset value in any currency, for damage in money and the share of value at risk |
-| `revenue` | no | Annual revenue, rent or net operating income (same currency), to value disruption |
+| `revenue` | no | Annual revenue, rent or net operating income (same currency, above zero), to value disruption |
 | `ref` | no | Your own asset ID |
 
 ## Hazards, scenarios and data
@@ -337,6 +338,14 @@ the flood layer each of the 19 views reads. It is read-only: nothing is stored o
 It also gives the sea level band in decimetres (`slr_bands_dm`) and the two rings the flood scores look through
 (`rings`, in 1 km cells).
 
+Where the server has the 90 m river tiles (the optional `FLOOD_JRC` binding), the reply also says which map the point's
+river score reads (`river_map`: "JRC 90 m" or "Aqueduct 1 km"). For the 1 km map it says why (`river_map_reason`, and
+`river_note` in words). For the 90 m map it adds `river90`: a 41 x 41 window of the 90 m cells (about 3.8 km north to
+south) with the same kind of fields, `river` as base64 bytes (255 also for a cell whose depths are not used) and `mask`,
+one flag byte a cell (1 spurious depths, 2 permanent water, 4 not modelled or outside the map, 8 a cell whose depth AFC
+does not rely on, though its byte in `river` is still the depth). `river` and `coastal` above stay the 1 km windows. That
+reply is about 55 kB.
+
 `POST /api/hazard-window` with `{"lat": 25.7617, "lon": -80.1918, "hazard": "extreme_heat"}` returns AFC's band for each
 square of the 17 x 17 window of 0.25 degree climate cells round that point (about 470 km north to south), which the
 result card draws as its layer for the six climate hazards (`tropical_cyclone`, `wildfire`, `extreme_heat`,
@@ -352,7 +361,9 @@ stored or logged, and the reply is under 64 kB.
 assets on the server (the browser never supplies a score) and answers `{ url, filename, expires_in_hours }`, a private link
 kept for 24 hours. An asset with no usable point is not looked up here: it keeps the `problem` sent with it, or "Not located"
 if none was sent. The engine's own reason is given instead where a `refused_point` came with no `problem`, or where the
-asset's own `latitude` and `longitude` are out of range.
+asset's own `latitude` and `longitude` are out of range. An optional `"unread"` (`{"count": 1, "first": "12 mdr kr"}`, as
+`/api/screen` answers it when a value or revenue was not read) makes the CSV, workbook, PDF and ZIP say so; a count that is
+not a whole number from 1 to 500, or a `first` with no text, is ignored.
 With `"format": "hazard-pdf"` it makes the PDF of one asset and one hazard:
 `{"format": "hazard-pdf", "hazard": "coastal_flood", "assets": [{"name": "Rotterdam DC", "latitude": 51.952, "longitude": 4.045, "type": "warehouse", "value": 22000000}]}`.
 Send exactly one located asset and one of the nine hazard ids (`river_flood`, `coastal_flood`, `tropical_cyclone`, `wildfire`,
