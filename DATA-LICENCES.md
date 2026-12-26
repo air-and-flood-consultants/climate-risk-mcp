@@ -4,6 +4,7 @@ The code in this repository is licensed under the Apache License 2.0 (see [LICEN
 The hazard data and the published methods it uses belong to their authors and carry their own terms, set out below.
 They apply to the hazard tiles (`public/grids/`, the release download and the hosted copy) and to every screening,
 export and report the software produces. If you redistribute the tiles or publish results, keep these attributions.
+A PDF for one hazard carries the attributions of the data behind that hazard.
 
 **Changes made by Air & Flood Consultants (AFC):** every dataset below was resampled or summarised onto the
 screener's 0.25 degree or 30 arc-second grid, converted to scaled integers, cut into tiles and, for model output,
@@ -27,6 +28,7 @@ own derived results, not products of the data providers, who do not endorse them
 | GPW v4 rev 11 (CIESIN), via CCKP | Population density, to damp wildfire in dense urban areas | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Center for International Earth Science Information Network (CIESIN), Columbia University (2018), NASA SEDAC |
 | NASA Sea Level Projection Tool / IPCC AR6 WG1, via CCKP | Local sea level rise | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Fox-Kemper, B. et al. (2021) Ocean, Cryosphere and Sea Level Change, IPCC AR6 WG1 Chapter 9, doi:10.1017/9781009157896.011; Garner, G. G. et al. (2021) IPCC AR6 Sea Level Projections, version 20210809, doi:10.5281/zenodo.5914709; Kopp, R. E. et al. (2023) *Geoscientific Model Development* 16, 7461-7489, doi:10.5194/gmd-16-7461-2023. The authors require all three to be cited. Zenodo holds two deposits under this DOI (January and March 2022), both labelled version 20210809 (checked 23 December 2026); AFC took the layers from CCKP and has not confirmed which one CCKP used |
 | Natural Earth 1:50m admin 0 | Country of each asset | Public domain | naturalearthdata.com |
+| Natural Earth 1:10m coastline and admin 0 boundary lines (land), v5.1.2 | Coast and borders on the static maps | Public domain | www.naturalearthdata.com; cut into ten-degree tiles under public/basemap/ne10m/, coordinates rounded to 1/2000 degree (about 56 m) |
 
 **CMIP acknowledgement.** We acknowledge the World Climate Research Programme, which, through its Working Group on
 Coupled Modelling, coordinated and promoted CMIP5 and CMIP6. We thank the climate modelling groups for producing and
@@ -46,13 +48,14 @@ Team for developing and hosting the IPCC AR6 Sea Level Projection Tool.
 | Emanuel, K. (2011) *Weather, Climate, and Society* 3, 261-268; Eberenz, S. et al. (2021) *NHESS* 21, 393-415, doi:10.5194/nhess-21-393-2021 | Cyclone wind damage curve and regional calibration | Published method; Eberenz et al. CC BY 4.0 |
 | Foster, J. et al. (2021) *International Journal of Biometeorology*, doi:10.1007/s00484-021-02105-0 | Work capacity lost to heat | CC BY 4.0 |
 | IPCC AR6 WG1 Table 4.5 | Global warming by scenario, used to scale STORM future winds | Cited figures |
+| Open Exposure Data (OED) 5.0.0, Oasis Loss Modelling Framework, github.com/OasisLMF/ODS_OpenExposureData | Occupancy codes in uploaded files, matched to asset classes by AFC | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | HM Treasury (2026) Green Book Discount Rate Review: HM Treasury response, Box 1.A (updated 28 October 2026), www.gov.uk/government/publications/green-book-discount-rate-review-2026 | Discount rate: the Green Book declining schedule (3.00% for years 1 to 30, 2.50% for years 31 to 75, 2.25% for years 76 to 125) | Crown copyright, Open Government Licence v3.0, attribution (a documentation link, not a service the software calls) |
 
 ## Services the software calls
 
 | Service | When | Terms |
 | --- | --- | --- |
-| OpenStreetMap Nominatim (OpenStreetMap Foundation) | Only for assets given as addresses: at most 25 a screening, one a second, cached 24 hours | Data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/). Follow the [usage policy](https://operations.osmfoundation.org/policies/nominatim/): set `NOMINATIM_USER_AGENT` to your own app and contact when you run your own copy |
+| OpenStreetMap Nominatim (OpenStreetMap Foundation) | Only for assets given as addresses: at most 25 addresses a screening, up to three searches each, one a second, cached 24 hours | Data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/). Follow the [usage policy](https://operations.osmfoundation.org/policies/nominatim/): set `NOMINATIM_USER_AGENT` to your own app and contact when you run your own copy |
 | OpenFreeMap base map (result card only) | Background map in the ChatGPT or MCP Apps card | © OpenMapTiles © OpenStreetMap contributors |
 | Hosted tiles (stdio build) | When no local tiles are configured, tiles are fetched once from the Air & Flood Consultants endpoint and cached | Same data terms as above |
 

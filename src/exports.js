@@ -1,5 +1,7 @@
 // CSV and Excel (.xlsx) exports of a screening result. The .xlsx is written by hand (SpreadsheetML in a zip)
 // so the Worker needs no spreadsheet library.
+import { unreadNote } from "./sums.js";
+import { DOWNTIME_NOTE } from "./charts.js";
 
 const BAND_LABEL = [null, "Very low", "Low", "Medium", "High", "Very high"];
 
@@ -8,6 +10,8 @@ const rd = (v, n) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 1
 const famLabel = (r, h) => (h.family ? r.families[h.family] : "Baseline");
 const scenLabel = (r, h) => (h.family ? r.scenarios[h.family][h.scenario].label : "Today");
 const pvOf = (a, h) => (h.family ? a.risk?.pv?.[`${h.family}${h.scenario}`] : null);
+// "Located from" for a point that was refused (refused_point), in the CSV and the "Not located" sheet.
+const refusedFrom = (p) => (p.precision == null ? "coordinates (not usable)" : `${p.precision} (refused)`);
 
 // One row per asset and view (today, then each family, scenario and horizon).
 function rowsFor(r) {
@@ -21,7 +25,8 @@ function rowsFor(r) {
     "Undiscounted losses to 2050", "Undiscounted losses to 2100", "Notes"];
   const rows = [];
   for (const a of r.assets) {
-    const base = [a.ref, a.name, a.type, a.class?.label ?? null, a.country, a.location?.latitude, a.location?.longitude, a.location?.precision, a.value, a.revenue];
+    const at = a.location || a.refused_point, from = a.location ? a.location.precision : a.refused_point && refusedFrom(a.refused_point);
+    const base = [a.ref, a.name, a.type, a.class?.label ?? null, a.country, at?.latitude, at?.longitude, from, a.value, a.revenue];
     if (!a.overall) { rows.push([...base, ...Array(head.length - base.length - 1).fill(null), a.problem]); continue; }
     for (const h of H) {
       const k = a.risk.per[h.id], o = a.overall[h.id], pv = pvOf(a, h);
@@ -50,12 +55,13 @@ export const BASIS_NOTE = "Damage and disruption are expected annual figures fro
 export const SCORE_NOTE = "A score rates the hazard at the point. Damage is worked out separately: for floods, from curves for the asset's type and continent, after the protection standard; for cyclones, from modelled winds and a regional curve, where the score counts past storms. Only flooding, cyclones and wildfire have a damage figure, so a High score for heat or drought adds no damage. A High score can therefore sit beside a small damage figure, and the reverse.";
 
 // The sentences the CSV closes with (before its link); the ZIP's README (zipexport.js) says the same.
-export const csvClosing = (r) => `Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. The overall score is the highest hazard score, leaving out temperature rise (Warming), which is shown but not counted. ${BASIS_NOTE} ${SCORE_NOTE}`;
+export const csvClosing = (r) => `Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. The overall score is the highest hazard score, leaving out temperature rise (Warming), which is shown but not counted. ${DOWNTIME_NOTE} ${BASIS_NOTE} ${SCORE_NOTE}`;
 
 export function toCsv(r, footer) {
   const { head, rows } = rowsFor(r);
   const lines = [head, ...rows].map((row) => row.map(csvCell).join(","));
-  lines.push("", csvCell(`${csvClosing(r)} ${footer || ""}`));
+  // The money figures not read, when there are some (c216), in the answer's words, in a row of its own.
+  lines.push("", ...(r.unread ? [csvCell(unreadNote(r.unread))] : []), csvCell(`${csvClosing(r)} ${footer || ""}`));
   lines.push(csvCell(`Sources: ${r.attribution}`));
   return "﻿" + lines.join("\r\n") + "\r\n";
 }
@@ -153,6 +159,7 @@ export function xlsxSheets(r, footerUrl) {
     [["Physical climate risk screening", 8]],
     [[`Air & Flood Consultants · ${r.checked_on} · ${S.assets} assets, ${S.located} located` + (S.total_value ? ` · total value ${Math.round(S.total_value).toLocaleString("en-GB")}${partly}` : ""), 10]],
     sumPara(BASIS_NOTE),
+    ...(r.unread ? [sumPara(unreadNote(r.unread))] : []),
     [],
     [["Portfolio by view", 9]],
     [["View", 1], ...[5, 4, 3, 2, 1].map((b) => [BAND_LABEL[b], 1 + b]), ["High or Very high", 1], ["Share of value High or above", 1],
@@ -193,7 +200,7 @@ export function xlsxSheets(r, footerUrl) {
   // 3. Impacts: asset x view x hazard. The 1-in-100 wind is the 1-minute wind, as the card and the hazard PDFs give it: STORM's
   // 10-minute w100 divided by 0.88 (Bloemendaal et al. 2020b). Drought's days_affected is its longest dry spell, not days a year,
   // so it has a column of its own (c036). A reader by position keeps columns A to M.
-  const imp = [["Asset", "View", "Hazard", "Score", "What it means", "Expected annual damage %", "Damage % without defences", "Downtime days a year", "Days affected a year",
+  const imp = [["Asset", "View", "Hazard", "Score", "What it means", "Expected annual damage %", "Damage % without defences", "Downtime days a year (floods: to full restoration)", "Days affected a year",
     "Working days lost to heat", "1-in-100 flood depth (m)", "Damage % in a 1-in-100 event after flood protection", "Protection (1 in N years)",
     "1-in-100 wind, 1-minute (m/s)", "Longest dry spell (days)", "Notes"].map((t) => [t, 1])];
   for (const a of r.assets) {
@@ -246,7 +253,8 @@ export function xlsxSheets(r, footerUrl) {
     { name: "Method", xml: sheet(meth, { widths: methodWidths, ...layout(meth) }) },
   ];
   const missing = r.assets.filter((a) => a.problem);
-  if (missing.length) sheets.push({ name: "Not located", xml: sheet([["Asset", "Address given", "Problem"].map((t) => [t, 1]), ...missing.map((a) => [a.name, a.address, [a.problem, 7]])], { widths: [30, 40, 70] }) });
+  if (missing.length) sheets.push({ name: "Not located", xml: sheet([["Asset", "Address given", "Problem", "Latitude read", "Longitude read", "Read from"].map((t) => [t, 1]),
+    ...missing.map((a) => { const p = a.refused_point; return [a.name, a.address, [a.problem, 7], p?.latitude, p?.longitude, p && refusedFrom(p)]; })], { widths: [30, 40, 70, 14, 14, 24] }) });
   return sheets;
 }
 

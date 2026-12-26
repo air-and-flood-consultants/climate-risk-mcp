@@ -37,8 +37,9 @@ on the Air & Flood Consultants website.
   RCP4.5 and RCP8.5 (CMIP5).
 - **Scores you can explain.** Every hazard is banded 1 (Very low) to 5 (Very high) from a named physical measure,
   such as the depth of a 1-in-100-year flood or days a year above 35 C, with the value and data source behind it.
-- **Impacts.** Expected annual damage as a share of value (flood, cyclone wind, wildfire), downtime days, days
-  affected and working days lost to heat, from published damage and disruption curves for the asset type.
+- **Impacts.** Expected annual damage as a share of value (flood, cyclone wind, wildfire), downtime days (for floods,
+  to full restoration), days affected and working days lost to heat, from published damage and disruption curves for
+  the asset type.
 - **Value at risk.** With asset values (and optionally revenue): annual losses and the present value of losses to
   2050 and 2100 for each scenario, discounted at the HM Treasury Green Book declining rate. The card shows the
   climate change part beside each total; the files and text report also give the sums undiscounted and a 1-in-100
@@ -188,7 +189,7 @@ One read-only tool, `screen_climate_risk`. Pass up to 60 assets a call (the Chat
 | `address`, `city`, `country` | one of these or coordinates | Looked up on OpenStreetMap Nominatim (25 a screening at most) |
 | `type` | no | Office, retail, hotel, hospital, clinic, care or nursing home, residential, data centre, warehouse and logistics, industrial or agricultural (free text is matched to these); sets the damage curves and heat work intensity. Give the kind of asset, not its name: free text is matched in a fixed order, so a name such as "Millennium House office" can match an earlier class (here residential, from "house"). A bare "DC" is not read as a data centre, as it often means distribution centre: write "data centre" or "distribution centre". A type the engine does not recognise is screened as an office and shown as "Office (assumed: type not recognised)"; with no type it shows "Office (assumed: no type given)". |
 | `value` | no | Asset value in any currency, for damage in money and the share of value at risk |
-| `revenue` | no | Annual revenue, rent or net operating income (same currency), to value disruption |
+| `revenue` | no | Annual revenue, rent or net operating income (same currency, above zero), to value disruption |
 | `ref` | no | Your own asset ID |
 
 ## Hazards, scenarios and data
@@ -247,15 +248,20 @@ local knowledge, and commission site assessments where the screening points to h
 - River and coastal flood maps exclude surface water (pluvial) flooding, groundwater and waves, and today's coastal map
   has no land subsidence. The flood scores use the mapped depths. FLOPROS protection standards, not the defences at a
   site, lower only the damage, downtime and days affected; on the coast they apply only where FLOPROS records a standard
-  within 0.75 degree.
+  within 0.75 degree. A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or
+  within about 1 km. It can miss low built-up coasts, so check the national or local flood map.
 - Small rivers and streams are not in the river flood maps: the 90 m map (JRC) models rivers that drain more than
   500 km2, and the 1 km map (WRI Aqueduct) only rivers above a size threshold. A Very low river score can mean the river
   is not modelled. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level
   mapping, flat lowland rivers (no backwater) or the effect of bridges, levees and weirs. Future flood damage assumes
   defences are raised to keep today's standard.
 - Wind covers tropical cyclones only; extratropical windstorms such as the European winter storms are not modelled.
+- Today's count of days above 35 C is for a square of about 25 km and can be lower than a weather station in it records. A
+  Very low or Low heat score does not show that such days are rare at the site: check the national weather service's record.
 - Projections are ensemble medians; individual models and years vary widely around them.
-- Damage and disruption use generic curves for the asset type. Treat them as orders of magnitude for comparing assets.
+- Damage and disruption use generic curves for the asset type. Flood damage assumes no raised floor, 40% of the value never
+  damaged, and defences that hold to their standard; METHODOLOGY section 5 shows how much each matters. Treat results as
+  orders of magnitude for comparing assets.
 - Known weak spots, such as built-up coastal cities on the 1 km coastal maps and landscape fire near cities, are listed
   in [the methodology](docs/METHODOLOGY.md#7-known-weak-spots). Help fixing them is very welcome.
 
@@ -284,7 +290,7 @@ node bin/climate-risk-mcp.mjs
 
 ### Hazard data (tiles)
 
-The tiles (about 7,400 files, 520 MB) are not in git. Three ways to get them:
+The hazard tiles (about 7,400 files, 520 MB) are not in git; the coast and border tiles for the static maps (`public/basemap/ne10m/`, 417 files, about 1.8 MB) are. Three ways to get the hazard tiles:
 
 1. **Do nothing**: the stdio build fetches the tiles it needs from the hosted endpoint and caches them.
 2. **Download the release**: `grids-clim.tar` and `grids-flood.tar` from the
@@ -321,13 +327,24 @@ curl -s https://afc-climate-risk.airandfloodconsultants.workers.dev/api/screen \
 ```
 
 The reply has `structured` (every asset, hazard and view as JSON) and `text` (a short summary). Up to 250 assets a call.
+An asset that was not scored has a `problem`, and a `refused_point` where the point is known; its `precision` is null when
+the numbers cannot be a point.
 
 `POST /api/flood-window` with `{"lat": 51.952, "lon": 4.045}` returns the 1-in-100-year flood depths round one point,
 which the result card draws as its flood layer: a 41 x 41 window of the 1 km flood cells (about 38 km north to south),
-river and coastal, for all 7 flood layers, as base64 bytes in tenths of a metre (0 dry, 255 sea or no data), with the
-window's position, the depth bands of the flood score and the flood layer each of the 19 views reads. It is read-only:
-nothing is stored or logged, and the reply is about 33 kB. It also gives the sea level band in decimetres
-(`slr_bands_dm`) and the two rings the flood scores look through (`rings`, in 1 km cells).
+river and coastal, for all 7 flood layers, as base64 bytes in tenths of a metre (0 dry, or no tile for that 2 degree
+square, which can be open sea; 255 sea or no data), with the window's position, the depth bands of the flood score and
+the flood layer each of the 19 views reads. It is read-only: nothing is stored or logged, and the reply is about 33 kB.
+It also gives the sea level band in decimetres (`slr_bands_dm`) and the two rings the flood scores look through
+(`rings`, in 1 km cells).
+
+Where the server has the 90 m river tiles (the optional `FLOOD_JRC` binding), the reply also says which map the point's
+river score reads (`river_map`: "JRC 90 m" or "Aqueduct 1 km"). For the 1 km map it says why (`river_map_reason`, and
+`river_note` in words). For the 90 m map it adds `river90`: a 41 x 41 window of the 90 m cells (about 3.8 km north to
+south) with the same kind of fields, `river` as base64 bytes (255 also for a cell whose depths are not used) and `mask`,
+one flag byte a cell (1 spurious depths, 2 permanent water, 4 not modelled or outside the map, 8 a cell whose depth AFC
+does not rely on, though its byte in `river` is still the depth). `river` and `coastal` above stay the 1 km windows. That
+reply is about 55 kB.
 
 `POST /api/hazard-window` with `{"lat": 25.7617, "lon": -80.1918, "hazard": "extreme_heat"}` returns AFC's band for each
 square of the 17 x 17 window of 0.25 degree climate cells round that point (about 470 km north to south), which the
@@ -342,16 +359,22 @@ stored or logged, and the reply is under 64 kB.
 
 `POST /api/export` makes the card's downloads: `{"format": "csv" | "xlsx" | "pdf" | "zip", "assets": [...]}` re-scores the located
 assets on the server (the browser never supplies a score) and answers `{ url, filename, expires_in_hours }`, a private link
-kept for 24 hours. With `"format": "hazard-pdf"` it makes the PDF of one asset and one hazard:
+kept for 24 hours. An asset with no usable point is not looked up here: it keeps the `problem` sent with it, or "Not located"
+if none was sent. The engine's own reason is given instead where a `refused_point` came with no `problem`, or where the
+asset's own `latitude` and `longitude` are out of range. An optional `"unread"` (`{"count": 1, "first": "12 mdr kr"}`, as
+`/api/screen` answers it when a value or revenue was not read) makes the CSV, workbook, PDF and ZIP say so; a count that is
+not a whole number from 1 to 500, or a `first` with no text, is ignored.
+With `"format": "hazard-pdf"` it makes the PDF of one asset and one hazard:
 `{"format": "hazard-pdf", "hazard": "coastal_flood", "assets": [{"name": "Rotterdam DC", "latitude": 51.952, "longitude": 4.045, "type": "warehouse", "value": 22000000}]}`.
 Send exactly one located asset and one of the nine hazard ids (`river_flood`, `coastal_flood`, `tropical_cyclone`, `wildfire`,
 `extreme_heat`, `temperature_rise`, `precipitation_change`, `drought`, `sea_level_rise`), or the answer is 400. An asset at sea
 (see METHODOLOGY, section 2) answers 422 with the reason. The reply has the same three fields, and the file is named
 `AFC-climate-risk-screening-<date>-<asset name>-<hazard>.pdf`, where `<asset name>` is the name in lower case, in plain letters
 and digits with "-" between words, cut to 40 characters (`rotterdam-port-warehouse`). The PDF has four or five A4 landscape pages: the band for all 19
-views with the reasons, figures and flags for data borrowed from another scenario or year, two maps (today and 2050 under
-SSP5-8.5 for the five acute hazards; 2050 and 2100 under SSP5-8.5 for the four chronic ones), and the method, sources and
-limits that apply to that hazard. The server draws it when asked and keeps it for 24 hours.
+views with the reasons, figures and flags for data borrowed from another scenario or year or for a score lower than under a
+lower scenario, two maps (today and 2050 under SSP5-8.5 for the five acute hazards; 2050 and 2100 under SSP5-8.5 for the
+four chronic ones), and the method, sources and limits that apply to that hazard. The server draws it when asked and keeps
+it for 24 hours.
 
 With `"format": "zip"` the reply is the same three fields and the file is `AFC-climate-risk-screening-<date>.zip`, kept for 24
 hours. It holds the PDF summary, the Excel workbook and the CSV; the seven charts of the PDF summary as PNGs; for each of the 12
@@ -393,7 +416,7 @@ This repository is the source of the hosted endpoint and the ChatGPT app, so an 
 - Zoomed hazard maps for each asset, with toggles for asset, hazard, year and scenario.
 - Maps in the PDF reports, giving a report per asset and hazard.
 - A ZIP export with every chart and map as PNG, the PDF reports and the Excel workbook.
-- Better coastal flooding for built-up low ground (Deltares Global Flood Maps, a Low Elevation Coastal Zone).
+- Better coastal flooding for built-up low ground (corrected terrain with new storm tide levels).
 - Water stress (WRI Aqueduct 4.0) as a tenth hazard.
 
 ## About Air & Flood Consultants

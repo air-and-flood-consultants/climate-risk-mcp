@@ -5,6 +5,8 @@
 import { GRIDS } from "./grids.js";
 import { viewOf, climateOf, climateScores, bandMeasures, wildfireRaised, HAZARDS, BAND_MEASURES, FLOOD_DEPTH_BANDS_M, FLOOD_RINGS, SEA_LEVEL_DEPTH_BAND_M } from "./hazards.js";
 import { HORIZONS } from "./config.js";
+import { FLOOD_RPS } from "./impacts.js";
+import { riverReading, cellUsed, cellDepth, depthByte, depthJump, mapNote, NO_CHANGE_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
 
 // The flood layer draws 41 x 41 squares (20 either side of the asset's own), and the score's ring is the 3 x 3 around it.
 export const FLOOD_WINDOW_HALF = 20, FLOOD_RING = FLOOD_RINGS.near;
@@ -34,19 +36,61 @@ export const CLIMATE_CAPTION = {
 
 // The 1-in-100-year flood depth bytes (decimetres: 0 dry, 1 to 254 depth, 255 sea or no data) of the 41 x 41 squares round
 // (lat, lon), every layer, river and coastal, with the bands and rings the squares are coloured by and the view each horizon reads.
-// `river` and `coastal` are Uint8Arrays here; the route sends them as base64.
-export async function floodWindowReply(reader, lat, lon) {
+// `river` and `coastal` are Uint8Arrays here; the route sends them as base64. With the FLOOD_JRC binding (c053) the reply also
+// says which map the river score reads (`river_map`), and either why it is the 1 km one (`river_map_reason`, `river_note`)
+// or carries the river squares of the 90 m map (`river90`). `jrc: false` leaves all of that out, for a map that draws no river.
+export async function floodWindowReply(reader, lat, lon, { jrc = true } = {}) {
   const win = await reader.floodWindow(lat, lon, FLOOD_WINDOW_HALF);
   const flood = GRIDS.flood;
   const views = {};
   for (const h of HORIZONS) { const v = viewOf(h); views[h.id] = { layer: v.flood, notes: v.notes }; }
-  return {
+  const reply = {
     r0: win.r0, c0: win.c0, n: win.n, res: win.res, north: win.north, west: win.west,
     rp: 100, scale: flood.scale, nodata: flood.nodata, layers: win.layers,
     bands_dm: [1, Math.round(FLOOD_DEPTH_BANDS_M[4] * flood.scale), Math.round(FLOOD_DEPTH_BANDS_M[5] * flood.scale)], ring: FLOOD_RING,
     slr_bands_dm: [1, Math.round(SEA_LEVEL_DEPTH_BAND_M * flood.scale)], rings: { near: FLOOD_RINGS.near, far: FLOOD_RINGS.far },
     river: win.river, coastal: win.coastal, views,
     source: "WRI Aqueduct Floods v2 (Ward et al. 2020), CC BY 4.0",
+  };
+  return jrc && reader.env?.FLOOD_JRC ? { ...reply, ...(await river90Reply(reader, lat, lon, reply)) } : reply;
+}
+
+const RIVER90_SOURCE = "Baugh et al. (2024), JRC, Copernicus Emergency Management Service, CC BY 4.0, modified; change from WRI Aqueduct Floods v2 (Ward et al. 2020), CC BY 4.0";
+
+// The river part of the reply when the binding is there. One read of the 90 m cells within 20 rows and columns serves both:
+// the middle 23 x 23 is the score's own window, so riverReading (river.js) decides as it did for the score, and the squares
+// are read from the same curve at the same return period. A square is the asset's (the depth the score read), another cell
+// that is used (its own curve at the asset's return period), or 255 (flagged, or outside the 90 m grid: mask 4). A used
+// cell whose depth is not relied on (c219) keeps its depth in its byte and gets mask 8 (c220).
+async function river90Reply(reader, lat, lon, reply) {
+  const half = FLOOD_WINDOW_HALF, covered = reader.jrcAvailable(lat, lon);
+  const [f, wide] = await Promise.all([reader.floodPoint(lat, lon), covered ? reader.jrcCells(lat, lon, half).catch(() => null) : null]);
+  const near = wide && { ...wide, cells: wide.cells.filter((x) => Math.abs(x.dr) <= JRC_WINDOW && Math.abs(x.dc) <= JRC_WINDOW) };
+  const reading = riverReading(f, true, covered, near);
+  if (reading.map !== "jrc90") return { river_map: RIVER_MAP[reading.map], river_map_reason: reading.reason, river_note: mapNote(reading.reason) };
+  const g = GRIDS["flood-jrc"], n = 2 * half + 1, r0 = wide.r - half, c0 = wide.c - half, i100 = FLOOD_RPS.indexOf(100);
+  const river = new Uint8Array(reply.layers.length * n * n).fill(reply.nodata), mask = new Uint8Array(n * n).fill(4);
+  for (const x of wide.cells) {
+    const k = (x.dr + half) * n + (x.dc + half), own = x.dr === 0 && x.dc === 0;
+    mask[k] = x.f | (cellUsed(x) && depthJump(x.d) ? 8 : 0);   // the asset's own never gets 8: caught, it has no 90 m window
+    if (!own && !cellUsed(x)) continue;
+    reply.layers.forEach((name, li) => {
+      const s = reading.layers[name];
+      river[li * n * n + k] = depthByte(own ? s.depths[i100] : cellDepth(x, s.rho100));
+    });
+  }
+  const views = {};
+  for (const h of HORIZONS) {
+    const v = reply.views[h.id];
+    views[h.id] = { layer: v.layer, notes: reading.flat && h.family ? [...v.notes, NO_CHANGE_NOTE] : v.notes };
+  }
+  return {
+    river_map: RIVER_MAP.jrc90,
+    river90: {
+      r0, c0, n, res: g.res, north: g.lat0 - r0 * g.res, west: g.lon0 + c0 * g.res,
+      rp: reply.rp, scale: reply.scale, nodata: reply.nodata, layers: reply.layers, bands_dm: reply.bands_dm, rings: { near: JRC_WINDOW },
+      river, mask, views, source: RIVER90_SOURCE,
+    },
   };
 }
 

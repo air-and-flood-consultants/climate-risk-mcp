@@ -1,6 +1,6 @@
 // HTTP API the result card calls.
 //   POST /api/screen  { assets: [...] }                         -> full result (assets uploaded or pasted in the card)
-//   POST /api/export  { format: csv|xlsx|pdf|zip, assets: [...located], image?, bounds? } -> private link, kept 24 h (zip: the three files, the charts, the maps and the per-hazard PDFs in one ZIP)
+//   POST /api/export  { format: csv|xlsx|pdf|zip, assets: [...located], image?, bounds?, unread? } -> private link, kept 24 h (zip: the three files, the charts, the maps and the per-hazard PDFs in one ZIP)
 //   POST /api/export  { format: hazard-pdf, hazard, assets: [one located asset] }   -> one asset's one hazard as a PDF, same private link
 //   POST /api/flood-window { lat, lon }                          -> the 1-in-100-year flood depths round one point (the card's flood layer)
 //   POST /api/hazard-window { lat, lon, hazard }                 -> AFC's band, and the figures behind it, for the 17 x 17 climate squares round one point (the card's map layers for the six climate hazards)
@@ -61,21 +61,29 @@ function pointOf(a) {
 }
 
 // Re-scores the assets the card sends from their coordinates (the browser never supplies a score): { error } or { out }, the full result.
-// Only located assets are re-scored (no address searches); assets that weren't located keep their note.
+// Only located assets are re-scored (no address searches); assets that weren't located keep their note. One with a refused_point is
+// screened at that point, so that the engine refuses it by its own rule and keeps the point.
 async function rescore(list, env, origin) {
   const assets = list.slice(0, LIMITS.maxAssets).map((a) => {
-    const p = pointOf(a), has = !!p, lat = p?.lat, lon = p?.lon;
-    return { ref: a.ref, name: a.name, address: has ? null : a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue,
-      latitude: has ? lat : null, longitude: has ? lon : null, _given: a.address, _precision: a?.location?.precision, _found: a?.location?.found_as,
-      _problem: has ? null : (a.problem || "Not located") };
+    const p = pointOf(a), has = !!p, lat = p?.lat, lon = p?.lon, refused = has ? null : a.refused_point;
+    return { ref: a.ref, name: a.name, address: null, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue,
+      latitude: has ? lat : refused?.latitude ?? null, longitude: has ? lon : refused?.longitude ?? null,
+      _given: a.address, _precision: a?.location?.precision, _found: a?.location?.found_as, _read: refused?.precision,
+      _problem: has ? null : (a.problem || (refused ? null : "Not located")) };
   });
-  const run = await screenPortfolio(assets.map((a) => (a.latitude == null ? { ...a, address: null, name: a.name || "Asset" } : a)), env, { origin });
+  const run = await screenPortfolio(assets.map((a) => (a.latitude == null ? { ...a, name: a.name || "Asset" } : a)), env, { origin, search: false });
   if (run.error) return { error: run.error };
   run.assets.forEach((a, i) => {
     const src = assets[i];
     a.address = src._given || null;
     if (a.location) { if (src._precision) a.location.precision = String(src._precision).slice(0, 40); a.location.found_as = src._found ? String(src._found).slice(0, 300) : null; }
-    else a.problem = src._problem || a.problem;
+    else {
+      a.problem = src._problem || a.problem;
+      // the point was read back as coordinates: how it was first found is the text that was sent, on its refused_point or, for an
+      // asset sent as located and refused now, on its location
+      const how = src._read ?? src._precision;
+      if (a.refused_point && a.refused_point.precision != null && typeof how === "string" && how) a.refused_point.precision = how.slice(0, 40);
+    }
   });
   return { out: buildResult(run, today()).full };
 }
@@ -86,6 +94,13 @@ function jpeg(body) {
     const b = base64ToBytes(body.image);
     return b[0] === 0xff && b[1] === 0xd8 ? b : null;
   } catch { return null; }
+}
+
+// The card's count of money figures not read (c216). The card sends back the numbers the first screening read, so the server
+// cannot count the texts again. Checked, not trusted: anything malformed is ignored.
+function unreadOf(u) {
+  const first = typeof u?.first === "string" ? u.first.replace(/[\u0000-\u001f\s]+/g, " ").trim().slice(0, 30) : "";
+  return Number.isInteger(u?.count) && u.count >= 1 && u.count <= 2 * LIMITS.maxAssets && first ? { count: u.count, first } : null;
 }
 
 export async function handleApi(path, request, env, origin) {
@@ -114,6 +129,8 @@ export async function handleApi(path, request, env, origin) {
       const re = await rescore(body.assets, env, origin);
       if (re.error) return json({ error: re.error }, 422);
       const out = re.out;
+      const unread = out.unread || unreadOf(body.unread);   // the server's own count first: a text sent straight to this route
+      if (unread) out.unread = unread;
       const id = randomId();
       if (fmt === "zip") return await zipExport(out, id, jpeg(body), env, origin);   // awaited, so its own catch answers a throw
       let bytes;
@@ -131,7 +148,9 @@ export async function handleApi(path, request, env, origin) {
       const lat = body?.lat, lon = body?.lon;
       if (!isPoint(lat, lon)) return apiError("BAD_REQUEST", BAD_POINT);
       const reply = await floodWindowReply(new Reader(env, origin), lat, lon);
-      return json({ ...reply, river: bytesToBase64(reply.river), coastal: bytesToBase64(reply.coastal) });
+      const fine = reply.river90;                                  // the 90 m river squares (c053), only where the score reads that map
+      return json({ ...reply, river: bytesToBase64(reply.river), coastal: bytesToBase64(reply.coastal),
+        ...(fine ? { river90: { ...fine, river: bytesToBase64(fine.river), mask: bytesToBase64(fine.mask) } } : {}) });
     }
 
     // Read-only and stateless, like /api/flood-window: nothing is stored and no coordinate is logged.

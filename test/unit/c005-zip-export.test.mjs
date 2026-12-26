@@ -196,7 +196,7 @@ const REPORT_ID = "TESTTESTTESTTEST";
     PDF_CHARTS.forEach((p, i) => { p.make = (r) => { calls.push([i, r === full]); return originals[i](r); }; });
     pages = (await PDFDocument.load(await buildPdf({ result: full, image: null, reportId: REPORT_ID, info: REPORT, footerUrl: LINKS.pdfFooter }))).getPageCount();
   } finally { PDF_CHARTS.forEach((p, i) => { p.make = originals[i]; }); }
-  eq([calls, [7, 8].includes(pages)], [[0, 1, 2, 3, 4, 5, 6].map((i) => [i, true]), true], `PDF_CHARTS: buildPdf makes each of the seven once, in order, from its result, and the PDF has 7 or 8 pages (${pages})`);
+  eq([calls, check.PORTFOLIO_PAGES.includes(pages)], [[0, 1, 2, 3, 4, 5, 6].map((i) => [i, true]), true], `PDF_CHARTS: buildPdf makes each of the seven once, in order, from its result, and the PDF has ${check.PORTFOLIO_PAGES.join(" or ")} pages (${pages})`);
 
   // the seven PNGs of the 12-asset result
   const png7 = await Promise.all(made.map((c) => chartPng(c)));
@@ -314,17 +314,17 @@ let zip1, entries1, byName1;
     if (e.name.endsWith(".pdf") && /\/assets\//.test(e.name)) {
       if (Buffer.from(e.data.subarray(0, 5)).toString() !== "%PDF-") { badPdf++; continue; }
       const n = (await PDFDocument.load(e.data)).getPageCount();
-      if (n === 4) pages4++; else if (n === 5) pages5++; else badPdf++;
+      if (!check.HAZARD_PDF_PAGES.includes(n)) badPdf++; else if (n === 4) pages4++; else pages5++;
     }
   }
-  eq([badPng, badPdf, pages4 + pages5], [0, 0, 108], `ZIP contents: all 223 PNGs have the signature, and all 108 hazard PDFs start %PDF- and load with 4 or 5 pages (${pages4} of 4, ${pages5} of 5)`);
+  eq([badPng, badPdf, pages4 + pages5], [0, 0, 108], `ZIP contents: all 223 PNGs have the signature, and all 108 hazard PDFs start %PDF- and load with ${check.HAZARD_PDF_PAGES.join(" or ")} pages (${pages4} of 4, ${pages5} of 5)`);
 
   // the report files are the other downloads', made by the same functions from the same result
   const xlsx = readZip(byName1.get(`${ROOT}/report/${ROOT}.xlsx`).data), xlsxWant = readZip(await toXlsx(full, LINKS.exportFooter));
   eq(xlsx.entries.map((e) => [e.name, Buffer.from(e.data).toString("base64")]), xlsxWant.entries.map((e) => [e.name, Buffer.from(e.data).toString("base64")]), "ZIP contents: the .xlsx has the entries and bytes of toXlsx for the same result");
   eq(Buffer.from(byName1.get(`${ROOT}/report/${ROOT}.csv`).data).toString("base64"), Buffer.from(bytesOf(toCsv(full, LINKS.exportFooter))).toString("base64"), "ZIP contents: the .csv is toCsv's bytes for the same result");
   const pdfZip = await pdfPages(byName1.get(`${ROOT}/report/${ROOT}.pdf`).data), pdfWant = await pdfPages(await buildPdf({ result: full, image: null, reportId: REPORT_ID, info: REPORT, footerUrl: LINKS.pdfFooter }));
-  eq([[7, 8].includes(pdfZip.length), pdfZip.length === pdfWant.length, pdfZip.every((c, i) => c === pdfWant[i])], [true, true, true], `ZIP contents: the PDF summary has the page count (7 or 8: ${pdfZip.length}) and the inflated content streams of buildPdf for the same result and report id`);
+  eq([check.PORTFOLIO_PAGES.includes(pdfZip.length), pdfZip.length === pdfWant.length, pdfZip.every((c, i) => c === pdfWant[i])], [true, true, true], `ZIP contents: the PDF summary has the page count (${check.PORTFOLIO_PAGES.join(" or ")}: ${pdfZip.length}) and the inflated content streams of buildPdf for the same result and report id`);
 }
 
 // ---- test 5: the index equals the table
@@ -348,7 +348,7 @@ let zip1, entries1, byName1;
   const row = (ref, hazard, view) => body.find((r) => r.ref === ref && r.hazard === hazard && r.view === view);
   eq([row("P02", "sea_level_rise", "ssp585_2100").notes, row("P02", "coastal_flood", "ssp585_2050").notes], ["SSP: flood maps from the matching RCP; Flood maps: 2080 shown for 2100", "SSP: flood maps from the matching RCP"], "index: P02 sea level rise 2100 and coastal flood 2050 carry their flood map's flags");
   const p02 = row("P02", "coastal_flood", "ssp585_2050");
-  eq([p02.asset, p02.view_label, p02.grid, p02.squares, p02.square_deg, p02.north, p02.west, p02.score, p02.basemap], ["Rotterdam port warehouse", "2050 SSP5-8.5", "flood", "41", "0.008333", "52.125", "3.875", String(A.P02.scores.coastal_flood.ssp585_2050.score), ""], "index: P02 coastal flood 2050's row is the worked example (north 52.125, west 3.875, 0.008333 degrees, 41 squares; no basemap until c099)");
+  eq([p02.asset, p02.view_label, p02.grid, p02.squares, p02.square_deg, p02.north, p02.west, p02.score, p02.basemap], ["Rotterdam port warehouse", "2050 SSP5-8.5", "flood", "41", "0.008333", "52.125", "3.875", String(A.P02.scores.coastal_flood.ssp585_2050.score), "ne10m"], "index: P02 coastal flood 2050's row is the worked example (north 52.125, west 3.875, 0.008333 degrees, 41 squares; basemap ne10m since c099 built the tiles)");
   ok(/^\d+\.\d$|^sea or no data$/.test(p02.own_square), `index: a flood square's own depth is metres to 1 dp (${p02.own_square})`);
   ok(A.P10.location.latitude < 0 && /^-\d/.test(row("P10", "coastal_flood", "ssp585_2050").north), `index: ${A.P10.name} (south of the equator) has a negative north with no "'" before it (${row("P10", "coastal_flood", "ssp585_2050").north})`);
   ok(A.P04.location.longitude < 0 && /^-\d/.test(row("P04", "coastal_flood", "ssp585_2050").west) && !body.some((r) => r.north.startsWith("'") || r.west.startsWith("'")), `index: ${A.P04.name} (west of Greenwich) has a negative west with no "'" before it (${row("P04", "coastal_flood", "ssp585_2050").west})`);

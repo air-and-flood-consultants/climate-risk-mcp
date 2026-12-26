@@ -54,7 +54,7 @@ export function configure(env = {}) {
 export const LIMITS = {
   maxAssets: 250, // rows screened in one go (card upload)
   maxAssetsTool: 60, // rows the model may pass in a tool call
-  maxGeocode: 25, // addresses looked up per screening (Nominatim allows 1 a second); the rest need coordinates
+  maxGeocode: 25, // addresses (not searches: up to three each) looked up per screening (Nominatim allows 1 a second); the rest need coordinates
   geocodeCacheSeconds: 86400, // lookups cached on Cloudflare for 24 hours, no longer
   zipMapAssets: 12, // assets that get maps and per-hazard PDFs in the ZIP export (the most exposed, when there are more); AFC's choice (c005)
 };
@@ -126,16 +126,41 @@ export const BANDS = [
   { score: 5, label: "Very high", colour: "#D73027", ink: "#ffffff" },
 ];
 
-export const ATTRIBUTION =
-  "Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. " +
-  "River flood depths today, where the 90 m map is used: Baugh et al. (2024), JRC, Copernicus Emergency Management Service, CC BY 4.0, modified. " +
-  "Flood protection: FLOPROS (Scussolini et al. 2016), CC BY 3.0. " +
-  "Climate indicators: World Bank Climate Change Knowledge Portal, CMIP6 0.25 degree ensemble (CC BY 4.0), and the IPCC AR6 Interactive Atlas CMIP5 dataset (Iturbide et al. 2022), CC BY 4.0. " +
-  "Tropical cyclones: NOAA NCEI IBTrACS v04r01 (Knapp et al. 2010), public domain; STORM wind speed return periods (Bloemendaal et al. 2020, 2022), CC0. " +
-  "Wildfire: GFED5 burned area (Chen et al. 2023), CC BY 4.0; fire weather days from Quilcaille et al. (2023), CC BY 4.0; population density from GPW v4 rev 11 (CIESIN) via World Bank CCKP, CC BY 4.0. " +
-  "Sea level: IPCC AR6 sea level projections (Fox-Kemper et al. 2021, doi:10.1017/9781009157896.011; Garner et al. 2021, doi:10.5281/zenodo.5914709; Kopp et al. 2023, doi:10.5194/gmd-16-7461-2023), via the NASA Sea Level Projection Tool and World Bank CCKP, CC BY 4.0. " +
-  "Damage and disruption: JRC global flood depth-damage functions (Huizinga et al. 2017, European Commission, CC BY 4.0, rescaled by AFC); FEMA Hazus flood and hurricane technical manuals; Emanuel (2011) and Eberenz et al. (2021) wind impact functions (CC BY 4.0); Foster et al. (2021) work capacity function (CC BY 4.0). " +
-  "Address search © OpenStreetMap contributors (ODbL), via Nominatim. Country boundaries: Natural Earth (public domain).";
+// A text in tagged parts (c166): the whole text for the card, the portfolio files and the public pages, and for a hazard
+// PDF only the parts that bear on its hazard. A part is { text, hazards }, or { head, items: [{ text, hazards }], tail }
+// whose items are joined with "; "; `hazards` is "all" or a list of hazard ids. A part goes to the hazards whose scores,
+// figures or flags it describes. With no hazard every part and item is kept; a part with no items left is dropped; the
+// parts are joined with one space.
+export function partsText(parts, hazard) {
+  const keep = (p) => hazard == null || p.hazards === "all" || p.hazards.includes(hazard);
+  return parts.map((p) => {
+    if (!p.items) return keep(p) ? p.text : null;
+    const items = p.items.filter(keep);
+    return items.length ? p.head + items.map((i) => i.text).join("; ") + p.tail : null;
+  }).filter((t) => t != null).join(" ");
+}
+
+// The data credits. A hazard PDF carries the credits of the data behind its own figures and maps (DATA-LICENCES.md), so
+// a new credit is tagged with every hazard that uses the data.
+export const ATTRIBUTION_PARTS = [
+  { text: "Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0.", hazards: ["river_flood", "coastal_flood", "sea_level_rise"] },
+  { text: "River flood depths today, where the 90 m map is used: Baugh et al. (2024), JRC, Copernicus Emergency Management Service, CC BY 4.0, modified.", hazards: ["river_flood"] },
+  { text: "Flood protection: FLOPROS (Scussolini et al. 2016), CC BY 3.0.", hazards: ["river_flood", "coastal_flood"] },
+  { text: "Climate indicators: World Bank Climate Change Knowledge Portal, CMIP6 0.25 degree ensemble (CC BY 4.0), and the IPCC AR6 Interactive Atlas CMIP5 dataset (Iturbide et al. 2022), CC BY 4.0.", hazards: ["wildfire", "extreme_heat", "temperature_rise", "precipitation_change", "drought"] },
+  { text: "Tropical cyclones: NOAA NCEI IBTrACS v04r01 (Knapp et al. 2010), public domain; STORM wind speed return periods (Bloemendaal et al. 2020, 2022), CC0.", hazards: ["tropical_cyclone"] },
+  { text: "Wildfire: GFED5 burned area (Chen et al. 2023), CC BY 4.0; fire weather days from Quilcaille et al. (2023), CC BY 4.0; population density from GPW v4 rev 11 (CIESIN) via World Bank CCKP, CC BY 4.0.", hazards: ["wildfire"] },
+  { text: "Sea level: IPCC AR6 sea level projections (Fox-Kemper et al. 2021, doi:10.1017/9781009157896.011; Garner et al. 2021, doi:10.5281/zenodo.5914709; Kopp et al. 2023, doi:10.5194/gmd-16-7461-2023), via the NASA Sea Level Projection Tool and World Bank CCKP, CC BY 4.0.", hazards: ["sea_level_rise"] },
+  { head: "Damage and disruption: ", tail: ".", items: [
+    { text: "JRC global flood depth-damage functions (Huizinga et al. 2017, European Commission, CC BY 4.0, rescaled by AFC)", hazards: ["river_flood", "coastal_flood"] },
+    { text: "FEMA Hazus flood and hurricane technical manuals", hazards: ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"] },
+    { text: "Emanuel (2011) and Eberenz et al. (2021) wind impact functions (CC BY 4.0)", hazards: ["tropical_cyclone"] },
+    { text: "Foster et al. (2021) work capacity function (CC BY 4.0)", hazards: ["extreme_heat"] },
+  ] },
+  { text: "Address search © OpenStreetMap contributors (ODbL), via Nominatim.", hazards: "all" },
+  { text: "Country boundaries: Natural Earth (public domain).", hazards: "all" },
+];
+export const ATTRIBUTION = partsText(ATTRIBUTION_PARTS);
+export const attributionFor = (hazard) => partsText(ATTRIBUTION_PARTS, hazard);
 
 // The map in the result card.
 export const MAP = {
