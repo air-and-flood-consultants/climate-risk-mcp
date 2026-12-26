@@ -98,8 +98,9 @@ claude mcp add climate-risk -- npx -y github:air-and-flood-consultants/climate-r
 
 Air & Flood Consultants publishes this engine as the **Climate Risk Screener** app for ChatGPT, with an interactive
 result card: a world map coloured by risk, a sortable table, charts, CSV or Excel upload of up to 250 assets, and
-downloads. It has been submitted to OpenAI and will appear in the ChatGPT app directory once review is complete.
-Until then, ChatGPT users with developer mode turned on can add the hosted endpoint as a custom connector.
+downloads. It is in the ChatGPT app directory:
+[Climate Risk Screener](https://chatgpt.com/plugins/plugin_asdk_app_6b12da079ec08191b78168de14289c40). ChatGPT users with
+developer mode turned on can also add the hosted endpoint as a custom connector.
 
 ### OpenAI Codex
 
@@ -167,7 +168,7 @@ Excel, PDF and CSV files. An excerpt of the Markdown, for three assets (real out
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Canary Wharf office | United Kingdom | 2 Low | 3 Medium | 5 Very high | Wildfire, Drought | 0.000% → 0.000% | 0.0 → 0.0 |
 | 2 | Phoenix logistics hub | United States | 5 Very high | 5 Very high | 5 Very high | Heat | 0.072% → 0.102% | 35.1 → 42.9 |
-| 3 | Rotterdam port warehouse | Netherlands | 2 Low | 3 Medium | 4 High | Wildfire, Drought, Sea level | 0.006% → 0.010% | 0.0 → 0.0 |
+| 3 | Rotterdam port warehouse | Netherlands | 2 Low | 3 Medium | 4 High | Wildfire, Drought | 0.006% → 0.010% | 0.0 → 0.0 |
 
 > **Why the High and Very high scores (2050, SSP5-8.5)**
 > - **Phoenix logistics hub**: River flood 4 High (1.4 m deep in a 1-in-100-year river flood); Heat 5 Very high
@@ -201,10 +202,10 @@ One read-only tool, `screen_climate_risk`. Pass up to 60 assets a call (the Chat
 | Tropical cyclones | Hurricane and typhoon-force passages within 100 km, 1980-2024; damage from wind return periods | NOAA IBTrACS, STORM |
 | Wildfire | Share of the land within about 25 km burnt each year; damage damped where people live densely and scaled by fire weather | GFED5, Quilcaille et al. 2023, GPW v4 |
 | Extreme heat | Days above 35 C or with a heat index of 39 C or more; working days lost | World Bank CCKP CMIP6, IPCC AR6 Atlas CMIP5 |
-| Temperature rise | Change in mean annual temperature from 1995-2014 | CCKP CMIP6, AR6 Atlas CMIP5 |
+| Temperature rise | Change in mean annual temperature from 1995-2014; shown, not counted in the overall score | CCKP CMIP6, AR6 Atlas CMIP5 |
 | Changing rainfall | Change in annual rainfall or in the wettest 5 days | CCKP CMIP6, AR6 Atlas CMIP5 |
 | Drying and drought | Change in SPEI-12 and the longest dry spell | CCKP CMIP6 |
-| Sea level rise | Coastal 1-in-100-year flood area with sea level rise, local projected rise | Aqueduct coastal maps, NASA / IPCC AR6 via CCKP |
+| Sea level rise | Coastal 1-in-100-year flood area with sea level rise, local projected rise; shown, not counted in the overall score | Aqueduct coastal maps, NASA / IPCC AR6 via CCKP |
 
 Every band, threshold, curve and source, with the checks made against historical events, is in
 [docs/METHODOLOGY.md](docs/METHODOLOGY.md). Licences and attributions are in [DATA-LICENCES.md](DATA-LICENCES.md).
@@ -249,7 +250,8 @@ local knowledge, and commission site assessments where the screening points to h
   has no land subsidence. The flood scores use the mapped depths. FLOPROS protection standards, not the defences at a
   site, lower only the damage, downtime and days affected; on the coast they apply only where FLOPROS records a standard
   within 0.75 degree. A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or
-  within about 1 km. It can miss low built-up coasts, so check the national or local flood map.
+  within about 1 km. It can miss low built-up coasts, and a wet square can be too shallow, so check the national or
+  local flood map.
 - Small rivers and streams are not in the river flood maps: the 90 m map (JRC) models rivers that drain more than
   500 km2, and the 1 km map (WRI Aqueduct) only rivers above a size threshold. A Very low river score can mean the river
   is not modelled. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level
@@ -397,7 +399,7 @@ npm run test:unit
 npm run test:stdio
 ```
 
-The unit suite (no network once the tiles are there) pins a few of the scores of a 12-asset sample portfolio on six
+The unit suite (no network once the tiles are there) pins a few of the scores of a 12-asset sample portfolio on five
 continents exactly, holds a few more to lower bounds and checks rules that every asset must meet; it also checks the
 impact curves against published reference values, and covers the exports, the HTTP API and MCP for both card and text
 clients. `npm run test:e2e` runs the official MCP client against a running Worker.

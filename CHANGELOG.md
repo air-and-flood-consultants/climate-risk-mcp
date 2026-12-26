@@ -9,6 +9,56 @@ warming, that it also falls in 14 of the other 28, and that this checks directio
 drought band in 2050 under SSP2-4.5 is dry already and that the engine's rainfall rises on about three quarters of the band's land, so a
 high score in dry land does not mean less rain. Two references are added. Documents only: no score, band, figure or text that the tool
 returns changes.
+### Changed: sea level rise is shown and scored, not counted in the overall score (c243)
+
+**Warning: overall scores at coastal sites can fall by one band in 2030, 2050 and 2100.** Nothing changes for today. If
+you reported an overall score that sea level rise alone had set, the same site now reads one band lower. The hazard data
+have not changed. Sea level rise read the same flood map as coastal flooding, with lower cuts. The number of assets, and
+the share of value, at High or above can fall too, where the mapped water is under 0.5 m deep (4 High to 3 Medium): none
+in the sample, 3 of the 47 public coastal benchmark sites. A lower overall score is not a finding that the site is safer
+from the sea: the coastal flood map can miss low built-up coasts, a wet square can be too shallow, and a coastal city
+sinking faster than modelled can flood sooner and deeper than shown. Check the national or local flood map.
+
+- **In the 12 sample sites,** 10 of 216 future views change, all at the Rotterdam port warehouse: 3 Medium to 2 Low in
+  2030 in every scenario, and in 2050 and 2100 under SSP1-2.6 and RCP2.6. Jakarta stays 5 Very high in every view and has
+  one hazard fewer at High or above. The sample portfolio was read on the maps that ship with the server, without the
+  90 m river maps, whose river flood scores can differ at a site.
+- **At the 47 sites of the 49 public coastal benchmark cases,** read on the same maps, 7 sites fall in 89 of 846 future
+  views: 44 from 4 to 3 (Kingston Seymour, Mablethorpe and Skegness), 40 from 3 to 2 (Tynemouth, San Diego's Santa Fe
+  Depot and San Francisco's Coit Tower) and 5 from 2 to 1 (San Francisco's Transamerica Pyramid). 12 of the 47 have one
+  hazard fewer at High or above. At Mablethorpe and Skegness the map reads 0.1 m today, where Environment Agency sea
+  levels and ground heights give at least 1.1 m and 1.0 m without the defences, so Medium is probably too low there; at
+  Kingston Seymour the map also reads shallower than they give (0.1 m against at least 0.2 m). At the four sites that
+  fall from 3 to 2 or from 2 to 1, AFC's reviewed checks expect no flood water (methodology, section 7).
+- A fall is never more than one band. The sea level rise row, its score, its text and the local rise in metres are
+  unchanged. Coastal flooding still reads the future maps, which include sea level rise.
+- **Values of the result that change:** `overall[h].score`, `.chronic`, `.drivers` and `.high_count`, the portfolio
+  counts and `high_hazards_2050_ssp585`. `summary.by_horizon[h].top_hazards` can hold five entries where it held four,
+  and `indicator: true` now also appears on sea level rise. No field is added, removed or renamed.
+- **Order.** Five lists follow the overall score and can change order. Four read 2050 under SSP5-8.5: which assets get
+  maps and PDFs in the ZIP, "Highest in 2050" in the short summary, the first 12 in the text report's "Why" list and the
+  portfolio PDF's "Most exposed assets". The fifth is the card's table when sorted by Overall, which breaks ties by the
+  count at High or above, in any future view.
+- **Words.** Where an output called the sea level score a change from 1995-2014, it now says what it is. "No hazard above
+  Low" reads "no counted hazard above Low" ("none counted above Low" in the text report's table). The hazard tables say
+  that temperature rise, too, is not counted. The README's limit on a Very low coastal score now says that a wet square
+  can be too shallow. The card's file differs.
+- No damage, downtime, value at risk or tool definition changes.
+- Tests: `test/unit/c243-sea-level-indicator.test.mjs`. Expected values changed to follow this: in `test/unit.mjs`, two
+  indicators where there was one, a High count of 3 where sea level rise 4 made it 4, and the sea level wording of the
+  no-Today cell and map; c042's before-and-after table is now computed with temperature rise alone left out, so its
+  figures are as published; the sentences on the overall score, also in c162's and c186's tests; and the README sentence
+  on a Very low coastal score, in c149's test.
+### Documented: how STORM's winds reach an asset, and other corrections to the documents (c189)
+
+Words only: no score, figure, card, download or tool text changes.
+
+- METHODOLOGY said that STORM's cyclone winds are interpolated to the asset. An asset reads one 0.1 degree STORM pixel, the one
+  kept at the nearest 0.25 degree grid point. The text and the data table now say so.
+- The 12 sample assets are on five continents, not six (METHODOLOGY, README).
+- The README says that the ChatGPT app is in the directory.
+- Clearer words: North America's shallow flood damage (section 5), when open sea is drawn grey-blue (section 2), and which
+  storage and distribution texts set a class (section 7). c182's and c205's entries below name a few more cases.
 
 ### Changed: the coastal limits say that a wet square can be too shallow, and four lines are corrected (c242)
 
@@ -433,17 +483,19 @@ farm, shop, hospital, clinic or office no longer sets the class. No class, class
     agricultural, and "Office and electricity distribution site" from industrial to office.
   - "Energy storages" moves from industrial to the assumed office: "energy" before "storage" is now read only where the
     two words end as written, as "battery" and "electricity" already were.
-  - "Battery farm and BESS" moves from industrial to agricultural, through `farm`. "Power transmission and distribution
-    equipment", which can be a supplier's store, becomes industrial.
+  - "Battery farm and BESS" and "Turbine farm and BESS" move from industrial to agricultural, through `farm`. "Power
+    transmission and distribution equipment", which can be a supplier's store, becomes industrial.
 - **Left alone.**
   - Still warehouses: "Power supply and distribution" (a power supply is also a product), "Transmission and distribution",
     "Electrical distribution", "Electrical distribution company", "Electrical distribution centre", "Energy distribution",
     "Energy distribution company" and "Energy distribution centre" (each can be a wholesaler or a store of goods), "Solar
     farm with large-scale storage" and "Solar thermal plant with storage" (any other word before "storage"), "Solar power
     generation plant site with storage" (more than two of the listed words), "Power plant with storage" (a plant can store
-    goods) and the texts c167 lists under "Left alone".
+    goods) and the texts c167 lists under "Left alone". So are "Solar farm storage", "Wind farm storage", "Solar park
+    storage" and "Solar (PV) storage".
   - "Electricity transmission" on its own matches nothing and stays the assumed office.
-  - Still industrial, where the battery rule does not reach: "Office tower and BESS", "Hospital wing and BESS",
+  - Still industrial, where the battery rule does not reach: "Office tower and BESS", "Retail warehouse and BESS",
+    "Hospital wing and BESS",
     "Office/BESS", "Office, BESS", "Bank and BESS", "Drugstore and battery storage", "Supermall and BESS" and "Minimall and
     BESS". The list is matched from the start of a word, as matching inside words would also move "Small site and BESS"
     and "Small unit and BESS" from industrial to the assumed office ("small" ends in "mall").
@@ -497,14 +549,16 @@ or tool definition changes: `/api/flood-window` replies as before, and only the 
   tiles, the river map marks as sea 99.6% of the cells that the coastal map marks as sea, and 87.8% of those beside a cell
   that is not sea.
 - What can still show white over sea: a square with neither tile that a coast crosses (561) or that has no climate tile
-  (6,184: open ocean away from land, and inland Antarctica); on the coastal and sea level maps, a square with a river tile
+  (6,184: open ocean away from land, and inland Antarctica) or that has a population figure but no coast (13); on the
+  coastal and sea level maps, a square with a river tile
   and no coastal tile (a coast crosses 144 of them); on the river map, a square with a coastal tile and no river tile that
   no coast crosses.
 - What can wrongly show grey-blue: an island that is not in Natural Earth's 1:10m coast and has no population figure and
   no country near, in a square with neither tile; a 2 degree square wholly inside the Caspian; on the river map, a shore
   square on land where the coastal map has no value. The 2 degree squares centred at 13 N, 71 E and 13 N, 73 E (Arabian
   Sea) are drawn as sea although a cell on their edge has a population figure and no coast line is in any square touching
-  that cell.
+  that cell. The first holds Cherbaniani Reef (12.30 N, 71.88 E, by Wikipedia's coordinates), three small uninhabited
+  islands.
 - Tests: `test/unit/c182-missing-flood-tiles.test.mjs`. No other test or expected value changes.
 ### Changed: the heat text and limits say that today's hot day count can read low (wording only, c209)
 
