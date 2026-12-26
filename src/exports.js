@@ -2,6 +2,7 @@
 // so the Worker needs no spreadsheet library.
 import { unreadNote } from "./sums.js";
 import { DOWNTIME_NOTE } from "./charts.js";
+import { noMoneyText } from "./hazards.js";
 
 const BAND_LABEL = [null, "Very low", "Low", "Medium", "High", "Very high"];
 
@@ -55,7 +56,7 @@ export const BASIS_NOTE = "Damage and disruption are expected annual figures fro
 export const SCORE_NOTE = "A score rates the hazard at the point. Damage is worked out separately: for floods, from curves for the asset's type and continent, after the protection standard; for cyclones, from modelled winds and a regional curve, where the score counts past storms. Only flooding, cyclones and wildfire have a damage figure, so a High score for heat or drought adds no damage. A High score can therefore sit beside a small damage figure, and the reverse.";
 
 // The sentences the CSV closes with (before its link); the ZIP's README (zipexport.js) says the same.
-export const csvClosing = (r) => `Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. The overall score is the highest hazard score, leaving out temperature rise (Warming), which is shown but not counted. ${DOWNTIME_NOTE} ${BASIS_NOTE} ${SCORE_NOTE}`;
+export const csvClosing = (r) => `Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. The overall score is the highest hazard score, leaving out temperature rise (Warming) and sea level rise (Sea level), which are shown but not counted. ${DOWNTIME_NOTE} ${BASIS_NOTE} ${SCORE_NOTE}`;
 
 export function toCsv(r, footer) {
   const { head, rows } = rowsFor(r);
@@ -240,7 +241,7 @@ export function xlsxSheets(r, footerUrl) {
   const meth = [[["Method and sources", 8]], [], [["Scale", 9]], methodPara(r.method.scale), methodPara(SCORE_NOTE), [["Scenarios and horizons", 9]], methodPara(scenarios),
     [["Impacts", 9]], methodPara(BASIS_NOTE), methodPara(r.method.impacts), [["Value at risk", 9]], methodPara(r.method.var), [],
     [["Hazard", 1], ["Type", 1], ["What is measured", 1], ["1 Very low", 2], ["2 Low", 3], ["3 Medium", 4], ["4 High", 5], ["5 Very high", 6], ["Impact", 1], ["Source", 1]],
-    ...Z.map((z) => [z.label, z.type, [z.measure, 7], ...z.bands.map((b) => [b, 7]), [z.impact || "Shown as a change; not converted to money", 7], [z.source, 7]]),
+    ...Z.map((z) => [z.label, z.type, [z.measure, 7], ...z.bands.map((b) => [b, 7]), [noMoneyText(z), 7], [z.source, 7]]),
     [], [["Asset types", 9]], [["Treated as", 1], ["Hazus class", 1], ["JRC damage curve", 1], ["Output recaptured after downtime", 1]],
     ...r.classes.map((c) => [c.label, c.hazus, c.occ === "res" ? "Residential" : c.occ === "com" ? "Commercial" : "Industrial", `${Math.round(c.recapture * 100)}%`]),
     methodPara("Data centres take no recapture (0%). This is AFC's judgement, decided on 5 December 2026, not a Hazus figure: Hazus gives its IND5 class 98%, but a data centre's lost hours of service are not made up later."),

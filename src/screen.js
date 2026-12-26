@@ -44,7 +44,7 @@ export const SCENARIO_PARTS = [
 export const scenariosFor = (hazard) => partsText(SCENARIO_PARTS, hazard);
 
 export const METHOD = {
-  scale: "Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon, leaving out temperature rise, which is shown as an indicator of background warming but not counted.",
+  scale: "Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon, leaving out two indicators, which are scored and shown but not counted: temperature rise (background warming) and sea level rise (where the site stands in the coastal flood map of that view, which coastal flooding already scores).",
   scenarios: partsText(SCENARIO_PARTS),
   impacts: `Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. ` +
     `Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x ${VAR.heatLabourShare * 100}% (a typical labour share of revenue). Flood downtime is the time to full restoration, not days closed: a building may be used, or trade, before then, and operations lost still counts every one of those days, net of recapture. Days affected by a flood count only the days the water is assumed to stay (3 for rivers, 1 for coasts), times the yearly chance of a flood.`,
@@ -63,7 +63,7 @@ export const METHOD = {
     "Wind covers tropical cyclones only. Extratropical windstorms, such as the European winter storms that are a major cause of insurance losses, are not modelled, so a Very low tropical cyclone score says nothing about wind risk in Europe or at other high latitudes.",
     "Climate projections are the median of the model ensemble; individual models and years vary widely around it.",
     "Damage and disruption use generic published curves for the asset type, not the building's own design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (AFC's methodology, section 5, sizes each). Treat results as orders of magnitude for comparing assets, not loss estimates.",
-    "Chronic hazards (temperature rise, rainfall change, drought, sea level rise) are shown as changes and scores and are not converted into money, apart from their effect on flooding and heat.",
+    "Temperature rise, rainfall change and drought are scored as changes from 1995-2014. Sea level rise is scored by where the site stands in the coastal flood map of that view, with the local rise beside it for information; it is not a score of the change, and it is not counted in the overall score, because coastal flooding already scores the same map. None of the four is converted into money, apart from their effect on flooding and heat.",
     "Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record, and it can be lower than a station in the square records. ERA5, a global weather reanalysis on squares of similar size, counts no days above 35 C at Mumbai airport, where the weather station does record them (Rasmussen 2026); the engine's square there, which is mostly sea, also reads 0. At ten hot United States stations chosen as test sites, the engine's count lies between the station's days at or above 37.8 C and its days at or above 32.2 C, which is a wide allowance. AFC's checks at other stations are not published yet. Why a count reads low is not known, and not every count does. So a Very low or Low heat score does not show that days above 35 C are rare at the site: check the national weather service's station record.",
   ],
 };
@@ -81,7 +81,7 @@ export const LIMIT_HAZARDS = [
   ["tropical_cyclone"],                                                                  // tropical cyclones only, no extratropical storms
   ["river_flood", "coastal_flood", "wildfire", "extreme_heat", "temperature_rise", "precipitation_change", "drought", "sea_level_rise"],   // ensemble median (all but cyclones, whose future damage scales one STORM run)
   ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire", "extreme_heat"],      // generic damage and disruption curves
-  ["temperature_rise", "precipitation_change", "drought", "sea_level_rise"],             // chronic hazards not converted to money
+  ["temperature_rise", "precipitation_change", "drought", "sea_level_rise"],             // what the chronic scores are; none converted to money
   ["extreme_heat"],                                                                      // today's days above 35 C can read low against a station (c209)
 ];
 
@@ -286,7 +286,8 @@ export function summarise(assets) {
       if (k.tail_100_loss > 0 && (!tailLargest || k.tail_100_loss > tailLargest.loss)) tailLargest = { name: a.name, loss: k.tail_100_loss, pct: k.tail_100_pct, hazard: k.tail_100_hazard };
     }
     by[h.id] = {
-      counts, high_or_above: counts[4] + counts[5], top_hazards: hz.slice(0, 4), high_value_share: totalValue ? Math.round((100 * highValue) / totalValue) : null,
+      // three, and one more for each indicator: the card leaves the indicators out of this list and shows three (c243)
+      counts, high_or_above: counts[4] + counts[5], top_hazards: hz.slice(0, 3 + HAZARDS.filter((z) => z.indicator).length), high_value_share: totalValue ? Math.round((100 * highValue) / totalValue) : null,
       eal: valued.length ? eal : null, annual_loss: located.some((a) => a.risk.per[h.id].annual_loss != null) ? loss : null,
       ead_pct_of_value: totalValue ? (100 * eal) / totalValue : null,
       mean_ead_pct: located.length ? located.reduce((t, a) => t + a.risk.per[h.id].ead_pct, 0) / located.length : null,
@@ -412,7 +413,7 @@ export function buildResult(run, today) {
       heat_working_days_lost: Object.fromEntries(key.map((k) => [k, r1(a.risk.per[k].heat_lost_days)])),
       annual_loss: a.value || a.revenue ? Object.fromEntries(key.map((k) => [k, money(a.risk.per[k].annual_loss)])) : undefined,
     } : { name: a.name, not_located: a.problem }),
-    note: "Indicative screening. The card shows every hazard, scenario family (SSP or RCP), scenario and horizon, impacts and value at risk, a map, and CSV, Excel and PDF downloads. Temperature rise is shown in the card but not counted in the overall score or in high_hazards_2050_ssp585.",
+    note: "Indicative screening. The card shows every hazard, scenario family (SSP or RCP), scenario and horizon, impacts and value at risk, a map, and CSV, Excel and PDF downloads. Temperature rise and sea level rise are shown in the card but not counted in the overall score or in high_hazards_2050_ssp585.",
   };
   return { full, compact, text: modelText(full) };
 }
@@ -436,7 +437,7 @@ function modelText(r) {
   }
   const worst = r.assets.filter((a) => a.overall).sort((a, b) => b.overall["ssp585_2050"].score - a.overall["ssp585_2050"].score || b.risk.per.ssp585_2050.ead_pct - a.risk.per.ssp585_2050.ead_pct).slice(0, 5);
   if (worst.length) {
-    lines.push("Highest in 2050 under SSP5-8.5: " + worst.map((a) => `${a.name} (${L(a.overall["ssp585_2050"].score)}: ${a.overall["ssp585_2050"].drivers.map((d) => HAZARDS.find((z) => z.id === d).short).join(", ") || "no hazard above Low"}; expected damage ${a.risk.per.ssp585_2050.ead_pct.toFixed(2)}% of value a year, ${Math.round(a.risk.per.ssp585_2050.downtime_days * 10) / 10} downtime days, ${Math.round(a.risk.per.ssp585_2050.heat_lost_days * 10) / 10} working days lost to heat)`).join("; ") + ".");
+    lines.push("Highest in 2050 under SSP5-8.5: " + worst.map((a) => `${a.name} (${L(a.overall["ssp585_2050"].score)}: ${a.overall["ssp585_2050"].drivers.map((d) => HAZARDS.find((z) => z.id === d).short).join(", ") || "no counted hazard above Low"}; expected damage ${a.risk.per.ssp585_2050.ead_pct.toFixed(2)}% of value a year, ${Math.round(a.risk.per.ssp585_2050.downtime_days * 10) / 10} downtime days, ${Math.round(a.risk.per.ssp585_2050.heat_lost_days * 10) / 10} working days lost to heat)`).join("; ") + ".");
     lines.push(DOWNTIME_NOTE);
   }
   const jump = jumpLine(r.assets);

@@ -458,14 +458,14 @@ window.__AFC__ = __CONFIG__;
         if (hasMoney) out.push('<td class="num">' + (R.annual_loss != null ? fmtN(R.annual_loss) : '–') + '</td>');
       } else HZ.forEach(function (z) {
         var s = a.scores[z.id] && a.scores[z.id][h];
-        out.push('<td title="' + esc(s ? s.text + (z.indicator ? " (not counted in the overall score)" : "") : (z.type === "chronic" ? "Chronic hazards are changes from 1995-2014: pick 2030, 2050 or 2100" : "No data")) + '">' + chip(s && s.score) + (s && s.trend === "up" ? '<span class="trend">▲</span>' : '') + '</td>');
+        out.push('<td title="' + esc(s ? s.text + (z.indicator ? " (not counted in the overall score)" : "") : (z.type === "chronic" ? (z.id === "sea_level_rise" ? "Read from the future coastal flood maps: pick 2030, 2050 or 2100" : "Chronic hazards are changes from 1995-2014: pick 2030, 2050 or 2100") : "No data")) + '">' + chip(s && s.score) + (s && s.trend === "up" ? '<span class="trend">▲</span>' : '') + '</td>');
       });
       out.push('</tr>');
     });
     out.push('</tbody></table></div>');
     if (S.view === "impacts") out.push('<p class="hint" style="margin-top:6px">Expected annual damage as a share of value, downtime days a year and working days lost to heat, from generic published curves for each asset type. ' + (hasMoney ? 'Annual loss = damage x value, plus operations lost x annual revenue where given.' : 'Add a value column (and annual revenue) to see them in money.') + '</p><p class="hint" style="margin-top:4px">' + esc(DOWNTIME_NOTE) + '</p>');
-    else if (h === "today") out.push('<p class="hint" style="margin-top:6px">Chronic hazards are changes from 1995-2014, so they have scores for 2030, 2050 and 2100 only.</p>');
-    else if (HZ.some(function (z) { return z.indicator; })) out.push('<p class="hint" style="margin-top:6px">Overall is the highest hazard score, leaving out temperature rise (Warming), which is shown as an indicator of background warming.</p>');
+    else if (h === "today") out.push('<p class="hint" style="margin-top:6px">Warming, rainfall and drought are changes from 1995-2014, and sea level is read from the future coastal flood maps, so they have scores for 2030, 2050 and 2100 only.</p>');
+    else if (HZ.some(function (z) { return z.indicator; })) out.push('<p class="hint" style="margin-top:6px">Overall is the highest hazard score, leaving out temperature rise (Warming), an indicator of background warming, and sea level rise (Sea level), which reads the coastal flood map that coastal flooding already scores.</p>');
     return out.join("");
   }
 
@@ -498,7 +498,7 @@ window.__AFC__ = __CONFIG__;
         ' aria-label="Download the ' + esc(z.label) + ' PDF for ' + esc(a.name) + '">' + (S.hp.busy === a.i + "-" + z.id ? "Making..." : "PDF") + '</button></td>' +
         cols.map(function (x) { var s = a.scores[z.id][x.id]; return '<td>' + chip(s && s.score) + '</td>'; }).join("") + '</tr>');
       var s = a.scores[z.id][cur];
-      var txt = s ? esc(s.text) + (z.indicator ? ' (not counted in the overall score)' : '') + (s.note ? '. ' + esc(s.note) + '.' : '') : (z.type === "chronic" && cur === "today" ? "A change from 1995-2014: pick 2030, 2050 or 2100." : "No data at this location.");
+      var txt = s ? esc(s.text) + (z.indicator ? ' (not counted in the overall score)' : '') + (s.note ? '. ' + esc(s.note) + '.' : '') : (z.type === "chronic" && cur === "today" ? (z.id === "sea_level_rise" ? "Read from the future coastal flood maps: pick 2030, 2050 or 2100." : "A change from 1995-2014: pick 2030, 2050 or 2100.") : "No data at this location.");
       var m = s && s.impact, il = [];
       if (m) {
         if (m.ead != null) il.push('damage ' + fmtP(m.ead * 100, 3) + ' of value a year' + (m.ead_unprotected > m.ead + 1e-9 ? ' (' + fmtP(m.ead_unprotected * 100, 3) + ' without the defences, which hold to 1 in ' + (z.id === "river_flood" ? a.region.river_protection : a.region.coastal_protection) + ' years)' : ''));
@@ -711,7 +711,8 @@ window.__AFC__ = __CONFIG__;
     var k = layKind(), t;
     who = who || "This asset's square";
     if (k === "off" || !r) return "";
-    if (view === "today" && (k === "sea" || hz(lay.id).type === "chronic")) return "Changes are measured from 1995-2014, so there is nothing to show for Today";
+    if (view === "today" && k === "sea") return "This layer reads the future coastal flood maps. For today, use the coastal flooding layer";
+    if (view === "today" && hz(lay.id).type === "chronic") return "Changes are measured from 1995-2014, so there is nothing to show for Today";
     if (k === "clim") {
       t = cellTip(r, (r.n * r.n - 1) / 2, view, { bands: bandNames(), view: horizon(view).label });
       return t ? who + ": " + t : who + " has no score in this view";
@@ -925,7 +926,7 @@ window.__AFC__ = __CONFIG__;
   function fillFor(r, view) {
     var k = layKind(), has;
     if (k === "clim") { has = !!r.views[view]; return { key: has ? view : "none", expr: has ? bandFill(view, climColours()) : CLEARC }; }
-    if (k === "sea") {                                                                             // no squares at Today: changes are measured from 1995-2014
+    if (k === "sea") {                                                                             // no squares at Today: this layer reads the future coastal flood maps
       return view === "today" ? { key: "none", expr: CLEARC } : { key: viewLayer(r, view), expr: seaLevelFill(viewLayer(r, view), seaColours(), r.slr_bands_dm) };
     }
     if (k !== "flood") return null;

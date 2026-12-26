@@ -167,7 +167,7 @@ Excel, PDF and CSV files. An excerpt of the Markdown, for three assets (real out
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Canary Wharf office | United Kingdom | 2 Low | 3 Medium | 5 Very high | Wildfire, Drought | 0.000% → 0.000% | 0.0 → 0.0 |
 | 2 | Phoenix logistics hub | United States | 5 Very high | 5 Very high | 5 Very high | Heat | 0.072% → 0.102% | 35.1 → 42.9 |
-| 3 | Rotterdam port warehouse | Netherlands | 2 Low | 3 Medium | 4 High | Wildfire, Drought, Sea level | 0.006% → 0.010% | 0.0 → 0.0 |
+| 3 | Rotterdam port warehouse | Netherlands | 2 Low | 3 Medium | 4 High | Wildfire, Drought | 0.006% → 0.010% | 0.0 → 0.0 |
 
 > **Why the High and Very high scores (2050, SSP5-8.5)**
 > - **Phoenix logistics hub**: River flood 4 High (1.4 m deep in a 1-in-100-year river flood); Heat 5 Very high
@@ -201,10 +201,10 @@ One read-only tool, `screen_climate_risk`. Pass up to 60 assets a call (the Chat
 | Tropical cyclones | Hurricane and typhoon-force passages within 100 km, 1980-2024; damage from wind return periods | NOAA IBTrACS, STORM |
 | Wildfire | Share of the land within about 25 km burnt each year; damage damped where people live densely and scaled by fire weather | GFED5, Quilcaille et al. 2023, GPW v4 |
 | Extreme heat | Days above 35 C or with a heat index of 39 C or more; working days lost | World Bank CCKP CMIP6, IPCC AR6 Atlas CMIP5 |
-| Temperature rise | Change in mean annual temperature from 1995-2014 | CCKP CMIP6, AR6 Atlas CMIP5 |
+| Temperature rise | Change in mean annual temperature from 1995-2014; shown, not counted in the overall score | CCKP CMIP6, AR6 Atlas CMIP5 |
 | Changing rainfall | Change in annual rainfall or in the wettest 5 days | CCKP CMIP6, AR6 Atlas CMIP5 |
 | Drying and drought | Change in SPEI-12 and the longest dry spell | CCKP CMIP6 |
-| Sea level rise | Coastal 1-in-100-year flood area with sea level rise, local projected rise | Aqueduct coastal maps, NASA / IPCC AR6 via CCKP |
+| Sea level rise | Coastal 1-in-100-year flood area with sea level rise, local projected rise; shown, not counted in the overall score | Aqueduct coastal maps, NASA / IPCC AR6 via CCKP |
 
 Every band, threshold, curve and source, with the checks made against historical events, is in
 [docs/METHODOLOGY.md](docs/METHODOLOGY.md). Licences and attributions are in [DATA-LICENCES.md](DATA-LICENCES.md).
