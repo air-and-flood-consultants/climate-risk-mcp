@@ -186,7 +186,7 @@ export function noAssetsText({ card }) {
     card ? "If this client shows the result card, it now has an upload box for a CSV or Excel file (up to 250 assets)." : "",
     `To screen in this conversation, call screen_climate_risk again with an \`assets\` array of up to ${LIMITS.maxAssetsTool} items. ` +
       "Each needs a `name` and either `latitude` and `longitude` (decimal degrees) or an `address` (with town and country). " +
-      "Optional: `type` (office, warehouse, data centre, plant...), `value` and `revenue` (same currency) for damage and value at risk in money, and `ref`.",
+      "Optional: `type` (office, warehouse, data centre, plant...), `value` and `revenue` (same currency) for damage and value at risk in money, and `ref`. The damage share is applied to the whole `value`: ask what it covers if that is not clear (buildings, equipment and contents, land), pass it as given, and use one kind of value for all assets.",
     "If the user has a CSV or Excel file, read it and pass the rows in batches of up to 60, copying names, addresses and coordinates exactly. Never invent or guess a location.",
   ].filter(Boolean).join("\n");
 }

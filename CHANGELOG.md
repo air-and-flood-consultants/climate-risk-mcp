@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Documented: what the asset value should include (c187)
+
+No number changes. The upload box, the README, the support page and the text for chat clients say that the damage share is
+applied to the whole value given, and what the flood and wind curves were made for. METHODOLOGY section 5 gives the sources.
+
 ### Documented: how STORM's winds reach an asset, and other corrections to the documents (c189)
 
 Words only: no score, figure, card, download or tool text changes.
