@@ -75,6 +75,8 @@ method.</p>
 A CSV or Excel (.xlsx) file with one asset per row and a header row. Columns named like <em>name</em>, <em>address</em>,
 <em>city</em>, <em>country</em>, <em>latitude</em> and <em>longitude</em> are recognised; <em>type</em> (for the damage curves),
 <em>value</em> and <em>revenue</em> (to put damage and disruption in money) and an ID are optional. <a href="/template.csv">Download a template</a>. Up to 250 assets at a time.</p>
+<p><strong>What should the value include?</strong><br>
+Money damage is a share of the whole value you give. The closest match to the flood and wind curves is buildings with their equipment and contents, without land. If you hold another kind of value, such as a market value, you can use it: just read the result with that in mind, and use the same kind for every asset.</p>
 <p><strong>Why wasn't an asset located?</strong><br>
 Only the first 25 addresses without coordinates are searched in one screening, and a result coarser than a town is refused.
 A place name that fits two places about equally well (Cambridge, Springfield) is not guessed: add the country or state.

@@ -9,6 +9,11 @@ warming, that it also falls in 14 of the other 28, and that this checks directio
 drought band in 2050 under SSP2-4.5 is dry already and that the engine's rainfall rises on about three quarters of the band's land, so a
 high score in dry land does not mean less rain. Two references are added. Documents only: no score, band, figure or text that the tool
 returns changes.
+### Documented: what the asset value should include (c187)
+
+No number changes. The upload box, the README, the support page and the text for chat clients say that the damage share is
+applied to the whole value given, and what the flood and wind curves were made for. METHODOLOGY section 5 gives the sources.
+
 ### Changed: sea level rise is shown and scored, not counted in the overall score (c243)
 
 **Warning: overall scores at coastal sites can fall by one band in 2030, 2050 and 2100.** Nothing changes for today. If
