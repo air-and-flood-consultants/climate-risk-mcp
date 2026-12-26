@@ -47,7 +47,7 @@ const TABLE = [
   ["PRs 1,200,000", M], ["NRs 1,200,000", M], ["MRs 1,200,000", M], ["SRs 1,200,000", M], ["Rls 1,200,000", M],
   ["1,200,000 som", M], ["1,200,000 sum", M], ["1,200,000 hrn", M], ["FBu 1,200,000", M], ["FRw 1,200,000", M],
   // named in the CHANGELOG as now giving no figure
-  ["AUS$1,200,000", null], ["Shs 1,200,000", null], ["Frs 1,200,000", null], ["CNH 1,200,000", null], ["XAU 1,200", null],
+  ["AUS$1,200,000", null], ["Shs 1,200,000", null], ["Frs 1,200,000", null], ["CNH 1,200,000", M], ["XAU 1,200", null],
   // codes
   ["1,200,000 SEK", M], ["chf 1'200'000", M],
   // A withdrawn code is read only when the runtime's list holds it. The spec's table has DEM read, on the belief that the list
@@ -81,7 +81,7 @@ eq(["EFT", "MFT", "BIN", "MII", "MDR", "MJD", ...REFUSED].filter((c) => codes.in
 eq(REFUSED.length, 37, "c216: all 37 refused triples are checked");
 
 // Which codes in use (code review round 0), metal and fund codes and unofficial codes this runtime's list lacks, printed at exit.
-const ASKED = "CLF COU MXV UYI UYW VED BOV CHE CHW USN XAU XAG XPT XPD XUA XTS XXX XBA XBB XBC XBD BDS CNH CNT KID PRB SLS TVD".split(" ");
+const ASKED = "CLF COU MXV UYI UYW VED BOV CHE CHW USN XAU XAG XPT XPD XUA XTS XXX XBA XBB XBC XBD BDS CNH CNT KID PRB SLS TVD XCG ZWG SLE XAD".split(" ");
 process.on("exit", () => console.log(`c216 for the build notes, Node ${process.version}, not on the runtime's list: ${ASKED.filter((c) => !codes.includes(c)).join(" ")}`));
 
 // ---------------- 3: every code on the list is read

@@ -93,11 +93,12 @@ const pdf = await pdfOf(full);
 
 // ---------------------------------------------------------------- 2. the Impacts sheet
 const IMPACT_HEAD = ["Asset", "View", "Hazard", "Score", "What it means", "Expected annual damage %", "Damage % without defences", "Downtime days a year (floods: to full restoration)", "Days affected a year",
-  "Working days lost to heat", "1-in-100 flood depth (m)", "Damage % in a 1-in-100 event after flood protection", "Protection (1 in N years)", "1-in-100 wind, 1-minute (m/s)", "Longest dry spell (days)", "Notes"];
-const LETTERS = "ABCDEFGHIJKLMNOP".split("");
+  "Working days lost to heat", "1-in-100 flood depth (m)", "Damage % in a 1-in-100 event after flood protection", "Protection (1 in N years)", "1-in-100 wind, 1-minute (m/s)", "Longest dry spell (days)",
+  "Damage % in a 1-in-200 event at this asset, after flood protection, to two significant figures", "Notes"];     // c085: last before Notes
+const LETTERS = "ABCDEFGHIJKLMNOPQ".split("");
 {
   const rd = (v, n) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** n) / 10 ** n);
-  eq(LETTERS.map((c) => xlsx.impacts[0].cells[c]), IMPACT_HEAD, "c036: Impacts headers, A to M where they were and the two new columns before Notes");
+  eq(LETTERS.map((c) => xlsx.impacts[0].cells[c]), IMPACT_HEAD, "c036: Impacts headers, A to M where they were and the two new columns before Notes, then c085's");
   const want = [];
   for (const a of full.assets) {
     if (!a.scores) continue;
@@ -106,11 +107,14 @@ const LETTERS = "ABCDEFGHIJKLMNOP".split("");
       if (!s) continue;
       const m = s.impact || {}, flood = z.id === "river_flood" || z.id === "coastal_flood", dry = z.id === "drought";
       const affected = m.days_affected != null ? rd(m.days_affected, 2) : null;
+      // c085: two significant figures, never below the 1-in-100 beside it
+      const tail = a.risk?.per[h.id]?.by[z.id], p100 = rd(tail?.dr100_pct, 4);
+      const p200 = tail?.dr200_pct == null ? null : Math.max(rd(Number(tail.dr200_pct.toPrecision(2)), 3), p100);
       want.push([a.name, h.label, z.label, s.score, s.text + (s.note ? `. ${s.note}` : ""), m.ead != null ? rd(m.ead * 100, 4) : null,
         m.ead_unprotected != null && m.ead_unprotected !== m.ead ? rd(m.ead_unprotected * 100, 4) : null, m.downtime_days != null ? rd(m.downtime_days, 2) : null,
         dry ? null : affected, m.lost_days != null ? rd(m.lost_days, 2) : null, flood ? m.d100 ?? null : null, rd(a.risk?.per[h.id]?.by[z.id]?.dr100_pct, 4),
         (z.id === "river_flood" ? a.region?.river_protection : z.id === "coastal_flood" ? a.region?.coastal_protection : null) || null,
-        z.id === "tropical_cyclone" && m.w100 ? Math.round(m.w100 / 0.88) : null, dry ? affected : null, (s.notes || []).join("; ") || null]);
+        z.id === "tropical_cyclone" && m.w100 ? Math.round(m.w100 / 0.88) : null, dry ? affected : null, p200, (s.notes || []).join("; ") || null]);
     }
   }
   const got = xlsx.impacts.slice(1).map((r) => LETTERS.map((c) => r.cells[c] ?? null));

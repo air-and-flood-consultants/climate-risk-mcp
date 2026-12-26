@@ -3,8 +3,8 @@
 import { LIMITS } from "./config.js";
 import { readSum, unreadSums } from "./sums.js";
 
-const ALIASES = {
-  name: ["name", "asset", "asset name", "site", "site name", "property", "property name", "building", "facility", "location name", "title"],
+export const ALIASES = {
+  name:["name", "asset", "asset name", "site", "site name", "property", "property name", "building", "facility", "location name", "title"],
   ref: ["id", "ref", "reference", "asset id", "asset ref", "site id", "code"],
   address: ["address", "full address", "street address", "location", "street", "address line 1", "addr", "postcode", "zip"],
   city: ["city", "town", "municipality", "locality"],
@@ -16,7 +16,17 @@ const ALIASES = {
   revenue: ["revenue", "annual revenue", "turnover", "annual turnover", "sales", "income", "rent", "rental income", "noi", "net operating income", "gross profit"],
 };
 // Open Exposure Data (OED 5.0.0) location file names, after norm(). They only fill a field no other column gave (c157).
-const OED_ALIASES = { name: ["locname"], ref: ["locnumber"], country: ["countrycode"], value: ["buildingtiv"] };
+export const OED_ALIASES = { name: ["locname"], ref: ["locnumber"], country: ["countrycode"], value: ["buildingtiv"] };
+
+// Other names for the type, tried last and in this order, only where no other column and no occupancy code gave one (c196).
+// The order is AFC's judgement. A column is taken only when more than half of its filled cells are words (two letters in a
+// row, and not written as a percentage), because "occupancy" can mean the share let. One half is AFC's own choice.
+export const LATE_TYPES = ["activity", "occupancy type", "building type", "line of business", "occupancy"];
+const SHARE = /%|\d\s*pc(?!\p{L})|(?:^|[^\p{L}])(?:per ?cent|pct)(?!\p{L})/iu;
+const holdsWords = (rows, i) => {
+  const filled = rows.map((r) => String(r?.[i] ?? "").trim()).filter(Boolean);
+  return filled.filter((v) => /\p{L}{2}/u.test(v) && !SHARE.test(v)).length * 2 > filled.length;
+};
 
 // OED's OccupancyCode as a class word that assetClass() in impacts.js knows (c157). The codes and their names are from
 // OccupancyValues.csv of OED 5.0.0 (Oasis Loss Modelling Framework, CC0 1.0). The match to a class is AFC's reading of
@@ -56,8 +66,9 @@ export function oedType(raw) {
 
 const norm = (h) => String(h || "").toLowerCase().replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim();
 
-// Header row -> field for each column (unknown columns ignored). Exported for the tests and the card.
-export function mapHeaders(headers) {
+// Header row -> field for each column (unknown columns ignored). `rows` are the data rows as arrays of cells; without
+// them no name in LATE_TYPES is taken. Exported for the tests and the card.
+export function mapHeaders(headers, rows = []) {
   const map = {};
   headers.forEach((h, i) => {
     const n = norm(h);
@@ -83,6 +94,13 @@ export function mapHeaders(headers) {
   if (map.type == null) {
     const i = headers.findIndex((h) => norm(h) === "occupancycode");
     if (i >= 0) map.oed_occupancy = i;
+  }
+  // Last: a type only where no other column gave one (c196)
+  if (map.type == null && map.oed_occupancy == null) {
+    for (const name of LATE_TYPES) {
+      const i = headers.findIndex((h, k) => norm(h) === name && holdsWords(rows, k));
+      if (i >= 0) { map.type = i; break; }
+    }
   }
   return map;
 }

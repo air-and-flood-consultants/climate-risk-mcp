@@ -9,6 +9,163 @@ reach, that those studies used an earlier JRC map than the 90 m one AFC reads fr
 a user should check the national or local flood map where a decision rests on the river flood result. Three references are
 added. Documents only: no score, figure or text that the tool returns changes.
 
+### Added: the methodology says what was checked about the drought index, and what a high score in dry land means (c236)
+
+METHODOLOGY section 6 says that, averaged over IPCC regions, the drought index falls in all 16 regions AR6 pools as drying at 2 C of
+warming, that it also falls in 14 of the other 28, and that this checks direction and not size. Section 7 says that most land in the top
+drought band in 2050 under SSP2-4.5 is dry already and that the engine's rainfall rises on about three quarters of the band's land, so a
+high score in dry land does not mean less rain. Two references are added. Documents only: no score, band, figure or text that the tool
+returns changes.
+### Documented: what the asset value should include (c187)
+
+No number changes. The upload box, the README, the support page and the text for chat clients say that the damage share is
+applied to the whole value given, and what the flood and wind curves were made for. METHODOLOGY section 5 gives the sources.
+
+### Changed: sea level rise is shown and scored, not counted in the overall score (c243)
+
+**Warning: overall scores at coastal sites can fall by one band in 2030, 2050 and 2100.** Nothing changes for today. If
+you reported an overall score that sea level rise alone had set, the same site now reads one band lower. The hazard data
+have not changed. Sea level rise read the same flood map as coastal flooding, with lower cuts. The number of assets, and
+the share of value, at High or above can fall too, where the mapped water is under 0.5 m deep (4 High to 3 Medium): none
+in the sample, 3 of the 47 public coastal benchmark sites. A lower overall score is not a finding that the site is safer
+from the sea: the coastal flood map can miss low built-up coasts, a wet square can be too shallow, and a coastal city
+sinking faster than modelled can flood sooner and deeper than shown. Check the national or local flood map.
+
+- **In the 12 sample sites,** 10 of 216 future views change, all at the Rotterdam port warehouse: 3 Medium to 2 Low in
+  2030 in every scenario, and in 2050 and 2100 under SSP1-2.6 and RCP2.6. Jakarta stays 5 Very high in every view and has
+  one hazard fewer at High or above. The sample portfolio was read on the maps that ship with the server, without the
+  90 m river maps, whose river flood scores can differ at a site.
+- **At the 47 sites of the 49 public coastal benchmark cases,** read on the same maps, 7 sites fall in 89 of 846 future
+  views: 44 from 4 to 3 (Kingston Seymour, Mablethorpe and Skegness), 40 from 3 to 2 (Tynemouth, San Diego's Santa Fe
+  Depot and San Francisco's Coit Tower) and 5 from 2 to 1 (San Francisco's Transamerica Pyramid). 12 of the 47 have one
+  hazard fewer at High or above. At Mablethorpe and Skegness the map reads 0.1 m today, where Environment Agency sea
+  levels and ground heights give at least 1.1 m and 1.0 m without the defences, so Medium is probably too low there; at
+  Kingston Seymour the map also reads shallower than they give (0.1 m against at least 0.2 m). At the four sites that
+  fall from 3 to 2 or from 2 to 1, AFC's reviewed checks expect no flood water (methodology, section 7).
+- A fall is never more than one band. The sea level rise row, its score, its text and the local rise in metres are
+  unchanged. Coastal flooding still reads the future maps, which include sea level rise.
+- **Values of the result that change:** `overall[h].score`, `.chronic`, `.drivers` and `.high_count`, the portfolio
+  counts and `high_hazards_2050_ssp585`. `summary.by_horizon[h].top_hazards` can hold five entries where it held four,
+  and `indicator: true` now also appears on sea level rise. No field is added, removed or renamed.
+- **Order.** Five lists follow the overall score and can change order. Four read 2050 under SSP5-8.5: which assets get
+  maps and PDFs in the ZIP, "Highest in 2050" in the short summary, the first 12 in the text report's "Why" list and the
+  portfolio PDF's "Most exposed assets". The fifth is the card's table when sorted by Overall, which breaks ties by the
+  count at High or above, in any future view.
+- **Words.** Where an output called the sea level score a change from 1995-2014, it now says what it is. "No hazard above
+  Low" reads "no counted hazard above Low" ("none counted above Low" in the text report's table). The hazard tables say
+  that temperature rise, too, is not counted. The README's limit on a Very low coastal score now says that a wet square
+  can be too shallow. The card's file differs.
+- No damage, downtime, value at risk or tool definition changes.
+- Tests: `test/unit/c243-sea-level-indicator.test.mjs`. Expected values changed to follow this: in `test/unit.mjs`, two
+  indicators where there was one, a High count of 3 where sea level rise 4 made it 4, and the sea level wording of the
+  no-Today cell and map; c042's before-and-after table is now computed with temperature rise alone left out, so its
+  figures are as published; the sentences on the overall score, also in c162's and c186's tests; and the README sentence
+  on a Very low coastal score, in c149's test.
+### Documented: how STORM's winds reach an asset, and other corrections to the documents (c189)
+
+Words only: no score, figure, card, download or tool text changes.
+
+- METHODOLOGY said that STORM's cyclone winds are interpolated to the asset. An asset reads one 0.1 degree STORM pixel, the one
+  kept at the nearest 0.25 degree grid point. The text and the data table now say so.
+- The 12 sample assets are on five continents, not six (METHODOLOGY, README).
+- The README says that the ChatGPT app is in the directory.
+- Clearer words: North America's shallow flood damage (section 5), when open sea is drawn grey-blue (section 2), and which
+  storage and distribution texts set a class (section 7). c182's and c205's entries below name a few more cases.
+
+### Changed: the coastal limits say that a wet square can be too shallow, and four lines are corrected (c242)
+
+Words only: no depth, score, damage, downtime or money figure changes, and there is no new field.
+
+- The coastal limit and the text report say that a wet square on the 1 km map can be too shallow. The limit also says that a mapped depth of
+  more than 1 cm and under 15 cm is stored as 0.1 m and scores Medium.
+- A coastal square with no value has its own text, as river squares have. It still scores Very low by default.
+- The limits say how the coastal protection standard is chosen, that the local sea level rise is a smoothed value from a 1 degree grid, and that
+  the coastal maps were made with an earlier projection.
+- METHODOLOGY: "Nobody has shown the zeros outside the United States to be wrong" was no longer true and is gone. The sea level grid is 1 degree
+  at source, not 0.25. Jakarta's damage is "not checked", not "consistent". `build_flopros.py`'s docstring no longer says that only sea cells are
+  filled, and METHODOLOGY's line on it is cut to match. Section 7 has two dated tables of coastal checks.
+- Tests: the pins in the c149 and c064 tests that held the old coastal strings now hold the new ones.
+
+### Fixed: the 11% wildfire loss given fire is credited to AFC, not to the USDA Forest Service (c021)
+
+Since version 2.0.0 the method text, the source lists and the exports credited the 11% loss given fire to the USDA
+Forest Service's Wildfire Risk to Communities response function. That credit was wrong: the function rates loss by
+flame length, from 10 to 100, and none of its values is 11%. AFC's notes get from it to 11% only with a factor of
+AFC's own that has no source. The 11% is AFC's screening assumption, and the texts now say so. The engine uses no
+Forest Service data, so the product leaves the source lists and `DATA-LICENCES.md`. METHODOLOGY section 5 explains
+the figure. No figure, score or band changes.
+### Added: a 1-in-200 event damage beside the 1-in-100, in the files and the text report (c085)
+
+No existing figure changes: every score, annual damage, depth, wind, downtime and present value is as before.
+
+- **What it is.** The damage at the 1-in-200-year river or coastal flood depth, or cyclone wind, at the asset, after
+  flood protection, as a share of value: the worst of the three, never their sum. It is one event at one asset, not a
+  portfolio's 1-in-200 loss. It is indicative and not validated.
+- **New fields** in the full result: `dr200_pct` for river flood, coastal flood and cyclone, and `tail_200_pct`.
+- **New columns.** CSV: "Damage % in a 1-in-200 event after flood protection, to two significant figures (...)", last
+  before "Notes". Excel: "Damage % in a 1-in-200 event at this asset, ..." on the Impacts sheet, last before "Notes", and
+  "1-in-200 event damage % today, ..." at the far right of "Value at risk". "Notes" is one column further right in the CSV
+  and on Impacts. The text report's asset table has one more column after the 1-in-100 event damage, and a sentence under
+  it on what a 0 can mean.
+- **Printed** to two significant figures, and never below the 1-in-100 figure beside it: there the 1-in-100's printed
+  value is shown.
+- **The 1 km maps have no 200-year map,** so the depth is read between the 100 and 1000-year maps. The 90 m river map
+  has one.
+- **Zeros.** A flood damage of 0 can mean that the map is dry at the asset, or that the protection standard is that
+  return period or higher. It does not mean the asset cannot flood. An event rarer than the standard is counted as if
+  the defences were not there, and the standard is one figure for a region.
+- **What a client will see.** In the sample portfolio the Jakarta warehouse's coastal flood reads 0 at 1 in 100 and 35%
+  at 1 in 200 today (standard 100 years). Rotterdam stays 0: the map is dry at its point.
+- The card and the PDFs do not show the new figure. The method text in the card and the portfolio PDF says what it is.
+- Tests: `test/unit/c085-event-200.test.mjs`; the pinned headers in `test/unit.mjs` and
+  `test/unit/c036-exports-wording.test.mjs` now include the new columns.
+### Fixed: a file with an Activity or Occupancy column was screened as offices (c196)
+
+The upload box did not read a type column headed `Activity`, `Occupancy type`, `Building type`, `Line of business` or
+`Occupancy`, so every asset in such a file was screened as an office. It now reads these five names. No score, curve,
+constant, address search or tool definition changes.
+
+- **What moves.** A file with one of the five headers and no other type column is now screened by its own types, and its
+  damage, downtime and operations lost can differ greatly from an earlier screening of the same file. For example, at a
+  10% cyclone loss the share of operations lost for a home is 50 times an office's (wind multipliers 0.5 and 0.1, output
+  recapture 0 and 0.9, `src/impacts.js`). A file whose type was already read, or that has none of the five headers, is
+  screened as before.
+- **The names, in this order,** and only where no other column and no `OccupancyCode` gave the type: `Activity`,
+  `Occupancy type`, `Building type`, `Line of business`, `Occupancy`. A column is read only when more than half of its
+  filled cells are words: two letters in a row, and not written as a percentage. So an `Occupancy` column that holds the
+  share let is passed over. The order and the one half are AFC's own choices.
+- **Words that are not a use.** A column of words that are not the building's use can give a wrong class; the upload box
+  shows which column gave the type; rename the header or add a `Type` column. Words that match no class are screened as
+  the office, marked "type not recognised".
+- **The upload box says what it did not read:** the columns not read; a line when no type column was read, naming any
+  column passed over; and, for a `BuildingTIV` file, that the value of a location on more than one row is added each time.
+  The result's summary names the columns not read too. The downloads do not.
+- **Address columns headed `Postal code`, `Post code`, `Street 1` or `Street1`** are still not read; they are now named
+  as not read.
+- **`CNH`** (the renminbi traded offshore) is read as a currency code again: `CNH 1,200,000` had given no figure since
+  c216. It is not an ISO 4217 code, so AFC's own list adds it.
+- Tests: `test/unit/c196-column-names.test.mjs`. In `c216-currency-codes.test.mjs` the `CNH` row now wants the figure.
+
+### Changed: what is shown and said where the 90 m river depth is not relied on (c220)
+
+Nothing changes until the 90 m tiles are bound to the Worker. No score, depth, damage, downtime or money figure changes,
+with the tiles or without them. The card's file differs, because it carries the new drawing code and words.
+
+- **Squares.** A 90 m square whose depth rises too steeply to be relied on (c219), and is not the asset's own, is grey with
+  a line through it, on the card and on the still maps. No depth is printed for it. Its popup and legend say that it still
+  counts as flooding nearby, inside the dashed line, and the caption says which grey squares count. A square that is dry in
+  a view is drawn dry. In the flood window's `mask` it has the value 8.
+- **Text answers.** The text report, the short summary and the portfolio PDF's method pages carry one line for the whole
+  list: how many assets, which ones (up to five of each kind), that AFC does not rely on the depth, what was done, and that
+  the reading may be real, so the national or local flood map should be checked. Page 1 of the portfolio PDF has a short
+  pointer to it.
+- **An asset on water.** Where leaving a neighbouring cell out lowers a depth at any of the seven return periods, a note on
+  the river flood score says so. Where the asset's own square is next to a marked square, its own-square line now says
+  "the deepest of the unmarked squares next to it".
+- **One sentence.** The reason for keeping the 1 km map now says "reads deep water here or next to it".
+- Tests: `test/unit/c220-caught-cells.test.mjs`. One expected sentence in `c219-depth-jump.test.mjs` follows the new
+  wording.
+
 ### Fixed: an address could be placed in another town with no warning (c230)
 
 The address search took the heaviest match OpenStreetMap Nominatim gave and never compared it with the town in the row.
@@ -86,8 +243,6 @@ Nothing changes until the 90 m tiles are bound to the Worker. Until then every r
   (Flynn 2008, Tables 1 and 5). All are in New Hampshire and none is described as a confined reach.
 - **How many cells.** In a sample of 72 of JRC's 271 source files, 0.54% of flooded land cells with no flag rise 6 m or
   more (48,748 of 9,091,147).
-- **Where the note does not appear.** The text report, the short summary and the portfolio PDF do not carry it. For an
-  asset on water where another neighbouring cell is wet, no note says that a caught one was left out.
 - Tests: `test/unit/c219-depth-jump.test.mjs`. No existing test or pinned value changed.
 ### Fixed: the demo embedded on a website says what to do when a download does not start (c218)
 
@@ -124,8 +279,9 @@ score, band, curve, constant or tool definition changes, and with nothing unread
 - **Dollar marks read as before, now because they are listed:** `Can$`, `CDN$`, `Mex$`, `Bds$`, `Ber$`, `Arg$` and `Col$`,
   before or after the sum. Only the listed letters may stand before `$`, so `12 mdr$` gives no figure.
 - **Codes in use that the runtime's list lacks, read as before because AFC's list adds them:** `CLF` (the Chilean Unidad de
-  Fomento), `COU`, `MXV`, `UYI`, `UYW`, `VED`, `BOV`, `CHE`, `CHW` and `USN`. Neither Node 22 nor Node 26 has any of them.
-- **Also now give no figure, though read before:** `AUS$`, `Shs`, `Frs`, the unofficial codes `BDS` (without `$`), `CNH`,
+  Fomento), `COU`, `MXV`, `UYI`, `UYW`, `VED`, `BOV`, `CHE`, `CHW`, `USN` and `CNH` (added by c196). Neither Node 22 nor
+  Node 26 has any of them.
+- **Also now give no figure, though read before:** `AUS$`, `Shs`, `Frs`, the unofficial codes `BDS` (without `$`),
   `CNT`, `KID`, `PRB`, `SLS` and `TVD`, and codes for metals and funds such as `XAU`. So do any other three letters that are
   neither a code on the runtime's list nor a name on AFC's.
 - **Read as before:** codes on the list (`1,200,000 SEK`, `chf 1'200'000`), and `1.2e-07` or `1.2e−07`. `0`, `-0` and `-`
@@ -162,7 +318,8 @@ as before.
 - **The value is the building sum insured.** `OtherTIV`, `ContentsTIV` and `BITIV` are not used, so money figures leave out
   contents and business interruption. `BITIV` is not read as revenue: OED does not say what its yearly amount measures.
   `LocCurrency` is not read, so keep one currency per file.
-- **Repeated rows.** A location on more than one row is counted once for each row, as any repeated row is.
+- **Repeated rows.** A location on more than one row is counted once for each row, so its value is added each time, as any
+  repeated row is.
 - **Two ways a country code can change a result.** A typed country comes before the map's, so where `CountryCode` disagrees
   with the map at the asset's point, the cyclone region or the flood curve's continent can change. And an address with no
   coordinates is looked up inside that country, so it can be placed somewhere else, or found at all.
@@ -338,17 +495,19 @@ farm, shop, hospital, clinic or office no longer sets the class. No class, class
     agricultural, and "Office and electricity distribution site" from industrial to office.
   - "Energy storages" moves from industrial to the assumed office: "energy" before "storage" is now read only where the
     two words end as written, as "battery" and "electricity" already were.
-  - "Battery farm and BESS" moves from industrial to agricultural, through `farm`. "Power transmission and distribution
-    equipment", which can be a supplier's store, becomes industrial.
+  - "Battery farm and BESS" and "Turbine farm and BESS" move from industrial to agricultural, through `farm`. "Power
+    transmission and distribution equipment", which can be a supplier's store, becomes industrial.
 - **Left alone.**
   - Still warehouses: "Power supply and distribution" (a power supply is also a product), "Transmission and distribution",
     "Electrical distribution", "Electrical distribution company", "Electrical distribution centre", "Energy distribution",
     "Energy distribution company" and "Energy distribution centre" (each can be a wholesaler or a store of goods), "Solar
     farm with large-scale storage" and "Solar thermal plant with storage" (any other word before "storage"), "Solar power
     generation plant site with storage" (more than two of the listed words), "Power plant with storage" (a plant can store
-    goods) and the texts c167 lists under "Left alone".
+    goods) and the texts c167 lists under "Left alone". So are "Solar farm storage", "Wind farm storage", "Solar park
+    storage" and "Solar (PV) storage".
   - "Electricity transmission" on its own matches nothing and stays the assumed office.
-  - Still industrial, where the battery rule does not reach: "Office tower and BESS", "Hospital wing and BESS",
+  - Still industrial, where the battery rule does not reach: "Office tower and BESS", "Retail warehouse and BESS",
+    "Hospital wing and BESS",
     "Office/BESS", "Office, BESS", "Bank and BESS", "Drugstore and battery storage", "Supermall and BESS" and "Minimall and
     BESS". The list is matched from the start of a word, as matching inside words would also move "Small site and BESS"
     and "Small unit and BESS" from industrial to the assumed office ("small" ends in "mall").
@@ -402,14 +561,16 @@ or tool definition changes: `/api/flood-window` replies as before, and only the 
   tiles, the river map marks as sea 99.6% of the cells that the coastal map marks as sea, and 87.8% of those beside a cell
   that is not sea.
 - What can still show white over sea: a square with neither tile that a coast crosses (561) or that has no climate tile
-  (6,184: open ocean away from land, and inland Antarctica); on the coastal and sea level maps, a square with a river tile
+  (6,184: open ocean away from land, and inland Antarctica) or that has a population figure but no coast (13); on the
+  coastal and sea level maps, a square with a river tile
   and no coastal tile (a coast crosses 144 of them); on the river map, a square with a coastal tile and no river tile that
   no coast crosses.
 - What can wrongly show grey-blue: an island that is not in Natural Earth's 1:10m coast and has no population figure and
   no country near, in a square with neither tile; a 2 degree square wholly inside the Caspian; on the river map, a shore
   square on land where the coastal map has no value. The 2 degree squares centred at 13 N, 71 E and 13 N, 73 E (Arabian
   Sea) are drawn as sea although a cell on their edge has a population figure and no coast line is in any square touching
-  that cell.
+  that cell. The first holds Cherbaniani Reef (12.30 N, 71.88 E, by Wikipedia's coordinates), three small uninhabited
+  islands.
 - Tests: `test/unit/c182-missing-flood-tiles.test.mjs`. No other test or expected value changes.
 ### Changed: the heat text and limits say that today's hot day count can read low (wording only, c209)
 

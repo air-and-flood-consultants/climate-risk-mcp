@@ -38,7 +38,7 @@ export const HAZARDS = [
     id: "wildfire", label: "Wildfire", short: "Wildfire", type: "acute",
     measure: "Average share of the land within about 25 km (the 2 x 2 GFED5 0.25 degree cells round the square, about 0.5 degree) burnt each year by non-agricultural fires, 2001 to 2020",
     bands: ["Almost no fire recorded", "0.05% to 0.5% a year, or fires in 8 of 20 years", "0.5% to 1.5% a year", "1.5% to 5% a year", "5% a year or more"],
-    impact: "Expected annual damage = chance of burning a year x 11% loss given fire (USDA Forest Service response function, built-up share). The chance is the 25 km burned fraction, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve",
+    impact: "Expected annual damage = chance of burning a year x 11% loss given fire (an AFC screening assumption). The chance is the 25 km burned fraction, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve",
     source: "GFED5 burned area (Chen et al. 2023); fire weather days from the Canadian Fire Weather Index in 14-16 CMIP6 models (Quilcaille et al. 2023). Future scores go up one band where fire weather days rise by half or more",
   },
   {
@@ -67,7 +67,7 @@ export const HAZARDS = [
     source: "World Bank CCKP CMIP6 SPEI-12 and longest dry spell; CMIP5 has no open SPEI, so RCP views use the matching SSP's SPEI with CMIP5 dry spells",
   },
   {
-    id: "sea_level_rise", label: "Sea level rise", short: "Sea level", type: "chronic",
+    id: "sea_level_rise", label: "Sea level rise", short: "Sea level", type: "chronic", indicator: true,
     measure: "Whether the asset, or land near it, is in the 1-in-100-year coastal flood area once sea level rise is added, with local sea level rise",
     bands: ["No coastal flooding mapped within about 10 km", "Coastal flood area within about 10 km", "Coastal flood area within about 1 km", "Asset in the coastal flood area", "Asset 1 m or deeper in the coastal flood area"],
     source: "WRI Aqueduct Floods v2 coastal maps; local sea level change from the NASA / IPCC AR6 regional projections (World Bank CCKP)",
@@ -75,6 +75,14 @@ export const HAZARDS = [
 ];
 
 export const HAZARD_IDS = HAZARDS.map((h) => h.id);
+// What is said of a hazard in the two places where the chronic ones differ (c243). Functions, not fields of HAZARDS, which
+// goes whole into the full result. noMoneyText: the tables' impact cell; an indicator's says that it is not counted.
+export const noMoneyText = (h) => h.impact || (h.id === "sea_level_rise" ? "Shown for information; not counted in the overall score and not converted to money"
+  : h.indicator ? "Shown as a change; not counted in the overall score and not converted to money"
+    : "Shown as a change; not converted to money");
+// noTodayText: why a chronic hazard has no Today score or map. Sea level rise is not a change: it reads the future maps.
+export const noTodayText = (h) => (h.id === "sea_level_rise" ? "read from the future coastal flood maps; for today see coastal flooding"
+  : "changes are measured from 1995-2014");
 export const MONEY_HAZARDS = ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"];
 // The six hazards scored from one 0.25 degree climate cell (climateScores); the card's map draws a window of those cells.
 export const CLIMATE_IDS = ["tropical_cyclone", "wildfire", "extreme_heat", "temperature_rise", "precipitation_change", "drought"];
@@ -170,7 +178,8 @@ function windsOf(c, h, shift = 0) {
 // 90 m or 1 km (c053).
 export const FLOOD_DEPTH_BANDS_M = { 4: 0.5, 5: 1.5 };
 
-// d is the raw 1-in-100-year depth: null where the 1 km river map has no value at the asset's cell (c064), which scores as 0.
+// d is the raw 1-in-100-year depth: null where the 1 km river or coastal map has no value at the asset's cell (c064, c242), which
+// scores as 0.
 function floodScore(d, near, what) {
   const none = d === null;
   if (d == null) d = 0;
@@ -183,8 +192,10 @@ function floodScore(d, near, what) {
     return none ? { score: 1, value: 0, text: "No river flood data at this point (the 1 km river flood map has no value here, as on water or at the shore); scored Very low by default" }
       : { score: 1, value: 0, text: "Not in the mapped 1-in-100-year river flood area (smaller rivers and streams are not mapped)" };
   }
-  // Coastal only from here. A dry square is not a safe site: the 1 km map reads dry on some low built-up coasts (c149).
-  return { score: 1, value: 0, text: `Not in the mapped 1-in-100-year ${what} flood area (the 1 km map can miss low built-up coasts; check the national or local flood map)` };
+  // Coastal only from here. A square with no value has its own text, as a river square has (c242). A dry square is not a safe
+  // site: the 1 km map reads dry on some low built-up coasts (c149).
+  return none ? { score: 1, value: 0, text: "No coastal flood data here (the 1 km map has no value, as over water); scored Very low by default; check the national or local flood map" }
+    : { score: 1, value: 0, text: `Not in the mapped 1-in-100-year ${what} flood area (the 1 km map can miss low built-up coasts; check the national or local flood map)` };
 }
 
 function cyclone(c) {
@@ -437,8 +448,9 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
       const raw = fl[fam][v.flood] || [];
       const depths = raw.map((x) => (x == null ? 0 : x));
       const sc = floodScore(raw[i100], f1[`${key}_${v.flood}`], what);
-      const imp = floodImpact(depths, { cls: ctx.cls, region: ctx.region, protection: prot || 0, duration: dur });
-      out[id][h.id] = { ...sc, impact: { ...money(imp), ead_unprotected: imp.ead_unprotected, protection: prot || 0, d100: r1(imp.d100 || 0), dr100: imp.dr100 },
+      // fl.r200: the 90 m river map's 200-year depth by layer, where that map is used (screen.js riverMap)
+      const imp = floodImpact(depths, { cls: ctx.cls, region: ctx.region, protection: prot || 0, duration: dur, d200: id === "river_flood" ? fl.r200?.[v.flood] : undefined });
+      out[id][h.id] = { ...sc, impact: { ...money(imp), ead_unprotected: imp.ead_unprotected, protection: prot || 0, d100: r1(imp.d100 || 0), dr100: imp.dr100, dr200: imp.dr200 },
         notes: notes.length ? notes : undefined };
     }
     if (!land) { for (const id of HAZARD_IDS.slice(2)) out[id][h.id] = null; continue; }
@@ -454,7 +466,7 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
     // every future view with STORM winds borrows its one future run, at any score (c018)
     const scaled = h.family && winds && STORM_RPS.some((rp) => c[`storm_${rp}_fut`] != null);
     out.tropical_cyclone[h.id] = tc ? {
-      score: tc.score, value: tc.value, text: tc.text, impact: { ...money(wimp), w100: wimp.w100 != null ? r1(wimp.w100) : null, dr100: wimp.dr100 },
+      score: tc.score, value: tc.value, text: tc.text, impact: { ...money(wimp), w100: wimp.w100 != null ? r1(wimp.w100) : null, dr100: wimp.dr100, dr200: wimp.dr200 },
       ...(tcNote?.trend ? { trend: tcNote.trend } : {}), ...(tcNote ? { note: tcNote.note } : {}),
       ...(scaled ? { notes: [h.family === "rcp"
         ? "RCP: cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by the matching SSP's warming, up to that run's own change"
@@ -481,7 +493,8 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
         ...(hnotes ? { notes: hnotes } : {}),
       };
     }
-    // ---- chronic: changes from 1995-2014, none for today
+    // ---- chronic, none for today: the first three are changes from 1995-2014. Sea level rise is not a change: it is where
+    // the site stands in the coastal flood map of the view, and is not scored for today (c243).
     if (!h.family) { for (const id of ["temperature_rise", "precipitation_change", "drought", "sea_level_rise"]) out[id][h.id] = null; continue; }
     out.temperature_rise[h.id] = cs.temperature_rise;
     out.precipitation_change[h.id] = cs.precipitation_change;
@@ -509,8 +522,9 @@ export function scoreLocation(c, fl, f1, f10, ctx) {
 
 // Overall score for each horizon: the highest hazard score (the asset is only as safe as its worst hazard). Acute and
 // chronic maxima are kept too, with the hazards that set the score, how many are High or above, and whether the
-// acute score is worse than today's. Indicator hazards (temperature rise; AFC's choice, decided on 8 December 2026) are
-// scored and shown but not counted: they leave the maxima, the drivers and the High count.
+// acute score is worse than today's. Indicator hazards are scored and shown but not counted: they leave the maxima, the
+// drivers and the High count. Both are AFC's choice: temperature rise, decided on 8 December 2026, and sea level rise,
+// whose score reads the same map as coastal flooding, decided on 26 December 2026 (c243).
 export function overall(scores) {
   const res = {};
   const maxOf = (h, type) => {

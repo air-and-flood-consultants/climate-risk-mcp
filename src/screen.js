@@ -4,7 +4,7 @@ import { Reader, GRIDS } from "./grids.js";
 import { HAZARDS, MONEY_HAZARDS, FLOOD_RINGS, scoreLocation, overall } from "./hazards.js";
 import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRIBUTION, APP, LIMITS, VAR, partsText } from "./config.js";
 import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL } from "./impacts.js";
-import { jrcPick, riverReading, cellDepth, mapNote, NO_CHANGE_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
+import { jrcPick, riverReading, cellDepth, mapNote, jumpLine, LEFT_NOTE, NO_CHANGE_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
 import { cleanAssets } from "./input.js";
 import { unreadNote } from "./sums.js";
 import { locateAll, countryCode, centreNote, problemText } from "./geocode.js";
@@ -44,26 +44,30 @@ export const SCENARIO_PARTS = [
 export const scenariosFor = (hazard) => partsText(SCENARIO_PARTS, hazard);
 
 export const METHOD = {
-  scale: "Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon, leaving out temperature rise, which is shown as an indicator of background warming but not counted.",
+  scale: "Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Very high. The overall score for an asset is its highest hazard score for that time horizon, leaving out two indicators, which are scored and shown but not counted: temperature rise (background warming) and sea level rise (where the site stands in the coastal flood map of that view, which coastal flooding already scores).",
   scenarios: partsText(SCENARIO_PARTS),
-  impacts: `Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an 11% loss given fire. ` +
+  impacts: `Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an assumed 11% loss given fire. ` +
     `Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x ${VAR.heatLabourShare * 100}% (a typical labour share of revenue). Flood downtime is the time to full restoration, not days closed: a building may be used, or trade, before then, and operations lost still counts every one of those days, net of recapture. Days affected by a flood count only the days the water is assumed to stay (3 for rivers, 1 for coasts), times the yearly chance of a flood.`,
   var: `Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. Present value to 2050 and to 2100 sums the expected annual losses from ${VAR.startYear}, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at the ${VAR.discountText}; damage over a horizon is capped at the asset's value. ` +
     "That total includes the loss the asset already faces at today's climate. The climate change part is the total minus what today's annual loss would add up to over the same years; the files also give the sums undiscounted. " +
     "The climate change part is measured from each dataset's baseline (1980 for the flood maps), so it includes change that has already happened, and for coastal flooding it also includes the land subsidence in the future maps. " +
     "The 1-in-100 event damage is the damage at the 1-in-100-year river or coastal flood depth, or cyclone wind, at the asset (after flood protection), for the worst of those hazards: a single severe event, not an annual average; it leaves out wildfire and heat, and it is not added across hazards or assets. " +
+    "The 1-in-200 event damage is the same figure at 1 in 200 years, given in the files to two significant figures and never below the 1-in-100 figure beside it. The 1 km flood maps have no 200-year map, so there the depth is read between the 100 and 1000-year maps and is less certain. " +
+    "A flood damage of 0 in either figure can mean that the map is dry at the asset, or that the protection standard is that return period or higher; it does not mean the asset cannot flood. " +
+    "A flood event rarer than the protection standard is counted as if the defences were not there, and the standard is one figure for a region. " +
+    "Each is one event at one asset, not a forecast, and not a portfolio's 1-in-100 or 1-in-200 loss. " +
     "Portfolio figures are simple sums; they do not allow for one event hitting several assets.",
   limits: [
     "Indicative screening for portfolio prioritisation, of the kind used in TCFD and ISSB (IFRS S2) disclosures. It is not a site-specific risk assessment, a flood risk assessment or a valuation.",
     "Each asset is a single point. Flood maps are on a 90 m grid for rivers (1 km where it is not used) and a 1 km grid for coasts, and climate indicators on a 25 km grid, so local features (defences, drainage, ground levels, building design) are not represented.",
-    "River and coastal flood maps show depths without local defences, and the flood scores use those depths. FLOPROS protection standards lower only the flood damage, downtime, days affected and value at risk: for rivers, the recorded design or policy standard, else in most places one modelled from national income and flood risk; for coasts, a recorded design or policy standard, else one taken from a recorded area within 0.75 degree (about 80 km), else none (which can mean no record rather than no defences). Surface water (pluvial) flooding and groundwater are not included, so an asset outside the mapped flood areas can still flood. In every future view the protection standard stays at today's return period, which assumes defences are raised as floods grow; where floods grow, defences kept at today's height would give higher future damage than shown. Damage counts nothing up to the protection standard and the full mapped depth beyond it, so an overtopped defence that still holds back water is counted as absent. A preprint finds that, against a hydraulic model, this overstates flooding, most just above the design level (Lasch et al. 2026: mainly flooded urban area, not damage). For rivers in Europe FLOPROS can be optimistic, which would make damage too low: it gives 100 years for England outside London, while the Environment Agency's own standards for England average 30 by dike length (Paprotny et al. 2025). That study's model gives damaging flooding somewhere in a region about once every 22 years on average, against 186 in FLOPROS; this is not a design standard or the chance at one site, its skill is moderate and it covers Europe only. Neither effect has been sized.",
+    "River and coastal flood maps show depths without local defences, and the flood scores use those depths. FLOPROS protection standards lower only the flood damage, downtime, days affected and value at risk: for rivers, the recorded design or policy standard, else in most places one modelled from national income and flood risk; for coasts, the higher of the recorded design and policy standards, each at the top of its published range, else the highest among the nearest recorded areas within 0.75 degree (about 80 km), else none (which can mean no record rather than no defences). On coasts, taking the top of the range, the higher standard and the highest neighbour each lean towards lower damage. Surface water (pluvial) flooding and groundwater are not included, so an asset outside the mapped flood areas can still flood. In every future view the protection standard stays at today's return period, which assumes defences are raised as floods grow; where floods grow, defences kept at today's height would give higher future damage than shown. Damage counts nothing up to the protection standard and the full mapped depth beyond it, so an overtopped defence that still holds back water is counted as absent. A preprint finds that, against a hydraulic model, this overstates flooding, most just above the design level (Lasch et al. 2026: mainly flooded urban area, not damage). For rivers in Europe FLOPROS can be optimistic, which would make damage too low: it gives 100 years for England outside London, while the Environment Agency's own standards for England average 30 by dike length (Paprotny et al. 2025). That study's model gives damaging flooding somewhere in a region about once every 22 years on average, against 186 in FLOPROS; this is not a design standard or the chance at one site, its skill is moderate and it covers Europe only. Neither effect has been sized.",
     "Small rivers and streams are not in the river flood maps. The 90 m map (JRC) models only rivers that drain more than 500 km2, and the 1 km map (WRI Aqueduct), used where the 90 m map is not, floods land only from rivers above a size threshold, so a Very low river flood score can mean the nearby river is not modelled, not that it cannot flood. For scale, a finer global model (SFINCS, 30 m terrain) found on average 42% of the observed flooded pixels in basins with an upstream area under 50 km2, against 62% at 1,000 km2 or more (Sadana et al. 2026). It includes many of these rivers and the engine's maps do not, so they are likely to find less; their own figure has not been measured. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level flood mapping, for flat lowland rivers (the simplified method leaves out backwater) or for assessing the effect of bridges, levees and weirs. Where the 1 km river map has no value at a point (on water or at the shore) and no flood is mapped within about 1 km, the river score is Very low by default and its text says there is no river flood data.",
-    "Coastal flood maps use modelled extreme sea levels on a global 1 km terrain model and leave out waves. Today's coastal map includes no land subsidence; the 2030, 2050 and 2080 maps add subsidence modelled from groundwater extraction, not measured, so a coastal city sinking faster than modelled can flood sooner and deeper than shown. A Very low coastal flood score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km, or has no value there, as over water. It does not mean that the site cannot flood. The map is dry at all ten United States points listed in section 7 of AFC's methodology, and FEMA's flood map puts four of them, in Miami, Galveston, Annapolis and Norfolk, in the 1% a year flood area (Zone AE). Why the map misses them is not known. The sea level rise score reads the same map. Check the national or local flood map.",
-    "The local sea level rise figure is the median of the IPCC AR6 projections. It includes long-term land motion as one constant rate at each place, estimated from tide gauges, so fast local sinking, for example where groundwater is pumped, can be missing and the rise there can be greater than shown. The sea level rise score does not use this figure: it comes from the coastal flood maps, whose subsidence is modelled separately.",
+    "Coastal flood maps use modelled extreme sea levels on a global 1 km terrain model and leave out waves. Today's coastal map includes no land subsidence; the 2030, 2050 and 2080 maps add subsidence modelled from groundwater extraction, not measured, so a coastal city sinking faster than modelled can flood sooner and deeper than shown. A Very low coastal flood score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km, or has no value there, as over water. It does not mean that the site cannot flood. The map is dry at points in Miami, Galveston, Annapolis and Norfolk that FEMA's flood map puts in the 1% a year flood area (Zone AE). A wet square can also be too shallow: at some places on the English coast it reads about 2 m or more below the depth that the Environment Agency's 1-in-100-year sea level gives at the same ground height. A mapped depth of more than 1 cm and under 15 cm is stored as 0.1 m and scores Medium. Section 7 of AFC's methodology lists the points checked. The cause is not known. The sea level rise score reads the same map. Check the national or local flood map.",
+    "The local sea level rise figure is the median of the IPCC AR6 projections. It includes long-term land motion as one constant rate at each place, estimated from tide gauges, so fast local sinking, for example where groundwater is pumped, can be missing and the rise there can be greater than shown. The sea level rise score does not use this figure: it comes from the coastal flood maps, whose subsidence is modelled separately. The figure is a smoothed value from a 1 degree grid, so it need not equal the IPCC's value at the nearest tide gauge. The coastal flood maps were made with an earlier sea level projection, as their method paper describes, so the mapped depth does not follow from this figure.",
     "Wind covers tropical cyclones only. Extratropical windstorms, such as the European winter storms that are a major cause of insurance losses, are not modelled, so a Very low tropical cyclone score says nothing about wind risk in Europe or at other high latitudes.",
     "Climate projections are the median of the model ensemble; individual models and years vary widely around it.",
     "Damage and disruption use generic published curves for the asset type, not the building's own design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (AFC's methodology, section 5, sizes each). Treat results as orders of magnitude for comparing assets, not loss estimates.",
-    "Chronic hazards (temperature rise, rainfall change, drought, sea level rise) are shown as changes and scores and are not converted into money, apart from their effect on flooding and heat.",
+    "Temperature rise, rainfall change and drought are scored as changes from 1995-2014. Sea level rise is scored by where the site stands in the coastal flood map of that view, with the local rise beside it for information; it is not a score of the change, and it is not counted in the overall score, because coastal flooding already scores the same map. None of the four is converted into money, apart from their effect on flooding and heat.",
     "Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record, and it can be lower than a station in the square records. ERA5, a global weather reanalysis on squares of similar size, counts no days above 35 C at Mumbai airport, where the weather station does record them (Rasmussen 2026); the engine's square there, which is mostly sea, also reads 0. At ten hot United States stations chosen as test sites, the engine's count lies between the station's days at or above 37.8 C and its days at or above 32.2 C, which is a wide allowance. AFC's checks at other stations are not published yet. Why a count reads low is not known, and not every count does. So a Very low or Low heat score does not show that days above 35 C are rare at the site: check the national weather service's station record.",
   ],
 };
@@ -81,7 +85,7 @@ export const LIMIT_HAZARDS = [
   ["tropical_cyclone"],                                                                  // tropical cyclones only, no extratropical storms
   ["river_flood", "coastal_flood", "wildfire", "extreme_heat", "temperature_rise", "precipitation_change", "drought", "sea_level_rise"],   // ensemble median (all but cyclones, whose future damage scales one STORM run)
   ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire", "extreme_heat"],      // generic damage and disruption curves
-  ["temperature_rise", "precipitation_change", "drought", "sea_level_rise"],             // chronic hazards not converted to money
+  ["temperature_rise", "precipitation_change", "drought", "sea_level_rise"],             // what the chronic scores are; none converted to money
   ["extreme_heat"],                                                                      // today's days above 35 C can read low against a station (c209)
 ];
 
@@ -98,27 +102,29 @@ function country(a) {
 export { jrcPick };
 
 // Gives one asset its river depths: the 90 m map where rules 4 and 5 allow it (f.r and f1.riv_<layer> are replaced for
-// every layer), else Aqueduct's as read. covered: the asset lies in a source tile's box; win: its window, null if the read failed.
+// every layer, and f.r200 holds each layer's 200-year depth), else Aqueduct's as read. covered: the asset lies in a source tile's box; win: its window, null if the read failed.
 function riverMap(f, f1, binding, covered, win) {
   const reading = riverReading(f, binding, covered, win);
   if (reading.map !== "jrc90") return reading;
+  f.r200 = {};
   for (const layer of GRIDS.flood.layers) {
-    const { depths, rho100 } = reading.layers[layer];
+    const { depths, rho100, d200 } = reading.layers[layer];
     f.r[layer] = depths;
+    f.r200[layer] = d200;
     f1[`riv_${layer}`] = reading.clear.reduce((m, x) => Math.max(m, cellDepth(x, rho100)), 0);
   }
-  return { map: "jrc90", flat: reading.flat };
+  return { map: "jrc90", flat: reading.flat, ...(reading.left && { left: true }) };
 }
 
-// The river flood score of each view gains one note. A copy of the notes: the coastal score shares the array.
+// The river flood score of each view gains the notes on its map. A copy of the notes: the coastal score shares the array.
 function noteRiver(a) {
-  const { riverMap: map, riverReason: reason, riverFlat: flat } = a.ctx;
-  const line = map === "jrc90" ? (flat ? NO_CHANGE_NOTE : null) : mapNote(reason);
-  if (!line) return;
+  const { riverMap: map, riverReason: reason, riverFlat: flat, riverLeft: left } = a.ctx;
   for (const h of HORIZONS) {
-    if (map === "jrc90" && !h.family) continue;                  // the missing change matters to the futures only
+    const lines = (map === "jrc90"
+      ? [left ? LEFT_NOTE : null, flat && h.family ? NO_CHANGE_NOTE : null]   // the missing change matters to the futures only
+      : [mapNote(reason)]).filter(Boolean);
     const s = a.scores.river_flood[h.id];
-    if (s) s.notes = [...(s.notes || []), line];
+    if (s && lines.length) s.notes = [...(s.notes || []), ...lines];
   }
 }
 
@@ -180,7 +186,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
     const tcr = tcRegion(code, row[3]);
     const river = riverMap(f, f1, !!env?.FLOOD_JRC, covered, win);
     a.ctx = { cls, region, vHalf: tcr.v_half, tcRegion: tcr.name, protRiv: c.prot_riv || 0, protCoast: c.prot_coast || 0,
-      riverMap: river.map, riverReason: river.reason || null, riverFlat: !!river.flat };
+      riverMap: river.map, riverReason: river.reason || null, riverFlat: !!river.flat, riverLeft: !!river.left };
     a.scores = scoreLocation(c, f, f1, f10, a.ctx);
     noteRiver(a);
     a.overall = overall(a.scores);
@@ -194,14 +200,14 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
 
 const YEAR_AT = { today: VAR.startYear, "2030": 2030, "2050": 2050, "2100": 2090 };
 const HEAT_LABOUR_SHARE = VAR.heatLabourShare;   // lost working time valued at a typical labour share of revenue
-const TAIL_HAZARDS = ["river_flood", "coastal_flood", "tropical_cyclone"];   // the hazards with a 1-in-100 damage ratio (dr100)
+const TAIL_HAZARDS = ["river_flood", "coastal_flood", "tropical_cyclone"];   // the hazards with event damage ratios (dr100, dr200)
 
 // Annual damage, disruption and value at risk for each view, and present values for each scenario.
 export function riskOf(a) {
   const V = a.value || null, R = a.revenue || null, cls = a.ctx.cls;
   const per = {};
   for (const h of HORIZONS) {
-    let ead = 0, down = 0, net = 0, tail = 0, tailHazard = null;
+    let ead = 0, down = 0, net = 0, tail = 0, tailHazard = null, tail200 = 0;
     const by = {};
     for (const id of MONEY_HAZARDS) {
       const im = a.scores[id]?.[h.id]?.impact;
@@ -210,7 +216,9 @@ export function riskOf(a) {
       by[id] = { ead_pct: (im.ead || 0) * 100, downtime_days: im.downtime_days || 0, days_affected: im.days_affected || 0 };
       if (TAIL_HAZARDS.includes(id)) {
         by[id].dr100_pct = (im.dr100 || 0) * 100;
+        by[id].dr200_pct = (im.dr200 || 0) * 100;
         if ((im.dr100 || 0) > tail) { tail = im.dr100; tailHazard = id; }   // the worst hazard, never a sum
+        tail200 = Math.max(tail200, im.dr200 || 0);                        // the same at 1 in 200 (c085)
       }
     }
     const heat = a.scores.extreme_heat?.[h.id]?.impact?.lost_days || 0;
@@ -220,7 +228,7 @@ export function riskOf(a) {
     per[h.id] = {
       ead_pct: ead * 100, downtime_days: down, heat_lost_days: heat, ops_loss_pct: ops * 100,
       eal, disruption: dis, annual_loss: V != null || R != null ? (eal || 0) + (dis || 0) : null,
-      tail_100_pct: tail * 100, tail_100_hazard: tailHazard, tail_100_loss: V != null ? V * tail : null, by,
+      tail_100_pct: tail * 100, tail_100_hazard: tailHazard, tail_100_loss: V != null ? V * tail : null, tail_200_pct: tail200 * 100, by,
     };
   }
   const pv = {};
@@ -286,7 +294,8 @@ export function summarise(assets) {
       if (k.tail_100_loss > 0 && (!tailLargest || k.tail_100_loss > tailLargest.loss)) tailLargest = { name: a.name, loss: k.tail_100_loss, pct: k.tail_100_pct, hazard: k.tail_100_hazard };
     }
     by[h.id] = {
-      counts, high_or_above: counts[4] + counts[5], top_hazards: hz.slice(0, 4), high_value_share: totalValue ? Math.round((100 * highValue) / totalValue) : null,
+      // three, and one more for each indicator: the card leaves the indicators out of this list and shows three (c243)
+      counts, high_or_above: counts[4] + counts[5], top_hazards: hz.slice(0, 3 + HAZARDS.filter((z) => z.indicator).length), high_value_share: totalValue ? Math.round((100 * highValue) / totalValue) : null,
       eal: valued.length ? eal : null, annual_loss: located.some((a) => a.risk.per[h.id].annual_loss != null) ? loss : null,
       ead_pct_of_value: totalValue ? (100 * eal) / totalValue : null,
       mean_ead_pct: located.length ? located.reduce((t, a) => t + a.risk.per[h.id].ead_pct, 0) / located.length : null,
@@ -329,7 +338,7 @@ function slimScores(scores) {
       if (t.impact) {
         const m = {};
         for (const [k, v] of Object.entries(t.impact)) {
-          if (k === "dr100" || k === "protection") continue;
+          if (k === "dr100" || k === "dr200" || k === "protection") continue;
           if (k === "ead" || (v != null && v !== 0 && !(k === "ead_unprotected" && v === t.impact.ead))) m[k] = v;
         }
         t.impact = m;
@@ -343,7 +352,7 @@ function slimRisk(risk) {
   const per = {};
   for (const [h, k] of Object.entries(risk.per)) {
     const by = {};
-    for (const [id, b] of Object.entries(k.by)) if (b.ead_pct || b.downtime_days) by[id] = slim({ ead_pct: b.ead_pct, downtime_days: b.downtime_days, ...(b.dr100_pct != null && { dr100_pct: b.dr100_pct }) });
+    for (const [id, b] of Object.entries(k.by)) if (b.ead_pct || b.downtime_days) by[id] = slim({ ead_pct: b.ead_pct, downtime_days: b.downtime_days, ...(b.dr100_pct != null && { dr100_pct: b.dr100_pct }), ...(b.dr200_pct != null && { dr200_pct: b.dr200_pct }) });
     per[h] = slim({ ...k, by });
   }
   return { per, pv: slim(risk.pv) };
@@ -412,7 +421,7 @@ export function buildResult(run, today) {
       heat_working_days_lost: Object.fromEntries(key.map((k) => [k, r1(a.risk.per[k].heat_lost_days)])),
       annual_loss: a.value || a.revenue ? Object.fromEntries(key.map((k) => [k, money(a.risk.per[k].annual_loss)])) : undefined,
     } : { name: a.name, not_located: a.problem }),
-    note: "Indicative screening. The card shows every hazard, scenario family (SSP or RCP), scenario and horizon, impacts and value at risk, a map, and CSV, Excel and PDF downloads. Temperature rise is shown in the card but not counted in the overall score or in high_hazards_2050_ssp585.",
+    note: "Indicative screening. The card shows every hazard, scenario family (SSP or RCP), scenario and horizon, impacts and value at risk, a map, and CSV, Excel and PDF downloads. Temperature rise and sea level rise are shown in the card but not counted in the overall score or in high_hazards_2050_ssp585.",
   };
   return { full, compact, text: modelText(full) };
 }
@@ -436,9 +445,11 @@ function modelText(r) {
   }
   const worst = r.assets.filter((a) => a.overall).sort((a, b) => b.overall["ssp585_2050"].score - a.overall["ssp585_2050"].score || b.risk.per.ssp585_2050.ead_pct - a.risk.per.ssp585_2050.ead_pct).slice(0, 5);
   if (worst.length) {
-    lines.push("Highest in 2050 under SSP5-8.5: " + worst.map((a) => `${a.name} (${L(a.overall["ssp585_2050"].score)}: ${a.overall["ssp585_2050"].drivers.map((d) => HAZARDS.find((z) => z.id === d).short).join(", ") || "no hazard above Low"}; expected damage ${a.risk.per.ssp585_2050.ead_pct.toFixed(2)}% of value a year, ${Math.round(a.risk.per.ssp585_2050.downtime_days * 10) / 10} downtime days, ${Math.round(a.risk.per.ssp585_2050.heat_lost_days * 10) / 10} working days lost to heat)`).join("; ") + ".");
+    lines.push("Highest in 2050 under SSP5-8.5: " + worst.map((a) => `${a.name} (${L(a.overall["ssp585_2050"].score)}: ${a.overall["ssp585_2050"].drivers.map((d) => HAZARDS.find((z) => z.id === d).short).join(", ") || "no counted hazard above Low"}; expected damage ${a.risk.per.ssp585_2050.ead_pct.toFixed(2)}% of value a year, ${Math.round(a.risk.per.ssp585_2050.downtime_days * 10) / 10} downtime days, ${Math.round(a.risk.per.ssp585_2050.heat_lost_days * 10) / 10} working days lost to heat)`).join("; ") + ".");
     lines.push(DOWNTIME_NOTE);
   }
+  const jump = jumpLine(r.assets);
+  if (jump) lines.push(jump);
   const centre = centreNote(r.assets);
   if (centre) lines.push(centre);
   const bad = r.assets.filter((a) => a.problem);

@@ -13,7 +13,7 @@ import { screenPortfolio, buildResult } from "../../src/screen.js";
 import { buildHazardPdf, hazardPdfMaps } from "../../src/report.js";
 import { ok, eq, sample, HAZARD_PDF_PAGES } from "./check.mjs";
 
-const NOTE = "River flood: the 1 km Aqueduct map is used here (the 90 m map reads deep water here, with a depth that rises steeply between the 1-in-10-year and the 1-in-100-year flood; AFC does not rely on it, but it may be real, so check the national or local flood map)";
+const NOTE = "River flood: the 1 km Aqueduct map is used here (the 90 m map reads deep water here or next to it, with a depth that rises steeply between the 1-in-10-year and the 1-in-100-year flood; AFC does not rely on it, but it may be real, so check the national or local flood map)";
 const JUST_OUTSIDE = "Just outside the mapped 1-in-100-year river flood area (within about 1 km)";
 const { env, res } = await sample();
 

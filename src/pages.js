@@ -1,6 +1,6 @@
 // Public pages for the Climate Risk Screener. Review the wording before publishing.
 import { LINKS } from "./config.js";
-import { HAZARDS } from "./hazards.js";
+import { HAZARDS, noMoneyText } from "./hazards.js";
 import { METHOD } from "./screen.js";
 import { page, privacyPage, termsPage, supportPage } from "./pages-core.js";
 
@@ -8,7 +8,7 @@ const P = "Climate Risk Screener";
 const META = "Screen a portfolio of assets anywhere in the world for physical climate risk in ChatGPT or Claude: flooding, cyclones, wildfire, heat, drought and sea level rise, today and to 2100, with expected damage, downtime and value at risk. Free screening by Air & Flood Consultants.";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-const hazardRows = HAZARDS.map((h) => `<tr><td><strong>${esc(h.label)}</strong><br><small>${h.type}</small></td><td>${esc(h.measure)}</td><td><ol>${h.bands.map((b) => `<li>${esc(b)}</li>`).join("")}</ol></td><td><small>${esc(h.impact || "Shown as a change; not converted to money")}</small></td><td><small>${esc(h.source)}</small></td></tr>`).join("");
+const hazardRows = HAZARDS.map((h) => `<tr><td><strong>${esc(h.label)}</strong><br><small>${h.type}</small></td><td>${esc(h.measure)}</td><td><ol>${h.bands.map((b) => `<li>${esc(b)}</li>`).join("")}</ol></td><td><small>${esc(noMoneyText(h))}</small></td><td><small>${esc(h.source)}</small></td></tr>`).join("");
 
 export const PAGES = {
   landing: page("Physical climate risk screening for asset portfolios", P, META, `<h1>Climate Risk Screener for ChatGPT and Claude</h1>
@@ -48,7 +48,7 @@ a particular site, <a href="${LINKS.quote}">ask Air &amp; Flood Consultants for 
 <li>JRC global flood depth-damage functions (Huizinga, de Moel and Szewczyk 2017), European Commission, reused under CC BY 4.0 and rescaled by AFC.</li>
 <li>FEMA Hazus Flood (2.1) and Hurricane (4.2.3) technical manuals: restoration times, recovery times and recapture factors (none for data centres: an AFC judgement).</li>
 <li>Emanuel (2011) and Eberenz, Lüthi and Bresch (2021) tropical cyclone impact functions, CC BY 4.0.</li>
-<li>Foster et al. (2021) physical work capacity function, CC BY 4.0; USDA Forest Service Wildfire Risk to Communities response function.</li>
+<li>Foster et al. (2021) physical work capacity function, CC BY 4.0.</li>
 <li>OpenStreetMap Nominatim for address search (ODbL); Natural Earth country boundaries (public domain).</li>
 </ul>
 <h2>Why it is built this way</h2>
@@ -61,6 +61,9 @@ commercial physical risk providers report damage and value at risk.</p>
 <p>Temperature rise is shown as an indicator and left out of the overall score. This is AFC's choice (December 2026), not
 taken from a published method: mean warming is a regional signal, and by 2100 under SSP5-8.5 it put all 12 sites of the
 sample portfolio in its top band.</p>
+<p>Sea level rise is also shown and left out. Its score reads the same coastal flood map as coastal flooding, often one band
+higher, so counting both scored the same water twice. This too is AFC's choice (December 2026), not taken from a published
+method.</p>
 <h2>Limits</h2>
 <ul>${METHOD.limits.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`),
   privacy: privacyPage(P, META,
@@ -72,6 +75,8 @@ sample portfolio in its top band.</p>
 A CSV or Excel (.xlsx) file with one asset per row and a header row. Columns named like <em>name</em>, <em>address</em>,
 <em>city</em>, <em>country</em>, <em>latitude</em> and <em>longitude</em> are recognised; <em>type</em> (for the damage curves),
 <em>value</em> and <em>revenue</em> (to put damage and disruption in money) and an ID are optional. <a href="/template.csv">Download a template</a>. Up to 250 assets at a time.</p>
+<p><strong>What should the value include?</strong><br>
+Money damage is a share of the whole value you give. The closest match to the flood and wind curves is buildings with their equipment and contents, without land. If you hold another kind of value, such as a market value, you can use it: just read the result with that in mind, and use the same kind for every asset.</p>
 <p><strong>Why wasn't an asset located?</strong><br>
 Only the first 25 addresses without coordinates are searched in one screening, and a result coarser than a town is refused.
 A place name that fits two places about equally well (Cambridge, Springfield) is not guessed: add the country or state.
