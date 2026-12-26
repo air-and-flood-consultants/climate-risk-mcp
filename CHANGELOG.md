@@ -14,6 +14,10 @@ order or JSON field changes.
   text report says so in one sentence in place of a table of zeros (c174).
 - Tests: `test/unit/c178-order-line.test.mjs`. One line of `c162-text-summary.test.mjs` follows the text report's new
   form for a list with nothing located.
+### Documented: what the asset value should include (c187)
+
+No number changes. The upload box, the README, the support page and the text for chat clients say that the damage share is
+applied to the whole value given, and what the flood and wind curves were made for. METHODOLOGY section 5 gives the sources.
 
 ### Changed: sea level rise is shown and scored, not counted in the overall score (c243)
 

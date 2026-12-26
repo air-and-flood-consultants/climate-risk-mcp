@@ -189,7 +189,7 @@ One read-only tool, `screen_climate_risk`. Pass up to 60 assets a call (the Chat
 | `latitude`, `longitude` | one of these or `address` | Decimal degrees |
 | `address`, `city`, `country` | one of these or coordinates | Looked up on OpenStreetMap Nominatim (25 a screening at most) |
 | `type` | no | Office, retail, hotel, hospital, clinic, care or nursing home, residential, data centre, warehouse and logistics, industrial or agricultural (free text is matched to these); sets the damage curves and heat work intensity. Give the kind of asset, not its name: free text is matched in a fixed order, so a name such as "Millennium House office" can match an earlier class (here residential, from "house"). A bare "DC" is not read as a data centre, as it often means distribution centre: write "data centre" or "distribution centre". A type the engine does not recognise is screened as an office and shown as "Office (assumed: type not recognised)"; with no type it shows "Office (assumed: no type given)". |
-| `value` | no | Asset value in any currency, for damage in money and the share of value at risk |
+| `value` | no | Asset value in any currency, for damage in money and the share of value at risk. The damage share is applied to the whole figure: a building-only value leaves out equipment and contents, and a value that includes land counts damage to the land too. The closest match to the flood and wind curves is buildings with their equipment and contents, without land. Use the same kind of value for every asset (METHODOLOGY section 5) |
 | `revenue` | no | Annual revenue, rent or net operating income (same currency, above zero), to value disruption |
 | `ref` | no | Your own asset ID |
 
