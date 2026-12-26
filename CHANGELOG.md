@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added: the methodology says what was checked about the drought index, and what a high score in dry land means (c236)
+
+METHODOLOGY section 6 says that, averaged over IPCC regions, the drought index falls in all 16 regions AR6 pools as drying at 2 C of
+warming, that it also falls in 14 of the other 28, and that this checks direction and not size. Section 7 says that most land in the top
+drought band in 2050 under SSP2-4.5 is dry already and that the engine's rainfall rises on about three quarters of the band's land, so a
+high score in dry land does not mean less rain. Two references are added. Documents only: no score, band, figure or text that the tool
+returns changes.
+
 ### Changed: the coastal limits say that a wet square can be too shallow, and four lines are corrected (c242)
 
 Words only: no depth, score, damage, downtime or money figure changes, and there is no new field.
