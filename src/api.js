@@ -67,6 +67,7 @@ async function rescore(list, env, origin) {
   const assets = list.slice(0, LIMITS.maxAssets).map((a) => {
     const p = pointOf(a), has = !!p, lat = p?.lat, lon = p?.lon, refused = has ? null : a.refused_point;
     return { ref: a.ref, name: a.name, address: null, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue,
+      value_currency: a.value_currency, revenue_currency: a.revenue_currency,   // checked by moneyMarks, not trusted (c257)
       latitude: has ? lat : refused?.latitude ?? null, longitude: has ? lon : refused?.longitude ?? null,
       _given: a.address, _precision: a?.location?.precision, _found: a?.location?.found_as, _read: refused?.precision,
       _problem: has ? null : (a.problem || (refused ? null : "Not located")) };

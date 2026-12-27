@@ -9,7 +9,7 @@ import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT, attributionF
 import { LIMIT_HAZARDS, scenariosFor, orderLine } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
 import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
-import { unreadNote } from "./sums.js";
+import { unreadNote, mixedNote } from "./sums.js";
 import { jumpLine, jumpCount, LEFT_OPENING } from "./river.js";
 
 const hex = (h) => { const n = parseInt(h.replace("#", ""), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
@@ -216,8 +216,8 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     const b = S.by_horizon[h.id];
     d.y -= 12;
     text(viewLabel(h), vcol[0] + 2, d.y + 3, { size: 8 });
-    text(num(b.eal), vcol[1] + 2, d.y + 3, { size: 8 });
-    text(pc(b.ead_pct_of_value, 3), vcol[2] + 2, d.y + 3, { size: 8 });
+    text(S.mixed ? "n/a" : num(b.eal), vcol[1] + 2, d.y + 3, { size: 8 });              // no total in a mixed file (c257)
+    text(S.mixed ? "n/a" : pc(b.ead_pct_of_value, 3), vcol[2] + 2, d.y + 3, { size: 8 });
     text(String(Math.round((b.downtime_days || 0) * 10) / 10), vcol[3] + 2, d.y + 3, { size: 8 });
   }
   d.y -= 14;
@@ -229,7 +229,9 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     const p = S.pv[`${f}${k}`];
     return `${x.label} ${num(p.value_2050)} (${num(p.climate_value_2050)})`;
   })).join(" · ");
-  para(`Present value of losses ${r.var.startYear} to 2050, Green Book declining discount; total (of which climate change): ${pvLine}.`, { width: image ? tw : W, size: 7.8, color: C.muted });
+  // A mixed file has no present value across assets: the line that says why takes the paragraph's place (c257).
+  if (S.mixed) para(mixedNote(S.mixed), { width: image ? tw : W, size: 7.8 });
+  else para(`Present value of losses ${r.var.startYear} to 2050, Green Book declining discount; total (of which climate change): ${pvLine}.`, { width: image ? tw : W, size: 7.8, color: C.muted });
   // Where a 90 m depth is not relied on (c220): a pointer only, so that the list below keeps its rows; the names are under Flags.
   const jumps = jumpCount(r.assets);
   if (jumps) para(`River flood, ${jumps} asset${jumps === 1 ? "" : "s"}: the 90 m map reads deep water that AFC does not rely on; see Flags.`, { width: image ? tw : W, size: 7.8 });
