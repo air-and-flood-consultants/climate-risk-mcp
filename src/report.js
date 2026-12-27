@@ -6,7 +6,7 @@ import { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrow
 import { SWAP } from "./ascii.js";
 import { HAZARDS, heatDays, toward0, noTodayText } from "./hazards.js";
 import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT, attributionFor } from "./config.js";
-import { LIMIT_HAZARDS, scenariosFor } from "./screen.js";
+import { LIMIT_HAZARDS, scenariosFor, orderLine } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
 import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
 import { unreadNote } from "./sums.js";
@@ -136,8 +136,9 @@ export const PDF_CHARTS = [
   { file: "07-scenarios-rcp.png", make: (r) => chartScenarios(r, "rcp", { w: 520, h: 200 }) },
 ];
 
-// What the portfolio PDF says under its flags, and in their place when page 1's views have none (c036).
-export const PORTFOLIO_FLAG_COUNTS ="Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
+// What the portfolio PDF and the text report (c162) say under their flags, and what the PDF says in their place when page 1's views
+// have none (c036).
+export const PORTFOLIO_FLAG_COUNTS = "Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
 const PORTFOLIO_NO_FLAGS = "No view on page 1 uses data borrowed from another scenario or year. Flags for the other views are in the Notes columns of the Excel and CSV downloads.";
 
 // Whether a score's note means the view uses a value borrowed from another scenario or year (c036). Three kinds of note do not:
@@ -145,8 +146,9 @@ const PORTFOLIO_NO_FLAGS = "No view on page 1 uses data borrowed from another sc
 // note that a scenario scored lower than another.
 const borrowedNote = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && !n.startsWith(LEFT_OPENING) && !n.includes(": scored lower than under ");
 
-// The flags of the portfolio PDF, for the views `H` of page 1: for each borrowed-value note, the views that carry it and the
-// located assets it applies to (in at least one of those views), in order of first sight over views, then assets, then hazards.
+// The flags of the portfolio PDF and the text report (c162), for the views `H` (page 1's in the PDF, every view in the report): for
+// each borrowed-value note, the views that carry it and the located assets it applies to (in at least one of those views), in order
+// of first sight over views, then assets, then hazards.
 export function portfolioFlags(r, H) {
   const located = r.assets.filter((a) => a.location), seen = new Map();
   for (const h of H) for (const a of located) for (const z of r.hazards) for (const n of hazardViewNotes(a, z.id, h.id).filter(borrowedNote)) {
@@ -310,6 +312,8 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
   };
   newPage("Assets and scores");
   para(`Overall scores for today and 2050; damage (% of value a year), downtime (floods: to full restoration) and working days lost to heat, and each hazard's score, for 2050 under SSP5-8.5 (very high emissions). Every scenario (SSP and RCP) and horizon to 2100 is in the Excel and CSV downloads.`, { color: C.muted });
+  const order = orderLine(r.assets);
+  if (order) para(order, { size: 8 });          // c178. The guard matters: para moves down a line even for ""
   d.y -= 6;
   tableHead();
   r.assets.forEach((a, i) => {
