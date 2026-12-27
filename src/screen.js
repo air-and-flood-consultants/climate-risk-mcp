@@ -210,7 +210,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
     const row = (code && COUNTRIES.find((x) => x[0] === String(code).toUpperCase())) || gridC || [];
     const cls = assetClass(a.type);
     const region = jrcRegion(row[2], row[3]);
-    const tcr = tcRegion(code, row[3]);
+    const tcr = tcRegion(code, row[3], { place: gridC?.[1], lat, lon });
     const river = riverMap(f, f1, !!env?.FLOOD_JRC, covered, win);
     a.ctx = { cls, region, vHalf: tcr.v_half, tcRegion: tcr.name, protRiv: c.prot_riv || 0, protCoast: c.prot_coast || 0,
       riverMap: river.map, riverReason: river.reason || null, riverFlat: !!river.flat, riverLeft: !!river.left };

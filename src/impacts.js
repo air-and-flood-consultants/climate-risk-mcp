@@ -256,19 +256,27 @@ export function jrcRiverDepths(J, Ah, As) {
 }
 
 // ---------------------------------------------------------------- tropical cyclone wind
-// Eberenz et al. (2021) regions and v_half (m/s, TDR calibration); v_thresh 25.7 m/s, 1-minute sustained wind.
+// Eberenz et al. (2021): v_half (m/s, 1-minute wind) is Table A2, column (c), p. 410; v_thresh 25.7 m/s.
+// Countries: NA2, NI, SI, WP2, WP3 and WP4 are Table A1's lists (p. 409), and a place it does not list is ROW, the paper's global fit. AFC's
+// exceptions: Mayotte (YT, and the box below) is SI. Not yet as Table A1: NA1, OC, and PG and TL in WP1 (c255; METHODOLOGY section 5).
 const TC_REGION = [
   ["NA2", ["US", "CA"], 89.2],
-  ["NI", ["BD", "IN", "MM", "PK", "LK", "OM", "YE", "MV"], 70.8],
+  ["NI", ["AF", "AM", "AZ", "BH", "BD", "BT", "DJ", "ER", "ET", "GE", "IN", "IR", "IQ", "IL", "JO", "KZ", "KW", "KG", "LB", "MV", "MN", "MM", "NP", "OM",
+    "PK", "QA", "SA", "SO", "LK", "SY", "TJ", "TM", "UG", "AE", "UZ", "YE"], 70.8],
   ["WP2", ["PH"], 188.4],
   ["WP3", ["CN"], 112.8],
-  ["WP4", ["HK", "JP", "MO", "KR", "TW", "KP"], 190.5],
-  ["WP1", ["VN", "TH", "MY", "ID", "KH", "LA", "SG", "BN", "TL", "PG"], 66.4],
-  ["SI", ["MG", "MZ", "MU", "RE", "KM", "SC", "ZA", "TZ", "YT"], 52.4],
+  ["WP4", ["HK", "JP", "MO", "KR", "TW"], 190.5],
+  ["WP1", ["VN", "TH", "MY", "ID", "KH", "LA", "TL", "PG"], 66.4],
+  ["SI", ["KM", "CD", "SZ", "MG", "MW", "ML", "MU", "MZ", "ZA", "TZ", "ZW", "YT"], 52.4],
   ["OC", ["AU", "NZ", "FJ", "VU", "NC", "SB", "TO", "WS", "PF", "CK", "NU", "TV", "KI", "FM", "MH", "PW", "GU", "MP", "AS", "WF"], 64.1],
 ];
-export function tcRegion(iso, subregion) {
-  const c = String(iso || "").toUpperCase();
+// The region of one asset: iso its country code, subregion its map subregion, place the name the map gives its square, lat and lon the point.
+export function tcRegion(iso, subregion, { place, lat, lon } = {}) {
+  let c = String(iso || "").toUpperCase();
+  // the map draws Somaliland apart, with no country code: it counts as Somalia
+  if (!c && place === "Somaliland") c = "SO";
+  // Mayotte also where the country is France or there is none (AFC's box, edges included: the only French land in it)
+  if ((!c || c === "FR") && lat >= -14 && lat <= -12 && lon >= 44 && lon <= 46) c = "YT";
   for (const [name, list, vh] of TC_REGION) if (list.includes(c)) return { name, v_half: vh };
   if (/Caribbean|Central America/.test(String(subregion || "")) || ["MX", "BZ", "GT", "HN", "SV", "NI", "CR", "PA", "BS", "BM"].includes(c)) return { name: "NA1", v_half: 66.3 };
   return { name: "ROW", v_half: 110.1 };
