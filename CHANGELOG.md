@@ -27,6 +27,13 @@ office. Downtime can rise by more: at Mamoudzou given as France it goes from 0.0
   figure.
 - **Not changed:** the Caribbean, the Americas and Oceania, where the engine still differs from the paper for 23 places
   and for some territories. METHODOLOGY section 5 names them and says why.
+### Documented: the methodology says that global river flood maps differ widely (c212)
+
+METHODOLOGY section 7 now says that published comparisons of global river flood maps find low agreement on where floods
+reach, that those studies used an earlier JRC map than the 90 m one AFC reads from the release that binds the tiles, and that
+a user should check the national or local flood map where a decision rests on the river flood result. Three references are
+added. Documents only: no score, figure or text that the tool returns changes.
+
 ### Added: the text answers and the portfolio PDF say where a higher scenario scores lower (c178)
 
 A hazard can score lower under a higher scenario than under the next lower one, because scores follow the data. The card,
