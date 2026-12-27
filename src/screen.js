@@ -37,6 +37,9 @@ export const SCENARIO_PARTS = [
   { text: "All of these are stand-ins: the card flags these.", hazards: ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire", "extreme_heat", "drought", "sea_level_rise"] },
   { text: "Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014.", hazards: ["temperature_rise"] },
   { text: "It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole.", hazards: ["temperature_rise"] },
+  // c193 (no short downpours; research points to those increasing) and c213 (the change may read low). The last sentence is to
+  // be revised when c213's test is in.
+  { text: "The wettest 5 days are a multi-day total from global climate models, not a measure of short downpours. Research points to those increasing; this tool does not estimate that. The change in the wettest 5 days may read low: averaged over IPCC regions, the high scenario's change by 2100 is below the IPCC's lower bound for 4 C of warming in most of the 13 regions AFC tested, and the reason is not known.", hazards: ["precipitation_change"] },
   { text: "The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026).", hazards: "all" },
   { text: "A hazard can score lower under a higher scenario than under the next lower one for the same year: scores follow the data and are not put in order. Where that happens, a note says so in the asset's detail in the card, the Notes columns of the CSV and Excel files, and the hazard PDFs.", hazards: "all" },   // c041
   { text: "IPCC AR6 projects \"no discernible differences\" in precipitation changes between SSPs in 2021-2040 (Working Group I, Chapter 4, page 556).", hazards: ["precipitation_change"] },   // c041
@@ -48,7 +51,7 @@ export const METHOD = {
   scenarios: partsText(SCENARIO_PARTS),
   impacts: `Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences in the card, Excel and the flood PDFs; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an assumed 11% loss given fire. ` +
     `Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve, which AFC uses for moderate work (warehouses, assumed 25% air-conditioned, and industry, 50%) and shifts for light work (offices, retail, hotels, hospitals, clinics and data centres, 90%) and heavy outdoor work (agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x ${VAR.heatLabourShare * 100}% (a typical labour share of revenue). Flood downtime is the time to full restoration, not days closed: a building may be used, or trade, before then, and operations lost still counts every one of those days, net of recapture. Days affected by a flood count only the days the water is assumed to stay (3 for rivers, 1 for coasts), times the yearly chance of a flood.`,
-  var: `Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. Present value to 2050 and to 2100 sums the expected annual losses from ${VAR.startYear}, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at the ${VAR.discountText}; damage over a horizon is capped at the asset's value. ` +
+  var: `Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. It covers the asset's own damage and lost operations only: losses at suppliers, customers, utilities or other sites are left out. Present value to 2050 and to 2100 sums the expected annual losses from ${VAR.startYear}, interpolated between today, 2030, 2050 and 2100 (2090 mid-point) and discounted at the ${VAR.discountText}; damage over a horizon is capped at the asset's value. ` +
     "That total includes the loss the asset already faces at today's climate. The climate change part is the total minus what today's annual loss would add up to over the same years; the files also give the sums undiscounted. " +
     "The climate change part is measured from each dataset's baseline (1980 for the flood maps), so it includes change that has already happened, and for coastal flooding it also includes the land subsidence in the future maps. " +
     "The 1-in-100 event damage is the damage at the 1-in-100-year river or coastal flood depth, or cyclone wind, at the asset (after flood protection), for the worst of those hazards: a single severe event, not an annual average; it leaves out wildfire and heat, and it is not added across hazards or assets. " +
@@ -70,12 +73,15 @@ export const METHOD = {
     "Temperature rise, rainfall change and drought are scored as changes from 1995-2014. Sea level rise is scored by where the site stands in the coastal flood map of that view, with the local rise beside it for information; it is not a score of the change, and it is not counted in the overall score, because coastal flooding already scores the same map. None of the four is converted into money, apart from their effect on flooding and heat.",
     "The wildfire score rests on how much of the land round the site burns in a year, not on how often buildings burn. Summed over the eastern United States (the Midwest, Northeast and Southeast) and the Southern Great Plains (Kansas, Oklahoma and Texas), the wildfire damage figure is far above recorded building losses. Planned burning, which the figure counts, is a likely reason in the east (methodology, section 7).",
     "Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record, and it can be lower than a station in the square records. ERA5, a global weather reanalysis on squares of similar size, counts no days above 35 C at Mumbai airport, where the weather station does record them (Rasmussen 2026); the engine's square there, which is mostly sea, also reads 0. At ten hot United States stations chosen as test sites, the engine's count lies between the station's days at or above 37.8 C and its days at or above 32.2 C, which is a wide allowance. AFC's checks at other stations are not published yet. Why a count reads low is not known, and not every count does. So a Very low or Low heat score does not show that days above 35 C are rare at the site: check the national weather service's station record.",
+    "Damage, downtime and value at risk are the asset's own: losses at suppliers, customers, utilities or other sites, or from a cut access road, power or water supply, are left out.",
+    "Hazards not screened include hail, extreme cold, landslides, ground movement under the building (shrink-swell clay, mining, sinkholes), surface water and groundwater flooding, and extratropical windstorms: the scores say nothing about them.",
   ],
 };
 
 // Which hazards each of METHOD.limits applies to, in the same order: "all", or a list of hazard ids. The hazard PDF (report.js)
 // prints the limits that apply to its hazard. The list is by position: a limit added to METHOD.limits is tagged here at the same
-// place, and the tests of c004 and c064 pin the result. A test fails if the lists differ in length.
+// place, and the tests of c004 and c064 pin the result. A test fails if the lists differ in length. The tag "portfolio" (c106)
+// marks a limit about the whole screening: it holds none of the hazard ids, so no hazard PDF prints it.
 export const LIMIT_HAZARDS = [
   "all",                                                                                 // indicative screening
   "all",                                                                                 // single point; 1 km and 25 km grids
@@ -89,6 +95,8 @@ export const LIMIT_HAZARDS = [
   ["temperature_rise", "precipitation_change", "drought", "sea_level_rise"],             // what the chronic scores are; none converted to money
   ["wildfire"],                                                                          // what the score counts; damage summed over regions is far above records (c199)
   ["extreme_heat"],                                                                      // today's days above 35 C can read low against a station (c209)
+  ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"],                      // the asset's own losses only: the PDFs that print damage and downtime (c106)
+  "portfolio",                                                                           // hazards not screened: about the whole screening (c106)
 ];
 
 function country(a) {
@@ -204,7 +212,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
     const row = (code && COUNTRIES.find((x) => x[0] === String(code).toUpperCase())) || gridC || [];
     const cls = assetClass(a.type);
     const region = jrcRegion(row[2], row[3]);
-    const tcr = tcRegion(code, row[3]);
+    const tcr = tcRegion(code, row[3], { place: gridC?.[1], lat, lon });
     const river = riverMap(f, f1, !!env?.FLOOD_JRC, covered, win);
     a.ctx = { cls, region, vHalf: tcr.v_half, tcRegion: tcr.name, protRiv: c.prot_riv || 0, protCoast: c.prot_coast || 0,
       riverMap: river.map, riverReason: river.reason || null, riverFlat: !!river.flat, riverLeft: !!river.left };

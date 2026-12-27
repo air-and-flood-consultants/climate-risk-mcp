@@ -70,7 +70,7 @@ eq(missing(protect, ["the top of its published range", "the highest among the ne
 eq(present(protect, ["the highest one recorded", "can only lower"]), [], "c242 protection limit: it claims neither the highest within the distance nor a certain fall");
 eq(missing(limSea, ["1 degree grid", "an earlier sea level projection"]), [], "c242 sea level limit: the smoothed grid and the earlier projection");
 eq([METHOD.limits.length, LIMIT_HAZARDS[2], LIMIT_HAZARDS[4], LIMIT_HAZARDS[5]],
-  [12, ["river_flood", "coastal_flood", "sea_level_rise"], ["coastal_flood", "sea_level_rise"], ["sea_level_rise"]], "c242: 12 limits, with the same tags on the flood, coastal and sea level items");
+  [14, ["river_flood", "coastal_flood", "sea_level_rise"], ["coastal_flood", "sea_level_rise"], ["sea_level_rise"]], "c242: 14 limits, with the same tags on the flood, coastal and sea level items");
 
 // ---------------------------------------------------------------- 4. METHODOLOGY and the builder's docstring
 const md = read("docs/METHODOLOGY.md"), all = flat(md), builder = read("scripts/grids/build_flopros.py");

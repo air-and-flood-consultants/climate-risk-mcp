@@ -258,12 +258,19 @@ local knowledge, and commission site assessments where the screening points to h
   mapping, flat lowland rivers (no backwater) or the effect of bridges, levees and weirs. Future flood damage assumes
   defences are raised to keep today's standard.
 - Wind covers tropical cyclones only; extratropical windstorms such as the European winter storms are not modelled.
+- Hail, extreme cold, landslides and ground movement under the building (shrink-swell clay, mining, sinkholes) are not
+  screened either. The scores say nothing about them.
 - Today's count of days above 35 C is for a square of about 25 km and can be lower than a weather station in it records. A
   Very low or Low heat score does not show that such days are rare at the site: check the national weather service's record.
 - Projections are ensemble medians; individual models and years vary widely around them.
+- The rainfall score uses annual rainfall and the wettest 5 days, a multi-day total and not a measure of short downpours.
+  Published research points to short heavy rain increasing; the tool does not estimate that change. The change in the
+  wettest 5 days may read low; METHODOLOGY section 7 gives the check.
 - Damage and disruption use generic curves for the asset type (wildfire damage is one loss rate that AFC assumes). Flood
   damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard; METHODOLOGY
   section 5 shows how much each matters. Treat results as orders of magnitude for comparing assets.
+- Damage, downtime and value at risk are the asset's own. Losses at suppliers, customers, utilities or other sites, or
+  from a cut access road, power or water supply, are left out.
 - Known weak spots, such as built-up coastal cities on the 1 km coastal maps and landscape fire near cities, are listed
   in [the methodology](docs/METHODOLOGY.md#7-known-weak-spots). Help fixing them is very welcome.
 

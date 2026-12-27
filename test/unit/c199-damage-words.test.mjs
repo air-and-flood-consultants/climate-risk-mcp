@@ -44,6 +44,7 @@ for (const [name, text] of [["BASIS_NOTE", BASIS_NOTE], ["the generic curves lim
   ok(found.length > 0 && found.every(saysRate), `c199 A: every sentence of ${name} with "published curves" names wildfire's assumed loss rate (${found.length})`);
 }
 eq([times(md, "generic damage curves"), times(md, "generic damage curves (wildfire: an assumed loss rate)")], [1, 1], "c199 A: the text report's curves carry the bracket");
+ok(read("src/app.generated.js").includes("from generic published curves for each asset type (wildfire damage: one loss rate that AFC assumes)."), "c199 A: app.generated.js holds the card's new hint");
 
 // A. the documents
 const RATE = "wildfire damage is one loss rate that AFC assumes";
@@ -64,7 +65,8 @@ const east = METHOD.limits.filter((t) => t.includes("eastern United States"));
 eq(east.length, 1, "c199 C1: one limit mentions the eastern United States");
 const limit = east[0] || "";
 const at = METHOD.limits.indexOf(limit);
-eq([LIMIT_HAZARDS[at], at, METHOD.limits.length - 1], [["wildfire"], METHOD.limits.length - 2, LIMIT_HAZARDS.length - 1], "c199 C1: tagged wildfire, straight before the extreme heat limit");
+const heatAt = METHOD.limits.findIndex((t) => t.startsWith("Today's count of days above 35 C"));
+eq([LIMIT_HAZARDS[at], LIMIT_HAZARDS[heatAt], at, LIMIT_HAZARDS.length], [["wildfire"], ["extreme_heat"], heatAt - 1, METHOD.limits.length], "c199 C1: tagged wildfire, straight before the extreme heat limit");
 const asset = full.assets.find((a) => a.overall);
 eq(HAZARD_IDS.filter((h) => hazardPdfModel(full, asset, h).limits.includes(limit)), ["wildfire"], "c199 C1: only the wildfire PDF prints it");
 eq(["Midwest", "Kansas, Oklahoma and Texas", "Planned burning", "likely reason in the east"].filter((s) => !limit.includes(s)), [], "c199 C1: what it says");
