@@ -18,6 +18,17 @@ Words only. No score, band, damage, downtime or money figure moves, and no field
   (Seneviratne et al. 2021, doi:10.1017/9781009157896.013; Kahana et al. 2024, doi:10.3389/fclim.2024.1419704; Kendon
   et al. 2019, doi:10.1038/s41467-019-09776-9).
 - **Portfolio percentages.** METHODOLOGY section 2 says that they are value-weighted means over the located assets.
+### Added: licences of four benchmark sources (c247)
+
+Documents only. `DATA-LICENCES.md` lists the terms and credits of four sources AFC may check the engine against: climate normals of
+Canada, fire perimeters of British Columbia, and station normals and design wind speeds of Taiwan. None is in the engine or its tiles.
+No score, damage, downtime or tool text changes.
+### Documented: the methodology says that global river flood maps differ widely (c212)
+
+METHODOLOGY section 7 now says that published comparisons of global river flood maps find low agreement on where floods
+reach, that those studies used an earlier JRC map than the 90 m one AFC reads from the release that binds the tiles, and that
+a user should check the national or local flood map where a decision rests on the river flood result. Three references are
+added. Documents only: no score, figure or text that the tool returns changes.
 
 ### Added: the text answers and the portfolio PDF say where a higher scenario scores lower (c178)
 
