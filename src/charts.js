@@ -51,7 +51,8 @@ function niceTicks(max, n) {
   return { step, top: step * k, n: k };
 }
 function located(r) { return r.assets.filter((a) => a.overall && a.risk); }
-function hasValues(r) { return located(r).some((a) => a.value); }
+// No money chart where the values are in more than one currency (c257): sizes would rank one currency against another.
+function hasValues(r) { return !r.summary.mixed && located(r).some((a) => a.value); }
 function scenKeys(r, fam) { return Object.keys(r.scenarios[fam]); }
 function horizonOf(r, id) { return r.horizons.find((h) => h.id === id); }
 function bandColour(r, s) { const b = (r.bands || []).find((x) => x.score === s); return b ? b.colour : "#cccccc"; }
@@ -94,7 +95,8 @@ function chartScenarios(r, fam, opt) {
   ends.forEach((e) => items.push({ t: "text", x: W - R + 12, y: e.y + 3.5, text: `${e.s.label} ${money ? chartNum(e.s.pts[e.s.pts.length - 1].v) : chartPct(e.s.pts[e.s.pts.length - 1].v)}`, size: 9.5, fill: e.s.colour, bold: true }));
   return {
     title: money ? "Expected annual loss by scenario" : "Average expected damage by scenario",
-    subtitle: money ? "Whole portfolio: damage, plus disruption where revenue is given" : "Mean across assets, % of value a year (add values to see money)",
+    subtitle: money ? "Whole portfolio: damage, plus disruption where revenue is given"
+      : r.summary.mixed ? "Mean across assets, % of value a year (no money total: more than one currency)" : "Mean across assets, % of value a year (add values to see money)",
     w: W, h: H, items, legend: series.map((s, i) => ({ label: s.label, colour: s.colour, shape: ["circle", "square", "triangle"][i] })),
   };
 }
@@ -203,8 +205,8 @@ function chartTreemap(r, hid, opt) {
 function chartBubbles(r, hid, opt) {
   opt = opt || {};
   const W = opt.w || 520, H = opt.h || 280, L = 50, R = 14, T = 20, B = 34;
-  const A = located(r);
-  const pts = A.map((a) => { const k = a.risk.per[hid]; return { a, x: k.ead_pct, y: k.downtime_days + k.heat_lost_days, v: a.value || 0, s: a.overall[hid].score }; });
+  const A = located(r), mixed = r.summary.mixed;   // one size, and no order by value, in a mixed file (c257)
+  const pts = A.map((a) => { const k = a.risk.per[hid]; return { a, x: k.ead_pct, y: k.downtime_days + k.heat_lost_days, v: mixed ? 0 : a.value || 0, s: a.overall[hid].score }; });
   const tx = niceTicks(Math.max(...pts.map((p) => p.x), 0.01) * 1.05), ty = niceTicks(Math.max(...pts.map((p) => p.y), 1) * 1.05);
   const mx = tx.top, my = ty.top;
   const vmax = Math.max(...pts.map((p) => p.v), 0);
@@ -229,11 +231,11 @@ function chartBubbles(r, hid, opt) {
   items.push({ t: "text", x: (L + W - R) / 2, y: H - 6, text: "Expected damage, % of value a year", size: 9, fill: CHART_MUTED, anchor: "middle" });
   items.push({ t: "text", x: L, y: T - 4, text: "Downtime (floods: to full restoration) + working days lost to heat, days a year", size: 9, fill: CHART_MUTED });
   pts.sort((p, q) => q.v - p.v).forEach((p) => {
-    const tip = `${p.a.name}: damage ${chartPct(p.x)} a year, downtime ${Math.round(p.a.risk.per[hid].downtime_days * 10) / 10} days (floods: to full restoration), heat ${Math.round(p.a.risk.per[hid].heat_lost_days * 10) / 10} working days lost${p.v ? `, value ${chartNum(p.v)}` : ""}`;
+    const tip = `${p.a.name}: damage ${chartPct(p.x)} a year, downtime ${Math.round(p.a.risk.per[hid].downtime_days * 10) / 10} days (floods: to full restoration), heat ${Math.round(p.a.risk.per[hid].heat_lost_days * 10) / 10} working days lost${p.a.value ? `, value ${chartNum(p.a.value)}` : ""}`;
     items.push({ t: "circle", cx: X(p.x), cy: Y(p.y), r: rad(p.v), fill: bandColour(r, p.s), op: 0.78, stroke: "#ffffff", sw: 1, tip, asset: p.a.i });
   });
   pts.filter((p) => p.x >= mxm && p.y >= mym).slice(0, 5).forEach((p) => items.push({ t: "text", x: X(p.x) + rad(p.v) + 3, y: Y(p.y) + 3, text: chartFit(p.a.name, 8.5, 110), size: 8.5, fill: CHART_INK }));
-  return { title: "Damage against disruption", subtitle: `${horizonOf(r, hid).label}: bubble size = value, colour = overall score`, w: W, h: H, items,
+  return { title: "Damage against disruption", subtitle: `${horizonOf(r, hid).label}: ${mixed ? "" : "bubble size = value, "}colour = overall score`, w: W, h: H, items,
     legend: [5, 4, 3, 2, 1].map((b) => ({ label: ((r.bands || []).find((q) => q.score === b) || {}).label, colour: bandColour(r, b), shape: "circle" })) };
 }
 

@@ -1090,6 +1090,19 @@ STORM winds, not from these layers.
   money. A point is always read as the decimal point, so "850.000" is 850. The first change was on 24 December 2026 (c214).
   Until then the other characters were dropped, so 1.2e+07 was read as 1.207. The second, on 24 and 25 December 2026 (c216),
   limited the codes to these two lists and stopped reading negative sums: before it "12 mdr kr" was read as 12.
+- **More than one currency (from 27 December 2026).** Nothing is converted. The currency mark beside a figure, or a
+  `Currency`, `Currency code` or `LocCurrency` (OED) column, is kept with the figure. The column is used for a figure with
+  no mark, or with a mark that several currencies share; otherwise the mark beside the figure counts. Write a code or a
+  sign in the column, such as GBP or £: a name such as "British pounds" is not read. A currency shown only by an Excel
+  cell's number format is not read either, so such a file needs a `Currency` column. Where no single currency fits all the
+  values and revenues of the located assets, no money total, value-weighted share or largest event loss is given, and the
+  answer and the downloads say so. Each asset keeps its own figures, except that one with a value and a revenue that no
+  single currency fits has no annual loss or present value in money. A mark that several currencies share, such as $ or
+  kr, conflicts only with a currency that does not use it: $ beside USD, or beside CAD, is not a conflict, and $ beside £
+  is. A bare number, or a mark AFC cannot place, never makes a conflict, so a mixed file without marks is still added up.
+  Give every figure in one currency (c257). Which currencies share a mark is AFC's table in `src/sums.js`, from ISO 4217,
+  Unicode CLDR and Wikipedia's list of currency symbols. `SR$` is read as the Surinamese dollar; `SR` without the `$` is
+  the Saudi riyal or the Seychelles rupee, so $ beside it is a conflict.
 - **The climate change part and the 1-in-100 and 1-in-200 event damages are not validated.** No source checks the size of
   the climate change part: it inherits every assumption of the expected annual damage, and its baseline is not the same
   period for every hazard (see section 5). The event damages are per asset and per view, at two return periods, from
@@ -1173,7 +1186,8 @@ STORM winds, not from these layers.
   (`ContentsTIV`) and business interruption (`BITIV`) are not used: the damage share is applied to the building, and OED
   does not say what `BITIV`'s yearly amount measures, so it is not read as revenue (c157). In a file with no type column,
   `OccupancyCode` gives the asset class through a table of 123 of OED's 217 codes, AFC's own reading of OED's names; any
-  other code is screened as the assumed office.
+  other code is screened as the assumed office. From 27 December 2026 the upload box also reads OED's `LocCurrency` as the
+  currency column, where no `Currency` or `Currency code` column gives it (c257, "More than one currency" above).
 - **Other names for the type, from 26 December 2026.** Where no other column and no `OccupancyCode` gives the type, the
   upload box reads `Activity`, `Occupancy type`, `Building type`, `Line of business` or `Occupancy`, in that order, if more
   than half of the column's filled cells are words. Numbers and percentages are not, since occupancy can mean the share
@@ -1359,12 +1373,15 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Scott, J. H. et al. (2024) Wildfire Risk to Communities: Spatial datasets of landscape-wide wildfire risk components for the United States, 2nd edition. Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2. Cited for comparison in section 5; not used by the engine.
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.
 - Seneviratne, S. I. et al. (2021) Weather and Climate Extreme Events in a Changing Climate. In: *Climate Change 2021: The Physical Science Basis* (IPCC AR6 WG1), Chapter 11, 1513-1766. Cambridge University Press. doi:10.1017/9781009157896.013.
+- SIX Group (2026) ISO 4217 list one, published 17 September 2026 (read 26 December 2026). https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml.
 - Tiggeloven, T. et al. (2020) Global-scale benefit-cost analysis of coastal flood adaptation to different flood risk drivers using structural measures. *Natural Hazards and Earth System Sciences* 20, 1025-1044. doi:10.5194/nhess-20-1025-2020.
 - Trigg, M. A. et al. (2016) The credibility challenge for global fluvial flood risk analysis. *Environmental Research Letters* 11, 094014. doi:10.1088/1748-9326/11/9/094014.
+- Unicode CLDR, English currency symbols: repository unicode-org/cldr-json, file `cldr-json/cldr-numbers-full/main/en/currencies.json` (read 26 December 2026). https://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-numbers-full/main/en/currencies.json.
 - van Maanen, N. et al. (2025) Brief communication: Bridging the data gap: a call to enhance the representation of global coastal flood protection. *Natural Hazards and Earth System Sciences* 25, 2075-2080. doi:10.5194/nhess-25-2075-2025.
 - Vanos, J. K. et al. (2020) Simplicity lacks robustness when projecting heat-health outcomes in a changing climate. *Nature Communications* 11, 6079. doi:10.1038/s41467-020-19994-1.
 - van Vuuren, D. P. et al. (2026) The Scenario Model Intercomparison Project for CMIP7 (ScenarioMIP-CMIP7). *Geoscientific Model Development* 19, 2627-2656. doi:10.5194/gmd-19-2627-2026.
 - Ward, P. J. et al. (2020) Aqueduct Floods Methodology. World Resources Institute technical note. https://www.wri.org/research/aqueduct-floods-methodology.
+- Wikipedia, "Currency symbol" (read 26 and 27 December 2026). https://en.wikipedia.org/wiki/Currency_symbol. "Dollar sign" (read 27 December 2026). https://en.wikipedia.org/wiki/Dollar_sign.
 - Wing, O. E. J., Pinter, N., Bates, P. D. and Kousky, C. (2020) New insights into US flood vulnerability revealed from flood insurance big data. Nature Communications 11, 1444. doi:10.1038/s41467-020-15264-2.
 - Winsemius, H. C. et al. (2013) A framework for global river flood risk assessments. *Hydrology and Earth System Sciences* 17, 1871-1892. doi:10.5194/hess-17-1871-2013.
 - World Bank Group, Climate Change Knowledge Portal: CMIP6 0.25 degree downscaled data, https://climateknowledgeportal.worldbank.org.

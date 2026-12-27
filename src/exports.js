@@ -1,6 +1,6 @@
 // CSV and Excel (.xlsx) exports of a screening result. The .xlsx is written by hand (SpreadsheetML in a zip)
 // so the Worker needs no spreadsheet library.
-import { unreadNote } from "./sums.js";
+import { unreadNote, mixedNote } from "./sums.js";
 import { DOWNTIME_NOTE } from "./charts.js";
 import { noMoneyText } from "./hazards.js";
 
@@ -72,8 +72,10 @@ export const csvClosing = (r) => `Indicative physical climate risk screening by 
 export function toCsv(r, footer) {
   const { head, rows } = rowsFor(r);
   const lines = [head, ...rows].map((row) => row.map(csvCell).join(","));
-  // The money figures not read, when there are some (c216), in the answer's words, in a row of its own.
-  lines.push("", ...(r.unread ? [csvCell(unreadNote(r.unread))] : []), csvCell(`${csvClosing(r)} ${footer || ""}`));
+  // The money figures not read, when there are some (c216), and more than one currency (c257), in the answer's words, each in a
+  // row of its own.
+  lines.push("", ...(r.unread ? [csvCell(unreadNote(r.unread))] : []), ...(r.summary?.mixed ? [csvCell(mixedNote(r.summary.mixed))] : []),
+    csvCell(`${csvClosing(r)} ${footer || ""}`));
   lines.push(csvCell(`Sources: ${r.attribution}`));
   return "﻿" + lines.join("\r\n") + "\r\n";
 }
@@ -168,11 +170,14 @@ export function xlsxSheets(r, footerUrl) {
   const valued = located.filter((a) => a.value).length;
   const partly = valued > 0 && valued < located.length ? ` (${valued} of ${located.length} located assets have a value)` : "";
   const highValue = (h) => located.reduce((t, a) => t + (a.overall[h.id].score >= 4 && a.value ? a.value : 0), 0);
+  // In a mixed file (c257) every money total and value-weighted share says "n/a".
+  const total = (v) => (S.mixed ? "n/a" : v);
   // 1. Summary
   const sum = [
     [["Physical climate risk screening", 8]],
     [[`Air & Flood Consultants · ${r.checked_on} · ${S.assets} assets, ${S.located} located` + (S.total_value ? ` · total value ${Math.round(S.total_value).toLocaleString("en-GB")}${partly}` : ""), 10]],
     sumPara(BASIS_NOTE),
+    ...(S.mixed ? [sumPara(mixedNote(S.mixed))] : []),
     ...(r.unread ? [sumPara(unreadNote(r.unread))] : []),
     [],
     [["Portfolio by view", 9]],
@@ -181,9 +186,9 @@ export function xlsxSheets(r, footerUrl) {
       ["Expected annual damage (value)", 1], ["Damage % of value", 1], ["Downtime days a year (all assets)", 1], ["Working days lost to heat (all assets)", 1], ["Annual loss incl. disruption", 1]],
     ...H.map((h) => {
       const c = S.by_horizon[h.id];
-      return [h.label, ...[5, 4, 3, 2, 1].map((b) => c.counts[b]), c.high_or_above, c.high_value_share == null ? "n/a (no values)" : `${c.high_value_share}%`,
-        S.total_value ? n0(highValue(h)) : "n/a (no values)",
-        n0(c.eal), n3(c.ead_pct_of_value), n1(c.downtime_days), n1(c.heat_lost_days), n0(c.annual_loss)];
+      return [h.label, ...[5, 4, 3, 2, 1].map((b) => c.counts[b]), c.high_or_above, total(c.high_value_share == null ? "n/a (no values)" : `${c.high_value_share}%`),
+        total(S.total_value ? n0(highValue(h)) : "n/a (no values)"),
+        total(n0(c.eal)), total(n3(c.ead_pct_of_value)), n1(c.downtime_days), n1(c.heat_lost_days), total(n0(c.annual_loss))];
     }),
     [],
     [[`Present value of expected losses from ${r.var.startYear}, discounted at the ${r.var.discountText}`, 9]],
@@ -191,8 +196,8 @@ export function xlsxSheets(r, footerUrl) {
       ["Of which climate change, to 2050 (value)", 1], ["Of which climate change, to 2100 (value)", 1], ["Undiscounted to 2050 (value)", 1], ["Undiscounted to 2100 (value)", 1]],
     ...Object.entries(r.scenarios).flatMap(([f, sc]) => Object.entries(sc).map(([k, x]) => {
       const pv = S.pv[`${f}${k}`];
-      return [x.label, r.families[f], n0(pv.value_2050), n0(pv.value_2100), n3(pv.pct_2050), n3(pv.pct_2100),
-        n0(pv.climate_value_2050), n0(pv.climate_value_2100), n0(pv.undiscounted_value_2050), n0(pv.undiscounted_value_2100)];
+      return [x.label, r.families[f], ...[n0(pv.value_2050), n0(pv.value_2100), n3(pv.pct_2050), n3(pv.pct_2100),
+        n0(pv.climate_value_2050), n0(pv.climate_value_2100), n0(pv.undiscounted_value_2050), n0(pv.undiscounted_value_2100)].map(total)];
     })),
     ...(tl ? [[[`Largest 1-in-100 event damage today: ${tl.name}, ${Math.round(tl.loss).toLocaleString("en-GB")} (${rd(tl.pct, 1)}% of value, ${Z.find((z) => z.id === tl.hazard)?.label ?? tl.hazard}). Event damages are not added across assets.`, 0]]] : []),
     [],
