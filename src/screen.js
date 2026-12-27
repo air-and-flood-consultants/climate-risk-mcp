@@ -4,7 +4,7 @@ import { Reader, GRIDS } from "./grids.js";
 import { HAZARDS, MONEY_HAZARDS, FLOOD_RINGS, scoreLocation, overall } from "./hazards.js";
 import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRIBUTION, APP, LIMITS, VAR, partsText } from "./config.js";
 import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL } from "./impacts.js";
-import { jrcPick, riverReading, cellDepth, mapNote, jumpLine, LEFT_NOTE, NO_CHANGE_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
+import { jrcPick, riverReading, cellDepth, mapNote, jumpLine, jumpNames, LEFT_NOTE, NO_CHANGE_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
 import { cleanAssets } from "./input.js";
 import { unreadNote } from "./sums.js";
 import { locateAll, countryCode, centreNote, problemText } from "./geocode.js";
@@ -68,7 +68,7 @@ export const METHOD = {
     "Climate projections are the median of the model ensemble; individual models and years vary widely around it.",
     "Damage and disruption use generic published curves by asset type (wildfire: an assumed loss rate), not the building's design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (methodology, section 5). Results are orders of magnitude for comparing assets, not loss estimates.",
     "Temperature rise, rainfall change and drought are scored as changes from 1995-2014. Sea level rise is scored by where the site stands in the coastal flood map of that view, with the local rise beside it for information; it is not a score of the change, and it is not counted in the overall score, because coastal flooding already scores the same map. None of the four is converted into money, apart from their effect on flooding and heat.",
-    "The wildfire score shows how much of the land round the site burns in a year, not how often buildings burn. Summed over the eastern United States (the Midwest, Northeast and Southeast) and the Southern Great Plains (Kansas, Oklahoma and Texas), the wildfire damage figure is far above recorded building losses. Planned burning, which the figure counts, is a likely reason in the east (methodology, section 7).",
+    "The wildfire score rests on how much of the land round the site burns in a year, not on how often buildings burn. Summed over the eastern United States (the Midwest, Northeast and Southeast) and the Southern Great Plains (Kansas, Oklahoma and Texas), the wildfire damage figure is far above recorded building losses. Planned burning, which the figure counts, is a likely reason in the east (methodology, section 7).",
     "Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record, and it can be lower than a station in the square records. ERA5, a global weather reanalysis on squares of similar size, counts no days above 35 C at Mumbai airport, where the weather station does record them (Rasmussen 2026); the engine's square there, which is mostly sea, also reads 0. At ten hot United States stations chosen as test sites, the engine's count lies between the station's days at or above 37.8 C and its days at or above 32.2 C, which is a wide allowance. AFC's checks at other stations are not published yet. Why a count reads low is not known, and not every count does. So a Very low or Low heat score does not show that days above 35 C are rare at the site: check the national weather service's station record.",
   ],
 };
@@ -130,6 +130,11 @@ function noteRiver(a) {
   }
 }
 
+// The parts of the scenario order note. ORDER_WORDS is fixed: report.js's borrowedNote and the tests of c018, c036 and c162 tell this
+// note from borrowed data by it.
+const LOWER = "scored lower than under ", SAME_YEAR = " for the same year";
+export const ORDER_WORDS = `: ${LOWER}`, ORDER_OVERALL = ", and the overall score is lower too";
+
 // Scenario order (c041). Each view is scored from the figures it reads (some are borrowed), and scenarios are not put in
 // order. A hazard that scores lower than under the next lower scenario of the same family for the same year gets one note,
 // last in that view's notes; no score changes. The note goes on to say that the overall score is lower too where this hazard
@@ -146,11 +151,25 @@ export function noteOrder(a) {
       const s = a.scores[z.id]?.[h.id], was = a.scores[z.id]?.[under]?.score;
       if (s?.score == null || was == null || s.score >= was) continue;
       const overallToo = !z.indicator && a.overall[h.id].score < a.overall[under].score && was === a.overall[under].score;
-      // The words ": scored lower than under " are fixed: c036 and c162 tell this note from borrowed data by them.
+      // ORDER_WORDS is fixed: see where it is defined.
       // A new array, as in noteRiver: the river and coastal scores share one.
-      s.notes = [...(s.notes || []), `${z.label}: scored lower than under ${SCENARIOS[h.family][below].label} for the same year (${BANDS[was].label} there)${overallToo ? ", and the overall score is lower too" : ""}`];
+      s.notes = [...(s.notes || []), `${z.label}${ORDER_WORDS}${SCENARIOS[h.family][below].label}${SAME_YEAR} (${BANDS[was].label} there)${overallToo ? ORDER_OVERALL : ""}`];
     }
   }
+}
+
+// The scenario order notes of a whole list in one line, for the outputs that print no note: the text report, the short summary and the
+// portfolio PDF (c178). assets: buildResult(...).full.assets. "" where no asset has the note.
+export function orderLine(assets) {
+  const located = assets.filter((a) => a.overall);
+  const notes = (a) => HAZARDS.flatMap((z) => HORIZONS.flatMap((h) => a.scores[z.id]?.[h.id]?.notes ?? [])).filter((n) => n.includes(ORDER_WORDS));
+  const lower = located.filter((a) => notes(a).length), overallToo = lower.filter((a) => notes(a).some((n) => n.endsWith(ORDER_OVERALL)));
+  if (!lower.length) return "";
+  return [
+    `Scenario order: at ${lower.length} of ${located.length} located asset${located.length === 1 ? "" : "s"}, a hazard is ${LOWER}the next lower scenario${SAME_YEAR} in at least one view: ${jumpNames(lower)}.`,
+    overallToo.length ? `The overall score is lower too, in at least one view, at: ${jumpNames(overallToo)}.` : "",
+    "Scores follow the data and are not put in order. The Notes columns of the Excel and CSV downloads give each hazard and view.",
+  ].filter(Boolean).join(" ");
 }
 
 // At sea: no climate tile, or no sign of land at the point's 0.25 degree cell: no country, no population figure and no drought
@@ -434,7 +453,7 @@ function modelText(r) {
   const fmt = (v) => (v == null ? null : Math.round(v).toLocaleString("en-GB"));
   const lines = [`Screened ${s.assets} asset${s.assets === 1 ? "" : "s"} for physical climate risk (${s.located} located).`];
   if (r.unread) lines.push(unreadNote(r.unread));
-  for (const k of KEY_HORIZONS) {
+  if (s.located > 0) for (const k of KEY_HORIZONS) {   // with nothing located there is no count to print (c174)
     const h = r.horizons.find((x) => x.id === k);
     const c = s.by_horizon[k].counts;
     let line = `${h.label}: ` + [5, 4, 3, 2, 1].filter((b) => c[b]).map((b) => `${c[b]} ${L(b)}`).join(", ") + ".";
@@ -450,6 +469,8 @@ function modelText(r) {
     lines.push("Highest in 2050 under SSP5-8.5: " + worst.map((a) => `${a.name} (${L(a.overall["ssp585_2050"].score)}: ${a.overall["ssp585_2050"].drivers.map((d) => HAZARDS.find((z) => z.id === d).short).join(", ") || "no counted hazard above Low"}; expected damage ${a.risk.per.ssp585_2050.ead_pct.toFixed(2)}% of value a year, ${Math.round(a.risk.per.ssp585_2050.downtime_days * 10) / 10} downtime days, ${Math.round(a.risk.per.ssp585_2050.heat_lost_days * 10) / 10} working days lost to heat)`).join("; ") + ".");
     lines.push(DOWNTIME_NOTE);
   }
+  const order = orderLine(r.assets);
+  if (order) lines.push(order);
   const jump = jumpLine(r.assets);
   if (jump) lines.push(jump);
   const centre = centreNote(r.assets);

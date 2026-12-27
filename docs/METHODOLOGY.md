@@ -190,9 +190,10 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   use borrowed data, and its method pages list the flags of those seven views (changed 23 December 2026, c036). The text
   report stars the views in its portfolio table and lists the flags of all 19 views (added 24 December 2026, c162). The
   short summary for ChatGPT's model does not print flags; the card, or the full result that `POST /api/screen` returns
-  with it, carries them. It does print one line on 90 m depths AFC does not rely on (section 7, c220). One figure is
-  filled in without a flag: local sea level in 2030 is interpolated between 2020 and 2050 of the same scenario. The
-  cyclone score is the 1980 to 2024 storm count in every view, as its text says.
+  with it, carries them. It does print one line on 90 m depths AFC does not rely on (section 7, c220), and one on hazards
+  that score lower under a higher scenario (section 5, c178). One figure is filled in without a flag: local sea level in
+  2030 is interpolated between 2020 and 2050 of the same scenario. The cyclone score is the 1980 to 2024 storm count in
+  every view, as its text says.
 - **Which way the stand-ins err (c018).** The flags give no direction. For coasts one can be argued. AR5's likely range
   for global sea level rise in 2081-2100 is 0.26 to 0.55 m under RCP2.6 and 0.32 to 0.63 m under RCP4.5, on 1986-2005
   (Lee et al. 2021, pages 575 and 576), so RCP4.5 maps lean high for a low-emissions view, though the ranges overlap.
@@ -345,12 +346,14 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   section 4), and scenarios are not put in order. At Mumbai in 2050 annual rainfall changes by +26% under SSP2-4.5 and
   +19% under SSP5-8.5, so changing rainfall and the overall score are High under the first and Medium under the second.
   Where a hazard scores lower than under the next lower scenario of the same family for the same year, the view carries a
-  note; no score changes. If a hazard has no score in one of the two views, there is no note. The text summary and the
-  portfolio PDF do not carry this note. IPCC AR6 projects no discernible differences in precipitation changes between
-  SSPs in the near term, 2021-2040 (high confidence; Lee et al. 2021, page 556). It also says that the response of many
-  other climate quantities to strong mitigation, as in SSP1-1.9 (a scenario not used here), would be largely masked by
-  internal variability in that period, especially regionally, with the benefits emerging only later in the century (high
-  confidence; page 557). That period is close to the 2030 views, not the 2050 ones. The engine holds only the median of
+  note; no score changes. If a hazard has no score in one of the two views, there is no note. The text report, the short
+  summary and the portfolio PDF (on its Assets and scores page) do not print the notes; they carry one line for the
+  whole list: how many located assets have such a note, up to five of them by name, and up to five of those whose overall
+  score is lower too (added December 2026, c178). IPCC AR6 projects no discernible differences in precipitation changes
+  between SSPs in the near term, 2021-2040 (high confidence; Lee et al. 2021, page 556). It also says that the response
+  of many other climate quantities to strong mitigation, as in SSP1-1.9 (a scenario not used here), would be largely
+  masked by internal variability in that period, especially regionally, with the benefits emerging only later in the
+  century (high confidence; page 557). That period is close to the 2030 views, not the 2050 ones. The engine holds only the median of
   the models, so it cannot say why the order is reversed at a site. It can happen at 2100 too.
 - **Portfolio metric.** Count and share of value at High or above, the IFRS S2 paragraph 29(c) style metric ("the
   amount and percentage of assets or business activities vulnerable to climate-related physical risks"). The Excel
@@ -362,7 +365,8 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   is worked out separately: for floods, from curves for the asset's type and continent, after the protection standard;
   for cyclones, from modelled winds and a regional curve, where the score counts past storms. Only flooding, cyclones
   and wildfire have a damage figure, so a High score for heat or drought adds no damage. A High score can therefore sit
-  beside a small damage figure, and the reverse. The CSV, the Excel workbook and the portfolio PDF say so.
+  beside a small damage figure, and the reverse. The CSV, the Excel workbook, the portfolio PDF and the text report say
+  so.
 - **Thresholds.** Flooding uses the 1% annual chance (1-in-100-year) map, the line used by British Land, Moody's and
   SASB; cyclones use Saffir-Simpson hurricane force (64 kt) and major hurricane (96 kt) one-minute winds; heat uses days
   above 35 C (as MSCI and Jupiter do) or a heat index of 39 C; drought uses SPEI-12 (as the ECB and S&P do).
@@ -846,7 +850,7 @@ STORM winds, not from these layers.
   regions, with the structures recorded as destroyed in incident reports from 1999 to 2020 (McConnell et al. 2026,
   Fig. 3). The formula was the burnt share round each 0.25 degree square (GFED5, 2001 to 2020, the mean of four
   cells) x 11% x the homes in the square, damped for population density as in section 4. Homes are people divided by
-  2.5, AFC's assumption. In the Midwest, Northeast and Southeast together the formula gives about 30 times the record
+  2.5, AFC's assumption. In the Midwest, Northeast and Southeast together the formula gives about 31 times the record
   (the value of 12,876 homes a year against 417 structures destroyed). In the Southwest and Northwest it gives about
   1.6 times (6,058 against 3,795). In the Southern Great Plains (Kansas, Oklahoma and Texas) it gives about 13 times
   (6,307 against 493), and in the Northern Great Plains about 1.6 times (200 against 126). With 2 or 3 people a home
@@ -857,9 +861,9 @@ STORM winds, not from these layers.
   Great Plains. These are sums over regions. They say nothing about the figure at any one site, and they are not a
   factor to divide by.
 
-  The score has a related limit. It shows how much of the land round the site burns in a year, not how often buildings
-  burn. Fire round a site is still a hazard to a building there, but the engine does not know how often it reaches
-  one. Major wildfire disasters are concentrated where intense fire meets people, not where most land burns
+  The score has a related limit. It rests on how much of the land round the site burns in a year, not on how often
+  buildings burn. Fire round a site is still a hazard to a building there, but the engine does not know how often it
+  reaches one. Major wildfire disasters are concentrated where intense fire meets people, not where most land burns
   (Cunningham et al. 2025; AFC has read the preprint only).
 - **River flood at 90 m: what the maps are** (from the release that binds the tiles). The JRC/CEMS maps are a model on a 90 m elevation model, not a survey, and
   JRC itself warns that very high depths can come from the hydraulic model at this resolution, from sinks in the elevation
@@ -886,6 +890,40 @@ STORM winds, not from these layers.
   short summary and the portfolio PDF carry one line for the whole list, which names up to five assets of each kind (c220).
   For an asset on water the note also appears where a caught neighbour is left out and the asset's own depths are lower
   for it.
+- **Global river flood maps differ widely from one another (24 December 2026).** For today's depth AFC reads one river map at
+  an asset: JRC's 90 m map (from the release that binds the tiles), or Aqueduct's 1 km map where that one is not used. Another
+  global map may give a different answer at the same place. Three peer-reviewed studies measure how far such maps agree on
+  where floods reach. They compare maps with each other, not with observed floods, and none compares depth. All three use one
+  index: the share of the maps that flood a place, averaged over all land that any map floods, with land that only one map
+  floods counted as zero. 0 is no agreement and 1 is full agreement.
+
+  For six maps of Africa the index is 0.29 over all return periods (Trigg et al. 2016, p. 5). For seven river maps of China,
+  obtained between November 2017 and May 2018, it is 0.29 at 1 in 100 years (Aerts et al. 2020, Table 5). Worldwide, between
+  two flood hazard maps at 1 in 500 years, the median over 2,776 river basins is 0.20 (Lindersson et al. 2021, Sect. 4.1.1);
+  those two maps differ in the smallest rivers they model (1,000 and 5,000 km2) and in whether they allow for flood defences,
+  and the authors say the reasons for the low figure are not evident. The three values rest on different numbers of maps, so
+  they should not be ranked against each other. Depending on the map, the share of land flooded runs from 3% to 8.3% of Africa
+  at 1 in 25 years (Trigg et al., p. 6) and from 4.3% to 9.8% of China at 1 in 20 years (Aerts et al., p. 3252).
+
+  Where the maps agree depends on the region. In Africa and in China they agree best beside large rivers (Trigg et al., p. 5;
+  Aerts et al., p. 3255). In Africa they disagree most clearly in deltas, dry regions and large wetlands (Trigg et al., p. 6).
+  In China they agree well beside some deltas, and disagree mainly at the edges of floodplains and on smaller rivers (Aerts et
+  al., p. 3255). Worldwide, with a floodplain map as a third map, agreement ranks highest in basins of large river deltas,
+  though the authors warn that the groups differ in size, and is poor in dry and very flat ones and lower near the coast
+  (Lindersson et al., Sect. 4.1.2). So a delta is not by itself a sign that the maps agree or disagree.
+
+  JRC's map in all three studies is an earlier one than the 90 m map AFC reads from the release that binds the tiles. It had a
+  grid of about 1 km, and in the last two studies it covered only rivers draining more than 5,000 km2 (Trigg et al., p. 3;
+  Aerts et al., Tables 1 and 2; Lindersson et al., Sect. 2.1); the newer one has a 90 m grid and starts at 500 km2. The first
+  two studies also include a map from GLOFRIS, the framework behind Aqueduct's river maps. They do not say how it relates to
+  the Aqueduct map, which AFC reads until that release and wherever the 90 m map is not used, and it may be the same map or
+  close to it.
+
+  These figures say how far maps differ from each other. They do not say which map is right, that AFC's is wrong, or how
+  large its error is. AFC has not measured how far today's maps differ at the sites it screens, and knows of no peer-reviewed
+  study that does. AFC's own two maps can differ: at its sample assets in Houston and Phoenix the 1 km map gives river damage
+  and the 90 m map gives none ("Beyond the protection standard", below). Where a decision rests on the river flood result,
+  check the national or local flood map.
 - **River flood: small rivers are in neither map.** The 90 m map (from the release that binds the tiles) models only
   rivers with an upstream area over 500 km2 (CEMS wiki, "Flood Inundation Simulation"). It also leaves out small islands.
   Aqueduct's 1 km river maps come from the GLOFRIS framework (a conference abstract, EGU 2017 EGU2017-9669, seen as a
@@ -1214,7 +1252,7 @@ Value at risk: expected annual damage x asset value, plus operations lost x annu
 - Climate projections are the median of the model ensemble; individual models and years vary widely around it.
 - Damage and disruption use generic published curves by asset type (wildfire: an assumed loss rate), not the building's design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (methodology, section 5). Results are orders of magnitude for comparing assets, not loss estimates.
 - Temperature rise, rainfall change and drought are scored as changes from 1995-2014. Sea level rise is scored by where the site stands in the coastal flood map of that view, with the local rise beside it for information; it is not a score of the change, and it is not counted in the overall score, because coastal flooding already scores the same map. None of the four is converted into money, apart from their effect on flooding and heat.
-- The wildfire score shows how much of the land round the site burns in a year, not how often buildings burn. Summed over the eastern United States (the Midwest, Northeast and Southeast) and the Southern Great Plains (Kansas, Oklahoma and Texas), the wildfire damage figure is far above recorded building losses. Planned burning, which the figure counts, is a likely reason in the east (methodology, section 7).
+- The wildfire score rests on how much of the land round the site burns in a year, not on how often buildings burn. Summed over the eastern United States (the Midwest, Northeast and Southeast) and the Southern Great Plains (Kansas, Oklahoma and Texas), the wildfire damage figure is far above recorded building losses. Planned burning, which the figure counts, is a likely reason in the east (methodology, section 7).
 - Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record, and it can be lower than a station in the square records. ERA5, a global weather reanalysis on squares of similar size, counts no days above 35 C at Mumbai airport, where the weather station does record them (Rasmussen 2026); the engine's square there, which is mostly sea, also reads 0. At ten hot United States stations chosen as test sites, the engine's count lies between the station's days at or above 37.8 C and its days at or above 32.2 C, which is a wide allowance. AFC's checks at other stations are not published yet. Why a count reads low is not known, and not every count does. So a Very low or Low heat score does not show that days above 35 C are rare at the site: check the national weather service's station record.
 
 ### Attribution
@@ -1225,6 +1263,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 
 ## References
 
+- Aerts, J. P. M., Uhlemann-Elmer, S., Eilander, D. and Ward, P. J. (2020) Comparison of estimates of global flood models for flood hazard and exposed gross domestic product: a China case study. *Natural Hazards and Earth System Sciences* 20, 3245-3260. doi:10.5194/nhess-20-3245-2020.
 - Avanzi, B., Li, Z., Taylor, G. and Wong, B. (2026) Refining vulnerability assessment in flood catastrophe models with deep distributional regression. Preprint, not peer reviewed. arXiv:2612.36566.
 - Baugh, C., Colonese, J., D'Angelo, C., Dottori, F., Neal, J., Prudhomme, C. and Salamon, P. (2024) Global river flood hazard maps, version 2.1.2. European Commission, Joint Research Centre. http://data.europa.eu/89h/jrc-floods-floodmapgl_rp50y-tif (CC BY 4.0). The v2 method is described in the dataset's README, CHANGELOG and the CEMS wiki (https://confluence.ecmwf.int/display/CEMS/CEMS-Flood+flood+inundation+maps).
 - Bernhofen, M. V. et al. (2021) Global flood exposure from different sized rivers. *Natural Hazards and Earth System Sciences* 21, 2829-2847. doi:10.5194/nhess-21-2829-2021.
@@ -1268,6 +1307,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Lancet Countdown (2026) Indicator 1.1.3.2, change in labour capacity (work hours lost): methods (read 22 December 2026). https://github.com/Lancet-Countdown/Lancet-Countdown-2026, folder WG1.
 - Lasch, K. G. et al. (2026) Evaluating model-based approaches for assessing the effectiveness of adaptation to compound flooding in river deltas. *EGUsphere* preprint. doi:10.5194/egusphere-2026-7758.
 - Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
+- Lindersson, S., Brandimarte, L., Mård, J. and Di Baldassarre, G. (2021) Global riverine flood risk - how do hydrogeomorphic floodplain maps compare to flood hazard maps? *Natural Hazards and Earth System Sciences* 21, 2921-2948. doi:10.5194/nhess-21-2921-2021.
 - Lopes, F. M., Dutra, E. and Boussetta, S. (2024) Evaluation of Daily Temperature Extremes in the ECMWF Operational Weather Forecasts and ERA5 Reanalysis. *Atmosphere* 15, 93. doi:10.3390/atmos15010093.
 - McConnell, K. et al. (2026) Urban areas in the United States experience substantial wildfire impacts. *Communications Earth & Environment* 7, 352. doi:10.1038/s43247-026-03336-y.
 - NOAA National Centers for Environmental Information (2021) U.S. Annual/Seasonal Climate Normals (1991-2020). doi:10.25921/4ek7-fk11.
@@ -1282,6 +1322,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.
 - Seneviratne, S. I. et al. (2021) Weather and Climate Extreme Events in a Changing Climate. In: *Climate Change 2021: The Physical Science Basis* (IPCC AR6 WG1), Chapter 11, 1513-1766. Cambridge University Press. doi:10.1017/9781009157896.013.
 - Tiggeloven, T. et al. (2020) Global-scale benefit-cost analysis of coastal flood adaptation to different flood risk drivers using structural measures. *Natural Hazards and Earth System Sciences* 20, 1025-1044. doi:10.5194/nhess-20-1025-2020.
+- Trigg, M. A. et al. (2016) The credibility challenge for global fluvial flood risk analysis. *Environmental Research Letters* 11, 094014. doi:10.1088/1748-9326/11/9/094014.
 - van Maanen, N. et al. (2025) Brief communication: Bridging the data gap: a call to enhance the representation of global coastal flood protection. *Natural Hazards and Earth System Sciences* 25, 2075-2080. doi:10.5194/nhess-25-2075-2025.
 - Vanos, J. K. et al. (2020) Simplicity lacks robustness when projecting heat-health outcomes in a changing climate. *Nature Communications* 11, 6079. doi:10.1038/s41467-020-19994-1.
 - van Vuuren, D. P. et al. (2026) The Scenario Model Intercomparison Project for CMIP7 (ScenarioMIP-CMIP7). *Geoscientific Model Development* 19, 2627-2656. doi:10.5194/gmd-19-2627-2026.

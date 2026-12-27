@@ -6,11 +6,12 @@
 
 No figure, score, band or field changes.
 
-- **Wildfire damage** is no longer said to come from a published curve. It is one loss rate, 11%, that AFC assumes.
+- **Wildfire damage** is no longer said to come from a published curve. It is one loss rate, 11%, that AFC assumes. The
+  server's instructions to chat clients (`src/tool.js`) are not changed yet.
 - **Heat.** The method text and the extreme heat text now say that AFC uses Foster et al.'s curve for moderate work and
   shifts it for light and heavy work. Three small corrections in METHODOLOGY section 5.
-- **A new limit on wildfire.** The score shows how much land burns, not how often buildings burn. The damage summed over
-  the eastern United States, and over Kansas, Oklahoma and Texas, is far above recorded building losses. METHODOLOGY
+- **A new limit on wildfire.** The score rests on how much land burns, not on how often buildings burn. The damage summed
+  over the eastern United States, and over Kansas, Oklahoma and Texas, is far above recorded building losses. METHODOLOGY
   section 7 gives the comparison for all seven regions.
 - **Flood damage without defences.** The texts now name where it is printed: the card's asset detail, the Excel Impacts
   sheet and the flood PDFs. They used to say all the downloads. METHODOLOGY section 5 also says which of the JRC classes
@@ -21,6 +22,25 @@ No figure, score, band or field changes.
 - Tests: `test/unit/c199-damage-words.test.mjs`. Expected values changed to follow this: the basis sentence in c036's
   test, and eleven limits to twelve in `test/unit.mjs` and the c033, c064, c103, c149, c209 and c242 tests.
 
+### Documented: the methodology says that global river flood maps differ widely (c212)
+
+METHODOLOGY section 7 now says that published comparisons of global river flood maps find low agreement on where floods
+reach, that those studies used an earlier JRC map than the 90 m one AFC reads from the release that binds the tiles, and that
+a user should check the national or local flood map where a decision rests on the river flood result. Three references are
+added. Documents only: no score, figure or text that the tool returns changes.
+
+### Added: the text answers and the portfolio PDF say where a higher scenario scores lower (c178)
+
+A hazard can score lower under a higher scenario than under the next lower one, because scores follow the data. The card,
+the CSV, the Excel workbook and the hazard PDFs say so in a note. The text report, the short summary (also returned as
+`text` by `POST /api/screen`) and the portfolio PDF's "Assets and scores" page now carry one line for the whole list: how
+many located assets have such a note, up to five names, and those whose overall score is lower too. No score, figure,
+order or JSON field changes.
+
+- Where no asset could be located, the short summary no longer prints view lines with nothing after the colon, and the
+  text report says so in one sentence in place of a table of zeros (c174).
+- Tests: `test/unit/c178-order-line.test.mjs`. One line of `c162-text-summary.test.mjs` follows the text report's new
+  form for a list with nothing located.
 ### Added: the methodology says what was checked about the drought index, and what a high score in dry land means (c236)
 
 METHODOLOGY section 6 says that, averaged over IPCC regions, the drought index falls in all 16 regions AR6 pools as drying at 2 C of
@@ -722,8 +742,8 @@ any measures at the site, and it marked no view that uses data borrowed from ano
 - A new "Flags" section, after the files, lists each borrowed value once, with the number of assets and the views.
 - Where only some located assets have a value, a line above the table says how many, and that the money figures leave
   out damage to the rest. Where none has a value but some have a revenue, it says the money figures are disruption only.
-- The short summary that ChatGPT's model reads now gives the same basis sentence. It replaces the words "using generic
-  damage curves, not a site-specific assessment or loss estimate".
+- The short summary that ChatGPT's model reads, also returned as `text` by `POST /api/screen`, now gives the same basis
+  sentence. It replaces the words "using generic damage curves, not a site-specific assessment or loss estimate".
 - No score, band, damage or money figure changes. The JSON results, the card and the downloads are unchanged.
 ### Changed: a Very low coastal flood score says what it means (wording only, c149)
 
