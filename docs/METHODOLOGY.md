@@ -615,6 +615,38 @@ comparison with US insurance claims above settles none of them.
   the 40% by itself, and both also rest on JRC's own building values, which the engine does not use (the report says its
   construction costs for US homes are about 30% too high, p. 66). OS-Climate physrisk's copies of the curves also level off
   at 0.6; CLIMADA Petals uses them unscaled.
+- **The value is used whole, as given.** Damage in money is one share for each hazard, times the value the user gives. The
+  engine does not know what the value holds, so it cannot split it. If it holds land, damage is counted on the land. If it
+  leaves out equipment, stock or contents, their damage is left out. The percentages for a single asset do not depend on it.
+  - *What the flood curves were made for.* The JRC report defines its residential, commerce and industry classes as buildings
+    and their contents, and leaves out public areas, gardens and vehicles (p. 96), so land is not among the things they
+    count. It says that the damage values behind the curves of these classes all include inventory (pp. 11, 18 and 24, and
+    pp. 100 to 102 for Europe). Its industry values are for an industrial area as a whole, not for one plant (p. 24), so for
+    a single plant the curve is a looser match. Where the report builds values of its own from construction costs, it adds
+    contents at 50%, 100% and 150% of the damage to the building for homes, commerce and industry (p. 54). Crops are a
+    class of their own there (p. 56), which the engine does not use: it reads farms on the industry curve.
+  - *What the wind curves were made for.* They were fitted on national totals of asset value. The paper lists 62 countries
+    for the fit (53 are left in the final one). For 32 of the 62 the total is produced capital, which counts machinery,
+    equipment and physical structures; the dataset takes out the part added for built-up land by default. For the other 30
+    it is an estimate of non-financial wealth: GDP times a ratio from Credit Suisse's Global Wealth Report. The papers do not
+    say what that estimate holds, and it may count land. Neither paper mentions goods held as stock (Eberenz et al. 2020,
+    section 2.4.1; Eberenz et al. 2021, sections 2.2.2 and 2.3.1).
+  - *Wildfire.* The 11% is applied to the whole value given; nothing AFC has read says what kind of value it fits.
+  - *So the closest match,* on what to include for flood and wind, is the buildings with their equipment and contents,
+    without land. This is AFC's reading of the sources, not a tested result. No observed loss shows how much better it does
+    than another kind of value.
+  - *New or depreciated value.* For flood, the JRC report says, of the values it builds from construction costs, that most
+    analyses need depreciated values, and that full reconstruction cost is better when a single company is studied, or for
+    insurers whose policies pay replacement cost (p. 54). For wind, the two papers do not say which their totals are. The
+    engine makes no adjustment for either.
+  - *Other kinds of value.* This point is general guidance, not taken from the curves' sources. A market value usually
+    includes the land. A book value is usually after depreciation under accounting rules, and may or may not include land. An
+    insured sum normally leaves out land, but may cover the building alone, or contents and lost income too; the damage
+    share is not meant for lost income. Any of them can be used. The damage in money then carries the difference in full: a
+    value one third too high gives damage in money one third too high.
+  - *Across a portfolio,* use one kind of value. The share of value at High or above, the portfolio's damage as a share of
+    value and its present values as a share of value are all weighted by the values given. A mixture gives more weight to
+    the assets whose values are measured more generously.
 - **One curve for each use and continent.** Homes, commerce or industry, by continent. Storeys, age, material and basements
   are not read. JRC gives North America some damage at 0 m, which its report puts down to basements; the engine leaves it
   out (see "Flood damage curves", above).
@@ -680,6 +712,21 @@ and SSP5-8.5. AR6 gives a global mean of 0.44 (likely range 0.32 to 0.62), 0.56 
 (Fox-Kemper et al. 2021, Table 9.9, as printed in Kopp et al. 2023, Table A2). The tiles leave out much of the open
 ocean, so the two are not the same quantity, and a global mean says nothing about one coast. This was measured once, in
 the build of this change; the tests do not repeat it.
+
+Drought index against the IPCC's drying regions (25 December 2026): averaged over the IPCC's reference regions, the
+SPEI-12 index falls by 0.1 or more, the first cut of the drought score, from 1995-2014 to 2040-2059 under SSP2-4.5 in all
+16 regions that AR6 pools as drying at 2 C of warming (Seneviratne et al. 2021, Figure 11.18), but it also does so in 14
+of the other 28 land regions (the Caribbean, which AR6 puts in the same class but leaves out of the figure, and 13 where
+AR6 gives no increase at medium confidence or higher, which does not mean it expects none), and in 34 of all 44 by
+2080-2099 under SSP5-8.5, so an index that dries widely would pass much of this check. It checks the direction by
+region, not the size, not any one site, and it does not validate the drought score; nor are the two sides alike, because
+AR6 rests mainly on soil moisture against 1850-1900 and the engine on SPEI over 12 months against 1995-2014, and AFC has
+not confirmed how the engine's source works out evaporation. This was counted once, on main `4d1a066` (AFC's lab L036;
+the tests do not repeat it), from the shipped climate tiles: `spei_245_2050` or `spei_585_2100` less `spei_hist` in each
+0.25 degree square that has a country, weighted by the cosine of latitude, in the 44 land regions outside Antarctica
+(less the Russian Arctic's small piece east of 180 degrees), whose published corners (Iturbide et al. 2020, version 4)
+were joined by straight lines; a few regions lie close to the cut, so another outline could change the counts of 14 and
+34 slightly.
 
 Against known history:
 
@@ -915,6 +962,14 @@ STORM winds, not from these layers.
   motion; the files' own attributes have not been read. The rise is read from a 1 degree grid, interpolated to 0.25 degree, so it
   is a smoothed value and need not equal the IPCC's value at the nearest tide gauge. The mapped depth does not follow from it: the
   coastal maps were made with an earlier projection (Tiggeloven et al. 2020, p. 1028).
+- **Drying and drought: a high score in dry land does not mean less rain (25 December 2026).** By AFC's count on the
+  engine's own layers (main `4d1a066`, the land and weights of the drought check in section 6), 14.4% of land is in the
+  top drought band in 2050 (2040-2059) under SSP2-4.5; 79% of that land gets under 250 mm of rain a year in 1995-2014
+  (AFC's line for dry land here), and the engine's annual rainfall rises, by any amount, on about three quarters of the
+  top band's land, dry or not, which means on at least two thirds of its dry part. The score rates the fall in SPEI-12,
+  an index driven by rainfall and by the evaporative demand of the air, so a high score there does not mean less rain,
+  and it may reflect warming in a place that is already dry. This does not show that such a score is right or wrong:
+  read it beside the rainfall row (in RCP views the two rows come from different sets of models).
 - **Cyclone futures** in the score are held at today's frequency; only the damage uses future winds. Beyond STORM's
   mid-century run the wind change is held, not projected: no open dataset gives local cyclone winds for 2100, so 2100
   cyclone damage under SSP2-4.5 and SSP5-8.5 is STORM's 2015-2050 result. Where STORM's winds rise, that makes 2100
@@ -1162,6 +1217,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Dijkstra, L. et al. (2021) Applying the Degree of Urbanisation to the globe: A new harmonised definition reveals a different picture of global urbanisation. *Journal of Urban Economics* 125, 103312. doi:10.1016/j.jue.2020.103312.
 - Dottori, F., Salamon, P., Bianchi, A., Alfieri, L., Hirpa, F. A. and Feyen, L. (2016) Development and evaluation of a framework for global flood hazard mapping. *Advances in Water Resources* 94, 87-102. doi:10.1016/j.advwatres.2016.05.002. The method paper of version 1 of the JRC maps; version 2 is not yet published (its paper is "under preparation", README R01).
 - Dullaart, J. C. M. et al. (2021) Accounting for tropical cyclones more than doubles the global population exposed to low-probability coastal flooding. *Communications Earth & Environment* 2, 135. doi:10.1038/s43247-021-00204-9.
+- Eberenz, S., Stocker, D., Röösli, T. and Bresch, D. N. (2020) Asset exposure data for global physical risk assessment. *Earth System Science Data* 12, 817-833. doi:10.5194/essd-12-817-2020.
 - Eberenz, S., Lüthi, S. and Bresch, D. N. (2021) Regional tropical cyclone impact functions for globally consistent risk assessments. *Natural Hazards and Earth System Sciences* 21, 393-415. doi:10.5194/nhess-21-393-2021.
 - Emanuel, K. (2011) Global warming effects on U.S. hurricane damage. *Weather, Climate, and Society* 3, 261-268.
 - Endendijk, T., Botzen, W. J. W., de Moel, H., Aerts, J. C. J. H., Duijndam, S. J., Slager, K., Kolen, B. and Kok, M. (2023) Experience From the 2021 Floods in the Netherlands: Household Survey Results on Impacts and Responses. *Journal of Coastal and Riverine Flood Risk* 2, paper 9. doi:10.59490/jcrfr.2023.0009.
@@ -1181,6 +1237,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Huizinga, J., de Moel, H. and Szewczyk, W. (2017) Global flood depth-damage functions. JRC Technical Report, European Commission. doi:10.2760/16510.
 - JRC (2017) Global flood depth-damage functions: database, `copy_of_global_flood_depth-damage_functions__30102017.xlsx`. JRC Publications Repository, record JRC105688. https://publications.jrc.ec.europa.eu/repository/bitstream/JRC105688/copy_of_global_flood_depth-damage_functions__30102017.xlsx. The source of the flood curve points; read by AFC in December 2026 and checked against the CLIMADA Petals and OS-Climate physrisk copies (section 5).
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629.
+- Iturbide, M. et al. (2020) An update of IPCC climate reference regions for subcontinental analysis of climate model data: definition and aggregated datasets. *Earth System Science Data* 12, 2959-2970. doi:10.5194/essd-12-2959-2020.
 - Knapp, K. R. et al. (2010) The International Best Track Archive for Climate Stewardship (IBTrACS). *Bulletin of the American Meteorological Society* 91, 363-376. Data: doi:10.25921/82ty-9e16.
 - Kong, Q. and Huber, M. (2024) A new, zero-iteration analytic implementation of wet-bulb globe temperature: development, validation, and comparison with other methods. *GeoHealth* 8(10), e2024GH001068. doi:10.1029/2024GH001068.
 - Kopp, R. E. et al. (2023) The Framework for Assessing Changes To Sea-level (FACTS) v1.0. *Geoscientific Model Development* 16, 7461-7489. doi:10.5194/gmd-16-7461-2023.
@@ -1199,6 +1256,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Sadana, T. et al. (2026) Validation of the open-source hydrodynamic model SFINCS on historical river floods at the global scale. *Hydrology and Earth System Sciences* 30, 5491-5519. doi:10.5194/hess-30-5491-2026.
 - Scott, J. H. et al. (2024) Wildfire Risk to Communities: Spatial datasets of landscape-wide wildfire risk components for the United States, 2nd edition. Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2. Cited for comparison in section 5; not used by the engine.
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.
+- Seneviratne, S. I. et al. (2021) Weather and Climate Extreme Events in a Changing Climate. In: *Climate Change 2021: The Physical Science Basis* (IPCC AR6 WG1), Chapter 11, 1513-1766. Cambridge University Press. doi:10.1017/9781009157896.013.
 - Tiggeloven, T. et al. (2020) Global-scale benefit-cost analysis of coastal flood adaptation to different flood risk drivers using structural measures. *Natural Hazards and Earth System Sciences* 20, 1025-1044. doi:10.5194/nhess-20-1025-2020.
 - van Maanen, N. et al. (2025) Brief communication: Bridging the data gap: a call to enhance the representation of global coastal flood protection. *Natural Hazards and Earth System Sciences* 25, 2075-2080. doi:10.5194/nhess-25-2075-2025.
 - Vanos, J. K. et al. (2020) Simplicity lacks robustness when projecting heat-health outcomes in a changing climate. *Nature Communications* 11, 6079. doi:10.1038/s41467-020-19994-1.
