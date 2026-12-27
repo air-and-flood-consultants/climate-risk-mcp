@@ -120,8 +120,9 @@ export function jumpCount(assets) {
   return kept.length + left.length;
 }
 // AFC's own choices, to keep the line short: five names of each kind, and a name over 60 characters cut to 57 and "...".
+// screen.js's orderLine names its assets the same way (c178).
 const JUMP_NAMES = 5, JUMP_NAME_MAX = 60;
-const jumpNames = (group) => group.slice(0, JUMP_NAMES).map((a) => {
+export const jumpNames = (group) => group.slice(0, JUMP_NAMES).map((a) => {
   const name = String(a.name);
   return name.length > JUMP_NAME_MAX ? `${name.slice(0, JUMP_NAME_MAX - 3)}...` : name;
 }).join("; ") + (group.length > JUMP_NAMES ? `; and ${group.length - JUMP_NAMES} more` : "");
