@@ -21,7 +21,8 @@ No figure, score, band or field changes.
   weather days is unchanged.
 - Tests: `test/unit/c199-damage-words.test.mjs`. Expected values changed to follow this: the basis sentence in c036's
   test, and thirteen limits to fourteen, with the places that move with them, in `test/unit.mjs` and the c033, c064, c103,
-  c106, c149, c209 and c242 tests.
+  c106, c149, c209 and c242 tests. c220's page check for its hardest case now allows 8 or 9 pages: with every sample asset
+  flagged by the 90 m map's note, the portfolio PDF runs to a ninth page.
 
 ### Documented: every reference in the methodology can be opened (c188)
 

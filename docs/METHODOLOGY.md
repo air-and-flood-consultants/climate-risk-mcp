@@ -898,9 +898,10 @@ STORM winds, not from these layers.
   small-fire estimates also count some farmland burning (Zurich).
 - **Wildfire damage summed over the United States (December 2026).** AFC compared its wildfire formula, summed over
   regions, with the structures recorded as destroyed in incident reports from 1999 to 2020 (McConnell et al. 2026,
-  Fig. 3). The formula was the burnt share round each 0.25 degree square (GFED5, 2001 to 2020, the mean of four
-  cells) x 11% x the homes in the square, damped for population density as in section 4. Homes are people divided by
-  2.5, AFC's assumption. In the Midwest, Northeast and Southeast together the formula gives about 31 times the record
+  Fig. 3). The recorded totals are AFC's sums of the paper's counts by region, divided by 22 years. The formula was
+  the burnt share round each 0.25 degree square (GFED5, 2001 to 2020, the mean of four cells) x 11% x the homes in
+  the square, damped for population density as in section 4. Homes are people divided by 2.5, AFC's assumption. In
+  the Midwest, Northeast and Southeast together the formula gives about 31 times the record
   (the value of 12,876 homes a year against 417 structures destroyed). In the Southwest and Northwest it gives about
   1.6 times (6,058 against 3,795). In the Southern Great Plains (Kansas, Oklahoma and Texas) it gives about 13 times
   (6,307 against 493), and in the Northern Great Plains about 1.6 times (200 against 126). With 2 or 3 people a home
