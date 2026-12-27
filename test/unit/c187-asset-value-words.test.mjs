@@ -5,7 +5,7 @@ import { mapHeaders, ALIASES } from "../../src/input.js";
 import { riskOf, summarise } from "../../src/screen.js";
 import { noAssetsText } from "../../src/text.js";
 import { PAGES } from "../../src/pages.js";
-import { unreadSums, unreadNote } from "../../src/sums.js";
+import { unreadSums, unreadNote, readSum, moneyMarks, mixedCurrencies, mixedNote } from "../../src/sums.js";
 import { ok, eq, sample } from "./check.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -26,8 +26,8 @@ const uploadSrc = (html.match(/^  function uploadHtml\([^]*?^  \}$/m) || [""])[0
 ok(piece.length > 500 && uploadSrc.length > 500, "c187: the card's mapper, takeRows and uploadHtml were found in app.html");
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const S = { upload: {} };
-const card = new Function("S", "render", "esc", "CFG", "unreadSums", "unreadNote", `${piece}\n${uploadSrc}\nreturn { mapHeaders: mapHeaders, takeRows: takeRows, uploadHtml: uploadHtml };`)(
-  S, () => {}, esc, { maxAssets: 250, maxGeocode: 25 }, unreadSums, unreadNote);
+const card = new Function("S", "render", "esc", "CFG", "unreadSums", "unreadNote", "readSum", "moneyMarks", "mixedCurrencies", "mixedNote", `${piece}\n${uploadSrc}\nreturn { mapHeaders: mapHeaders, takeRows: takeRows, uploadHtml: uploadHtml };`)(
+  S, () => {}, esc, { maxAssets: 250, maxGeocode: 25 }, unreadSums, unreadNote, readSum, moneyMarks, mixedCurrencies, mixedNote);
 const load = (header, rows) => { S.upload = {}; card.takeRows([header, ...rows], "file.csv"); return card.uploadHtml(); };
 
 // ---- 1. the upload hint, with the sample portfolio

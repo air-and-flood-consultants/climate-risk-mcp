@@ -1,7 +1,8 @@
 // Turns whatever the user supplied (tool arguments, or rows read from a CSV / Excel file in the card)
-// into a clean list of assets: { ref, name, address, city, country, latitude, longitude, type, value, revenue }.
+// into a clean list of assets: { ref, name, address, city, country, latitude, longitude, type, value, revenue } and, where a
+// currency was read, value_currency and revenue_currency.
 import { LIMITS } from "./config.js";
-import { readSum, unreadSums } from "./sums.js";
+import { readSum, unreadSums, moneyMarks } from "./sums.js";
 
 export const ALIASES = {
   name:["name", "asset", "asset name", "site", "site name", "property", "property name", "building", "facility", "location name", "title"],
@@ -14,6 +15,7 @@ export const ALIASES = {
   type: ["type", "asset type", "use", "sector", "category", "property type", "asset class"],
   value: ["value", "asset value", "gav", "market value", "valuation", "replacement value", "replacement cost", "tiv", "insured value", "book value"],
   revenue: ["revenue", "annual revenue", "turnover", "annual turnover", "sales", "income", "rent", "rental income", "noi", "net operating income", "gross profit"],
+  currency: ["currency", "currency code", "loccurrency"],   // the currency of the value and the revenue (c257); nothing is converted
 };
 // Open Exposure Data (OED 5.0.0) location file names, after norm(). They only fill a field no other column gave (c157).
 export const OED_ALIASES = { name: ["locname"], ref: ["locnumber"], country: ["countrycode"], value: ["buildingtiv"] };
@@ -123,6 +125,7 @@ export function cleanAssets(list, { max = LIMITS.maxAssets } = {}) {
       type: clip(raw.type, 60) ?? oedType(raw.oed_occupancy),
       value: readSum(raw.value),
       revenue: readSum(raw.revenue),
+      ...moneyMarks(raw),                       // value_currency and revenue_currency, each only when there is a mark (c257)
     };
     if (typeof a.latitude === "string") a.latitude = a.latitude.trim();
     if (typeof a.longitude === "string") a.longitude = a.longitude.trim();

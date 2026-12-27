@@ -339,6 +339,12 @@ The reply has `structured` (every asset, hazard and view as JSON) and `text` (a 
 An asset that was not scored has a `problem`, and a `refused_point` where the point is known; its `precision` is null when
 the numbers cannot be a point.
 
+A `value` or `revenue` sent as text can carry a currency mark (`"GBP 1,000,000"`), and an asset can carry a `currency`.
+The reply then has `value_currency` and `revenue_currency` on the asset. Where no single currency fits all the figures, the
+money totals in `summary` are null and `summary.mixed` gives the `currencies` found and the number of `assets` with a value
+and a revenue that no single currency fits. `currencies` names at most six; where there are more, the word `"others"`
+follows them and is not a currency. Nothing is converted.
+
 `POST /api/flood-window` with `{"lat": 51.952, "lon": 4.045}` returns the 1-in-100-year flood depths round one point,
 which the result card draws as its flood layer: a 41 x 41 window of the 1 km flood cells (about 38 km north to south),
 river and coastal, for all 7 flood layers, as base64 bytes in tenths of a metre (0 dry, or no tile for that 2 degree
@@ -372,7 +378,8 @@ kept for 24 hours. An asset with no usable point is not looked up here: it keeps
 if none was sent. The engine's own reason is given instead where a `refused_point` came with no `problem`, or where the
 asset's own `latitude` and `longitude` are out of range. An optional `"unread"` (`{"count": 1, "first": "12 mdr kr"}`, as
 `/api/screen` answers it when a value or revenue was not read) makes the CSV, workbook, PDF and ZIP say so; a count that is
-not a whole number from 1 to 500, or a `first` with no text, is ignored.
+not a whole number from 1 to 500, or a `first` with no text, is ignored. An asset's optional `value_currency` and
+`revenue_currency` (as `/api/screen` answers them) say which currency each figure is in.
 With `"format": "hazard-pdf"` it makes the PDF of one asset and one hazard:
 `{"format": "hazard-pdf", "hazard": "coastal_flood", "assets": [{"name": "Rotterdam DC", "latitude": 51.952, "longitude": 4.045, "type": "warehouse", "value": 22000000}]}`.
 Send exactly one located asset and one of the nine hazard ids (`river_flood`, `coastal_flood`, `tropical_cyclone`, `wildfire`,

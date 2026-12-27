@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { mapHeaders, cleanAssets, oedType, OED_CLASS } from "../../src/input.js";
 import { assetClass } from "../../src/impacts.js";
 import { screenPortfolio, buildResult } from "../../src/screen.js";
-import { unreadSums, unreadNote } from "../../src/sums.js";
+import { unreadSums, unreadNote, readSum, moneyMarks, mixedCurrencies, mixedNote } from "../../src/sums.js";
 import { fakeEnv } from "../env.mjs";
 import { ok, eq } from "./check.mjs";
 
@@ -20,8 +20,8 @@ ok(piece.length > 500 && uploadSrc.length > 500, "c157: the card's mapper, takeR
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const S = { upload: {} };
 // unreadSums and unreadNote are src/sums.js, which the build puts into the card (c214)
-const card = new Function("S", "render", "esc", "CFG", "unreadSums", "unreadNote", `${piece}\n${uploadSrc}\nreturn { mapHeaders: mapHeaders, takeRows: takeRows, uploadHtml: uploadHtml };`)(
-  S, () => {}, esc, { maxAssets: 250, maxGeocode: 25 }, unreadSums, unreadNote);
+const card = new Function("S", "render", "esc", "CFG", "unreadSums", "unreadNote", "readSum", "moneyMarks", "mixedCurrencies", "mixedNote", `${piece}\n${uploadSrc}\nreturn { mapHeaders: mapHeaders, takeRows: takeRows, uploadHtml: uploadHtml };`)(
+  S, () => {}, esc, { maxAssets: 250, maxGeocode: 25 }, unreadSums, unreadNote, readSum, moneyMarks, mixedCurrencies, mixedNote);
 // takeRows then uploadHtml, on rows as the card reads them from a file
 const load = (header, rows) => { S.upload = {}; card.takeRows([header, ...rows], "file.csv"); return { upload: S.upload, page: card.uploadHtml() }; };
 
@@ -31,11 +31,11 @@ const ROWS = [
   "1,A1,1,Houston plant,US,29.7355,-95.2700,Ship Channel,,Houston,1154,5000,140000000,0,30000000,90000000,USD",
   "1,A1,2,Rotterdam depot,NL,51.9520,4.0450,Maasvlakte,,Rotterdam,1122,5000,22000000,0,5000000,0,USD",
 ].map(cols);
-const AFTER = { ref: 2, name: 3, country: 4, latitude: 5, longitude: 6, address: 7, city: 9, oed_occupancy: 10, value: 12 };
+const AFTER = { ref: 2, name: 3, country: 4, latitude: 5, longitude: 6, address: 7, city: 9, oed_occupancy: 10, value: 12, currency: 16 };
 
 // ---- 2. the header of Oasis's PiWind example location file (no LocName)
 const PIWIND = cols("PortNumber,AccNumber,LocNumber,IsTenant,BuildingID,CountryCode,Latitude,Longitude,StreetAddress,PostalCode,OccupancyCode,ConstructionCode,LocPerilsCovered,BuildingTIV,OtherTIV,ContentsTIV,BITIV,LocCurrency,OEDVersion");
-const PIWIND_MAP = { ref: 2, country: 5, latitude: 6, longitude: 7, address: 8, oed_occupancy: 10, value: 13 };
+const PIWIND_MAP = { ref: 2, country: 5, latitude: 6, longitude: 7, address: 8, oed_occupancy: 10, value: 13, currency: 17 };
 
 // ---- 3. headers that must keep their mapping (and the new names that only fill gaps)
 const FULL = { ref: 0, name: 1, address: 2, city: 3, country: 4, latitude: 5, longitude: 6, type: 7, value: 8, revenue: 9 };
@@ -50,7 +50,7 @@ const KEEP = [
   ["Country beside CountryCode", ["Name", "CountryCode", "Country"], { name: 0, country: 2 }],
   ["ID beside LocNumber", ["Name", "LocNumber", "ID"], { name: 0, ref: 2 }],
   ["Type beside OccupancyCode", ["Name", "OccupancyCode", "Type"], { name: 0, type: 2 }],
-  ["OED columns that are not read", ["AccNumber", "PortNumber", "OtherTIV", "ContentsTIV", "BITIV", "OrgOccupancyCode", "ConstructionCode", "LocCurrency", "PostalCode"], {}],
+  ["OED columns that are not read", ["AccNumber", "PortNumber", "OtherTIV", "ContentsTIV", "BITIV", "OrgOccupancyCode", "ConstructionCode", "PostalCode"], {}],
 ];
 
 // ---- 1 to 4. both copies give the expected map, and agree field by field
@@ -64,8 +64,8 @@ for (const [what, header, want] of [["the worked example", HEADER, AFTER], ["PiW
 // ---- 5. the card's rows, then cleanAssets, give the assets of the worked example
 const example = load(HEADER, ROWS);
 eq(cleanAssets(example.upload.rows).assets, [
-  { ref: "1", name: "Houston plant", address: "Ship Channel", city: "Houston", country: "US", latitude: "29.7355", longitude: "-95.2700", type: "Industrial (OED 1154)", value: 140000000, revenue: null },
-  { ref: "2", name: "Rotterdam depot", address: "Maasvlakte", city: "Rotterdam", country: "NL", latitude: "51.9520", longitude: "4.0450", type: "Warehouse (OED 1122)", value: 22000000, revenue: null },
+  { ref: "1", name: "Houston plant", address: "Ship Channel", city: "Houston", country: "US", latitude: "29.7355", longitude: "-95.2700", type: "Industrial (OED 1154)", value: 140000000, revenue: null, value_currency: "USD" },
+  { ref: "2", name: "Rotterdam depot", address: "Maasvlakte", city: "Rotterdam", country: "NL", latitude: "51.9520", longitude: "4.0450", type: "Warehouse (OED 1122)", value: 22000000, revenue: null, value_currency: "USD" },
 ], "c157: the worked example's two rows as the card sends them");
 
 // ---- 6. no building sum insured, no value
@@ -74,13 +74,13 @@ eq(cleanAssets(load(["LocName", "Latitude", "Longitude", "BuildingTIV"], [["A", 
 // ---- 7. what the upload box says
 const REPEATED = "A location on more than one row is counted once for each row.";
 const ADD_REVENUE = "To put downtime in money, add a revenue column.";
-const TIV_LINE = `<p class="hint">Value is the building sum insured (BuildingTIV). OtherTIV, ContentsTIV and BITIV are not used, so money figures leave out contents and business interruption. ${REPEATED} ${ADD_REVENUE} LocCurrency is not read: keep one currency per file.</p>`;
+const TIV_LINE = `<p class="hint">Value is the building sum insured (BuildingTIV). OtherTIV, ContentsTIV and BITIV are not used, so money figures leave out contents and business interruption. ${REPEATED} ${ADD_REVENUE}</p>`;
 const CODE_LINE = '<p class="hint">Type comes from OccupancyCode. A code with no matching class is screened as an office and marked \'type not recognised\'.</p>';
 ok(example.page.includes(TIV_LINE), "c157 card: the line that says which sum insured is used");
 ok(example.page.includes(REPEATED) && example.page.includes(ADD_REVENUE), "c157 card: repeated rows are counted, and with no revenue column one is suggested");
 const withRevenue = load([...HEADER, "revenue"], ROWS.map((r) => [...r, "5000000"]));
 ok(withRevenue.page.includes("revenue ← revenue") && withRevenue.page.includes(REPEATED) && !withRevenue.page.includes(ADD_REVENUE) &&
-  withRevenue.page.includes("business interruption. " + REPEATED + " LocCurrency is not read"), "c157 card: with a revenue column none is asked for");
+  withRevenue.page.includes("business interruption. " + REPEATED + "</p>"), "c157 card: with a revenue column none is asked for");
 ok(example.page.includes(CODE_LINE), "c157 card: the line that says the type comes from OccupancyCode");
 for (const tag of ["name ← LocName", "country ← CountryCode", "type ← OccupancyCode", "value ← BuildingTIV", "ref ← LocNumber"]) ok(example.page.includes(`<span class="maptag">${tag}</span>`), `c157 card: "Columns used" shows ${tag}`);
 ok(!example.page.includes("oed_occupancy"), "c157 card: the field's own name is not shown");

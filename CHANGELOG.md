@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### Fixed: values in different currencies were added together with no warning (c257)
+
+**If the engine can see that your file holds more than one currency, the money totals are now gone, and one line says
+why.** Where no single currency fits all the values and revenues of the located assets, there is no total value or revenue,
+no damage, loss or present value added across assets, no value-weighted share and no largest event loss. The line names the
+currencies found, in the answer and in the CSV, Excel, PDF and ZIP. Before, a value in pounds and one in yen were added as
+if they were the same money, and the yen figure then set every share. A file whose revenues alone differ loses its value
+totals too.
+
+- Nothing is converted. Each asset keeps its own figures, except that one with a value and a revenue that no single
+  currency fits has no annual loss or present value in money.
+- The currency is read from the mark beside a figure ("GBP 1,000,000", "£1,000,000") or from a `Currency`,
+  `Currency code` or `LocCurrency` column, which the upload box now reads. Write a code or a sign in the column, such as
+  GBP or £. A mark that several currencies share, such as $ or kr, conflicts only with a currency that does not use it.
+- A currency shown only by an Excel cell's number format is not read: the cell arrives as a plain number. Such a file needs
+  a `Currency` column.
+- Three optional keys are new: `summary.mixed` (the `currencies` found and the number of `assets` with a value and a revenue
+  that no single currency fits), present only for a mixed file; and `value_currency` and `revenue_currency` on an asset,
+  the currency of each figure, present only where a mark was given.
+- A mixed file with no marks and no currency column is still added up, as are mixed figures given in chat as plain numbers.
+  Give every figure in one currency.
+- No score, damage rate or downtime changes, and a file in one currency, or with no marks, has the same figures as before.
+- Tests: `test/unit/c257-mixed-currencies.test.mjs`. `c157-oed-headers.test.mjs` follows the new column and drops the words
+  "LocCurrency is not read"; `c187`, `c196` and `c214` pass the upload box's new helpers, with no expected figure changed.
 ### Documented: every reference in the methodology can be opened (c188)
 
 Six lines of METHODOLOGY's reference list had no DOI or address. Each now has one, with a line of its own for each FEMA manual, IFRS S2 and the two

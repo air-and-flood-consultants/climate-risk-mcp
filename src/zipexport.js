@@ -5,7 +5,7 @@
 import { zip, toCsv, toXlsx, csvCell, csvClosing } from "./exports.js";
 import { buildPdf, buildHazardPdf, hazardPdfMaps, hazardPdfName, hazardPdfViews, hazardViewNotes, assetSlug, ukDate, PDF_CHARTS } from "./report.js";
 import { mapPng, mapFileName } from "./maprender.js";
-import { unreadNote } from "./sums.js";
+import { unreadNote, mixedNote } from "./sums.js";
 import { chartPng } from "./chartpng.js";
 import { HAZARD_IDS } from "./hazards.js";
 import { GRIDS } from "./grids.js";
@@ -79,6 +79,7 @@ function readme({ result, plan, rows, missing, leftOut, links }) {
     "",
     csvClosing(result),
     ...(result.unread ? [unreadNote(result.unread)] : []),     // money figures not read (c216), when there are some
+    ...(S.mixed ? [mixedNote(S.mixed)] : []),                  // more than one currency (c257)
     "",
     "What is inside",
     "report/   The PDF summary, the Excel workbook and the CSV: the same files as the card's downloads. The PDF summary has the portfolio map as it was in the card, when the card sent it (base map (c) OpenStreetMap contributors, OpenFreeMap).",
