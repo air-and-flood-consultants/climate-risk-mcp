@@ -264,7 +264,8 @@ local knowledge, and commission site assessments where the screening points to h
   Very low or Low heat score does not show that such days are rare at the site: check the national weather service's record.
 - Projections are ensemble medians; individual models and years vary widely around them.
 - The rainfall score uses annual rainfall and the wettest 5 days, a multi-day total and not a measure of short downpours.
-  The change in the wettest 5 days may read low; METHODOLOGY section 7 gives the check.
+  Published research points to short heavy rain increasing; the tool does not estimate that change. The change in the
+  wettest 5 days may read low; METHODOLOGY section 7 gives the check.
 - Damage and disruption use generic curves for the asset type. Flood damage assumes no raised floor, 40% of the value never
   damaged, and defences that hold to their standard; METHODOLOGY section 5 shows how much each matters. Treat results as
   orders of magnitude for comparing assets.

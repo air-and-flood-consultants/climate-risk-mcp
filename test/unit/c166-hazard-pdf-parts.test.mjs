@@ -99,7 +99,7 @@ const ORDER = " A hazard can score lower under a higher scenario than under the 
 const RAIN = " IPCC AR6 projects \"no discernible differences\" in precipitation changes between SSPs in 2021-2040 (Working Group I, Chapter 4, page 556).";
 const END = CMIP7 + ORDER;
 // c106's sentences on the wettest 5 days: rainfall's only, before the CMIP7 sentence.
-const DOWNPOURS = " The wettest 5 days are a multi-day total from global climate models, not a measure of short downpours. The change in the wettest 5 days may read low: averaged over IPCC regions, the high scenario's change by 2100 is below the IPCC's lower bound for 4 C of warming in most of the 13 regions AFC tested, and the reason is not known.";
+const DOWNPOURS = " The wettest 5 days are a multi-day total from global climate models, not a measure of short downpours. Research points to those increasing; this tool does not estimate that. The change in the wettest 5 days may read low: averaged over IPCC regions, the high scenario's change by 2100 is below the IPCC's lower bound for 4 C of warming in most of the 13 regions AFC tested, and the reason is not known.";
 const INDICATORS = BASE + "climate indicators 1995-2014).";
 const HEAT = INDICATORS + YEARS_TEXT + SETS + GAPS + STARS + END;
 const PRINTED = {

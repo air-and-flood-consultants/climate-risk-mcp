@@ -16,9 +16,9 @@ import { ok, eq, sample } from "./check.mjs";
 const A = "Damage, downtime and value at risk are the asset's own: losses at suppliers, customers, utilities or other sites, or from a cut access road, power or water supply, are left out.";
 const B = "Hazards not screened include hail, extreme cold, landslides, ground movement under the building (shrink-swell clay, mining, sinkholes), surface water and groundwater flooding, and extratropical windstorms: the scores say nothing about them.";
 const C = "It covers the asset's own damage and lost operations only: losses at suppliers, customers, utilities or other sites are left out.";
-// The spec's second sentence of D (research points to short heavy rain increasing) is in METHODOLOGY alone (spec, test plan 4: a
-// page limit was reached): with it the portfolio PDF of 12 caught assets ran to a ninth page (c220's test).
-const D = "The wettest 5 days are a multi-day total from global climate models, not a measure of short downpours. The change in the wettest 5 days may read low: averaged over IPCC regions, the high scenario's change by 2100 is below the IPCC's lower bound for 4 C of warming in most of the 13 regions AFC tested, and the reason is not known.";
+// The second sentence of D is the orchestrator's short form (decision of 27 December 2026): the spec's longer one took the
+// portfolio PDF of 12 caught assets to a ninth page (c220's test).
+const D = "The wettest 5 days are a multi-day total from global climate models, not a measure of short downpours. Research points to those increasing; this tool does not estimate that. The change in the wettest 5 days may read low: averaged over IPCC regions, the high scenario's change by 2100 is below the IPCC's lower bound for 4 C of warming in most of the 13 regions AFC tested, and the reason is not known.";
 const E = "Hail, extreme cold, landslides and ground movement under the building are not screened either. Losses are the asset's own: those at suppliers, customers, utilities or other sites, or from a cut access road, power or water supply, are left out.";
 
 const { res } = await sample();
@@ -81,6 +81,7 @@ eq([A, B, C, D, E].filter((t) => t.includes("%") || t.includes(String.fromCharCo
 const flat = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8").replace(/\s+/g, " ");
 const readme = flat("README.md"), method = flat("docs/METHODOLOGY.md");
 eq(["Hail, extreme cold, landslides and ground movement under the building (shrink-swell clay, mining, sinkholes) are not screened either.",
+  "Published research points to short heavy rain increasing; the tool does not estimate that change.",
   "The change in the wettest 5 days may read low; METHODOLOGY section 7 gives the check.",
   "Damage, downtime and value at risk are the asset's own. Losses at suppliers, customers, utilities or other sites, or from a cut access road, power or water supply, are left out."].filter((s) => !readme.includes(s)), [], "c106 README: the three limits");
 eq(["also given as a percentage of the total value of the located assets", "**Other hazards not screened.**", "**Rainfall: no short downpours, and the change may read low",

@@ -13,10 +13,10 @@ Words only. No score, band, damage, downtime or money figure moves, and no field
   (shrink-swell clay, mining, sinkholes), surface water and groundwater flooding, and extratropical windstorms. No
   hazard PDF prints it: its tag is `"portfolio"`, for a limit about the whole screening. The limits go from 11 to 13.
 - **Rainfall.** The scenario text (card, method page, Excel, portfolio and rainfall PDFs) says that the wettest 5 days
-  do not measure short downpours and that their change may read low. METHODOLOGY section 7 gives the figures
+  do not measure short downpours, that research points to those increasing and the tool does not estimate that, and
+  that the change in the wettest 5 days may read low. The README says the same. METHODOLOGY section 7 gives the figures
   (Seneviratne et al. 2021, doi:10.1017/9781009157896.013; Kahana et al. 2024, doi:10.3389/fclim.2024.1419704; Kendon
-  et al. 2019, doi:10.1038/s41467-019-09776-9). That research points to short heavy rain increasing is said there
-  only: in the scenario text it took the portfolio PDF to a ninth page in one case.
+  et al. 2019, doi:10.1038/s41467-019-09776-9).
 - **Portfolio percentages.** METHODOLOGY section 2 says that they are value-weighted means over the located assets.
 
 ### Added: the text answers and the portfolio PDF say where a higher scenario scores lower (c178)

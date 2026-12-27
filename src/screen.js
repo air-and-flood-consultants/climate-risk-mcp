@@ -37,10 +37,9 @@ export const SCENARIO_PARTS = [
   { text: "All of these are stand-ins: the card flags these.", hazards: ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire", "extreme_heat", "drought", "sea_level_rise"] },
   { text: "Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014.", hazards: ["temperature_rise"] },
   { text: "It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole.", hazards: ["temperature_rise"] },
-  // c193 (no short downpours) and c213 (the change may read low). The last sentence is to be revised when c213's test is in.
-  // That research points to short heavy rain increasing is in METHODOLOGY section 7 only: with it the portfolio PDF can reach a
-  // ninth page.
-  { text: "The wettest 5 days are a multi-day total from global climate models, not a measure of short downpours. The change in the wettest 5 days may read low: averaged over IPCC regions, the high scenario's change by 2100 is below the IPCC's lower bound for 4 C of warming in most of the 13 regions AFC tested, and the reason is not known.", hazards: ["precipitation_change"] },
+  // c193 (no short downpours; research points to those increasing) and c213 (the change may read low). The last sentence is to
+  // be revised when c213's test is in.
+  { text: "The wettest 5 days are a multi-day total from global climate models, not a measure of short downpours. Research points to those increasing; this tool does not estimate that. The change in the wettest 5 days may read low: averaged over IPCC regions, the high scenario's change by 2100 is below the IPCC's lower bound for 4 C of warming in most of the 13 regions AFC tested, and the reason is not known.", hazards: ["precipitation_change"] },
   { text: "The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026).", hazards: "all" },
   { text: "A hazard can score lower under a higher scenario than under the next lower one for the same year: scores follow the data and are not put in order. Where that happens, a note says so in the asset's detail in the card, the Notes columns of the CSV and Excel files, and the hazard PDFs.", hazards: "all" },   // c041
   { text: "IPCC AR6 projects \"no discernible differences\" in precipitation changes between SSPs in 2021-2040 (Working Group I, Chapter 4, page 556).", hazards: ["precipitation_change"] },   // c041
