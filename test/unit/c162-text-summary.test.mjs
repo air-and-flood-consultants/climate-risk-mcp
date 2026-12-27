@@ -145,7 +145,7 @@ for (const h of HORIZONS) for (const a of full.assets) {
   ok(flagsOf(one).length > 1 && flagsOf(one).slice(1).every((l) => l.includes(" (1 of 1 asset): ")), "c162: one located asset reads \"1 of 1 asset\"");
 
   const none = reportText((await screen([{ ref: "X1", name: "Nowhere", value: "900000000", revenue: "5000000" }])).full);
-  eq([none.includes(STAR), flagsOf(none), portfolio(none).above, none.includes(UNVALUED)], [false, null, [], false], "c162: no asset located: no star line, no Flags, no line on values");
+  eq([none.includes(STAR), flagsOf(none), none.includes("## Portfolio by scenario and horizon"), none.includes(UNVALUED)], [false, null, false, false], "c162: no asset located: no star line, no Flags, no portfolio section (c178), no line on values");
 }
 
 // ---------------------------------------------------------------- 5. part-filled and unvalued lists
