@@ -24,6 +24,11 @@ same money, and the yen figure then set every share. A file whose revenues alone
 - Tests: `test/unit/c257-mixed-currencies.test.mjs`. `c157-oed-headers.test.mjs` follows the new column and drops the words
   "LocCurrency is not read"; `c187`, `c196` and `c214` pass the upload box's new helpers, with no expected figure changed.
 
+### Added: licences of four benchmark sources (c247)
+
+Documents only. `DATA-LICENCES.md` lists the terms and credits of four sources AFC may check the engine against: climate normals of
+Canada, fire perimeters of British Columbia, and station normals and design wind speeds of Taiwan. None is in the engine or its tiles.
+No score, damage, downtime or tool text changes.
 ### Documented: the methodology says that global river flood maps differ widely (c212)
 
 METHODOLOGY section 7 now says that published comparisons of global river flood maps find low agreement on where floods
