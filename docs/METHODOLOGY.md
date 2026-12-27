@@ -1308,12 +1308,15 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Scott, J. H. et al. (2024) Wildfire Risk to Communities: Spatial datasets of landscape-wide wildfire risk components for the United States, 2nd edition. Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2. Cited for comparison in section 5; not used by the engine.
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.
 - Seneviratne, S. I. et al. (2021) Weather and Climate Extreme Events in a Changing Climate. In: *Climate Change 2021: The Physical Science Basis* (IPCC AR6 WG1), Chapter 11, 1513-1766. Cambridge University Press. doi:10.1017/9781009157896.013.
+- SIX Group (2026) ISO 4217 list one, published 17 September 2026 (read 26 December 2026). https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml.
 - Tiggeloven, T. et al. (2020) Global-scale benefit-cost analysis of coastal flood adaptation to different flood risk drivers using structural measures. *Natural Hazards and Earth System Sciences* 20, 1025-1044. doi:10.5194/nhess-20-1025-2020.
 - Trigg, M. A. et al. (2016) The credibility challenge for global fluvial flood risk analysis. *Environmental Research Letters* 11, 094014. doi:10.1088/1748-9326/11/9/094014.
+- Unicode CLDR, English currency symbols: repository unicode-org/cldr-json, file `cldr-json/cldr-numbers-full/main/en/currencies.json` (read 26 December 2026).
 - van Maanen, N. et al. (2025) Brief communication: Bridging the data gap: a call to enhance the representation of global coastal flood protection. *Natural Hazards and Earth System Sciences* 25, 2075-2080. doi:10.5194/nhess-25-2075-2025.
 - Vanos, J. K. et al. (2020) Simplicity lacks robustness when projecting heat-health outcomes in a changing climate. *Nature Communications* 11, 6079. doi:10.1038/s41467-020-19994-1.
 - van Vuuren, D. P. et al. (2026) The Scenario Model Intercomparison Project for CMIP7 (ScenarioMIP-CMIP7). *Geoscientific Model Development* 19, 2627-2656. doi:10.5194/gmd-19-2627-2026.
 - Ward, P. J. et al. (2020) Aqueduct Floods Methodology. World Resources Institute technical note.
+- Wikipedia, "Currency symbol" (read 26 and 27 December 2026). https://en.wikipedia.org/wiki/Currency_symbol. "Dollar sign" (read 27 December 2026). https://en.wikipedia.org/wiki/Dollar_sign.
 - Wing, O. E. J., Pinter, N., Bates, P. D. and Kousky, C. (2020) New insights into US flood vulnerability revealed from flood insurance big data. Nature Communications 11, 1444. doi:10.1038/s41467-020-15264-2.
 - Winsemius, H. C. et al. (2013) A framework for global river flood risk assessments. *Hydrology and Earth System Sciences* 17, 1871-1892. doi:10.5194/hess-17-1871-2013.
 - World Bank Group, Climate Change Knowledge Portal: CMIP6 0.25 degree downscaled data, https://climateknowledgeportal.worldbank.org.
