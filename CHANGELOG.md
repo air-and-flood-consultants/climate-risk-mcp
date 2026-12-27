@@ -22,6 +22,11 @@ No figure, score, band or field changes.
 - Tests: `test/unit/c199-damage-words.test.mjs`. Expected values changed to follow this: the basis sentence in c036's
   test, and thirteen limits to fourteen, with the places that move with them, in `test/unit.mjs` and the c033, c064, c103,
   c106, c149, c209 and c242 tests.
+### Documented: every reference in the methodology can be opened (c188)
+
+Six lines of METHODOLOGY's reference list had no DOI or address. Each now has one, with a line of its own for each FEMA manual, IFRS S2 and the two
+TCFD documents, and `DATA-LICENCES.md` gives the same ones. The IBTrACS line also gains its article's DOI. A test fails if a reference line is added
+without one. Documents and one test only: nothing the tool returns changes.
 
 ### Fixed: cyclone damage uses the paper's own country lists for the North and South Indian Ocean regions (c250)
 
