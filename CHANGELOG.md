@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Documented: every reference in the methodology can be opened (c188)
+
+Six lines of METHODOLOGY's reference list had no DOI or address. Each now has one, with a line of its own for each FEMA manual, IFRS S2 and the two
+TCFD documents, and `DATA-LICENCES.md` gives the same ones. The IBTrACS line also gains its article's DOI. A test fails if a reference line is added
+without one. Documents and one test only: nothing the tool returns changes.
+
 ### Changed: the method text says what the screening leaves out (c106)
 
 Words only. No score, band, damage, downtime or money figure moves, and no field or column is renamed.
