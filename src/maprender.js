@@ -4,7 +4,7 @@
 // Plain ES module, no library. Spec: Climate/specs/c003 (Formula, rules 1 to 8).
 import { SWAP } from "./ascii.js";
 import { GRIDS } from "./grids.js";
-import { HAZARDS, CLIMATE_IDS } from "./hazards.js";
+import { HAZARDS, CLIMATE_IDS, noTodayText } from "./hazards.js";
 import { BANDS, HORIZON } from "./config.js";
 import { cellTip, floodTip, floodGrey, river90Label, SPURIOUS_GREY, floodJump, floodJumps, waterWords, JUMP_INK, JUMP_LEGEND } from "./charts.js";
 import { floodWindowReply, hazardWindow, CC_BY } from "./window.js";
@@ -13,7 +13,8 @@ import BASEMAP from "./basemap.generated.js";
 
 export { SWAP };
 
-// A view the hazard has no map for (the chronic climate hazards and sea level at Today: changes are measured from 1995-2014).
+// A view the hazard has no map for: the chronic climate hazards at Today (changes are measured from 1995-2014), and sea
+// level rise at Today (it reads the future coastal flood maps only).
 export class NoView extends Error {
   constructor(message) { super(message); this.name = "NoView"; }
 }
@@ -358,7 +359,7 @@ function checkView(hazard, view) {
   const grid = gridOf(hazard), h = HORIZON[view];
   if (!h) throw new TypeError(`Unknown view "${view}": a horizon id such as ssp585_2050`);
   const hz = HAZARDS.find((z) => z.id === hazard);
-  if (hz.type === "chronic" && !h.family) throw new NoView("No Today map: changes are measured from 1995-2014");
+  if (hz.type === "chronic" && !h.family) throw new NoView(`No Today map: ${noTodayText(hz)}`);
   return { grid, hz, h };
 }
 

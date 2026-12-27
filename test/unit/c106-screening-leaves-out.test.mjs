@@ -16,7 +16,9 @@ import { ok, eq, sample } from "./check.mjs";
 const A = "Damage, downtime and value at risk are the asset's own: losses at suppliers, customers, utilities or other sites, or from a cut access road, power or water supply, are left out.";
 const B = "Hazards not screened include hail, extreme cold, landslides, ground movement under the building (shrink-swell clay, mining, sinkholes), surface water and groundwater flooding, and extratropical windstorms: the scores say nothing about them.";
 const C = "It covers the asset's own damage and lost operations only: losses at suppliers, customers, utilities or other sites are left out.";
-const D = "The wettest 5 days are a multi-day total from global climate models, not a measure of short downpours. Published research points to short heavy rain increasing, by amounts that differ between places; this tool does not estimate that change. The change in the wettest 5 days may read low: averaged over IPCC regions, the high scenario's change by 2100 is below the IPCC's lower bound for 4 C of warming in most of the 13 regions AFC tested, and the reason is not known.";
+// The spec's second sentence of D (research points to short heavy rain increasing) is in METHODOLOGY alone (spec, test plan 4: a
+// page limit was reached): with it the portfolio PDF of 12 caught assets ran to a ninth page (c220's test).
+const D = "The wettest 5 days are a multi-day total from global climate models, not a measure of short downpours. The change in the wettest 5 days may read low: averaged over IPCC regions, the high scenario's change by 2100 is below the IPCC's lower bound for 4 C of warming in most of the 13 regions AFC tested, and the reason is not known.";
 const E = "Hail, extreme cold, landslides and ground movement under the building are not screened either. Losses are the asset's own: those at suppliers, customers, utilities or other sites, or from a cut access road, power or water supply, are left out.";
 
 const { res } = await sample();
@@ -36,7 +38,7 @@ eq(times(md, E), 1, "c106: the text report's two sentences, once");
 ok(md.includes(`extratropical windstorms are not modelled. ${E} Today's days above 35 C`), "c106: the text report's sentences follow the one on windstorms");
 // the first eleven limits keep their places
 eq(METHOD.limits.slice(0, 11).map((t) => t.slice(0, 24)), ["Indicative screening for", "Each asset is a single p", "River and coastal flood ", "Small rivers and streams", "Coastal flood maps use m",
-  "The local sea level rise", "Wind covers tropical cyc", "Climate projections are ", "Damage and disruption us", "Chronic hazards (tempera", "Today's count of days ab"],
+  "The local sea level rise", "Wind covers tropical cyc", "Climate projections are ", "Damage and disruption us", "Temperature rise, rainfa", "Today's count of days ab"],
   "c106: the eleven limits before these keep their order");
 
 // ---------------------------------------------------------------- 2. which hazard PDF prints what
@@ -82,5 +84,6 @@ eq(["Hail, extreme cold, landslides and ground movement under the building (shri
   "The change in the wettest 5 days may read low; METHODOLOGY section 7 gives the check.",
   "Damage, downtime and value at risk are the asset's own. Losses at suppliers, customers, utilities or other sites, or from a cut access road, power or water supply, are left out."].filter((s) => !readme.includes(s)), [], "c106 README: the three limits");
 eq(["also given as a percentage of the total value of the located assets", "**Other hazards not screened.**", "**Rainfall: no short downpours, and the change may read low",
+  "IPCC AR6 finds that the evidence on such rain is limited but points to an increase",
   "each with one fine-scale model (4.5 km) run once under RCP8.5", "by about 10% to 17% and about 12% under RCP8.5", "**The asset's own losses only.**",
   "10.1017/9781009157896.013", "10.3389/fclim.2024.1419704", "10.1038/s41467-019-09776-9"].filter((s) => !method.includes(s)), [], "c106 METHODOLOGY: sections 2 and 7 and the references");

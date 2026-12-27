@@ -1,4 +1,4 @@
-// The demo on the website: the sample portfolio (samples/sample-portfolio.csv, 12 assets on six continents) screened
+// The demo on the website: the sample portfolio (samples/sample-portfolio.csv, 12 assets on five continents) screened
 // live and shown in the result card as a page of its own, at /demo. Coordinates only, so no address searches.
 import { screenPortfolio, buildResult } from "./screen.js";
 import { reportPage } from "./tool.js";

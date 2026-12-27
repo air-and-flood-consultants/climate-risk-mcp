@@ -3,8 +3,8 @@
 Source: FLOPROS v1, Scussolini et al. (2016), NHESS 16, 1049-1061, doi:10.5194/nhess-16-1049-2016 (CC BY 3.0),
 supplement zip https://nhess.copernicus.org/articles/16/1049/2016/nhess-16-1049-2016-supplement.zip
   river:   MerL_Riv, the merged layer (design, then policy, then model), return period in years;
-  coastal: the larger of DL_Max_Co and PL_Max_Co where given (FLOPROS has no merged coastal layer), else 0 (none).
-Sea cells within 3 cells of land take the highest neighbouring value, so a point on the coast is not left at 0.
+  coastal: the larger of DL_Max_Co and PL_Max_Co, each the top of its layer's range, where given (FLOPROS has no merged coastal layer), else 0 (none).
+In every layer, an empty cell on land or sea, up to 3 cells from a value, takes the highest value among the nearest cells that have one, so a point on the coast is not left at 0.
 
 Usage: python build_flopros.py --shp <FLOPROS_shp_V1.shp> --out <flopros.npz>
 """
@@ -60,7 +60,7 @@ def main():
         else:
             src[ri, ci] = 3
         n += 1
-    for arr in (riv, coast, src):                    # spread land values a few cells out to sea
+    for arr in (riv, coast, src):                    # fill empty cells, on land and at sea, one ring at a time from the highest neighbour, 3 rings out
         for _ in range(3):
             empty = arr == 0
             best = np.zeros_like(arr)
