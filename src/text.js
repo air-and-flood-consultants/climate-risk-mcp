@@ -10,7 +10,9 @@ import { portfolioFlags, PORTFOLIO_FLAG_COUNTS } from "./report.js";
 import { unreadNote } from "./sums.js";
 import { DOWNTIME_NOTE } from "./charts.js";
 import { jumpLine } from "./river.js";
+import { orderLine } from "./screen.js";
 
+const NONE_LOCATED = "No asset was located, so this report has no scores or figures; the reason for each is under Not located.";   // c174
 const band = (s) => (s ? `${s} ${BANDS[s].label}` : "n/a");
 const num = (v, dp = 0) => (v == null || !Number.isFinite(v) ? "n/a" : v.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp }));
 const pct = (v, dp = 2) => (v == null || !Number.isFinite(v) ? "n/a" : `${v.toFixed(dp)}%`);
@@ -57,10 +59,10 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   out.push(`Screened ${s.assets} asset${s.assets === 1 ? "" : "s"} for physical climate risk (${s.located} located). Checked ${full.checked_on}.`);
   out.push("Each hazard is scored 1 Very low, 2 Low, 3 Medium, 4 High or 5 Very high from open scientific datasets; an asset's overall score is its worst hazard, leaving out temperature rise and sea level rise (shown as indicators). " +
     BASIS_NOTE);
-  out.push(DOWNTIME_NOTE);   // once, above both tables that print downtime days (c186)
+  out.push(located.length ? DOWNTIME_NOTE : NONE_LOCATED);   // once, above both tables that print downtime days (c186)
 
   // ---- portfolio, every view
-  out.push("\n## Portfolio by scenario and horizon");
+  if (located.length) out.push("\n## Portfolio by scenario and horizon");
   // Above the table, never straight under it (a Markdown table would take the line as a row), with an empty line between.
   const above = [];
   if (starred.size) above.push("Views marked * use data borrowed from another scenario or year, here and in the rest of this report: see Flags.");
@@ -77,7 +79,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   if (s.total_value) pHead.push("Value at High or above", "Expected annual damage", "Damage % of value");
   if (hasMoney) pHead.push("Annual loss incl. disruption");
   pHead.push("Downtime days (sum)", "Working days lost to heat (sum)");
-  out.push(table(pHead, full.horizons.map((h) => {
+  if (located.length) out.push(table(pHead, full.horizons.map((h) => {
     const b = s.by_horizon[h.id];
     const r = [starred.has(h) ? `${h.label} *` : h.label, ...[5, 4, 3, 2, 1].map((k) => b.counts[k])];
     if (s.total_value) r.push(b.high_value_share == null ? "n/a" : `${b.high_value_share}%`, num(b.eal), pct(b.ead_pct_of_value, 3));
@@ -144,6 +146,8 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
     }
   }
 
+  const order = orderLine(full.assets);   // hazards that score lower under a higher scenario (c178): a paragraph of its own
+  if (order) out.push(`\n${order}`);
   const jump = jumpLine(full.assets);   // 90 m depths AFC does not rely on (c220): a paragraph of its own
   if (jump) out.push(`\n${jump}`);
   const centre = centreNote(full.assets);
@@ -173,7 +177,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   out.push("Indicative, desk-based screening at single points (90 m river flood grids, or 1 km where the 90 m map is not used, 1 km coastal flood grids and 25 km climate grids) with generic damage curves: " +
     "not a site-specific assessment, flood risk assessment, valuation or loss estimate, and not investment advice. " +
     "No surface water, groundwater or local flood defences beyond the FLOPROS protection standards, which lower flood damage and downtime but not the flood scores (on the coast, only where FLOPROS records a standard within 0.75 degree). Future flood damage assumes defences are raised to keep today's standard. Small rivers and streams are not in the river maps (the 90 m map models rivers that drain more than 500 km2), and Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for flat lowland rivers (no backwater) or for assessing bridges, levees and weirs. Coastal maps leave out waves, and today's has no subsidence. A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km; it can miss low built-up coasts, and a wet square can be too shallow, so check the national or local flood map. The local sea level figure can miss fast local sinking. Wind is tropical cyclones only: extratropical windstorms are not modelled. Hail, extreme cold, landslides and ground movement under the building are not screened either. Losses are the asset's own: those at suppliers, customers, utilities or other sites, or from a cut access road, power or water supply, are left out. Today's days above 35 C are counted on 25 km squares and can be fewer than a weather station there records: check the national weather service's record. Future views are ensemble medians. " +
-    `Other views (2030 and the SSP1-2.6, RCP2.6, RCP4.5 and RCP8.5 scenarios) are in the portfolio table above and in the files. Method, code and data licences: ${REPO}.`);
+    (located.length ? "Other views (2030 and the SSP1-2.6, RCP2.6, RCP4.5 and RCP8.5 scenarios) are in the portfolio table above and in the files. " : "") + `Method, code and data licences: ${REPO}.`);
   out.push(`Data: ${SHORT_SOURCES}.`);
   out.push(`For a site-specific flood or climate risk assessment, Air & Flood Consultants: ${MCP_LINKS.quote}`);
   return out.join("\n");

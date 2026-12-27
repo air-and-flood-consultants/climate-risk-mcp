@@ -19,6 +19,18 @@ Words only. No score, band, damage, downtime or money figure moves, and no field
   only: in the scenario text it took the portfolio PDF to a ninth page in one case.
 - **Portfolio percentages.** METHODOLOGY section 2 says that they are value-weighted means over the located assets.
 
+### Added: the text answers and the portfolio PDF say where a higher scenario scores lower (c178)
+
+A hazard can score lower under a higher scenario than under the next lower one, because scores follow the data. The card,
+the CSV, the Excel workbook and the hazard PDFs say so in a note. The text report, the short summary (also returned as
+`text` by `POST /api/screen`) and the portfolio PDF's "Assets and scores" page now carry one line for the whole list: how
+many located assets have such a note, up to five names, and those whose overall score is lower too. No score, figure,
+order or JSON field changes.
+
+- Where no asset could be located, the short summary no longer prints view lines with nothing after the colon, and the
+  text report says so in one sentence in place of a table of zeros (c174).
+- Tests: `test/unit/c178-order-line.test.mjs`. One line of `c162-text-summary.test.mjs` follows the text report's new
+  form for a list with nothing located.
 ### Added: the methodology says what was checked about the drought index, and what a high score in dry land means (c236)
 
 METHODOLOGY section 6 says that, averaged over IPCC regions, the drought index falls in all 16 regions AR6 pools as drying at 2 C of
@@ -721,8 +733,8 @@ any measures at the site, and it marked no view that uses data borrowed from ano
 - A new "Flags" section, after the files, lists each borrowed value once, with the number of assets and the views.
 - Where only some located assets have a value, a line above the table says how many, and that the money figures leave
   out damage to the rest. Where none has a value but some have a revenue, it says the money figures are disruption only.
-- The short summary that ChatGPT's model reads now gives the same basis sentence. It replaces the words "using generic
-  damage curves, not a site-specific assessment or loss estimate".
+- The short summary that ChatGPT's model reads, also returned as `text` by `POST /api/screen`, now gives the same basis
+  sentence. It replaces the words "using generic damage curves, not a site-specific assessment or loss estimate".
 - No score, band, damage or money figure changes. The JSON results, the card and the downloads are unchanged.
 ### Changed: a Very low coastal flood score says what it means (wording only, c149)
 

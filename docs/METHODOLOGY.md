@@ -194,9 +194,10 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   use borrowed data, and its method pages list the flags of those seven views (changed 23 December 2026, c036). The text
   report stars the views in its portfolio table and lists the flags of all 19 views (added 24 December 2026, c162). The
   short summary for ChatGPT's model does not print flags; the card, or the full result that `POST /api/screen` returns
-  with it, carries them. It does print one line on 90 m depths AFC does not rely on (section 7, c220). One figure is
-  filled in without a flag: local sea level in 2030 is interpolated between 2020 and 2050 of the same scenario. The
-  cyclone score is the 1980 to 2024 storm count in every view, as its text says.
+  with it, carries them. It does print one line on 90 m depths AFC does not rely on (section 7, c220), and one on hazards
+  that score lower under a higher scenario (section 5, c178). One figure is filled in without a flag: local sea level in
+  2030 is interpolated between 2020 and 2050 of the same scenario. The cyclone score is the 1980 to 2024 storm count in
+  every view, as its text says.
 - **Which way the stand-ins err (c018).** The flags give no direction. For coasts one can be argued. AR5's likely range
   for global sea level rise in 2081-2100 is 0.26 to 0.55 m under RCP2.6 and 0.32 to 0.63 m under RCP4.5, on 1986-2005
   (Lee et al. 2021, pages 575 and 576), so RCP4.5 maps lean high for a low-emissions view, though the ranges overlap.
@@ -349,12 +350,14 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   section 4), and scenarios are not put in order. At Mumbai in 2050 annual rainfall changes by +26% under SSP2-4.5 and
   +19% under SSP5-8.5, so changing rainfall and the overall score are High under the first and Medium under the second.
   Where a hazard scores lower than under the next lower scenario of the same family for the same year, the view carries a
-  note; no score changes. If a hazard has no score in one of the two views, there is no note. The text summary and the
-  portfolio PDF do not carry this note. IPCC AR6 projects no discernible differences in precipitation changes between
-  SSPs in the near term, 2021-2040 (high confidence; Lee et al. 2021, page 556). It also says that the response of many
-  other climate quantities to strong mitigation, as in SSP1-1.9 (a scenario not used here), would be largely masked by
-  internal variability in that period, especially regionally, with the benefits emerging only later in the century (high
-  confidence; page 557). That period is close to the 2030 views, not the 2050 ones. The engine holds only the median of
+  note; no score changes. If a hazard has no score in one of the two views, there is no note. The text report, the short
+  summary and the portfolio PDF (on its Assets and scores page) do not print the notes; they carry one line for the
+  whole list: how many located assets have such a note, up to five of them by name, and up to five of those whose overall
+  score is lower too (added December 2026, c178). IPCC AR6 projects no discernible differences in precipitation changes
+  between SSPs in the near term, 2021-2040 (high confidence; Lee et al. 2021, page 556). It also says that the response
+  of many other climate quantities to strong mitigation, as in SSP1-1.9 (a scenario not used here), would be largely
+  masked by internal variability in that period, especially regionally, with the benefits emerging only later in the
+  century (high confidence; page 557). That period is close to the 2030 views, not the 2050 ones. The engine holds only the median of
   the models, so it cannot say why the order is reversed at a site. It can happen at 2100 too.
 - **Portfolio metric.** Count and share of value at High or above, the IFRS S2 paragraph 29(c) style metric ("the
   amount and percentage of assets or business activities vulnerable to climate-related physical risks"). The Excel
@@ -366,7 +369,8 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   is worked out separately: for floods, from curves for the asset's type and continent, after the protection standard;
   for cyclones, from modelled winds and a regional curve, where the score counts past storms. Only flooding, cyclones
   and wildfire have a damage figure, so a High score for heat or drought adds no damage. A High score can therefore sit
-  beside a small damage figure, and the reverse. The CSV, the Excel workbook and the portfolio PDF say so.
+  beside a small damage figure, and the reverse. The CSV, the Excel workbook, the portfolio PDF and the text report say
+  so.
 - **Thresholds.** Flooding uses the 1% annual chance (1-in-100-year) map, the line used by British Land, Moody's and
   SASB; cyclones use Saffir-Simpson hurricane force (64 kt) and major hurricane (96 kt) one-minute winds; heat uses days
   above 35 C (as MSCI and Jupiter do) or a heat index of 39 C; drought uses SPEI-12 (as the ECB and S&P do).
