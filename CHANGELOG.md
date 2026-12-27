@@ -27,6 +27,11 @@ office. Downtime can rise by more: at Mamoudzou given as France it goes from 0.0
   figure.
 - **Not changed:** the Caribbean, the Americas and Oceania, where the engine still differs from the paper for 23 places
   and for some territories. METHODOLOGY section 5 names them and says why.
+### Added: licences of four benchmark sources (c247)
+
+Documents only. `DATA-LICENCES.md` lists the terms and credits of four sources AFC may check the engine against: climate normals of
+Canada, fire perimeters of British Columbia, and station normals and design wind speeds of Taiwan. None is in the engine or its tiles.
+No score, damage, downtime or tool text changes.
 ### Documented: the methodology says that global river flood maps differ widely (c212)
 
 METHODOLOGY section 7 now says that published comparisons of global river flood maps find low agreement on where floods
