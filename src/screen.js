@@ -6,7 +6,7 @@ import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRI
 import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL } from "./impacts.js";
 import { jrcPick, riverReading, cellDepth, mapNote, jumpLine, jumpNames, LEFT_NOTE, NO_CHANGE_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
 import { cleanAssets } from "./input.js";
-import { unreadNote } from "./sums.js";
+import { unreadNote, mixedCurrencies, mixedNote, splitAsset } from "./sums.js";
 import { locateAll, countryCode, centreNote, problemText } from "./geocode.js";
 import { BASIS_NOTE } from "./exports.js";
 import { DOWNTIME_NOTE } from "./charts.js";
@@ -224,6 +224,8 @@ const TAIL_HAZARDS = ["river_flood", "coastal_flood", "tropical_cyclone"];   // 
 // Annual damage, disruption and value at risk for each view, and present values for each scenario.
 export function riskOf(a) {
   const V = a.value || null, R = a.revenue || null, cls = a.ctx.cls;
+  // Money is added only where one currency could fit the value and the revenue (c257): else no annual loss and no present value.
+  const added = (V != null || R != null) && !splitAsset(a);
   const per = {};
   for (const h of HORIZONS) {
     let ead = 0, down = 0, net = 0, tail = 0, tailHazard = null, tail200 = 0;
@@ -246,7 +248,7 @@ export function riskOf(a) {
     const eal = V != null ? V * ead : null, dis = R != null ? R * ops : null;
     per[h.id] = {
       ead_pct: ead * 100, downtime_days: down, heat_lost_days: heat, ops_loss_pct: ops * 100,
-      eal, disruption: dis, annual_loss: V != null || R != null ? (eal || 0) + (dis || 0) : null,
+      eal, disruption: dis, annual_loss: added ? (eal || 0) + (dis || 0) : null,
       tail_100_pct: tail * 100, tail_100_hazard: tailHazard, tail_100_loss: V != null ? V * tail : null, tail_200_pct: tail200 * 100, by,
     };
   }
@@ -260,7 +262,7 @@ export function riskOf(a) {
       };
       const flat = (key) => ({ [VAR.startYear]: per.today[key] });   // today's loss held for every year
       const opt = { startYear: VAR.startYear, rate: VAR.discount }, opt0 = { startYear: VAR.startYear, rate: 0 };
-      const valued = V != null || R != null;
+      const valued = added;
       // damage can't add up to more than the asset (100% of value), however long the horizon
       const d50 = Math.min(100, presentValue(pts("ead_pct"), 2050, opt)), d100 = Math.min(100, presentValue(pts("ead_pct"), 2100, opt));
       const o50 = presentValue(pts("ops_loss_pct"), 2050, opt), o100 = presentValue(pts("ops_loss_pct"), 2100, opt);
@@ -333,8 +335,17 @@ export function summarise(assets) {
       pct_2050: totalValue ? (100 * located.reduce((t, a) => t + (a.value || 0) * a.risk.pv[k].damage_pct_2050 / 100, 0)) / totalValue : null,
       pct_2100: totalValue ? (100 * located.reduce((t, a) => t + (a.value || 0) * a.risk.pv[k].damage_pct_2100 / 100, 0)) / totalValue : null };
   }
-  return { assets: assets.length, located: located.length, by_horizon: by, total_value: totalValue || null,
+  const summary = { assets: assets.length, located: located.length, by_horizon: by, total_value: totalValue || null,
     total_revenue: located.reduce((t, a) => t + (a.revenue || 0), 0) || null, pv };
+  // More than one currency among the located assets (c257): no money total, value-weighted share or largest event loss is
+  // given. Counts, percentages that are not weighted by value, and each asset's own figures stay.
+  const mixed = mixedCurrencies(located);
+  if (mixed) {
+    for (const b of Object.values(by)) Object.assign(b, { high_value_share: null, eal: null, annual_loss: null, ead_pct_of_value: null, tail_largest: null });
+    for (const p of Object.values(pv)) for (const key of Object.keys(p)) p[key] = null;
+    Object.assign(summary, { total_value: null, total_revenue: null, mixed });
+  }
+  return summary;
 }
 
 // Keeps the full result small (it goes to the card in the tool result's _meta): numbers to 4 significant figures,
@@ -404,6 +415,8 @@ export function buildResult(run, today) {
     geocoded,
     assets: assets.map((a) => ({
       i: a.i, ref: a.ref, name: a.name, address: a.address, city: a.city, type: a.type, value: a.value, revenue: a.revenue ?? null,
+      // the currency read for each figure (c257), so that a download screens the same currencies again
+      ...(a.value_currency ? { value_currency: a.value_currency } : {}), ...(a.revenue_currency ? { revenue_currency: a.revenue_currency } : {}),
       location: a.location || null, country: a.country_name || a.country || null, country_code: a.country_code || null,
       problem: a.problem || null, ...(a.refused_point ? { refused_point: a.refused_point } : {}),
       overall: a.overall || null, scores: a.scores ? slimScores(a.scores) : null, risk: a.risk ? slimRisk(a.risk) : null,
@@ -440,7 +453,8 @@ export function buildResult(run, today) {
       heat_working_days_lost: Object.fromEntries(key.map((k) => [k, r1(a.risk.per[k].heat_lost_days)])),
       annual_loss: a.value || a.revenue ? Object.fromEntries(key.map((k) => [k, money(a.risk.per[k].annual_loss)])) : undefined,
     } : { name: a.name, not_located: a.problem }),
-    note: "Indicative screening. The card shows every hazard, scenario family (SSP or RCP), scenario and horizon, impacts and value at risk, a map, and CSV, Excel and PDF downloads. Temperature rise and sea level rise are shown in the card but not counted in the overall score or in high_hazards_2050_ssp585.",
+    note: "Indicative screening. The card shows every hazard, scenario family (SSP or RCP), scenario and horizon, impacts and value at risk, a map, and CSV, Excel and PDF downloads. Temperature rise and sea level rise are shown in the card but not counted in the overall score or in high_hazards_2050_ssp585." +
+      (summary.mixed ? ` ${mixedNote(summary.mixed)}` : ""),
   };
   return { full, compact, text: modelText(full) };
 }
@@ -451,6 +465,7 @@ function modelText(r) {
   const fmt = (v) => (v == null ? null : Math.round(v).toLocaleString("en-GB"));
   const lines = [`Screened ${s.assets} asset${s.assets === 1 ? "" : "s"} for physical climate risk (${s.located} located).`];
   if (r.unread) lines.push(unreadNote(r.unread));
+  if (s.mixed) lines.push(mixedNote(s.mixed));
   if (s.located > 0) for (const k of KEY_HORIZONS) {   // with nothing located there is no count to print (c174)
     const h = r.horizons.find((x) => x.id === k);
     const c = s.by_horizon[k].counts;

@@ -1033,6 +1033,16 @@ STORM winds, not from these layers.
   money. A point is always read as the decimal point, so "850.000" is 850. The first change was on 24 December 2026 (c214).
   Until then the other characters were dropped, so 1.2e+07 was read as 1.207. The second, on 24 and 25 December 2026 (c216),
   limited the codes to these two lists and stopped reading negative sums: before it "12 mdr kr" was read as 12.
+- **More than one currency (from 27 December 2026).** Nothing is converted. The currency mark beside a figure, or a
+  `Currency`, `Currency code` or `LocCurrency` (OED) column, is kept with the figure. The column is used for a figure with
+  no mark, or with a mark that several currencies share; otherwise the mark beside the figure counts. Where no single
+  currency fits all the values and revenues of the located assets, no money total, value-weighted share or largest event
+  loss is given, and the answer and the downloads say so. Each asset keeps its own figures, except that one with a value
+  and a revenue that no single currency fits has no annual loss or present value in money. A mark that several currencies
+  share, such as $ or kr, conflicts only with a currency that does not use it: $ beside USD, or beside CAD, is not a
+  conflict, and $ beside £ is. A bare number, or a mark AFC cannot place, never makes a conflict, so a mixed file without
+  marks is still added up. Give every figure in one currency (c257). Which currencies share a mark is AFC's table in
+  `src/sums.js`, from ISO 4217, Unicode CLDR and Wikipedia's list of currency symbols.
 - **The climate change part and the 1-in-100 and 1-in-200 event damages are not validated.** No source checks the size of
   the climate change part: it inherits every assumption of the expected annual damage, and its baseline is not the same
   period for every hazard (see section 5). The event damages are per asset and per view, at two return periods, from
@@ -1116,7 +1126,8 @@ STORM winds, not from these layers.
   (`ContentsTIV`) and business interruption (`BITIV`) are not used: the damage share is applied to the building, and OED
   does not say what `BITIV`'s yearly amount measures, so it is not read as revenue (c157). In a file with no type column,
   `OccupancyCode` gives the asset class through a table of 123 of OED's 217 codes, AFC's own reading of OED's names; any
-  other code is screened as the assumed office.
+  other code is screened as the assumed office. From 27 December 2026 the upload box also reads OED's `LocCurrency` as the
+  currency column, where no `Currency` or `Currency code` column gives it (c257, "More than one currency" above).
 - **Other names for the type, from 26 December 2026.** Where no other column and no `OccupancyCode` gives the type, the
   upload box reads `Activity`, `Occupancy type`, `Building type`, `Line of business` or `Occupancy`, in that order, if more
   than half of the column's filled cells are words. Numbers and percentages are not, since occupancy can mean the share

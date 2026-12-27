@@ -7,7 +7,7 @@ import { mapHeaders, cleanAssets, ALIASES, OED_ALIASES, LATE_TYPES } from "../..
 import { assetClass } from "../../src/impacts.js";
 import { locateAll, NOMINATIM } from "../../src/geocode.js";
 import { screenPortfolio } from "../../src/screen.js";
-import { unreadSums, unreadNote } from "../../src/sums.js";
+import { unreadSums, unreadNote, readSum, moneyMarks, mixedCurrencies, mixedNote } from "../../src/sums.js";
 import cardHtml from "../../src/app.generated.js";
 import { fakeEnv } from "../env.mjs";
 import { ok, eq, sample } from "./check.mjs";
@@ -25,8 +25,8 @@ ok([piece, uploadSrc, screenSrc, summarySrc, exportSrc, actionsSrc].every((s) =>
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const CFG = { maxAssets: 250, maxGeocode: 25 };
 const S = { upload: {} };
-const card = new Function("S", "render", "esc", "CFG", "unreadSums", "unreadNote", `${piece}\n${uploadSrc}\nreturn { mapHeaders: mapHeaders, takeRows: takeRows, uploadHtml: uploadHtml };`)(
-  S, () => {}, esc, CFG, unreadSums, unreadNote);
+const card = new Function("S", "render", "esc", "CFG", "unreadSums", "unreadNote", "readSum", "moneyMarks", "mixedCurrencies", "mixedNote", `${piece}\n${uploadSrc}\nreturn { mapHeaders: mapHeaders, takeRows: takeRows, uploadHtml: uploadHtml };`)(
+  S, () => {}, esc, CFG, unreadSums, unreadNote, readSum, moneyMarks, mixedCurrencies, mixedNote);
 const load = (header, rows) => { S.upload = {}; card.takeRows([header, ...rows], "file.csv"); return { upload: S.upload, page: card.uploadHtml() }; };
 // The same headers and rows through both copies: the module's map, the card's map and what the card passed over
 const both = (header, rows) => {

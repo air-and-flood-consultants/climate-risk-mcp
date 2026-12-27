@@ -342,12 +342,13 @@ window.__AFC__ = __CONFIG__;
     if (u.error) h.push('<p class="status error">' + esc(u.error) + '</p>');
     if (u.rows) {
       var m = u.map, used = [];
-      ["name", "address", "city", "country", "latitude", "longitude", "type", "oed_occupancy", "value", "revenue", "ref"].forEach(function (k) { if (m[k] != null) used.push('<span class="maptag">' + (k === "oed_occupancy" ? "type" : k) + ' ← ' + esc(u.headers[m[k]]) + '</span>'); });
+      ["name", "address", "city", "country", "latitude", "longitude", "type", "oed_occupancy", "value", "revenue", "currency", "ref"].forEach(function (k) { if (m[k] != null) used.push('<span class="maptag">' + (k === "oed_occupancy" ? "type" : k) + ' ← ' + esc(u.headers[m[k]]) + '</span>'); });
       var n = u.rows.length, withCoords = u.rows.filter(function (r) { return r.latitude !== "" && r.latitude != null && r.longitude !== "" && r.longitude != null; }).length;
       h.push('<div class="panelbox"><h3>' + esc(u.file || "Pasted rows") + ': ' + n + ' asset' + (n === 1 ? '' : 's') + '</h3>');
       h.push('<p class="hint">Columns used: ' + (used.join(" ") || "none recognised") + '</p>');
-      if (m.value != null && normH(u.headers[m.value]) === "buildingtiv") h.push('<p class="hint">Value is the building sum insured (BuildingTIV). OtherTIV, ContentsTIV and BITIV are not used, so money figures leave out contents and business interruption. A location on more than one row is counted once for each row.' + (m.revenue == null ? ' To put downtime in money, add a revenue column.' : '') + ' LocCurrency is not read: keep one currency per file.</p>');
+      if (m.value != null && normH(u.headers[m.value]) === "buildingtiv") h.push('<p class="hint">Value is the building sum insured (BuildingTIV). OtherTIV, ContentsTIV and BITIV are not used, so money figures leave out contents and business interruption. A location on more than one row is counted once for each row.' + (m.revenue == null ? ' To put downtime in money, add a revenue column.' : '') + '</p>');
       if (m.oed_occupancy != null) h.push('<p class="hint">Type comes from OccupancyCode. A code with no matching class is screened as an office and marked \'type not recognised\'.</p>');
+      if (m.currency != null) h.push('<p class="hint" style="overflow-wrap:anywhere">Currency comes from <em>' + esc(u.headers[m.currency].slice(0, 40)) + '</em>. It is used for a figure with no currency mark of its own, or with a mark that several currencies share. Nothing is converted.</p>');
       // What was not read, and what that means for the type (c196)
       if (u.notRead) h.push('<p class="hint" style="overflow-wrap:anywhere">' + esc(u.notRead) + '</p>');
       if (m.type == null && m.oed_occupancy == null) {
@@ -358,6 +359,9 @@ window.__AFC__ = __CONFIG__;
       if (m.value != null && normH(u.headers[m.value]) === "buildingtiv") h.push('<p class="hint">Where a location is on more than one row, its value is added each time.</p>');
       var un = unreadSums(u.rows.slice(0, CFG.maxAssets)); // money figures the server will not read either (src/sums.js)
       if (un) h.push('<p class="hint">' + esc(unreadNote(un)) + '</p>');
+      // More than one currency among the rows to be screened: the answer will have no money total (src/sums.js)
+      var mx = mixedCurrencies(u.rows.slice(0, CFG.maxAssets).map(function (r) { return Object.assign({ value: readSum(r.value), revenue: readSum(r.revenue) }, moneyMarks(r)); }));
+      if (mx) h.push('<p class="hint">' + esc(mixedNote(mx)) + '</p>');
       if (m.name == null && m.address == null && m.latitude == null) h.push('<p class="status error">No name, address or latitude column found. Check the header row.</p>');
       var needGeo = n - withCoords;
       if (needGeo > CFG.maxGeocode) h.push('<p class="hint"><strong>' + needGeo + ' rows have no coordinates.</strong> Only the first ' + CFG.maxGeocode + ' addresses are looked up in one go; add latitude and longitude for the rest.</p>');
@@ -388,7 +392,7 @@ window.__AFC__ = __CONFIG__;
       if (k === "ead") return R ? R.ead_pct : 0;
       if (k === "down") return R ? R.downtime_days : 0;
       if (k === "heat") return R ? R.heat_lost_days : 0;
-      if (k === "loss") return R ? (R.annual_loss || 0) : 0;
+      if (k === "loss") return R && !r.summary.mixed ? (R.annual_loss || 0) : 0; // no order across currencies
       if (k.indexOf("ead_") === 0) { var b = R && R.by[k.slice(4)]; return b ? b.ead_pct : 0; }
       var s = a.scores[k] && a.scores[k][h];
       return s ? s.score : 0;
@@ -421,6 +425,7 @@ window.__AFC__ = __CONFIG__;
       '<div class="bandbar">' + bar + '</div><div class="legend">' + [5, 4, 3, 2, 1].map(function (b) {
         return '<span><i class="sw" style="background:' + BANDS[b].colour + '"></i>' + esc(BANDS[b].label) + ' ' + c[b] + '</span>';
       }).join("") + '</div>' +
+      (r.summary.mixed ? '<p class="hint" style="margin:6px 0 0">' + esc(mixedNote(r.summary.mixed)) + '</p>' : '') +
       (r.columns_not_read ? '<p class="hint" style="margin:6px 0 0;overflow-wrap:anywhere">' + esc(r.columns_not_read) + '</p>' : '') + '</div>';
   }
 
@@ -446,7 +451,8 @@ window.__AFC__ = __CONFIG__;
       out.push(th("ead", "Damage<br>% a year", "", "Expected"));
       MONEY.forEach(function (id, i) { out.push(th("ead_" + id, esc(hz(id).short) + "<br>%", "", i === 0 ? "By hazard" : "&nbsp;")); });
       out.push(th("down", "Downtime<br>days", "", "Disruption"), th("heat", "Heat days<br>lost", "", "&nbsp;"));
-      if (hasMoney) out.push(th("loss", "Annual<br>loss", "", "Value"));
+      // In a mixed file the column stays but does not sort: the figures are not in one currency.
+      if (hasMoney) out.push(S.result.summary.mixed ? '<th style="cursor:default"><span class="grp">Value</span>Annual<br>loss</th>' : th("loss", "Annual<br>loss", "", "Value"));
     } else HZ.forEach(function (z, i) {
       var grp = (i === 0 ? "Acute" : (z.type === "chronic" && HZ[i - 1].type === "acute" ? "Chronic" : "&nbsp;"));
       out.push(th(z.id, esc(z.short), "", grp));
@@ -1140,7 +1146,7 @@ window.__AFC__ = __CONFIG__;
   // Circle size: asset value (Scores view) or annual loss / damage % (Impacts and Charts views); colour: overall score.
   function sizeBasis() {
     var A = S.result.assets.filter(function (a) { return a.overall; }), h = S.horizon;
-    var hasV = A.some(function (a) { return a.value; });
+    var hasV = !S.result.summary.mixed && A.some(function (a) { return a.value; }); // no size by money across currencies
     var impacts = S.view !== "scores";
     var get = function (a) { return impacts ? (hasV ? (a.risk.per[h].annual_loss || 0) : a.risk.per[h].ead_pct) : (a.value || 0); };
     var max = Math.max.apply(null, A.map(get).concat([0]));
@@ -1393,7 +1399,8 @@ window.__AFC__ = __CONFIG__;
     longitude: ["longitude", "lon", "long", "lng", "x", "lon_dd", "longitude (dd)"],
     type: ["type", "asset type", "use", "sector", "category", "property type", "asset class"],
     value: ["value", "asset value", "gav", "market value", "valuation", "replacement value", "replacement cost", "tiv", "insured value", "book value"],
-    revenue: ["revenue", "annual revenue", "turnover", "annual turnover", "sales", "income", "rent", "rental income", "noi", "net operating income", "gross profit"]
+    revenue: ["revenue", "annual revenue", "turnover", "annual turnover", "sales", "income", "rent", "rental income", "noi", "net operating income", "gross profit"],
+    currency: ["currency", "currency code", "loccurrency"]
   };
   function normH(h) { return String(h || "").toLowerCase().replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim(); }
   function mapHeaders(headers, rows, passed) {
@@ -1544,7 +1551,8 @@ window.__AFC__ = __CONFIG__;
     if (e.busy) return;
     e.busy = fmt; e.status = ""; e.error = false; renderResult();
     var assets = S.result.assets.map(function (a) {
-      return { ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem, refused_point: a.refused_point };
+      return { ref: a.ref, name: a.name, address: a.address, city: a.city, country: a.country, type: a.type, value: a.value, revenue: a.revenue, location: a.location, problem: a.problem, refused_point: a.refused_point,
+        value_currency: a.value_currency, revenue_currency: a.revenue_currency }; // so the download sees the same currencies
     });
     var unread = S.result.unread; // money figures not read, taken with the list they belong to (the map capture takes a moment)
     (fmt === "pdf" || fmt === "zip" ? captureMap() : Promise.resolve(null)).then(function (img) {
