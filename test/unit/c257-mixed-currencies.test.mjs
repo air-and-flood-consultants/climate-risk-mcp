@@ -117,7 +117,7 @@ const DOLLARS = "ARS AUD BBD BMD BND BSD BZD CAD CLP COP CUC CUP DOP FJD GYD HKD
 const HAND = [
   [DOLLARS, "$ dollar dollars"], ["ARS CLP COP CUC CUP DOP MXN PHP UYU", "peso pesos"], ["EGP FKP GBP GIP LBP SDG SHP SSP SYP", "£ pound pounds"], ["CNY JPY", "¥"],
   ["DKK ISK NOK SEK", "kr krona kronor kroner"], ["INR LKR MUR NPR PKR SCR", "Rs rupee rupees"], ["BIF CDF CHF DJF GNF KMF RWF XAF XOF XPF", "Fr franc francs"],
-  ["XAF XOF", "CFA FCFA"], ["KPW KRW", "₩ won"], ["MDL RON", "lei leu"], ["AED MAD", "Dhs"], ["CRC SVC", "₡"], ["AZN TMT", "₼"], ["CAD NIO", "C$"], ["SAR SCR SRD", "SR SRs"], ["VED VES", "VED"],
+  ["XAF XOF", "CFA FCFA"], ["KPW KRW", "₩ won"], ["MDL RON", "lei leu"], ["AED MAD", "Dhs"], ["CRC SVC", "₡"], ["AZN TMT", "₼"], ["CAD NIO", "C$"], ["SAR SCR", "SR SRs"], ["VED VES", "VED"],
   ["EUR", "€ euro euros"], ["INR", "₹"], ["TRY", "₺ TL"], ["RUB", "₽"], ["ILS", "₪ NIS"], ["VND", "₫"], ["THB", "฿"], ["UAH", "₴ hrn"], ["NGN", "₦"], ["PHP", "₱"], ["PYG", "₲"], ["KZT", "₸"], ["MNT", "₮"],
   ["LAK", "₭"], ["GEL", "₾"], ["BDT", "৳"], ["GHS", "₵ GH₵"], ["PLN", "zł"], ["CZK", "Kč"], ["HUF", "Ft"], ["MYR", "RM"],
   ["BRL", "R$"], ["SGD", "S$ SG$"], ["TWD", "NT$ NTD"], ["HKD", "HK$ $HK"], ["CHF", "SFr"], ["IDR", "Rp"], ["KES", "KSh"], ["TZS", "TSh"], ["UGX", "USh"], ["AFN", "Afs"], ["PKR", "PRs"], ["NPR", "NRs"], ["MUR", "MRs"], ["RWF", "FRw"],
@@ -163,8 +163,12 @@ for (const [a, b] of [["$1000", "USD 1000"], ["$1000", "A$1000"], ["$1000", "CAD
   eq(mix(a, b), null, `c257 pair ${a} and ${b}: not mixed`);
 }
 for (const [a, b] of [["$1000", "£1000"], ["$1000", "€1000"], ["$1000", "¥1000"], ["CLF 1000", "CLP 1000"]]) ok(mix(a, b) !== null, `c257 pair ${a} and ${b}: mixed`);
-// "SR$" is read as the marks SR and $, which share the Surinamese dollar (code review). The price: SR beside $ is no conflict.
-eq([mix("SR$ 1,200", "SR$ 5,000"), mix("SR$ 1,200", "SRD 1000"), mix("SR 1000", "$1000")], [null, null, null], "c257: SR$ alone or with SRD, and SR beside $, are not mixed");
+// A riyal or rupee "SR" beside "$" is mixed; only SR followed by $ is the Surinamese dollar (code review rounds 0 and 1).
+eq(mix("SR 1000", "$1000"), { currencies: ["SR", "$"], assets: 0 }, "c257: SR beside $ is mixed");
+eq([mix("SR 1000", "1000 SRs"), mix("SR 1000", "SAR 1000"), mix("SR 1000", "SCR 1000")], [null, null, null], "c257: SR with SRs, SAR or SCR is not mixed");
+eq([mix("SR$ 1,200", "SR$ 5,000"), mix("SR$ 1,200", "SRD 1000"), mix("1,200 sr$", "$1000"), mix(one("1000", "SR$"), "SRD 1000")], [null, null, null, null], "c257: SR$ alone, with SRD or $, is not mixed");
+eq([one("SR$ 1,200").value_currency, one("$1,200", "SR$").value_currency, one("$ 1,200 SR").value_currency], ["SRD", "SRD", "$ SR"], "c257: SR$ is written SRD; a $ and an SR apart are two marks");
+eq(mix("SR$ 1,200", "SR 1000"), { currencies: ["SRD", "SR"], assets: 0 }, "c257: SR$ beside SR is mixed");
 ok(mix("SR$ 1,200", "USD 1000") !== null && mix("SR 1000", "USD 1000") !== null, "c257: SR$ and SR beside USD are mixed");
 
 // ---------------- 5: which currencies are named

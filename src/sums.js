@@ -68,7 +68,7 @@ const SUM_SHARED = [   // [written out as, the marks, the currencies they could 
   ["₡", "₡", "CRC SVC"],
   ["₼", "₼", "AZN TMT"],
   ["C$", "C$", "CAD NIO"],
-  ["SR", "SR SRS", "SAR SCR SRD"],   // SRD: "SR$" is read as the two marks SR and $, which must share it
+  ["SR", "SR SRS", "SAR SCR"],
   ["VED", "VED", "VED VES"],
 ];
 // Marks of one currency: its code, then the marks. The last eight are units of account, each only itself.
@@ -88,12 +88,17 @@ function sumMark(text) {
   return SUM_TABLE.get(key) || (SUM_ISO.has(key) ? { name: key, codes: [key] } : null);
 }
 const sumShare = (a, b) => a.codes.some((c) => b.codes.includes(c));
+// "SR$", the Surinamese dollar, is matched as the two marks SR and $, so SR followed by $ is the one mark SRD. Apart from that,
+// SR is the Saudi riyal or the Seychelles rupee, and a "$" beside it conflicts.
+const SUM_SRD = { name: "SRD", codes: ["SRD"] };
 // The marks of one figure or cell, at most two: those that say nothing are dropped; while the sets share a currency, the one with
 // the smaller set stands for all; the first that shares none is kept beside it and ends the reading.
 function sumReduce(texts) {
   let kept = null;
-  for (const text of texts) {
-    const mark = text && sumMark(text);
+  for (let i = 0; i < texts.length; i++) {
+    const srd = /^sr$/i.test(texts[i]) && texts[i + 1] === "$";
+    const mark = srd ? SUM_SRD : texts[i] && sumMark(texts[i]);
+    if (srd) i++;
     if (!mark) continue;
     if (!kept) kept = mark;
     else if (!sumShare(kept, mark)) return [kept, mark];

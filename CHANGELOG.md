@@ -26,6 +26,11 @@ totals too.
 - No score, damage rate or downtime changes, and a file in one currency, or with no marks, has the same figures as before.
 - Tests: `test/unit/c257-mixed-currencies.test.mjs`. `c157-oed-headers.test.mjs` follows the new column and drops the words
   "LocCurrency is not read"; `c187`, `c196` and `c214` pass the upload box's new helpers, with no expected figure changed.
+### Documented: every reference in the methodology can be opened (c188)
+
+Six lines of METHODOLOGY's reference list had no DOI or address. Each now has one, with a line of its own for each FEMA manual, IFRS S2 and the two
+TCFD documents, and `DATA-LICENCES.md` gives the same ones. The IBTrACS line also gains its article's DOI. A test fails if a reference line is added
+without one. Documents and one test only: nothing the tool returns changes.
 
 ### Fixed: cyclone damage uses the paper's own country lists for the North and South Indian Ocean regions (c250)
 
