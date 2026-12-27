@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added: the damage curves as one open file (c240)
+
+- `docs/damage-curves.json` lists every curve and constant used for damage, downtime and working days lost, with source,
+  licence and AFC's changes. No result changes.
+- A test keeps the file equal to the code. METHODOLOGY no longer says that the care home wind multipliers are unread, and
+  DATA-LICENCES gains two methods already in use.
+
 ### Fixed: values in different currencies were added together with no warning (c257)
 
 **If the engine can see that your file holds more than one currency, the money totals are now gone, and one line says

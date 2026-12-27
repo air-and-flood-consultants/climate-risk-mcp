@@ -589,7 +589,9 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
 
 The engine is told at most four things about a building: where it is, its type, its value and its revenue. The rest is
 assumed, for every asset alike or by type. AFC has not tested any of these assumptions against observed losses. The
-comparison with US insurance claims above settles none of them.
+comparison with US insurance claims above settles none of them. Every curve and constant used for damage, downtime and
+working days lost, with its source, licence and AFC's changes, is in [damage-curves.json](damage-curves.json); a test
+keeps the file equal to the code.
 
 - **Depth is measured from the ground, with no floor height.** The flood curve is read at the mapped depth, as if the floor
   were level with the ground. The curves were probably meant for depth inside the building. The JRC report's glossary says
@@ -1127,10 +1129,10 @@ STORM winds, not from these layers.
   same flood restoration time as offices and clinics (14 and 18.5 months for the first two depth bands, 25 for the third,
   capped at 24, and 18 at total loss), and Table 14.16 a recapture of 60%. So a care home's flood downtime is 3% to 33%
   longer an event than before, and its operations lost about half as large after a flood, and 40% of before after wind or
-  fire; damage does not change. The damage curve (JRC residential), the wind multipliers (residential's, by AFC's
-  judgement: the RES6 row of Hazus Hurricane Table 8-15 has not been read) and the absence of a heat setting are kept
-  from the residential class, AFC's judgement: JRC has no curve for care buildings, and no source gives a care home's
-  work intensity. "Retirement home" stays residential, as it can mean independent housing, and "assisted living" and
+  fire; damage does not change. The damage curve (JRC residential), the wind multipliers (the RES6 row of Hazus
+  Hurricane Table 8-15 prints the same as residential's) and the absence of a heat setting are the residential class's;
+  for the damage curve and heat that is AFC's judgement: JRC has no curve for care buildings, and no source gives a care
+  home's work intensity. "Retirement home" stays residential, as it can mean independent housing, and "assisted living" and
   "nursing facility" stay as they were; type "care home" for a care home (c034).
 - **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
   an unrecognised type separated 14 December 2026; short words and the order of some texts changed 19 December 2026;
