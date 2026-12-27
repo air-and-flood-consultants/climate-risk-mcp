@@ -24,6 +24,47 @@ same money, and the yen figure then set every share. A file whose revenues alone
 - Tests: `test/unit/c257-mixed-currencies.test.mjs`. `c157-oed-headers.test.mjs` follows the new column and drops the words
   "LocCurrency is not read"; `c187`, `c196` and `c214` pass the upload box's new helpers, with no expected figure changed.
 
+### Fixed: cyclone damage uses the paper's own country lists for the North and South Indian Ocean regions (c250)
+
+**Warning: cyclone damage, downtime and value at risk change in the places below, and so does the 1-in-100 and 1-in-200
+event damage where that wind is above the damage threshold.** Scores and winds do not change. "Up to" is the exact limit
+for damage, reached at winds just above the threshold. Figures are expected annual damage today, in % of value, for an
+office. Downtime can rise by more: at Mamoudzou given as France it goes from 0.0046 to 0.152 days a year, 33 times.
+
+- **Up to 6.6 times as high in Iran, Somalia (with Somaliland), Saudi Arabia and the United Arab Emirates.** Chabahar goes
+  from 0.0069 to 0.042, Bosaso from 0.0011 to 0.0072, and Fujairah, given with its country, from 0.00010 to 0.00065. No
+  Saudi town tried has damage.
+- **Up to 31.6 times in Malawi, Zimbabwe and Eswatini,** from very small figures: Nsanje 0.0000057 to 0.00018, Chipinge
+  0.000019 to 0.00059, Siteki 0.00024 to 0.0074. These are inland, where STORM's authors say its winds may be too high.
+- **Up to 31.6 times in Mayotte, where the country given or found is France or the map square has none.** Mamoudzou goes
+  from 0.0055 to 0.141, the figure it already had by coordinates.
+- **Up to 7.5 times in North Korea,** which the paper does not list and which now takes its global fit. Wonsan goes from
+  0.0018 to 0.013.
+- **Lower in Reunion, where the country was given by its code, RE.** Saint-Denis goes from 1.63 to 0.073, the figure it
+  already had by coordinates.
+- 26 more countries of the paper's two lists change region, as do Seychelles, Singapore and Brunei, which it does not
+  list. Today's modelled cyclone wind is not above the damage threshold in any map square that carries their code, so
+  today's damage stays at zero. (Singapore has no map square of its own. It lies outside the modelled cyclone basins.) In
+  Djibouti, Mali and Bhutan the 1-in-1000-year wind is close to the threshold, so a future view may show a very small
+  figure.
+- **Not changed:** the Caribbean, the Americas and Oceania, where the engine still differs from the paper for 23 places
+  and for some territories. METHODOLOGY section 5 names them and says why.
+### Changed: the method text says what the screening leaves out (c106)
+
+Words only. No score, band, damage, downtime or money figure moves, and no field or column is renamed.
+
+- **The asset's own losses only.** Damage, downtime and value at risk do not include losses at suppliers, customers,
+  utilities or other sites, or from a cut access road, power or water supply. A new limit (printed in the river,
+  coastal, cyclone and wildfire PDFs), a sentence after the value at risk formula, and the text report say so.
+- **Hazards not screened.** A new limit names hail, extreme cold, landslides, ground movement under the building
+  (shrink-swell clay, mining, sinkholes), surface water and groundwater flooding, and extratropical windstorms. No
+  hazard PDF prints it: its tag is `"portfolio"`, for a limit about the whole screening. The limits go from 11 to 13.
+- **Rainfall.** The scenario text (card, method page, Excel, portfolio and rainfall PDFs) says that the wettest 5 days
+  do not measure short downpours, that research points to those increasing and the tool does not estimate that, and
+  that the change in the wettest 5 days may read low. The README says the same. METHODOLOGY section 7 gives the figures
+  (Seneviratne et al. 2021, doi:10.1017/9781009157896.013; Kahana et al. 2024, doi:10.3389/fclim.2024.1419704; Kendon
+  et al. 2019, doi:10.1038/s41467-019-09776-9).
+- **Portfolio percentages.** METHODOLOGY section 2 says that they are value-weighted means over the located assets.
 ### Added: licences of four benchmark sources (c247)
 
 Documents only. `DATA-LICENCES.md` lists the terms and credits of four sources AFC may check the engine against: climate normals of
@@ -108,8 +149,9 @@ Words only: no score, figure, card, download or tool text changes.
   kept at the nearest 0.25 degree grid point. The text and the data table now say so.
 - The 12 sample assets are on five continents, not six (METHODOLOGY, README).
 - The README says that the ChatGPT app is in the directory.
-- Clearer words: North America's shallow flood damage (section 5), when open sea is drawn grey-blue (section 2), and which
-  storage and distribution texts set a class (section 7). c182's and c205's entries below name a few more cases.
+- Clearer words: North America's shallow flood damage (section 5), when open sea is drawn grey-blue (section 2), which
+  storage and distribution texts set a class (section 7) and the dates of c216's change (section 7). c182's and c205's
+  entries below name a few more cases.
 
 ### Changed: the coastal limits say that a wet square can be too shallow, and four lines are corrected (c242)
 
@@ -133,6 +175,7 @@ flame length, from 10 to 100, and none of its values is 11%. AFC's notes get fro
 AFC's own that has no source. The 11% is AFC's screening assumption, and the texts now say so. The engine uses no
 Forest Service data, so the product leaves the source lists and `DATA-LICENCES.md`. METHODOLOGY section 5 explains
 the figure. No figure, score or band changes.
+
 ### Added: a 1-in-200 event damage beside the 1-in-100, in the files and the text report (c085)
 
 No existing figure changes: every score, annual damage, depth, wind, downtime and present value is as before.
