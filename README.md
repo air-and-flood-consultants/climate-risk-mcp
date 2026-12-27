@@ -342,7 +342,8 @@ the numbers cannot be a point.
 A `value` or `revenue` sent as text can carry a currency mark (`"GBP 1,000,000"`), and an asset can carry a `currency`.
 The reply then has `value_currency` and `revenue_currency` on the asset. Where no single currency fits all the figures, the
 money totals in `summary` are null and `summary.mixed` gives the `currencies` found and the number of `assets` with a value
-and a revenue that no single currency fits. Nothing is converted.
+and a revenue that no single currency fits. `currencies` names at most six; where there are more, the word `"others"`
+follows them and is not a currency. Nothing is converted.
 
 `POST /api/flood-window` with `{"lat": 51.952, "lon": 4.045}` returns the 1-in-100-year flood depths round one point,
 which the result card draws as its flood layer: a 41 x 41 window of the 1 km flood cells (about 38 km north to south),

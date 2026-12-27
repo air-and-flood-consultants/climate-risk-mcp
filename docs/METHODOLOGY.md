@@ -1092,14 +1092,16 @@ STORM winds, not from these layers.
   limited the codes to these two lists and stopped reading negative sums: before it "12 mdr kr" was read as 12.
 - **More than one currency (from 27 December 2026).** Nothing is converted. The currency mark beside a figure, or a
   `Currency`, `Currency code` or `LocCurrency` (OED) column, is kept with the figure. The column is used for a figure with
-  no mark, or with a mark that several currencies share; otherwise the mark beside the figure counts. Where no single
-  currency fits all the values and revenues of the located assets, no money total, value-weighted share or largest event
-  loss is given, and the answer and the downloads say so. Each asset keeps its own figures, except that one with a value
-  and a revenue that no single currency fits has no annual loss or present value in money. A mark that several currencies
-  share, such as $ or kr, conflicts only with a currency that does not use it: $ beside USD, or beside CAD, is not a
-  conflict, and $ beside £ is. A bare number, or a mark AFC cannot place, never makes a conflict, so a mixed file without
-  marks is still added up. Give every figure in one currency (c257). Which currencies share a mark is AFC's table in
-  `src/sums.js`, from ISO 4217, Unicode CLDR and Wikipedia's list of currency symbols.
+  no mark, or with a mark that several currencies share; otherwise the mark beside the figure counts. Write a code or a
+  sign in the column, such as GBP or £: a name such as "British pounds" is not read. A currency shown only by an Excel
+  cell's number format is not read either, so such a file needs a `Currency` column. Where no single currency fits all the
+  values and revenues of the located assets, no money total, value-weighted share or largest event loss is given, and the
+  answer and the downloads say so. Each asset keeps its own figures, except that one with a value and a revenue that no
+  single currency fits has no annual loss or present value in money. A mark that several currencies share, such as $ or
+  kr, conflicts only with a currency that does not use it: $ beside USD, or beside CAD, is not a conflict, and $ beside £
+  is. A bare number, or a mark AFC cannot place, never makes a conflict, so a mixed file without marks is still added up.
+  Give every figure in one currency (c257). Which currencies share a mark is AFC's table in `src/sums.js`, from ISO 4217,
+  Unicode CLDR and Wikipedia's list of currency symbols.
 - **The climate change part and the 1-in-100 and 1-in-200 event damages are not validated.** No source checks the size of
   the climate change part: it inherits every assumption of the expected annual damage, and its baseline is not the same
   period for every hazard (see section 5). The event damages are per asset and per view, at two return periods, from

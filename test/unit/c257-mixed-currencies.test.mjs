@@ -117,7 +117,7 @@ const DOLLARS = "ARS AUD BBD BMD BND BSD BZD CAD CLP COP CUC CUP DOP FJD GYD HKD
 const HAND = [
   [DOLLARS, "$ dollar dollars"], ["ARS CLP COP CUC CUP DOP MXN PHP UYU", "peso pesos"], ["EGP FKP GBP GIP LBP SDG SHP SSP SYP", "£ pound pounds"], ["CNY JPY", "¥"],
   ["DKK ISK NOK SEK", "kr krona kronor kroner"], ["INR LKR MUR NPR PKR SCR", "Rs rupee rupees"], ["BIF CDF CHF DJF GNF KMF RWF XAF XOF XPF", "Fr franc francs"],
-  ["XAF XOF", "CFA FCFA"], ["KPW KRW", "₩ won"], ["MDL RON", "lei leu"], ["AED MAD", "Dhs"], ["CRC SVC", "₡"], ["AZN TMT", "₼"], ["CAD NIO", "C$"], ["SAR SCR", "SR SRs"], ["VED VES", "VED"],
+  ["XAF XOF", "CFA FCFA"], ["KPW KRW", "₩ won"], ["MDL RON", "lei leu"], ["AED MAD", "Dhs"], ["CRC SVC", "₡"], ["AZN TMT", "₼"], ["CAD NIO", "C$"], ["SAR SCR SRD", "SR SRs"], ["VED VES", "VED"],
   ["EUR", "€ euro euros"], ["INR", "₹"], ["TRY", "₺ TL"], ["RUB", "₽"], ["ILS", "₪ NIS"], ["VND", "₫"], ["THB", "฿"], ["UAH", "₴ hrn"], ["NGN", "₦"], ["PHP", "₱"], ["PYG", "₲"], ["KZT", "₸"], ["MNT", "₮"],
   ["LAK", "₭"], ["GEL", "₾"], ["BDT", "৳"], ["GHS", "₵ GH₵"], ["PLN", "zł"], ["CZK", "Kč"], ["HUF", "Ft"], ["MYR", "RM"],
   ["BRL", "R$"], ["SGD", "S$ SG$"], ["TWD", "NT$ NTD"], ["HKD", "HK$ $HK"], ["CHF", "SFr"], ["IDR", "Rp"], ["KES", "KSh"], ["TZS", "TSh"], ["UGX", "USh"], ["AFN", "Afs"], ["PKR", "PRs"], ["NPR", "NRs"], ["MUR", "MRs"], ["RWF", "FRw"],
@@ -163,6 +163,9 @@ for (const [a, b] of [["$1000", "USD 1000"], ["$1000", "A$1000"], ["$1000", "CAD
   eq(mix(a, b), null, `c257 pair ${a} and ${b}: not mixed`);
 }
 for (const [a, b] of [["$1000", "£1000"], ["$1000", "€1000"], ["$1000", "¥1000"], ["CLF 1000", "CLP 1000"]]) ok(mix(a, b) !== null, `c257 pair ${a} and ${b}: mixed`);
+// "SR$" is read as the marks SR and $, which share the Surinamese dollar (code review). The price: SR beside $ is no conflict.
+eq([mix("SR$ 1,200", "SR$ 5,000"), mix("SR$ 1,200", "SRD 1000"), mix("SR 1000", "$1000")], [null, null, null], "c257: SR$ alone or with SRD, and SR beside $, are not mixed");
+ok(mix("SR$ 1,200", "USD 1000") !== null && mix("SR 1000", "USD 1000") !== null, "c257: SR$ and SR beside USD are mixed");
 
 // ---------------- 5: which currencies are named
 eq(mix("£1", "¥1", "€1"), { currencies: ["£", "¥", "EUR"], assets: 0 }, "c257: three currencies, all named");
@@ -428,7 +431,7 @@ const page = (header, rows) => { S.upload = {}; card.takeRows([header, ...rows],
 const HEAD = ["name", "latitude", "longitude", "value"];
 const rawMixed = page(HEAD, [["A", "51.5", "0", "£1,000,000"], ["B", "35", "139", "¥100,000,000"]]);
 eq(times(rawMixed, "The figures are in more than one currency (£ and ¥)"), 1, "c257 card: the upload box says so from the raw rows");
-const COLUMN = "Currency comes from <em>Currency</em>. It is used for a figure with no currency mark of its own, or with a mark that several currencies share. Nothing is converted.";
+const COLUMN = "Currency comes from <em>Currency</em>. It is used for a figure with no currency mark of its own, or with a mark that several currencies share. Write a code or a sign, such as GBP or £. Nothing is converted.";
 const byColumn = page([...HEAD, "Currency"], [["A", "51.5", "0", "1000000", "GBP"], ["B", "35", "139", "100000000", "JPY"]]);
 eq([times(byColumn, "more than one currency (GBP and JPY)"), times(byColumn, COLUMN), times(byColumn, "currency ← Currency")], [1, 1, 1], "c257 card: a Currency column of two, with the column's hint");
 const oneCurrency = page([...HEAD, "Currency"], [["A", "51.5", "0", "1000000", "GBP"], ["B", "51", "1", "£5", ""]]);
@@ -480,3 +483,68 @@ eq(xlsxSheets(marked.full, "").map((s) => s.xml), xlsxSheets(dated.full, "").map
 const made = await buildZip({ result: threeSplit.full, reader: new Reader(fakeEnv()), image: null, reportId: "TESTTESTTESTTEST", info: REPORT, links: LINKS, budget: 128 * 1024 });
 const files = unzip(made.bytes);
 eq(times(files[Object.keys(files).find((f) => f.endsWith("/README.txt"))].toString("utf8"), noteOf(threeSplit.full)), 1, "c257 ZIP README, built directly: the line once");
+
+// ---------------- 14: /api/screen, the route the upload box uses. The rows are the card's own (its mapper and takeRows), posted
+// as screenUpload posts them: rows 1 and 3 of Step 0, row 3 again with a revenue, and row 3 in one currency.
+const post = async (assets) => (await handleApi("/api/screen", new Request("https://x/api/screen", { method: "POST", headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ assets }) }), fakeEnv(), "https://x")).json();
+const cardRows = (header, rows) => { S.upload = {}; card.takeRows([header, ...rows], "file.csv"); return S.upload.rows; };
+const BOTH = [["A", "51.5049", "-0.0195"], ["B", "29.7355", "-95.2700"]];
+const WITH_REVENUE = [...HEAD, "Revenue", "LocCurrency"];
+for (const [what, header, a, b, marks, currencies] of [
+  ["row 1", HEAD, ["£1,000,000"], ["¥100,000,000"], [["£", undefined], ["¥", undefined]], ["£", "¥"]],
+  ["row 3", [...HEAD, "LocCurrency"], ["1000000", "GBP"], ["100000000", "JPY"], [["GBP", undefined], ["JPY", undefined]], ["GBP", "JPY"]],
+  ["row 3 with a revenue", WITH_REVENUE, ["1000000", "500000", "GBP"], ["100000000", "200000", "JPY"], [["GBP", "GBP"], ["JPY", "JPY"]], ["GBP", "JPY"]],
+  ["row 3 in one currency", WITH_REVENUE, ["1000000", "500000", "GBP"], ["100000000", "200000", "GBP"], [["GBP", "GBP"], ["GBP", "GBP"]], null],
+]) {
+  const { structured, text } = await post(cardRows(header, [[...BOTH[0], ...a], [...BOTH[1], ...b]]));
+  eq(structured.assets.map((x) => [x.value, x.value_currency, x.revenue_currency]), [[1000000, ...marks[0]], [100000000, ...marks[1]]], `c257 /api/screen, ${what}: the figures and the asset keys`);
+  if (currencies) {
+    eq([structured.summary.mixed, structured.summary.total_value, structured.summary.total_revenue], [{ currencies, assets: 0 }, null, null], `c257 /api/screen, ${what}: mixed, with no total`);
+    eq(times(text, mixedNote({ currencies, assets: 0 })), 1, `c257 /api/screen, ${what}: the text has the line`);
+  } else {
+    eq(["mixed" in structured.summary, structured.summary.total_value, structured.summary.total_revenue], [false, 101000000, 700000], `c257 /api/screen, ${what}: the totals`);
+  }
+}
+
+// ---------------- 15: page 1 of the PDF for a mixed file, with and without the card's map picture and the note on unread figures, as
+// c216 has it. The line takes the present value paragraph's place and may leave fewer rows of "Most exposed assets".
+const CUT = /^(\d+) of the (\d+) most exposed shown; every asset is in the Assets and scores table$/;
+// a JPEG that is only a header (1200 x 600): page 1 is laid out as it is with the card's map
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x02, 0x58, 0x04, 0xb0, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]);
+const placed = async (result, image) => {
+  const doc = await PDFDocument.load(await buildPdf({ result, image, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: LINKS.pdfFooter }));
+  const c = doc.getPages()[0].node.Contents();
+  const streams = c instanceof PDFArray ? c.asArray().map((r) => doc.context.lookup(r)) : [c];
+  const body = streams.map((s) => Buffer.from(decodePDFRawStream(s).decode()).toString("latin1")).join("\n");
+  return [...body.matchAll(/1 0 0 1 (-?[\d.]+) (-?[\d.]+) Tm\s*<([0-9A-Fa-f]+)>\s*Tj/g)].map((m) => ({ y: Number(m[2]), s: Buffer.from(m[3], "hex").toString("latin1") }));
+};
+const EIGHT = ["GBP", "EUR", "JPY", "CHF", "SEK", "INR", "BRL", "ZAR"];
+const MIXES = [
+  ["two currencies", (r, i) => ({ ...r, value: `${i % 2 ? "GBP" : "JPY"} ${r.value}` })],
+  ["the longest line", (r, i) => ({ ...r, value: `${EIGHT[i % 8]} ${r.value}`, revenue: `USD ${r.revenue}` })],   // eight currencies and every asset split
+];
+const UNREAD = [["no", null], ["a short", { count: 1, first: "12 mdr kr" }], ["the longest", { count: 500, first: "W".repeat(30) }]];
+const rowsShown = [];
+for (const [mixName, money] of MIXES) {
+  const { full } = await screen(sampleRows.map(money));
+  const worst = full.assets.filter((a) => a.overall).sort((a, b) => b.overall.ssp585_2050.score - a.overall.ssp585_2050.score || (b.risk.per.ssp585_2050.ead_pct - a.risk.per.ssp585_2050.ead_pct)).slice(0, 8);
+  eq([worst.length, new Set(worst.map((a) => a.name.slice(0, 12))).size, !!full.summary.mixed], [8, 8, true], `c257 PDF rows, ${mixName}: eight assets with different names, in a mixed file`);
+  for (const [picture, image] of [["no picture", null], ["a picture", JPEG]]) {
+    for (const [noteName, unread] of UNREAD) {
+      const what = `${mixName}, ${picture}, ${noteName} unread note`;
+      const p1 = await placed(unread ? { ...full, unread } : full, image), text = p1.map((q) => q.s).join(" ");
+      const shown = worst.filter((a) => p1.some((q) => q.s.startsWith(a.name.slice(0, 12)))).length;
+      const cuts = p1.map((q) => q.s.match(CUT)).filter(Boolean);
+      eq(cuts.map((m) => [Number(m[1]), Number(m[2])]), shown < 8 ? [[shown, 8]] : [], `c257 PDF rows, ${what}: the cut line tells the truth`);
+      ok(shown > 0, `c257 PDF rows, ${what}: the list has a row`);
+      eq(p1.filter((q) => q.y < 30 && !q.s.startsWith("Indicative screening by")).map((q) => q.s), [], `c257 PDF rows, ${what}: nothing below the page's foot`);
+      eq(times(text, mixedNote(full.summary.mixed)), 1, `c257 PDF rows, ${what}: the whole line is on page 1`);
+      rowsShown.push(`${what}: ${shown} of 8`);
+    }
+  }
+}
+// the test runner shows only the end of the output, so the figures for the build notes are printed at exit. The other unit
+// files already hold Node's default of ten exit listeners, so room is made for this one and no warning is printed.
+process.setMaxListeners(process.getMaxListeners() + 1);
+process.on("exit",() => console.log(`c257 for the build notes, rows of "Most exposed assets" in a mixed file: ${rowsShown.join("; ")}`));

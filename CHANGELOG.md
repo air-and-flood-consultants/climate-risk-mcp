@@ -4,17 +4,20 @@
 
 ### Fixed: values in different currencies were added together with no warning (c257)
 
-**If your file holds more than one currency, the money totals are now gone, and one line says why.** Where no single
-currency fits all the values and revenues of the located assets, there is no total value or revenue, no damage, loss or
-present value added across assets, no value-weighted share and no largest event loss. The line names the currencies found,
-in the answer and in the CSV, Excel, PDF and ZIP. Before, a value in pounds and one in yen were added as if they were the
-same money, and the yen figure then set every share. A file whose revenues alone differ loses its value totals too.
+**If the engine can see that your file holds more than one currency, the money totals are now gone, and one line says
+why.** Where no single currency fits all the values and revenues of the located assets, there is no total value or revenue,
+no damage, loss or present value added across assets, no value-weighted share and no largest event loss. The line names the
+currencies found, in the answer and in the CSV, Excel, PDF and ZIP. Before, a value in pounds and one in yen were added as
+if they were the same money, and the yen figure then set every share. A file whose revenues alone differ loses its value
+totals too.
 
 - Nothing is converted. Each asset keeps its own figures, except that one with a value and a revenue that no single
   currency fits has no annual loss or present value in money.
 - The currency is read from the mark beside a figure ("GBP 1,000,000", "£1,000,000") or from a `Currency`,
-  `Currency code` or `LocCurrency` column, which the upload box now reads. A mark that several currencies share, such as $
-  or kr, conflicts only with a currency that does not use it.
+  `Currency code` or `LocCurrency` column, which the upload box now reads. Write a code or a sign in the column, such as
+  GBP or £. A mark that several currencies share, such as $ or kr, conflicts only with a currency that does not use it.
+- A currency shown only by an Excel cell's number format is not read: the cell arrives as a plain number. Such a file needs
+  a `Currency` column.
 - Three optional keys are new: `summary.mixed` (the `currencies` found and the number of `assets` with a value and a revenue
   that no single currency fits), present only for a mixed file; and `value_currency` and `revenue_currency` on an asset,
   the currency of each figure, present only where a mark was given.

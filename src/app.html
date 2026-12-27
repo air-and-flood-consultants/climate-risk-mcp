@@ -348,7 +348,7 @@ window.__AFC__ = __CONFIG__;
       h.push('<p class="hint">Columns used: ' + (used.join(" ") || "none recognised") + '</p>');
       if (m.value != null && normH(u.headers[m.value]) === "buildingtiv") h.push('<p class="hint">Value is the building sum insured (BuildingTIV). OtherTIV, ContentsTIV and BITIV are not used, so money figures leave out contents and business interruption. A location on more than one row is counted once for each row.' + (m.revenue == null ? ' To put downtime in money, add a revenue column.' : '') + '</p>');
       if (m.oed_occupancy != null) h.push('<p class="hint">Type comes from OccupancyCode. A code with no matching class is screened as an office and marked \'type not recognised\'.</p>');
-      if (m.currency != null) h.push('<p class="hint" style="overflow-wrap:anywhere">Currency comes from <em>' + esc(u.headers[m.currency].slice(0, 40)) + '</em>. It is used for a figure with no currency mark of its own, or with a mark that several currencies share. Nothing is converted.</p>');
+      if (m.currency != null) h.push('<p class="hint" style="overflow-wrap:anywhere">Currency comes from <em>' + esc(u.headers[m.currency].slice(0, 40)) + '</em>. It is used for a figure with no currency mark of its own, or with a mark that several currencies share. Write a code or a sign, such as GBP or £. Nothing is converted.</p>');
       // What was not read, and what that means for the type (c196)
       if (u.notRead) h.push('<p class="hint" style="overflow-wrap:anywhere">' + esc(u.notRead) + '</p>');
       if (m.type == null && m.oed_occupancy == null) {

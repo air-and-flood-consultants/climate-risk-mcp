@@ -68,7 +68,7 @@ const SUM_SHARED = [   // [written out as, the marks, the currencies they could 
   ["₡", "₡", "CRC SVC"],
   ["₼", "₼", "AZN TMT"],
   ["C$", "C$", "CAD NIO"],
-  ["SR", "SR SRS", "SAR SCR"],
+  ["SR", "SR SRS", "SAR SCR SRD"],   // SRD: "SR$" is read as the two marks SR and $, which must share it
   ["VED", "VED", "VED VES"],
 ];
 // Marks of one currency: its code, then the marks. The last eight are units of account, each only itself.
