@@ -22,6 +22,7 @@ No figure, score, band or field changes.
 - Tests: `test/unit/c199-damage-words.test.mjs`. Expected values changed to follow this: the basis sentence in c036's
   test, and thirteen limits to fourteen, with the places that move with them, in `test/unit.mjs` and the c033, c064, c103,
   c106, c149, c209 and c242 tests.
+
 ### Documented: every reference in the methodology can be opened (c188)
 
 Six lines of METHODOLOGY's reference list had no DOI or address. Each now has one, with a line of its own for each FEMA manual, IFRS S2 and the two
