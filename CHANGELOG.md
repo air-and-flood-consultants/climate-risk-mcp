@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Changed: five sets of words on what the damage figures rest on (c199)
+
+No figure, score, band or field changes.
+
+- **Wildfire damage** is no longer said to come from a published curve. It is one loss rate, 11%, that AFC assumes.
+- **Heat.** The method text and the extreme heat text now say that AFC uses Foster et al.'s curve for moderate work and
+  shifts it for light and heavy work. Three small corrections in METHODOLOGY section 5.
+- **A new limit on wildfire.** The score shows how much land burns, not how often buildings burn. The damage summed over
+  the eastern United States, and over Kansas, Oklahoma and Texas, is far above recorded building losses. METHODOLOGY
+  section 7 gives the comparison for all seven regions.
+- **Flood damage without defences.** The texts now name where it is printed: the card's asset detail, the Excel Impacts
+  sheet and the flood PDFs. They used to say all the downloads. METHODOLOGY section 5 also says which of the JRC classes
+  leave out gardens and which leave out vehicles.
+- **A note on an earlier entry.** The change merged under the title "Wildfire: correct the source of the 11% and stop
+  scaling fuel-limited landscapes by fire weather" (c021) corrected the credit only. The scaling of wildfire by fire
+  weather days is unchanged.
+- Tests: `test/unit/c199-damage-words.test.mjs`. Expected values changed to follow this: the basis sentence in c036's
+  test, and eleven limits to twelve in `test/unit.mjs` and the c033, c064, c103, c149, c209 and c242 tests.
+
 ### Added: the methodology says what was checked about the drought index, and what a high score in dry land means (c236)
 
 METHODOLOGY section 6 says that, averaged over IPCC regions, the drought index falls in all 16 regions AR6 pools as drying at 2 C of

@@ -63,7 +63,7 @@ export const csvCell = (v) => {
 
 // The two texts the CSV, the workbook and the portfolio PDF (report.js) share (c036), each written once: what the damage and
 // disruption figures are, and why a score and a damage figure can disagree.
-export const BASIS_NOTE = "Damage and disruption are expected annual figures from generic published curves, before insurance and any measures at the site itself; flood losses allow for the regional protection standard, where there is one. Money is in the currency of the values given. Indicative screening, not a site-specific assessment or loss estimate.";
+export const BASIS_NOTE = "Damage and disruption are expected annual figures from generic published curves (wildfire: an assumed loss rate), before insurance and any site measures; flood losses allow for any regional protection standard. Money is in the currency of the values given. Indicative screening, not a site-specific assessment or loss estimate.";
 export const SCORE_NOTE = "A score rates the hazard at the point. Damage is worked out separately: for floods, from curves for the asset's type and continent, after the protection standard; for cyclones, from modelled winds and a regional curve, where the score counts past storms. Only flooding, cyclones and wildfire have a damage figure, so a High score for heat or drought adds no damage. A High score can therefore sit beside a small damage figure, and the reverse.";
 
 // The sentences the CSV closes with (before its link); the ZIP's README (zipexport.js) says the same.

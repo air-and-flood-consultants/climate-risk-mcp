@@ -39,7 +39,7 @@ on the Air & Flood Consultants website.
   such as the depth of a 1-in-100-year flood or days a year above 35 C, with the value and data source behind it.
 - **Impacts.** Expected annual damage as a share of value (flood, cyclone wind, wildfire), downtime days (for floods,
   to full restoration), days affected and working days lost to heat, from published damage and disruption curves for
-  the asset type.
+  the asset type (wildfire damage is one loss rate that AFC assumes).
 - **Value at risk.** With asset values (and optionally revenue): annual losses and the present value of losses to
   2050 and 2100 for each scenario, discounted at the HM Treasury Green Book declining rate. The card shows the
   climate change part beside each total; the files and text report also give the sums undiscounted and a 1-in-100 and a
@@ -261,9 +261,9 @@ local knowledge, and commission site assessments where the screening points to h
 - Today's count of days above 35 C is for a square of about 25 km and can be lower than a weather station in it records. A
   Very low or Low heat score does not show that such days are rare at the site: check the national weather service's record.
 - Projections are ensemble medians; individual models and years vary widely around them.
-- Damage and disruption use generic curves for the asset type. Flood damage assumes no raised floor, 40% of the value never
-  damaged, and defences that hold to their standard; METHODOLOGY section 5 shows how much each matters. Treat results as
-  orders of magnitude for comparing assets.
+- Damage and disruption use generic curves for the asset type (wildfire damage is one loss rate that AFC assumes). Flood
+  damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard; METHODOLOGY
+  section 5 shows how much each matters. Treat results as orders of magnitude for comparing assets.
 - Known weak spots, such as built-up coastal cities on the 1 km coastal maps and landscape fire near cities, are listed
   in [the methodology](docs/METHODOLOGY.md#7-known-weak-spots). Help fixing them is very welcome.
 
