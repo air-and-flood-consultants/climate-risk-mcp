@@ -5,8 +5,12 @@ const at = (p) => new URL(p, import.meta.url);
 // The chart layouts (src/charts.js) are shared with the PDF; the card gets the same code inlined, without the export line.
 const charts = readFileSync(at("../src/charts.js"), "utf8").replace(/^export \{[^}]*\};?\s*$/m, "");
 if (/^\s*(import|export) /m.test(charts)) throw new Error("src/charts.js must have no imports or exports other than the final export list");
-const html = readFileSync(at("../src/app.html"), "utf8").replace("/*__CHARTS__*/", () => charts);
+// The reader of money figures (src/sums.js) is shared with the server in the same way, so the upload box says what the server will.
+const sums = readFileSync(at("../src/sums.js"), "utf8").replace(/^export \{[^}]*\};?\s*$/m, "");
+if (/^\s*(import|export) /m.test(sums)) throw new Error("src/sums.js must have no imports or exports other than the final export list");
+const html = readFileSync(at("../src/app.html"), "utf8").replace("/*__CHARTS__*/", () => charts).replace("/*__SUMS__*/", () => sums);
 if (html.includes("/*__CHARTS__*/")) throw new Error("charts placeholder left in app.html");
+if (html.includes("/*__SUMS__*/")) throw new Error("sums placeholder left in app.html");
 writeFileSync(at("../src/app.generated.js"), `// GENERATED from app.html by scripts/build-widget.mjs. Do not edit.\nexport default ${JSON.stringify(html)};\n`);
 const MAPLIBRE_VERSION = readFileSync(at("../src/tool.js"), "utf8").match(/MAPLIBRE_VERSION = "([\d.]+)"/)[1];
 const pkg = JSON.parse(readFileSync(at("../node_modules/maplibre-gl/package.json"), "utf8"));

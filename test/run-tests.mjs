@@ -61,6 +61,10 @@ if (!/Located from a place name only[^\n]*Manila site \(Manila, [^\n]*Philippine
 const post = (p, b) => fetch(BASE + p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((x) => x.json());
 const s = await post("/api/screen", { assets: [{ name: "London", latitude: 51.5049, longitude: -0.0195 }, { name: "Paris", latitude: 48.85, longitude: 2.35 }] });
 if (s.structured?.assets?.length !== 2) fail(`/api/screen ${JSON.stringify(s).slice(0, 200)}`); else okl("/api/screen: 2 assets");
+// c216: a multiple is not taken for a currency code, and a code on the runtime's list is read. This shows the Worker has the list.
+const m = await post("/api/screen", { assets: [{ name: "London", latitude: 51.5049, longitude: -0.0195, value: "12 mdr kr" }, { name: "Paris", latitude: 48.85, longitude: 2.35, value: "1,200,000 SEK" }] });
+const money = [m.structured?.assets?.map((a) => a.value), m.structured?.unread];
+if (JSON.stringify(money) !== JSON.stringify([[null, 1200000], { count: 1, first: "12 mdr kr" }])) fail(`/api/screen currency codes: ${JSON.stringify(money)}`); else okl("/api/screen: \"12 mdr kr\" not read, \"1,200,000 SEK\" read");
 for (const fmt of ["csv", "xlsx", "pdf"]) {
   const e = await post("/api/export", { format: fmt, assets: s.structured.assets });
   if (!e.url) { fail(`export ${fmt}: ${JSON.stringify(e)}`); continue; }

@@ -29,9 +29,6 @@ const kept = [
   ...rows("retail", "retail", ["Solar panel shop", "Retail park"]),
   ...rows("warehouse", "warehouse", ["Data warehouse"]),
   ...rows("assumed_office", "assumed_office", ["Car park", "Multi-storey car park", "Business park"]),
-  // Left alone: a text that names two classes (c167).
-  ...rows("warehouse", "warehouse", ["Battery storage", "Battery energy storage system", "Energy storage",
-    "Solar farm with battery storage"]),
 ];
 const table = [...changed, ...kept];
 

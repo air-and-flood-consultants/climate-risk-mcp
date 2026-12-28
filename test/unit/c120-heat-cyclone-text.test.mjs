@@ -141,7 +141,7 @@ const reader = new Reader(env);
 {
   // worked examples 1 and 2, at 2050 SSP5-8.5. If a data change moves them, the build notes of the item that moved them say so.
   const p03 = A.P03.scores.extreme_heat.ssp585_2050, p07 = A.P07.scores.extreme_heat.ssp585_2050;
-  eq([p03.score, p03.value, p03.text], [2, 4, "0 days a year above 35 C; 4 with a heat index of 39 C or more (0 above 35 C in 1995-2014)"], "heat, Miami 2050 SSP5-8.5: band 2, value 4, the text prints the 4 days that set it");
+  eq([p03.score, p03.value, p03.text], [2, 4, "0 days a year above 35 C; 4 with a heat index of 39 C or more (0 above 35 C in 1995-2014); today's count above 35 C is for a 25 km square and can be lower than at a weather station there: check the national weather service's record"], "heat, Miami 2050 SSP5-8.5: band 2, value 4, the text prints the 4 days that set it");
   eq([p07.score, p07.value, p07.text], [5, 88, "40 days a year above 35 C; 88 with a heat index of 39 C or more (15 above 35 C in 1995-2014)"], "heat, Dhaka 2050 SSP5-8.5: band 5, value 88 (it was 41), the text prints the 88 days that set it");
   eq(FIGURES.extreme_heat.slice(0, 4).map((col) => col.fmt(col.get(p07, A.P07))), ["40", "88", "262 / 0", "262"], "heat, Dhaka 2050 SSP5-8.5: the hazard PDF's figures are cut toward zero (days above 35 C, heat index days, 30 / 40 C, tropical nights)");
   const card = appHtml("https://x");
