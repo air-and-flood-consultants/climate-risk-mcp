@@ -21,8 +21,8 @@ physical climate risk, the screening that sits behind TCFD and ISSB (IFRS S2) cl
 <li><strong>Impacts:</strong> expected annual damage as a share of value, downtime days, days affected, working days lost to heat, and value at risk to 2050 and 2100</li>
 </ul>
 <p>Every hazard is scored from 1 (Very low) to 5 (Very high) from named, open scientific datasets, and damage and disruption come
-from published curves for the asset type. You get a world map, a sortable table, each asset's detail, and CSV, Excel and PDF
-downloads. <a href="/method">Read the method</a>.</p>
+from published curves for the asset type (for wildfire damage, one loss rate that AFC assumes). You get a world map, a
+sortable table, each asset's detail, and CSV, Excel and PDF downloads. <a href="/method">Read the method</a>.</p>
 <h2>Use it in Claude</h2>
 <p>In Claude, look for <strong>Climate Risk Screener</strong> in the connector directory (Settings, Connectors, Browse connectors), or add it yourself as a custom connector (Settings, Connectors, Add custom connector) with this address and no authentication: <code>https://afc-climate-risk.airandfloodconsultants.workers.dev/mcp</code>. Then ask your question in a chat and the result card opens in the conversation.</p>
 <p class="box">It's an indicative screening, not a site-specific assessment. For a flood risk assessment or climate risk advice on

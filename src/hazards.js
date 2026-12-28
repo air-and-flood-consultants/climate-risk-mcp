@@ -23,7 +23,7 @@ export const HAZARDS = [
     id: "coastal_flood", label: "Coastal flooding", short: "Coastal flood", type: "acute",
     measure: "Depth of a 1-in-100-year (1% a year) coastal flood at the asset, 1 km grid",
     bands: ["Not in the mapped flood area and none within about 1 km (the 1 km map can miss low built-up coasts)", "Flood area within about 1 km", "Up to 0.5 m deep", "0.5 to 1.5 m deep", "1.5 m or deeper"],
-    impact: "Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the coastal protection standard where FLOPROS gives one (design or policy layers, for the area or within 0.75 degree; otherwise none); the figure without defences is in the detail and the downloads; downtime from FEMA Hazus restoration times",
+    impact: "Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the coastal protection standard where FLOPROS gives one (design or policy layers, for the area or within 0.75 degree; otherwise none); the figure without defences is in the card's asset detail, the Excel Impacts sheet and the coastal flood PDF; downtime from FEMA Hazus restoration times",
     source: "WRI Aqueduct Floods v2: present-day sea level; 2030, 2050 and 2080 under RCP4.5 and RCP8.5 with median sea level rise and land subsidence",
   },
   {
@@ -45,7 +45,7 @@ export const HAZARDS = [
     id: "extreme_heat", label: "Extreme heat", short: "Heat", type: "acute",
     measure: "Days a year above 35 C, or with a heat index of 39 C or more (humid heat), whichever is higher",
     bands: ["Fewer than 2 days", "2 to 9 days", "10 to 29 days", "30 to 59 days", "60 days or more"],
-    impact: "Working days lost a year from the Foster et al. (2021) work capacity curve, by work intensity and air conditioning",
+    impact: "Working days lost a year from the Foster et al. (2021) work capacity curve, which AFC uses for moderate work and shifts for light and heavy work, leaving out work in air-conditioned space",
     source: "World Bank Climate Change Knowledge Portal, CMIP6 ensemble median (0.25 degree); CMIP5 days above 35 and 40 C from the IPCC AR6 Atlas for RCPs",
   },
   {

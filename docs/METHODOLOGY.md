@@ -86,10 +86,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    December 2026). A 2 degree square with no flood tile is read as dry for the score. A square with neither a river nor a coastal
    tile is drawn grey-blue where the whole of it is open sea (a climate tile covers it, no Natural Earth coast is in it,
    no country is near its middle and no population figure is inside it). Where a coast crosses a square that has a coastal
-   tile and no river tile, the river
-   map is grey-blue where the coastal map marks sea. Otherwise a square with no tile for the map is white, so the sea off
-   some islands and steep coasts and open ocean with no climate tile can still show white. The asset's own square is always
-   drawn as the score reads it.
+   tile and no river tile, the river map is grey-blue where the coastal map marks sea. Otherwise a square with no
+   tile for the map is white, so the sea off some islands and steep coasts and open ocean with no climate tile can
+   still show white. The asset's own square is always drawn as the score reads it.
    Drawing a map changes no score.
    Where the river flood score reads the 90 m map (below), the river squares are read from that map too (code from 24
    December 2026; before it they stayed on the 1 km map): 41 x 41 squares of about 90 m, about 3.8 km north to south, in
@@ -546,22 +545,23 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   2. *WBGT to work lost.* Foster et al. (2021, Table 3) fit one curve of physical work capacity (PWC, % of the
      output in a cool 15 C reference) against WBGT: PWC = 100 / (1 + (33.63 / WBGT)^-6.33). It comes from
      climatic chamber trials with low air movement and no sun, in which young men walked at a fixed heart rate of 130
-     beats a minute, a load the authors call moderate to heavy work. The paper has no light or heavy curve. The
-     engine's share of work lost is 1 - 1 / (1 + (WBGT / P50)^6.33), where P50 is the WBGT at which half the work is
-     lost; it equals 1 - PWC / 100 when P50 is 33.63 C. For moderate work the engine uses P50 = 33.6 C, the paper's
-     value to one decimal. For light work it uses 35.6 C (2.0 C higher, so less loss) and for heavy outdoor work
-     30.6 C (3.0 C lower, so more loss).
+     beats a minute, a load the authors call moderate to heavy work. The curve pools trials in light and in full
+     clothing. The paper has no curve for light or heavy work. The engine's share of work lost is
+     1 - 1 / (1 + (WBGT / P50)^6.33), where P50 is the WBGT at which half the work is lost; it equals 1 - PWC / 100
+     when P50 is 33.63 C. For moderate work the engine uses P50 = 33.6 C, the paper's value to one decimal. For light
+     work it uses 35.6 C (2.0 C higher, so less loss) and for heavy outdoor work 30.6 C (3.0 C lower, so more loss).
 
      These two shifts are AFC's assumption, not Foster et al.'s. AFC took their size from the spacing of the ISO 7243
-     reference limits for three classes of work rate (30, 28 and 25 C for acclimatised workers without noticeable air
-     movement, 1989 edition, since replaced by the 2017 edition; as printed by K. Parsons 2013, Table 1). Those are
-     safety limits, not measurements of output, and AFC has not read either edition of the standard. Published curves
-     of another shape (cumulative normal, used by the Lancet Countdown) put the 50% point at 35.5 C for light, 33.5 C
-     for moderate and 32.5 C for heavy work: 2.0 C above and 1.0 C below moderate. So the light shift agrees with
-     them, and the heavy shift is 2.0 C larger than theirs. On the engine's curve, that gives more loss for heavy work
-     than a 1.0 C shift would. This compares the shifts, not the whole curves, which differ in shape: against the
-     published heavy curve the engine's loses more at WBGT 32.8 C (61% against 53%) and less at 37.9 C (80% against
-     90%). At WBGT 32.8 C the engine's share lost is 37% for light work, 46% for moderate and 61% for heavy.
+     reference limits for three of its five classes of work rate (30, 28 and 25 C for acclimatised workers without
+     noticeable air movement, 1989 edition, since replaced by the 2017 edition; as printed by K. Parsons 2013,
+     Table 1). Those are safety limits, not measurements of output, and AFC has not read either edition of the
+     standard. Published curves of another shape (cumulative normal, used by the Lancet Countdown 2026) put the 50%
+     point at 35.5 C for light, 33.5 C for moderate and 32.5 C for heavy work (standard deviation 4.2 C): 2.0 C above
+     and 1.0 C below moderate. So the light shift agrees with them, and the heavy shift is 2.0 C larger than theirs.
+     On the engine's curve, that gives more loss for heavy work than a 1.0 C shift would. This compares the shifts, not
+     the whole curves, which differ in shape: against the published heavy curve the engine's loses more at WBGT 32.8 C
+     (61% against 53%) and less at 37.9 C (80% against 90%). At WBGT 32.8 C the engine's share lost is 37% for light
+     work, 46% for moderate and 61% for heavy.
 
      The share lost is capped at 90%, a limit AFC took from earlier studies (L. A. Parsons et al. 2021 describe it);
      no WBGT the two chains produce reaches it.
@@ -570,8 +570,8 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
      humid totals describe the same hot days, so the larger is used, not their sum.
   4. *Days to money.* As in section 8: days lost / 250 working days x 40% (a typical labour share of revenue).
 
-  Section 8's phrase "the Foster et al. work capacity curve by work intensity" means this: Foster et al.'s curve for
-  moderate work, shifted by AFC for light and heavy work.
+  Section 8 says this in short: AFC uses Foster et al.'s curve for moderate work and shifts it for light and heavy
+  work.
 - **Wildfire loss given fire** (credit corrected in December 2026; the figure is unchanged since version 2.0).
   Expected damage is the chance of burning a year x 11% of the asset's value. The 11% is AFC's screening assumption,
   one figure for every building type and country. Up to this correction the method credited it to the response
@@ -628,12 +628,13 @@ keeps its values equal to the code.
   engine does not know what the value holds, so it cannot split it. If it holds land, damage is counted on the land. If it
   leaves out equipment, stock or contents, their damage is left out. The percentages for a single asset do not depend on it.
   - *What the flood curves were made for.* The JRC report defines its residential, commerce and industry classes as buildings
-    and their contents, and leaves out public areas, gardens and vehicles (p. 96), so land is not among the things they
-    count. It says that the damage values behind the curves of these classes all include inventory (pp. 11, 18 and 24, and
-    pp. 100 to 102 for Europe). Its industry values are for an industrial area as a whole, not for one plant (p. 24), so for
-    a single plant the curve is a looser match. Where the report builds values of its own from construction costs, it adds
-    contents at 50%, 100% and 150% of the damage to the building for homes, commerce and industry (p. 54). Crops are a
-    class of their own there (p. 56), which the engine does not use: it reads farms on the industry curve.
+    and their contents, and leaves out public areas, gardens (homes) and vehicles (commerce and industry) (p. 96), so
+    land is not among the things they count. It says that the damage values behind the curves of these classes all
+    include inventory (pp. 11, 18 and 24, and pp. 100 to 102 for Europe). Its industry values are for an industrial area
+    as a whole, not for one plant (p. 24), so for a single plant the curve is a looser match. Where the report builds
+    values of its own from construction costs, it adds contents at 50%, 100% and 150% of the damage to the building for
+    homes, commerce and industry (p. 54). Crops are a class of their own there (p. 56), which the engine does not use: it
+    reads farms on the industry curve.
   - *What the wind curves were made for.* They were fitted on national totals of asset value. The paper lists 62 countries
     for the fit (53 are left in the final one). For 32 of the 62 the total is produced capital, which counts machinery,
     equipment and physical structures; the dataset takes out the part added for built-up land by default. For the other 30
@@ -712,8 +713,8 @@ keeps its values equal to the code.
   December 2026 gave an event to the fit. Inland, STORM's winds may be too high, as its authors say (Bloemendaal et al.
   2020b, p. 6). That matters in Malawi, Zimbabwe and Eswatini, where some map squares pass the damage threshold in the
   1-in-1000-year wind. Single events are poorly reproduced, so read the damage as an order of magnitude.
-- **Wildfire and heat.** A fire at the asset costs 11% of value whatever the building. Heat uses a work intensity and a share
-  of air-conditioned space set by type (section 8).
+- **Wildfire and heat.** A fire at the asset costs 11% of value whatever the building (see "Wildfire loss given fire",
+  above). Heat uses a work intensity and a share of air-conditioned space set by type (section 8).
 - **The type comes from the text the user gives, or from an OED occupancy code** (section 7). An empty or unrecognised type
   is treated as an office.
 
@@ -897,6 +898,26 @@ STORM winds, not from these layers.
   (LAist, 17 November 2008; City of San Diego Fire-Rescue). At such an edge the damage may also be too low, because the density damping
   cannot tell an edge from a core. Land cover near the site is needed (for example GHSL or ESA WorldCover). GFED5's
   small-fire estimates also count some farmland burning (Zurich).
+- **Wildfire damage summed over the United States (December 2026).** AFC compared its wildfire formula, summed over
+  regions, with the structures recorded as destroyed in incident reports from 1999 to 2020 (McConnell et al. 2026,
+  Fig. 3). The recorded totals are AFC's sums of the paper's counts by region, divided by 22 years. The formula was
+  the burnt share round each 0.25 degree square (GFED5, 2001 to 2020, the mean of four cells) x 11% x the homes in
+  the square, damped for population density as in section 4. Homes are people divided by 2.5, AFC's assumption. In
+  the Midwest, Northeast and Southeast together the formula gives about 31 times the record
+  (the value of 12,876 homes a year against 417 structures destroyed). In the Southwest and Northwest it gives about
+  1.6 times (6,058 against 3,795). In the Southern Great Plains (Kansas, Oklahoma and Texas) it gives about 13 times
+  (6,307 against 493), and in the Northern Great Plains about 1.6 times (200 against 126). With 2 or 3 people a home
+  the east is 39 or 26 times, the Southern Great Plains 16 or 11, and the west 2.0 or 1.3. The reports miss some small
+  fires, leave out structures that were damaged but not destroyed, and count structures of every kind, not only homes.
+  Planned burning, which the satellite record counts and the incident reports leave out unless it escapes, is a likely
+  reason for the eastern figure; AFC has not shown that it is the reason, and has not looked for the reason in the
+  Great Plains. These are sums over regions. They say nothing about the figure at any one site, and they are not a
+  factor to divide by.
+
+  The score has a related limit. It rests on how much of the land round the site burns in a year, not on how often
+  buildings burn. Fire round a site is still a hazard to a building there, but the engine does not know how often it
+  reaches one. Major wildfire disasters are concentrated where intense fire meets people, not where most land burns
+  (Cunningham et al. 2025; AFC has read the preprint only).
 - **River flood at 90 m: what the maps are** (from the release that binds the tiles). The JRC/CEMS maps are a model on a 90 m elevation model, not a survey, and
   JRC itself warns that very high depths can come from the hydraulic model at this resolution, from sinks in the elevation
   model or from the edges between tiles. At 90 m a geocoding error of 100 m matters where at 1 km it did not. The maps leave
@@ -1072,7 +1093,8 @@ STORM winds, not from these layers.
   damage probably an underestimate, not a forecast: all four STORM models agree that mean maximum winds rise by 2050
   (Bloemendaal et al. 2022), and holding the change there does not carry the rise further. The paper gives no basis for
   scaling either its rises or its falls past its own run.
-- **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself. Section 5 ("What
+- **Generic curves.** Damage and disruption use published curves for the asset type, not the building itself. Wildfire
+  damage has no curve: it is one loss rate, AFC's assumption (section 5, "Wildfire loss given fire"). Section 5 ("What
   the damage figures assume about the building") lists the assumptions and what the main ones do to flood damage.
 - **The asset's own losses only.** Damage, downtime, operations lost and value at risk stop at the asset. Losses at suppliers, customers, utilities or other sites are left out, and so are days closed because an access road is cut or power or water fails. A road, substation or water works can be screened as a row of its own, but the engine does not link rows: a result for one does not change the other.
 - **How a value or revenue is read (changed 24 December 2026, and again on 24 and 25 December 2026).** A sum given as
@@ -1165,23 +1187,23 @@ STORM winds, not from these layers.
   the joining word the solar word may carry "power" or "energy", up to two of "panel", "turbine", "array", "site",
   "project", "plant", "station", "system", "facility", "installation" and "generation", and "farm" or "park"; after it,
   "a" or "an", and then "on-site" or "co-located", may stand before "storage". With any other word between them the text
-  stays a warehouse
-  ("Solar farm with large-scale storage"). Nor does "distribution" read as a warehouse directly after "electricity" or
-  "power"; after "generation and" or "transmission and" that follow "electricity", "electrical", "power" or "energy"; in
-  "electrical distribution" or "energy distribution" followed by "site", "network" or "system"; or before "substation".
+  stays a warehouse ("Solar farm with large-scale storage"). Nor does "distribution" read as a warehouse directly after
+  "electricity" or "power"; after "generation and" or "transmission and" that follow "electricity", "electrical",
+  "power" or "energy"; in "electrical distribution" or "energy distribution" followed by "site", "network" or "system";
+  or before "substation".
   A site named by these words, or by "BESS", is industrial, except that storage or "BESS" named with "agriPV",
   "agrivoltaic" or "agri-PV" is agricultural unless the text also holds an industrial word ("AgriPV plant with storage"
   is industrial). Battery, energy, electricity, pumped, hydro, solar, wind, PV or renewable storage, electricity
   distribution, electrical distribution followed by "site", "network" or "system", or "BESS", named after "with" does not
-  set the class, nor does it when "and" or "plus" joins it to a farm, shop, hospital, clinic or office word that stands directly before the joining word (or
-  with "building", "block", "park", "centre", "site", "unit" or "complex" between): "Office with battery storage" and
-  "Office and BESS" are offices, "Office tower and BESS" and "Bank and BESS" are industrial, and "Site with battery
-  storage" matches nothing and is screened as the assumed office. "Solar with battery storage" is industrial, as the text
-  starts with the solar site. A solar or wind farm or park named after "agri", "agriPV" or "agrivoltaic" is
-  agricultural. This is AFC's own placement: no constant was calibrated for storage sites, and the 98% output recapture
-  may understate their lost income. Any other text that names two classes takes the first match in the order ("Farm
-  shop" is agricultural, "Energy company office" industrial), so give the main use and check the class label (c167,
-  c205).
+  set the class, nor does it when "and" or "plus" joins it to a farm, shop, hospital, clinic or office word that stands
+  directly before the joining word (or with "building", "block", "park", "centre", "site", "unit" or "complex"
+  between): "Office with battery storage" and "Office and BESS" are offices, "Office tower and BESS" and "Bank and BESS"
+  are industrial, and "Site with battery storage" matches nothing and is screened as the assumed office. "Solar with
+  battery storage" is industrial, as the text starts with the solar site. A solar or wind farm or park named after
+  "agri", "agriPV" or "agrivoltaic" is agricultural. This is AFC's own placement: no constant was calibrated for storage
+  sites, and the 98% output recapture may understate their lost income. Any other text that names two classes takes
+  the first match in the order ("Farm shop" is agricultural, "Energy company office" industrial), so give the main use
+  and check the class label (c167, c205).
 - **Insurers' files (OED), from 24 December 2026.** The upload box reads the Open Exposure Data names `LocName`,
   `LocNumber`, `CountryCode` and `BuildingTIV`, where no other column gives that field. The asset value is the building sum
   insured. A location on more than one row is counted once for each row, so its value is added each time. Other structures (`OtherTIV`), contents
@@ -1275,10 +1297,10 @@ Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 r
 | Hazard | Type | What is measured | 1 Very low | 2 Low | 3 Medium | 4 High | 5 Very high | Impact | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **River flooding** | acute | Depth of a 1-in-100-year (1% a year) river flood at the asset, 90 m grid (1 km where the 90 m map is not used) | Not in the mapped flood area and none within about 1 km (smaller rivers and streams are not mapped) | Flood area within about 1 km | Up to 0.5 m deep | 0.5 to 1.5 m deep | 1.5 m or deeper | Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the local flood protection standard (FLOPROS); downtime from FEMA Hazus restoration times | JRC/CEMS global river flood hazard maps v2.1.2 (90 m, present climate) where the 90 m map is used, else WRI Aqueduct Floods v2 (1980 baseline); change to 2030, 2050 and 2080 under RCP4.5 and RCP8.5 from WRI Aqueduct Floods v2, median of five climate models |
-| **Coastal flooding** | acute | Depth of a 1-in-100-year (1% a year) coastal flood at the asset, 1 km grid | Not in the mapped flood area and none within about 1 km (the 1 km map can miss low built-up coasts) | Flood area within about 1 km | Up to 0.5 m deep | 0.5 to 1.5 m deep | 1.5 m or deeper | Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the coastal protection standard where FLOPROS gives one (design or policy layers, for the area or within 0.75 degree; otherwise none); the figure without defences is in the detail and the downloads; downtime from FEMA Hazus restoration times | WRI Aqueduct Floods v2: present-day sea level; 2030, 2050 and 2080 under RCP4.5 and RCP8.5 with median sea level rise and land subsidence |
+| **Coastal flooding** | acute | Depth of a 1-in-100-year (1% a year) coastal flood at the asset, 1 km grid | Not in the mapped flood area and none within about 1 km (the 1 km map can miss low built-up coasts) | Flood area within about 1 km | Up to 0.5 m deep | 0.5 to 1.5 m deep | 1.5 m or deeper | Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the coastal protection standard where FLOPROS gives one (design or policy layers, for the area or within 0.75 degree; otherwise none); the figure without defences is in the card's asset detail, the Excel Impacts sheet and the coastal flood PDF; downtime from FEMA Hazus restoration times | WRI Aqueduct Floods v2: present-day sea level; 2030, 2050 and 2080 under RCP4.5 and RCP8.5 with median sea level rise and land subsidence |
 | **Tropical cyclones** | acute | How often tropical cyclones passed within 100 km, 1980 to 2024 | Less than 1 tropical storm in 50 years | Tropical storms (34 kt+) at least once in 50 years | Hurricane-force (64 kt+) once in 33 years or more, or tropical storms every 5 years | Hurricane-force once in 10 years or more, or a major storm (96 kt+) once in 50 | Hurricane-force once in 4 years or more, or a major storm once in 20 | Expected annual damage from STORM wind speeds at return periods of 10 to 1000 years and the Emanuel wind damage curve with Eberenz et al. regional calibration; downtime from FEMA Hazus hurricane recovery times | NOAA IBTrACS v04r01 best tracks, 1980 to 2024 (score); STORM synthetic cyclone winds (damage), future winds scaled from STORM's high-emissions 2015-2050 run by global warming, up to STORM's own change and held there |
 | **Wildfire** | acute | Average share of the land within about 25 km (the 2 x 2 GFED5 0.25 degree cells round the square, about 0.5 degree) burnt each year by non-agricultural fires, 2001 to 2020 | Almost no fire recorded | 0.05% to 0.5% a year, or fires in 8 of 20 years | 0.5% to 1.5% a year | 1.5% to 5% a year | 5% a year or more | Expected annual damage = chance of burning a year x 11% loss given fire (an AFC screening assumption). The chance is the 25 km burned fraction, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve | GFED5 burned area (Chen et al. 2023); fire weather days from the Canadian Fire Weather Index in 14-16 CMIP6 models (Quilcaille et al. 2023). Future scores go up one band where fire weather days rise by half or more |
-| **Extreme heat** | acute | Days a year above 35 C, or with a heat index of 39 C or more (humid heat), whichever is higher | Fewer than 2 days | 2 to 9 days | 10 to 29 days | 30 to 59 days | 60 days or more | Working days lost a year from the Foster et al. (2021) work capacity curve, by work intensity and air conditioning | World Bank Climate Change Knowledge Portal, CMIP6 ensemble median (0.25 degree); CMIP5 days above 35 and 40 C from the IPCC AR6 Atlas for RCPs |
+| **Extreme heat** | acute | Days a year above 35 C, or with a heat index of 39 C or more (humid heat), whichever is higher | Fewer than 2 days | 2 to 9 days | 10 to 29 days | 30 to 59 days | 60 days or more | Working days lost a year from the Foster et al. (2021) work capacity curve, which AFC uses for moderate work and shifts for light and heavy work, leaving out work in air-conditioned space | World Bank Climate Change Knowledge Portal, CMIP6 ensemble median (0.25 degree); CMIP5 days above 35 and 40 C from the IPCC AR6 Atlas for RCPs |
 | **Temperature rise** | chronic | Rise in mean annual temperature from 1995-2014 | Under 1.0 C | 1.0 to 1.4 C | 1.5 to 1.9 C | 2.0 to 2.4 C | 2.5 C or more | Shown as a change; not counted in the overall score and not converted to money | World Bank CCKP CMIP6 ensemble median (SSP); IPCC AR6 Atlas CMIP5 median of 21 to 29 models (RCP) |
 | **Changing rainfall** | chronic | Change in annual rainfall (wetter or drier) or in the wettest 5 days of the year, from 1995-2014; the larger counts | Under 5% | 5% to 9% | 10% to 19% | 20% to 29% | 30% or more | Shown as a change; not converted to money | World Bank CCKP CMIP6 ensemble median (SSP); IPCC AR6 Atlas CMIP5 (RCP): annual precipitation and Rx5day |
 | **Drying and drought** | chronic | Fall in the SPEI-12 drought index from 1995-2014 (negative means drier), with the longest dry spell | No drying (less than 0.1) | 0.1 to 0.29 | 0.3 to 0.49 | 0.5 to 0.79 | 0.8 or more | Shown as a change; not converted to money | World Bank CCKP CMIP6 SPEI-12 and longest dry spell; CMIP5 has no open SPEI, so RCP views use the matching SSP's SPEI with CMIP5 dry spells |
@@ -1286,7 +1308,7 @@ Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 r
 
 ### Impacts
 
-Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences shown alongside; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an assumed 11% loss given fire. Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve by work intensity (light for offices, retail, hotels, hospitals, clinics and data centres, assumed 90% air-conditioned; moderate for warehouses, 25% conditioned, and industry, 50%; heavy outdoor work for agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x 40% (a typical labour share of revenue). Flood downtime is the time to full restoration, not days closed: a building may be used, or trade, before then, and operations lost still counts every one of those days, net of recapture. Days affected by a flood count only the days the water is assumed to stay (3 for rivers, 1 for coasts), times the yearly chance of a flood.
+Impacts are expected annual figures. Damage: flood depths at return periods of 2 to 1000 years through the JRC depth-damage curves for the asset's occupancy and continent (40% of a building treated as undamageable), after the local flood protection standards (FLOPROS river layer; coastal where its design or policy layers give one for the area or within 0.75 degree), with the figure without defences in the card, Excel and the flood PDFs; cyclone winds at return periods of 10 to 1000 years (STORM) through the Emanuel wind curve with Eberenz et al. regional calibration; wildfire as the chance of burning a year (damped in densely populated places) times an assumed 11% loss given fire. Disruption: downtime days from FEMA Hazus full restoration times for floods (repair, drying out, inspections and permits, waiting for a contractor, and hazardous materials where Hazus counts them) and recovery times for wind and fire, and working days lost to heat from the Foster et al. work capacity curve, which AFC uses for moderate work (warehouses, assumed 25% air-conditioned, and industry, 50%) and shifts for light work (offices, retail, hotels, hospitals, clinics and data centres, 90%) and heavy outdoor work (agriculture). Operations lost = downtime days net of Hazus output recapture (none for data centres: AFC's judgement, as a data centre's lost hours of service are not made up later) / 365 + heat days lost / 250 x 40% (a typical labour share of revenue). Flood downtime is the time to full restoration, not days closed: a building may be used, or trade, before then, and operations lost still counts every one of those days, net of recapture. Days affected by a flood count only the days the water is assumed to stay (3 for rivers, 1 for coasts), times the yearly chance of a flood.
 
 ### Value at risk
 
@@ -1302,8 +1324,9 @@ Value at risk: expected annual damage x asset value, plus operations lost x annu
 - The local sea level rise figure is the median of the IPCC AR6 projections. It includes long-term land motion as one constant rate at each place, estimated from tide gauges, so fast local sinking, for example where groundwater is pumped, can be missing and the rise there can be greater than shown. The sea level rise score does not use this figure: it comes from the coastal flood maps, whose subsidence is modelled separately. The figure is a smoothed value from a 1 degree grid, so it need not equal the IPCC's value at the nearest tide gauge. The coastal flood maps were made with an earlier sea level projection, as their method paper describes, so the mapped depth does not follow from this figure.
 - Wind covers tropical cyclones only. Extratropical windstorms, such as the European winter storms that are a major cause of insurance losses, are not modelled, so a Very low tropical cyclone score says nothing about wind risk in Europe or at other high latitudes.
 - Climate projections are the median of the model ensemble; individual models and years vary widely around it.
-- Damage and disruption use generic published curves for the asset type, not the building's own design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (AFC's methodology, section 5, sizes each). Treat results as orders of magnitude for comparing assets, not loss estimates.
+- Damage and disruption use generic published curves by asset type (wildfire: an assumed loss rate), not the building's design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (methodology, section 5). Results are orders of magnitude for comparing assets, not loss estimates.
 - Temperature rise, rainfall change and drought are scored as changes from 1995-2014. Sea level rise is scored by where the site stands in the coastal flood map of that view, with the local rise beside it for information; it is not a score of the change, and it is not counted in the overall score, because coastal flooding already scores the same map. None of the four is converted into money, apart from their effect on flooding and heat.
+- The wildfire score rests on how much of the land round the site burns in a year, not on how often buildings burn. Summed over the eastern United States (the Midwest, Northeast and Southeast) and the Southern Great Plains (Kansas, Oklahoma and Texas), the wildfire damage figure is far above recorded building losses. Planned burning, which the figure counts, is a likely reason in the east (methodology, section 7).
 - Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record, and it can be lower than a station in the square records. ERA5, a global weather reanalysis on squares of similar size, counts no days above 35 C at Mumbai airport, where the weather station does record them (Rasmussen 2026); the engine's square there, which is mostly sea, also reads 0. At ten hot United States stations chosen as test sites, the engine's count lies between the station's days at or above 37.8 C and its days at or above 32.2 C, which is a wide allowance. AFC's checks at other stations are not published yet. Why a count reads low is not known, and not every count does. So a Very low or Low heat score does not show that days above 35 C are rare at the site: check the national weather service's station record.
 - Damage, downtime and value at risk are the asset's own: losses at suppliers, customers, utilities or other sites, or from a cut access road, power or water supply, are left out.
 - Hazards not screened include hail, extreme cold, landslides, ground movement under the building (shrink-swell clay, mining, sinkholes), surface water and groundwater flooding, and extratropical windstorms: the scores say nothing about them.
@@ -1328,6 +1351,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Chen, Y. et al. (2023) Multi-decadal trends and variability in burned area from the fifth version of the Global Fire Emissions Database (GFED5). *Earth System Science Data* 15, 5227-5259. doi:10.5194/essd-15-5227-2023. Data: doi:10.5281/zenodo.7668424 (CC BY 4.0).
 - CIESIN (2018) Gridded Population of the World, Version 4 (GPW v4), Population Density, Revision 11. NASA SEDAC. doi:10.7927/H49C6VHW.
 - CLIMADA Petals, `climada_petals/hazard/rf_glofas/transform_ops.py`, function `apply_flopros` (main branch, read 20 December 2026). https://github.com/CLIMADA-project/climada_petals/blob/main/climada_petals/hazard/rf_glofas/transform_ops.py.
+- Cunningham, C. X. et al. (2025) Climate-linked escalation of societally disastrous wildfires. *Science*. doi:10.1126/science.adr5127.
 - Dijkstra, L. et al. (2021) Applying the Degree of Urbanisation to the globe: A new harmonised definition reveals a different picture of global urbanisation. *Journal of Urban Economics* 125, 103312. doi:10.1016/j.jue.2020.103312.
 - Dottori, F., Salamon, P., Bianchi, A., Alfieri, L., Hirpa, F. A. and Feyen, L. (2016) Development and evaluation of a framework for global flood hazard mapping. *Advances in Water Resources* 94, 87-102. doi:10.1016/j.advwatres.2016.05.002. The method paper of version 1 of the JRC maps; version 2 is not yet published (its paper is "under preparation", README R01).
 - Dullaart, J. C. M. et al. (2021) Accounting for tropical cyclones more than doubles the global population exposed to low-probability coastal flooding. *Communications Earth & Environment* 2, 135. doi:10.1038/s43247-021-00204-9.
@@ -1364,6 +1388,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
 - Lindersson, S., Brandimarte, L., Mård, J. and Di Baldassarre, G. (2021) Global riverine flood risk - how do hydrogeomorphic floodplain maps compare to flood hazard maps? *Natural Hazards and Earth System Sciences* 21, 2921-2948. doi:10.5194/nhess-21-2921-2021.
 - Lopes, F. M., Dutra, E. and Boussetta, S. (2024) Evaluation of Daily Temperature Extremes in the ECMWF Operational Weather Forecasts and ERA5 Reanalysis. *Atmosphere* 15, 93. doi:10.3390/atmos15010093.
+- McConnell, K. et al. (2026) Urban areas in the United States experience substantial wildfire impacts. *Communications Earth & Environment* 7, 352. doi:10.1038/s43247-026-03336-y.
 - NOAA National Centers for Environmental Information (2021) U.S. Annual/Seasonal Climate Normals (1991-2020). doi:10.25921/4ek7-fk11.
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
 - Parsons, K. (2013) Occupational health impacts of climate change: current and future ISO standards for the assessment of heat stress. *Industrial Health* 51, 86-100. doi:10.2486/indhealth.2012-0165.

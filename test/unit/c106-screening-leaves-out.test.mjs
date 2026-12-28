@@ -27,19 +27,20 @@ const times = (hay, needle) => hay.split(needle).length - 1;
 const md = reportText(full);
 
 // ---------------------------------------------------------------- 1. each sentence once, in its own text
-eq([METHOD.limits.length, LIMIT_HAZARDS.length], [13, 13], "c106: thirteen limits and thirteen tags");
-eq([METHOD.limits[11], METHOD.limits[12]], [A, B], "c106: the last two limits, word for word");
+eq([METHOD.limits.length, LIMIT_HAZARDS.length], [14, 14], "c106: fourteen limits and fourteen tags");
+eq([METHOD.limits[12], METHOD.limits[13]], [A, B], "c106: the last two limits, word for word");
 eq([times(METHOD.limits.join("\n"), A), times(METHOD.limits.join("\n"), B)], [1, 1], "c106: each new limit once");
-eq([LIMIT_HAZARDS[11], LIMIT_HAZARDS[12]], [["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"], "portfolio"], "c106: their tags");
+eq([LIMIT_HAZARDS[12], LIMIT_HAZARDS[13]], [["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"], "portfolio"], "c106: their tags");
 ok(METHOD.var.startsWith(`Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. ${C} Present value`) && times(METHOD.var, C) === 1,
   "c106: the sentence on the asset's own losses is the second of METHOD.var, once");
 eq(times(METHOD.scenarios, D), 1, "c106: the rainfall sentences once in METHOD.scenarios");
 eq(times(md, E), 1, "c106: the text report's two sentences, once");
-ok(md.includes(`extratropical windstorms are not modelled. ${E} Today's days above 35 C`), "c106: the text report's sentences follow the one on windstorms");
-// the first eleven limits keep their places
-eq(METHOD.limits.slice(0, 11).map((t) => t.slice(0, 24)), ["Indicative screening for", "Each asset is a single p", "River and coastal flood ", "Small rivers and streams", "Coastal flood maps use m",
-  "The local sea level rise", "Wind covers tropical cyc", "Climate projections are ", "Damage and disruption us", "Temperature rise, rainfa", "Today's count of days ab"],
-  "c106: the eleven limits before these keep their order");
+const WILDFIRE = "Summed over the eastern United States (the Midwest included) and the Southern Great Plains (Kansas, Oklahoma and Texas), this method's wildfire damage is far above recorded building losses (methodology, section 7).";   // c199
+ok(md.includes(`extratropical windstorms are not modelled. ${E} ${WILDFIRE} Today's days above 35 C`), "c106: the text report's sentences follow the one on windstorms");
+// the limits before these keep their places (c199's wildfire limit is the eleventh)
+eq(METHOD.limits.slice(0, 12).map((t) => t.slice(0, 24)), ["Indicative screening for", "Each asset is a single p", "River and coastal flood ", "Small rivers and streams", "Coastal flood maps use m",
+  "The local sea level rise", "Wind covers tropical cyc", "Climate projections are ", "Damage and disruption us", "Temperature rise, rainfa", "The wildfire score rests", "Today's count of days ab"],
+  "c106: the twelve limits before these keep their order");
 
 // ---------------------------------------------------------------- 2. which hazard PDF prints what
 const asset = full.assets.find((a) => a.overall);
