@@ -8,6 +8,12 @@
 //    When two different places match about equally well ("Cambridge": England or Massachusetts) the asset is not
 //    located and the user is asked to add the country or state: a wrong country is worse than no answer.
 //    Matches coarser than a town (a state, a county) are refused.
+// 4. Where the row names a town, a street, house or postal code match is used only if its own address names that town or it
+//    lies in or near the town's box ("2108, Boston" was found in Baltimore). Otherwise the town's centre is used and the
+//    precision says "address not found"; but where several matches fit about equally well and all name the town (another
+//    place of that name), the asset is not located. The address fields read for the town, the four prefixes dropped from a
+//    name, the longer form of a name, the box and the 30 km are AFC's own choices. A postal code with no town and no
+//    country is not guessed.
 import { getJson, sleep } from "./http.js";
 import { LIMITS } from "./config.js";
 
@@ -73,8 +79,9 @@ const PRECISION = (r) => {
 const SETTLEMENT = { city: "city", town: "town", municipality: "town", borough: "town", village: "village", hamlet: "village" };
 const WEIGHT = { city: 1, town: 0.9, village: 0.8 };
 const AMBIGUOUS = 0.85; // a different place scoring at least this share of the best one makes the name ambiguous
-const SAME_PLACE_KM = 30; // matches closer than this are one place (a city's boundary, its centre node, its district)
+const SAME_PLACE_KM = 30; // matches closer than this are one place (a city's boundary, its centre node, its district); a match this close to a town's box is near the town
 const settlementOf = (r) => SETTLEMENT[r.addresstype] || (r.category === "place" ? SETTLEMENT[r.type] : null) || null;
+const NOT_THERE = " (address not found)"; // added to a town centre's precision when the row's address was not found there
 
 const km = (a, b) => {
   const R = 6371, rad = Math.PI / 180;
@@ -90,9 +97,9 @@ function placeLabel(r) {
   return parts.filter((p, i) => p && parts.indexOf(p) === i).join(", ");
 }
 
-// Picks the place from Nominatim's matches (up to 10). Returns { r, precision } for the match to use,
-// { ambiguous: [labels], countries } when two or more places fit about equally well, { region: r } when only
-// a region matched, or null.
+// Picks the place from Nominatim's matches (up to 10). Returns { r, precision, members } for the match to use (members:
+// the matches counted as the same place), { ambiguous: [labels], countries, offered } when two or more places fit about
+// equally well (offered: the matches behind the labels), { region: r } when only a region matched, or null.
 export function choosePlace(results) {
   const all = (Array.isArray(results) ? results : [])
     .map((r, i) => ({ r, i, lat: Number(r.lat), lon: Number(r.lon), kind: settlementOf(r), rank: Number(r.place_rank || 0) }))
@@ -110,13 +117,13 @@ export function choosePlace(results) {
   const top = groups[0];
   const rivals = groups.slice(1).filter((g) => g.score >= AMBIGUOUS * top.score);
   if (rivals.length) {
-    const opts = [top, ...rivals].slice(0, 3).map((g) => g.members[0].r);
-    return { ambiguous: opts.map(placeLabel), countries: new Set(opts.map((r) => r.address?.country_code || "")).size };
+    const offered = [top, ...rivals].slice(0, 3).map((g) => g.members[0].r);
+    return { ambiguous: offered.map(placeLabel), countries: new Set(offered.map((r) => r.address?.country_code || "")).size, offered };
   }
   // The centre: a place node of the same place if Nominatim gave one (its boundary's point can be a mere
   // centroid, e.g. Moscow's), otherwise the best match, whose point Nominatim takes from the boundary's label.
   const best = top.members.find((m) => m.kind && m.r.category === "place") || top.members[0];
-  return { r: best.r, precision: best.kind ? `${best.kind} centre` : PRECISION(best.r) };
+  return { r: best.r, precision: best.kind ? `${best.kind} centre` : PRECISION(best.r), members: top.members.map((m) => m.r) };
 }
 
 // The text to search for: address, city and country, each once ("Manila" and "Manila" is not "Manila, Manila",
@@ -158,11 +165,95 @@ export function countryCode(c) {
 // The reason for two numbers that cannot be a point, where there is nothing to search for.
 const BAD_COORDS = "Check the coordinates (swapped, or in metres?): latitude runs from -90 to 90 and longitude from -180 to 360, and 0, 0 is taken as blank.";
 
+const NOT_FOUND = "Address not found. Check it, or add latitude and longitude.";
+const NO_ANSWER = "The address search didn't respond. Try again, or add latitude and longitude.";
+// The reason a reading of an answer (choosePlace) gives no one place to use, or null. `text` is what was searched for.
+function noPlace(pick, text) {
+  if (!pick) return NOT_FOUND;
+  if (pick.region) return `Only found as a region (${pick.region.display_name}). Add a fuller address or coordinates.`;
+  if (!pick.ambiguous) return null;
+  return pick.countries > 1
+    ? `"${text}" matches places in more than one country (${pick.ambiguous.join("; ")}). Add the country, or coordinates.`
+    : `"${text}" matches more than one place (${pick.ambiguous.join("; ")}). Add the state or region, or coordinates.`;
+}
+
+// ---------------------------------------------------------------- is the match in the row's town?
+const TOWN_FIELDS = ["city", "town", "village", "hamlet", "municipality", "borough", "city_district", "suburb"];
+// A name in an answer without its leading words: "London Borough of Richmond upon Thames" is "richmond upon thames".
+const bare = (s) => norm(s).replace(/^(greater|city of|london borough of|royal borough of) /, "");
+// The names that count for a row's town: the field, and its part before the first comma ("Boston, MA"). None: no town.
+const townNames = (city) => { const s = String(city ?? ""); return [norm(s), norm(s.split(",")[0])].filter(Boolean); };
+// Whether a match's own address names the town, in full or in a longer form ("Kingston upon Thames" for Kingston).
+const namesTown = (r, names) => TOWN_FIELDS.some((f) => {
+  const v = r.address?.[f];
+  return !!v && [norm(v), bare(v)].some((x) => names.some((n) => x === n || x.startsWith(`${n} `)));
+});
+const pointOf = (r) => ({ lat: Number(r.lat), lon: Number(r.lon) });
+// Nominatim's box of a match, [south, north, west, east]; a match without one is a box of no size at its point.
+function boxOf(r) {
+  const b = (r.boundingbox || []).map(Number), p = pointOf(r);
+  return b.length === 4 && b.every(Number.isFinite) ? b : [p.lat, p.lat, p.lon, p.lon];
+}
+// How far a match lies outside a box, in km (0 inside it).
+function outside(r, [south, north, west, east]) {
+  const p = pointOf(r), clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  return km(p, { lat: clamp(p.lat, south, north), lon: clamp(p.lon, west, east) });
+}
+// Whether a match is near the town: `T` is choosePlace's reading of the town searched alone, one place or only a region.
+function nearTown(r, T) {
+  if (T.region) {
+    // in the region's box with the region's own ISO 3166-2 code, or just over its border
+    const ad = T.region.address || {}, level = (k) => Number(k.slice("ISO3166-2-lvl".length));
+    const code = Object.keys(ad).filter((k) => /^ISO3166-2-lvl\d+$/.test(k)).sort((a, b) => level(b) - level(a))[0];
+    return (!!code && r.address?.[code] === ad[code] && outside(r, boxOf(T.region)) === 0) || km(pointOf(r), pointOf(T.region)) < SAME_PLACE_KM;
+  }
+  const name = bare(T.r.name || "");
+  const places = [T.r, ...T.members.filter((m) => m !== T.r && settlementOf(m) && bare(m.name || "") === name)];
+  return places.some((m) => outside(r, boxOf(m)) < SAME_PLACE_KM);
+}
+
+// Whether the row is a postal code and nothing that says which country's (another country can have the same one).
+function codeAlone(a, pick) {
+  const squash = (s) => norm(s).replace(/ /g, "");
+  const code = pick?.r?.addresstype === "postcode" && pick.r.address?.postcode;
+  return !!code && !townNames(a.city).length && !String(a.country ?? "").trim() && squash(a.address) === squash(code);
+}
+
+// Checks the first answer `res`, read as `pick`, against the row's town. `searched` is the text that gave it, in the
+// country `filter` (null for none). Returns { pick } to go on with, or { problem }. `towns` keeps this screening's
+// answers for towns searched alone, so each is asked for once.
+async function inTown(a, res, pick, searched, filter, towns) {
+  const names = townNames(a.city), town = { city: a.city, country: a.country };
+  const townAlone = [false, true].some((withCountry) => norm(searched) === norm(searchText(town, withCountry)));
+  // nothing to check: no town, the town alone was searched, nothing finer than a region, or a city, town or village
+  if (!names.length || townAlone || !pick || pick.region || (pick.offered || [pick.r]).some(settlementOf)) return { pick };
+  if (pick.r && namesTown(pick.r, names)) return { pick };
+
+  const text = searchText(town, !filter), key = `${text}|${filter || ""}`;
+  const answer = towns.get(key) || await nominatim(text, filter);
+  if (!Array.isArray(answer)) return { problem: NO_ANSWER };
+  towns.set(key, answer);
+  const T = choosePlace(answer);
+  if (T?.ambiguous) return { problem: noPlace(T, text) };
+  if (pick.r && T && nearTown(pick.r, T)) return { pick };
+  if (!T || T.region) return { problem: noPlace(T, text) };
+  // other matches of the first answer, finer than a town, that name this town and are near it
+  const known = [...names, bare(T.r.name || "")].filter(Boolean);
+  const others = choosePlace(res.filter((r) => Number(r.place_rank) >= 13 && !settlementOf(r) && namesTown(r, known) && nearTown(r, T)));
+  if (others) return { pick: others };
+  // none, and every place the first answer offered names the town (another place of that name): still not guessed
+  if (pick.offered?.every((r) => namesTown(r, names))) return { pick };
+  // otherwise the town's centre, where the town alone is a city, town or village
+  if (!settlementOf(T.r)) return { problem: NOT_FOUND };
+  return { pick: { r: T.r, precision: T.precision + NOT_THERE } };
+}
+
 // Locates every asset in place. Adds { location: {latitude, longitude, precision, found_as, country_code} } or
 // { problem: "..." }, the latter with refused_point: { latitude, longitude, precision: null } when two numbers were given
 // that cannot be a point. `search` false makes no address search (the downloads).
 export async function locateAll(assets, { search = true } = {}) {
   let looked = 0;
+  const towns = new Map();
   for (const a of assets) {
     const c = coordsOf(a);
     if (c) {
@@ -180,22 +271,19 @@ export async function locateAll(assets, { search = true } = {}) {
     looked++;
     const cc = countryCode(a.country);
     const query = cc ? searchText(a, false) || q : q;
+    let searched = query, filter = cc;
     let res = await nominatim(query, cc);
-    if (Array.isArray(res) && !res.length && cc) res = await nominatim(q, null);
-    if (res === "RATE" || res === "ERROR") { a.problem = "The address search didn't respond. Try again, or add latitude and longitude."; continue; }
-    const pick = choosePlace(res);
-    if (!pick) { a.problem = "Address not found. Check it, or add latitude and longitude."; continue; }
-    if (pick.region) { a.problem = `Only found as a region (${pick.region.display_name}). Add a fuller address or coordinates.`; continue; }
-    if (pick.ambiguous) {
-      a.problem = pick.countries > 1
-        ? `"${query}" matches places in more than one country (${pick.ambiguous.join("; ")}). Add the country, or coordinates.`
-        : `"${query}" matches more than one place (${pick.ambiguous.join("; ")}). Add the state or region, or coordinates.`;
-      continue;
-    }
-    const r = pick.r;
+    if (Array.isArray(res) && !res.length && cc) { searched = q; filter = null; res = await nominatim(q, null); }
+    if (res === "RATE" || res === "ERROR") { a.problem = NO_ANSWER; continue; }
+    const first = choosePlace(res);
+    if (codeAlone(a, first)) { a.problem = `"${query}" is a postal code, and another country can have the same one. Add the country or the town, or coordinates.`; continue; }
+    const checked = await inTown(a, res, first, searched, filter, towns);
+    const problem = checked.problem || noPlace(checked.pick, query);
+    if (problem) { a.problem = problem; continue; }
+    const { r, precision } = checked.pick;
     delete a.refused_point;   // placed by the address: the numbers passed over are not a refusal
     a.location = {
-      latitude: round6(Number(r.lat)), longitude: round6(Number(r.lon)), precision: pick.precision,
+      latitude: round6(Number(r.lat)), longitude: round6(Number(r.lon)), precision,
       found_as: r.display_name, country_code: (r.address?.country_code || "").toUpperCase() || null,
     };
   }
@@ -213,11 +301,13 @@ export function problemText(a) {
   return `${a.problem} ${lead}: latitude ${p.latitude}, longitude ${p.longitude}.`;
 }
 
-// One sentence naming the assets located from a town or city name only, so the reader knows which place was
-// used and that coastal and river flooding can differ a lot across a city. "" when there are none.
+// One sentence naming the assets located at a town or city centre, from the name alone or because the address was not
+// found there, so the reader knows which place was used and that coastal and river flooding can differ a lot across a
+// city. "" when there are none.
 export function centreNote(assets) {
-  const by = (assets || []).filter((a) => a.overall && / centre$/.test(a.location?.precision || ""));
+  const by = (assets || []).filter((a) => a.overall && (a.location?.precision || "").replace(NOT_THERE, "").endsWith(" centre"));
   if (!by.length) return "";
-  const list = by.slice(0, 8).map((a) => `${a.name} (${a.location.found_as})`).join("; ") + (by.length > 8 ? `; and ${by.length - 8} more` : "");
+  const why = (a) => (a.location.precision.endsWith(NOT_THERE) ? "; its address was not found there" : "");
+  const list = by.slice(0, 8).map((a) => `${a.name} (${a.location.found_as}${why(a)})`).join("; ") + (by.length > 8 ? `; and ${by.length - 8} more` : "");
   return `Located from a place name only, at the centre of the town or city: ${list}. Scores are for that point; flooding in particular can differ a lot across a city, so give a street address or coordinates for each site.`;
 }

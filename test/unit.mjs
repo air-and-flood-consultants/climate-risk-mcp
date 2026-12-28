@@ -469,6 +469,8 @@ console.log(`ok   value at risk: climate change part, undiscounted sums and 1-in
 // ---------------------------------------------------------------- the overall score leaves out temperature rise (c042)
 // Temperature rise is an indicator: scored and shown, not counted in the overall score (AFC's choice, decided on 8 December
 // 2026). No hazard score or impact changes, so "before" is the overall() of main before c042 (copied here) run on the same scores.
+// Sea level rise has been an indicator too since c243 (test/unit/c243-sea-level-indicator.test.mjs), so this block sets its
+// "after" from a copy that leaves out temperature rise only: c042's published count and table stay as they were.
 const { summarise } = await import("../src/screen.js");
 const { overall } = await import("../src/hazards.js");
 const overallBefore = (scores) => {
@@ -492,6 +494,8 @@ const overallBefore = (scores) => {
   for (const h of HORIZONS) if (h.family) res[h.id].worse_than_today = (res[h.id].acute || 0) > (res.today.acute || 0);
   return res;
 };
+// overall() as c042 left it: the same rules as overallBefore, on the scores with temperature rise taken out.
+const overallC042 = (scores) => overallBefore({ ...scores, temperature_rise: {} });
 {
   const t0 = passed, V = "ssp585_2100";
   // 1. overall() on hand-built scores: one view, a hazard not given has no score unless `rest` is set
@@ -501,27 +505,30 @@ const overallBefore = (scores) => {
   eq(shape(overall(mk({ temperature_rise: 5, extreme_heat: 2, drought: 2 }, 1))[V]), [2, [], 2, 2, 0], "overall: temperature rise 5 over a Low asset leaves it Low, with no drivers");
   eq(shape(overall(mk({ temperature_rise: 5, extreme_heat: 5 }))[V]), [5, ["extreme_heat"], 5, null, 1], "overall: heat 5 sets the score and the drivers, temperature rise is neither");
   eq(shape(overall(mk({ temperature_rise: 4, extreme_heat: 4, drought: 1 }))[V]), [4, ["extreme_heat"], 4, 1, 1], "overall: temperature rise 4 beside heat 4 is not a driver and not in the High count");
-  for (const given of [{}, { river_flood: 1 }, { extreme_heat: 3, drought: 3, wildfire: 2 }, { river_flood: 5, coastal_flood: 4, drought: 4, sea_level_rise: 4, precipitation_change: 2 }]) {
+  for (const given of [{}, { river_flood: 1 }, { extreme_heat: 3, drought: 3, wildfire: 2 }]) {
     eq(overall(mk(given)), overallBefore(mk(given)), `overall: with no temperature rise score the result is as before (${JSON.stringify(given)})`);
   }
+  // With a sea level rise score it is not as before (c243): river 5 sets it, and sea level 4 is not in the High count of 3.
+  const withSea = overall(mk({ river_flood: 5, coastal_flood: 4, drought: 4, sea_level_rise: 4, precipitation_change: 2 }))[V];
+  eq([...shape(withSea), withSea.worse_than_today], [5, ["river_flood"], 5, 4, 3, true], "overall: sea level rise 4 beside river 5, coastal 4 and drought 4 is not in the High count");
 
-  // 3. exactly one indicator, in the full result and in the card's own hazard list
-  eq(HAZARDS.filter((z) => z.indicator).map((z) => z.id), ["temperature_rise"], "exactly one indicator hazard: temperature rise");
-  ok(res.full.hazards.find((z) => z.id === "temperature_rise").indicator === true, "the full result carries indicator on temperature rise");
+  // 3. exactly two indicators (temperature rise, and sea level rise since c243), in the full result and in the card's own hazard list
+  eq(HAZARDS.filter((z) => z.indicator).map((z) => z.id), ["temperature_rise", "sea_level_rise"], "exactly two indicator hazards: temperature rise and sea level rise");
+  ok(["temperature_rise", "sea_level_rise"].every((id) => res.full.hazards.find((z) => z.id === id).indicator === true), "the full result carries indicator on both");
   const cfgText = appHtml("https://x").match(/window\.__AFC__ = (\{[^\n]*\});/);
   ok(cfgText, "the card's config is on one line");
   const cardHazards = cfgText ? JSON.parse(cfgText[1]).hazards : [];
-  eq(cardHazards.filter((z) => z.indicator).map((z) => z.id), ["temperature_rise"], "the card's hazard list carries indicator on temperature rise only");
+  eq(cardHazards.filter((z) => z.indicator).map((z) => z.id), ["temperature_rise", "sea_level_rise"], "the card's hazard list carries indicator on temperature rise and sea level rise only");
   ok(cardHazards.length === HAZARDS.length && cardHazards.every((z) => z.indicator === undefined || z.indicator === true), "the card's hazard list: indicator is true or absent");
 
   // 4. nothing else moves: the acute maximum, "worse than today" and today's overall are as before, and the score
   // changes only where temperature rise is strictly above every other hazard
-  const flat = HAZARDS.filter((z) => !z.indicator);
+  const flat = HAZARDS.filter((z) => z.id !== "temperature_rise");
   const moved = [], kept = { only: 0, views: 0 };
   for (const a of run.assets.filter((x) => x.location)) {
-    const b = overallBefore(a.scores);
+    const b = overallBefore(a.scores), after = overallC042(a.scores);
     for (const h of HORIZONS) {
-      const o = a.overall[h.id], p = b[h.id], tr = a.scores.temperature_rise[h.id]?.score ?? null;
+      const o = after[h.id], p = b[h.id], tr = a.scores.temperature_rise[h.id]?.score ?? null;
       const rest = Math.max(...flat.map((z) => a.scores[z.id][h.id]?.score || 0));
       kept.views++;
       if (h.id === "today") eq(o, p, `${a.ref}: today's overall is as before`);
@@ -566,13 +573,14 @@ const overallBefore = (scores) => {
   console.log(`     c042 overall score, before -> after: today, then 2030 2050 2100 for SSP1-2.6, SSP2-4.5, SSP5-8.5, RCP2.6, RCP4.5, RCP8.5`);
   for (const a of run.assets.filter((x) => x.location)) {
     const digits = (o) => HORIZONS.map((h) => o[h.id].score).join("");
-    console.log(`     c042 ${a.ref} ${group(digits(overallBefore(a.scores)))} -> ${group(digits(a.overall))}`);
+    console.log(`     c042 ${a.ref} ${group(digits(overallBefore(a.scores)))} -> ${group(digits(overallC042(a.scores)))}`);
   }
   console.log(`     c042 ${moved.length} of ${kept.views} site-views move; the largest move is ${largest.ref} ${largest.h}, ${largest.from} to ${largest.to} (${Math.round(100 * (largest.from - largest.to) / largest.from)}%)`);
   for (const ref of [...new Set(moved.map((x) => x.ref))]) {
     console.log(`     c042 ${ref} after: ` + moved.filter((x) => x.ref === ref).map((x) => `${x.h} ${x.from}>${x.to} [${x.drivers.join(", ") || "none above Low"}]`).join("; "));
   }
-  const sBefore = summarise(run.assets.map((a) => (a.location ? { ...a, overall: overallBefore(a.scores) } : a))), sAfter = summarise(run.assets);
+  const withOverall = (rule) => run.assets.map((a) => (a.location ? { ...a, overall: rule(a.scores) } : a));
+  const sBefore = summarise(withOverall(overallBefore)), sAfter = summarise(withOverall(overallC042));
   for (const h of HORIZONS) {
     const x = sBefore.by_horizon[h.id], y = sAfter.by_horizon[h.id];
     ok(y.high_or_above <= x.high_or_above && y.counts.reduce((s, n) => s + n, 0) === x.counts.reduce((s, n) => s + n, 0), `portfolio ${h.id}: High or above can only fall and every asset is still counted`);
@@ -689,8 +697,8 @@ ok(Buffer.from(pdf.slice(0, 5)).toString() === "%PDF-" && pdf.length > 5000, `PD
   const cells = (r) => (r.xml.match(/<c /g) || []).length;
   const escXml = (s) => s.replace(/&/g, "&amp;");
   ok(csvLines[0].includes("Damage % in a 1-in-100 event after flood protection (worst of flood and cyclone)")
-    && csvLines[0].endsWith('PV of losses to 2100,"Of which climate change, PV to 2050","Of which climate change, PV to 2100",Undiscounted losses to 2050,Undiscounted losses to 2100,Notes'),
-    "CSV header: the damage in a 1-in-100 event column, and four columns for the climate change part and the undiscounted sums before Notes");
+    && csvLines[0].endsWith('PV of losses to 2100,"Of which climate change, PV to 2050","Of which climate change, PV to 2100",Undiscounted losses to 2050,Undiscounted losses to 2100,"Damage % in a 1-in-200 event after flood protection, to two significant figures (worst of flood and cyclone; one event at this asset; 0 can mean a dry flood map, or defences to 1 in 200 years or more)",Notes'),
+    "CSV header: the damage in a 1-in-100 event column, and four columns for the climate change part and the undiscounted sums, then the 1-in-200 event damage, before Notes");
   const sum1 = xf["xl/worksheets/sheet1.xml"], sumRows = rowsOf(sum1);
   const pvHead = sumRows.find((r) => r.xml.includes("Of which climate change, to 2050 (value)"));
   ok(pvHead && cells(pvHead) === 10 && sumRows.filter((r) => r.n > pvHead.n && r.n <= pvHead.n + 6).every((r) => cells(r) === 10),
@@ -703,7 +711,7 @@ ok(Buffer.from(pdf.slice(0, 5)).toString() === "%PDF-" && pdf.length > 5000, `PD
   const p03Cell = dmgCol && p03 && p03.xml.match(new RegExp(`<c r="${dmgCol}${p03.n}"[^>]*><v>([^<]+)</v></c>`));
   ok(p03Cell && Number(p03Cell[1]) > 0, `Excel Impacts: Miami, today, tropical cyclones has a number in "Damage % in a 1-in-100 event after flood protection" (column ${dmgCol}: ${p03Cell && p03Cell[1]})`);
   const nScen = Object.values(res.full.scenarios).reduce((t, s) => t + Object.keys(s).length, 0);
-  eq([nScen, cells(rowsOf(xf["xl/worksheets/sheet4.xml"])[0])], [6, 9 + 7 * 6], "Excel Value at risk: the header has 9 + 7 columns for each of the 6 scenarios");
+  eq([nScen, cells(rowsOf(xf["xl/worksheets/sheet4.xml"])[0])], [6, 9 + 7 * 6 + 1], "Excel Value at risk: the header has 9 + 7 columns for each of the 6 scenarios, and the 1-in-200 column");
   // a 0 in a 1-in-100 column must not read as "no flood risk": every such header says the damage is after flood protection (code-r0 MINOR)
   const varHeads = [...rowsOf(xf["xl/worksheets/sheet4.xml"])[0].xml.matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map((m) => m[1]).filter((t) => t.includes("1-in-100"));
   eq([varHeads.length, varHeads.every((t) => t.includes("after flood protection"))], [2 + 6, true], "Excel Value at risk: the two 1-in-100 columns today and the one for each of the 6 scenarios say after flood protection");
@@ -780,11 +788,11 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
     eq(IDS.filter((h) => HAZARDS.find((z) => z.id === h).type === "acute").map((h) => views[h]), Array(5).fill(["today", "ssp585_2050"]), "hazardPdfViews: the five acute hazards show today and 2050 SSP5-8.5");
     eq(IDS.filter((h) => HAZARDS.find((z) => z.id === h).type === "chronic").map((h) => views[h]), Array(4).fill(["ssp585_2050", "ssp585_2100"]), "hazardPdfViews: the four chronic hazards (sea level included) show 2050 and 2100 SSP5-8.5");
     eq(LIMIT_HAZARDS.length, METHOD.limits.length, "LIMIT_HAZARDS has one entry for each of METHOD.limits");
-    ok(LIMIT_HAZARDS.every((x) => x === "all" || (Array.isArray(x) && x.length > 0 && x.every((h) => IDS.includes(h)))), "LIMIT_HAZARDS: each entry is \"all\" or a list of hazard ids");
+    ok(LIMIT_HAZARDS.every((x) => x === "all" || x === "portfolio" || (Array.isArray(x) && x.length > 0 && x.every((h) => IDS.includes(h)))), "LIMIT_HAZARDS: each entry is \"all\", \"portfolio\" (no hazard PDF, c106) or a list of hazard ids");
     const limitRows = (h) => METHOD.limits.map((t, i) => (LIMIT_HAZARDS[i] === "all" || LIMIT_HAZARDS[i].includes(h) ? i : -1)).filter((i) => i >= 0);
-    eq([limitRows("coastal_flood"), limitRows("sea_level_rise"), limitRows("temperature_rise")], [[0, 1, 2, 4, 7, 8], [0, 1, 2, 4, 5, 7, 9], [0, 1, 7, 9]], "limits that apply: coastal flood, sea level rise and temperature rise");
+    eq([limitRows("coastal_flood"), limitRows("sea_level_rise"), limitRows("temperature_rise")], [[0, 1, 2, 4, 7, 8, 12], [0, 1, 2, 4, 5, 7, 9], [0, 1, 7, 9]], "limits that apply: coastal flood, sea level rise and temperature rise");
     eq(IDS.map((h) => R.hazardPdfModel(full, assets[0], h).limits), IDS.map((h) => limitRows(h).map((i) => METHOD.limits[i])), "the model's limits are the tagged rows of METHOD.limits");
-    eq(METHOD.limits.length, 11, "METHOD.limits has 11 limits (c064, c033, c209)");
+    eq(METHOD.limits.length, 14, "METHOD.limits has 14 limits (c064, c033, c209, c106, c199)");
   }
 
   // 3. The model equals the table
@@ -799,7 +807,8 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
       const chronic = HAZARDS.find((z) => z.id === h).type === "chronic";
       for (const row of m.grid) for (const c of row.cells) {
         const s = a.scores[h][c.view];
-        if (c.view === "today" && chronic) { if (c.score !== null || c.why !== "No Today score: changes are measured from 1995-2014") wrongToday++; continue; }
+        const noToday = h === "sea_level_rise" ? "No Today score: read from the future coastal flood maps; for today see coastal flooding" : "No Today score: changes are measured from 1995-2014";   // c243
+        if (c.view === "today" && chronic) { if (c.score !== null || c.why !== noToday) wrongToday++; continue; }
         views19.add(c.view); cells++;
         if (c.score !== (s?.score ?? null)) wrongScore++;
         const want = (s?.notes?.length ?? 0) > 0;
@@ -1105,7 +1114,7 @@ console.log("ok   MCP text clients: full Markdown report, interactive report, fi
 // ---------------------------------------------------------------- what the method and limits texts say (flood maps, protection, coast, wind)
 const EM_DASH = String.fromCharCode(0x2014);
 const [, , limFlood, limRiver, limCoast, , limWind] = METHOD.limits;
-ok(METHOD.limits.length === 11, "method limits: eleven items");
+ok(METHOD.limits.length === 14, "method limits: fourteen items");
 ok(METHOD.limits.every((l) => !l.includes("implicit in the global model")), "method limits: no claim that the coastal maps assume no defences");
 ok(["the flood scores use those depths", "lower only the flood damage", "FLOPROS", "0.75 degree", "else none"].every((s) => limFlood.includes(s)),
   "method limits: item 3 says the scores use unprotected depths and what FLOPROS lowers, with the 0.75 degree spread");
@@ -1135,21 +1144,21 @@ console.log("ok   method and limits wording");
     for (const s of raw.toString("latin1").matchAll(/<([0-9A-Fa-f]+)>\s*Tj/g)) pdfText += Buffer.from(s[1], "hex").toString("latin1");
   }
   pdfText = pdfText.replace(/\s+/g, "");
-  ok(METHOD.scale.includes("leaving out temperature rise") && METHOD.scale.includes("not counted"), "method scale: temperature rise is left out of the overall score");
-  ok(md.includes("overall score is its worst hazard, leaving out temperature rise (shown as an indicator)"), "text report: the opening says temperature rise is left out");
+  ok(METHOD.scale.includes("temperature rise (background warming)") && METHOD.scale.includes("not counted"), "method scale: temperature rise is left out of the overall score");
+  ok(md.includes("overall score is its worst hazard, leaving out temperature rise and sea level rise (shown as indicators)"), "text report: the opening says temperature rise is left out");
   const why = (md.split("## Why the High and Very high scores")[1] || "").split("\n## ")[0];
   ok(why.includes("Heat 5 Very high") && !why.includes("Warming"), "text report: the Why list names heat and has no Warming entry");
   ok(/\| Asset \|[^\n]*\| Warming \|/.test(md), "text report: the hazard score table keeps its Warming column");
   ok(A.P05.scores.temperature_rise.ssp585_2050.score >= 4, "Phoenix: Warming is High or above in 2050 SSP5-8.5, so the lists leave out a real High score");
   const phoenix = res.compact.assets.find((a) => a.name === "Phoenix logistics hub").high_hazards_2050_ssp585;
   ok(phoenix.includes("Extreme heat") && res.compact.assets.every((a) => !(a.high_hazards_2050_ssp585 || []).includes("Temperature rise")), "compact result: high_hazards_2050_ssp585 has no Temperature rise");
-  ok(res.compact.note.includes("Temperature rise is shown in the card but not counted in the overall score or in high_hazards_2050_ssp585"), "compact result: the note says temperature rise is not counted");
-  ok(csv.includes("leaving out temperature rise (Warming), which is shown but not counted"), "CSV footer: temperature rise is left out of the overall score");
-  ok(pdfText.includes("leavingouttemperaturerise(shownasanindicator)"), "PDF opening paragraph: temperature rise is left out of the overall score");
+  ok(res.compact.note.includes("Temperature rise and sea level rise are shown in the card but not counted in the overall score or in high_hazards_2050_ssp585"), "compact result: the note says temperature rise is not counted");
+  ok(csv.includes("leaving out temperature rise (Warming) and sea level rise (Sea level), which are shown but not counted"), "CSV footer: temperature rise is left out of the overall score");
+  ok(pdfText.includes("leavingouttemperatureriseandsealevelrise(shownasindicators)"), "PDF opening paragraph: temperature rise is left out of the overall score");
   const method = PAGES.method.replace(/\s+/g, " ");
   ok(method.includes("The five-band scale, the use of the highest hazard as the overall score, the split into acute and chronic hazards and the scenario set"), "methodology page: the line about the highest hazard is as before");
   ok(method.includes("Temperature rise is shown as an indicator and left out of the overall score. This is AFC's choice (December 2026), not taken from a published method"), "methodology page: says the exclusion is AFC's choice");
-  ok(method.includes("leaving out temperature rise, which is shown as an indicator of background warming but not counted"), "methodology page: the scale sentence says temperature rise is left out");
+  ok(method.includes("leaving out two indicators, which are scored and shown but not counted: temperature rise (background warming)"), "methodology page: the scale sentence says temperature rise is left out");
   console.log(`ok   temperature rise is not counted: ${passed - t0} text checks`);
 }
 // ---------------------------------------------------------------- demo page for the website
@@ -2107,7 +2116,8 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
         if (HAZARDS.find((z) => z.id === hazard).type === "chronic" && !h.family) {
           let e = null;
           try { hazardMapDraw(w, NO_LINES, { ...who, hazard, view: h.id }); } catch (x) { e = x; }
-          if (e instanceof NoView && e.message === "No Today map: changes are measured from 1995-2014") noView++;
+          const noMap = hazard === "sea_level_rise" ? "No Today map: read from the future coastal flood maps; for today see coastal flooding" : "No Today map: changes are measured from 1995-2014";   // c243
+          if (e instanceof NoView && e.message === noMap) noView++;
           continue;
         }
         const draw = hazardMapDraw(w, NO_LINES, { ...who, hazard, view: h.id }), p = parts(draw), got = colourAt(draw, p.point.cx, p.point.cy);

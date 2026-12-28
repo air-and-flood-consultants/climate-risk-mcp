@@ -4,12 +4,13 @@
 import { PDFDocument, StandardFonts, rgb, PDFString } from "pdf-lib";
 import { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows } from "./charts.js";
 import { SWAP } from "./ascii.js";
-import { HAZARDS, heatDays, toward0 } from "./hazards.js";
+import { HAZARDS, heatDays, toward0, noTodayText } from "./hazards.js";
 import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT, attributionFor } from "./config.js";
-import { LIMIT_HAZARDS, scenariosFor } from "./screen.js";
+import { LIMIT_HAZARDS, scenariosFor, orderLine } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
 import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
-import { unreadNote } from "./sums.js";
+import { unreadNote, mixedNote } from "./sums.js";
+import { jumpLine, jumpCount, LEFT_OPENING } from "./river.js";
 
 const hex = (h) => { const n = parseInt(h.replace("#", ""), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 const C = { blue: hex("#357CA2"), blueDark: hex("#2B6585"), blueLight: hex("#ABC9DE"), stripe: hex("#E6EDF4"), line: hex("#D9E3EB"),
@@ -135,16 +136,19 @@ export const PDF_CHARTS = [
   { file: "07-scenarios-rcp.png", make: (r) => chartScenarios(r, "rcp", { w: 520, h: 200 }) },
 ];
 
-// What the portfolio PDF says under its flags, and in their place when page 1's views have none (c036).
-export const PORTFOLIO_FLAG_COUNTS ="Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
+// What the portfolio PDF and the text report (c162) say under their flags, and what the PDF says in their place when page 1's views
+// have none (c036).
+export const PORTFOLIO_FLAG_COUNTS = "Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
 const PORTFOLIO_NO_FLAGS = "No view on page 1 uses data borrowed from another scenario or year. Flags for the other views are in the Notes columns of the Excel and CSV downloads.";
 
-// Whether a score's note means the view uses a value borrowed from another scenario or year (c036). Two kinds of note do not:
-// which river map the asset uses (written in every view, Today included) and the note that a scenario scored lower than another.
-const borrowedNote = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && !n.includes(": scored lower than under ");
+// Whether a score's note means the view uses a value borrowed from another scenario or year (c036). Three kinds of note do not:
+// which river map the asset uses (written in every view, Today included), that deep water beside it is left out (c220) and the
+// note that a scenario scored lower than another.
+const borrowedNote = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && !n.startsWith(LEFT_OPENING) && !n.includes(": scored lower than under ");
 
-// The flags of the portfolio PDF, for the views `H` of page 1: for each borrowed-value note, the views that carry it and the
-// located assets it applies to (in at least one of those views), in order of first sight over views, then assets, then hazards.
+// The flags of the portfolio PDF and the text report (c162), for the views `H` (page 1's in the PDF, every view in the report): for
+// each borrowed-value note, the views that carry it and the located assets it applies to (in at least one of those views), in order
+// of first sight over views, then assets, then hazards.
 export function portfolioFlags(r, H) {
   const located = r.assets.filter((a) => a.location), seen = new Map();
   for (const h of H) for (const a of located) for (const z of r.hazards) for (const n of hazardViewNotes(a, z.id, h.id).filter(borrowedNote)) {
@@ -156,7 +160,13 @@ export function portfolioFlags(r, H) {
   return { located: located.length, list: [...seen].map(([note, f]) => ({ note, views: [...f.views], assets: f.assets.size })) };
 }
 
-export async function buildPdf({ result: r, image, reportId, info, footerUrl }) {
+// The space added to the type size from line to line on the portfolio PDF's method pages, in place of para's 3 (c270), so that more
+// limits fit before a ninth page. 2.2 because the smallest type there, 8 points, then keeps the 10.2 points from line to line that
+// the notes beside the hazard PDFs' maps have as usually set (7.2 with 3). Size and width stay, so no line breaks at another word.
+const METHOD_GAP = 2.2;
+
+// If `stats` is an object it is filled with { pages, titles, end }, as buildHazardPdf does; `end` is the height the last line ends at.
+export async function buildPdf({ result: r, image, reportId, info, footerUrl, stats }) {
   const d = await makeDoc({ result: r, reportId, info });
   const { pdf, font, bold, clean, wrap, fit, text, newPage, para, chip, L, num, pc } = d;
   const Z = r.hazards, S = r.summary;
@@ -169,7 +179,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
   // ---------- page 1: overview
   newPage(info.title);
   // Size 7.8 and a gap of 5 (c036): the longer paragraph then costs the "Most exposed assets" list no row.
-  para(`${S.assets} asset${S.assets === 1 ? "" : "s"} screened, ${S.located} located. Scores run from 1 (Very low) to 5 (Very high) for each hazard; an asset's overall score is its highest hazard score, leaving out temperature rise (shown as an indicator). ${BASIS_NOTE}`, { width: image ? W * 0.5 : W, size: 7.8, color: C.muted });
+  para(`${S.assets} asset${S.assets === 1 ? "" : "s"} screened, ${S.located} located. Scores run from 1 (Very low) to 5 (Very high) for each hazard; an asset's overall score is its highest hazard score, leaving out temperature rise and sea level rise (shown as indicators). ${BASIS_NOTE}`, { width: image ? W * 0.5 : W, size: 7.8, color: C.muted });
   // The money figures not read, when there are some (c216), in the answer's words. It takes room from the list below.
   if (r.unread) para(unreadNote(r.unread), { width: image ? W * 0.5 : W, size: 7.8 });
   d.y -= 5;
@@ -212,8 +222,8 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     const b = S.by_horizon[h.id];
     d.y -= 12;
     text(viewLabel(h), vcol[0] + 2, d.y + 3, { size: 8 });
-    text(num(b.eal), vcol[1] + 2, d.y + 3, { size: 8 });
-    text(pc(b.ead_pct_of_value, 3), vcol[2] + 2, d.y + 3, { size: 8 });
+    text(S.mixed ? "n/a" : num(b.eal), vcol[1] + 2, d.y + 3, { size: 8 });              // no total in a mixed file (c257)
+    text(S.mixed ? "n/a" : pc(b.ead_pct_of_value, 3), vcol[2] + 2, d.y + 3, { size: 8 });
     text(String(Math.round((b.downtime_days || 0) * 10) / 10), vcol[3] + 2, d.y + 3, { size: 8 });
   }
   d.y -= 14;
@@ -225,7 +235,12 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     const p = S.pv[`${f}${k}`];
     return `${x.label} ${num(p.value_2050)} (${num(p.climate_value_2050)})`;
   })).join(" · ");
-  para(`Present value of losses ${r.var.startYear} to 2050, Green Book declining discount; total (of which climate change): ${pvLine}.`, { width: image ? tw : W, size: 7.8, color: C.muted });
+  // A mixed file has no present value across assets: the line that says why takes the paragraph's place (c257).
+  if (S.mixed) para(mixedNote(S.mixed), { width: image ? tw : W, size: 7.8 });
+  else para(`Present value of losses ${r.var.startYear} to 2050, Green Book declining discount; total (of which climate change): ${pvLine}.`, { width: image ? tw : W, size: 7.8, color: C.muted });
+  // Where a 90 m depth is not relied on (c220): a pointer only, so that the list below keeps its rows; the names are under Flags.
+  const jumps = jumpCount(r.assets);
+  if (jumps) para(`River flood, ${jumps} asset${jumps === 1 ? "" : "s"}: the 90 m map reads deep water that AFC does not rely on; see Flags.`, { width: image ? tw : W, size: 7.8 });
   d.y -= 8;
   text("Most exposed assets, 2050 under SSP5-8.5", M, d.y, { f: bold, size: 9.5, color: C.blueDark });
   d.y -= 4;
@@ -238,7 +253,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     chip(M, d.y, a.overall[F].score, 16, 12);
     const drivers = a.overall[F].drivers.map((dr) => Z.find((z) => z.id === dr).label).join(", ");
     text(fit(`${a.name}${a.country ? ` (${a.country})` : ""}`, bold, 8.5, tw * 0.44), M + 22, d.y + 3, { f: bold, size: 8.5 });
-    text(fit(`${drivers || "No hazard above Low"}; damage ${pc(a.risk.per[F].ead_pct)} a year`, font, 8, tw * 0.52), M + 22 + tw * 0.46, d.y + 3, { size: 8, color: C.muted });
+    text(fit(`${drivers || "No counted hazard above Low"}; damage ${pc(a.risk.per[F].ead_pct)} a year`, font, 8, tw * 0.52), M + 22 + tw * 0.46, d.y + 3, { size: 8, color: C.muted });
   }
   if (shown < worst.length) {
     d.y -= 9;
@@ -304,7 +319,9 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
     d.y = hy - 26;
   };
   newPage("Assets and scores");
-  para(`Overall scores for today and 2050; damage (% of value a year), downtime and working days lost to heat, and each hazard's score, for 2050 under SSP5-8.5 (very high emissions). Every scenario (SSP and RCP) and horizon to 2100 is in the Excel and CSV downloads.`, { color: C.muted });
+  para(`Overall scores for today and 2050; damage (% of value a year), downtime (floods: to full restoration) and working days lost to heat, and each hazard's score, for 2050 under SSP5-8.5 (very high emissions). Every scenario (SSP and RCP) and horizon to 2100 is in the Excel and CSV downloads.`, { color: C.muted });
+  const order = orderLine(r.assets);
+  if (order) para(order, { size: 8 });          // c178. The guard matters: para moves down a line even for ""
   d.y -= 6;
   tableHead();
   r.assets.forEach((a, i) => {
@@ -324,28 +341,32 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
 
   // ---------- method
   newPage("Method, sources and limits");
-  para(r.method.scale); d.y -= 4; para(SCORE_NOTE); d.y -= 4;
-  para(r.method.scenarios.replace("the card flags these", "page 1 stars them; see Flags")); d.y -= 4;
+  const set = (t, o) => para(t, { ...o, gap: METHOD_GAP });
+  set(r.method.scale); d.y -= 4; set(SCORE_NOTE); d.y -= 4;
+  set(r.method.scenarios.replace("the card flags these", "page 1 stars them; see Flags")); d.y -= 4;
   // The flags of the seven views of page 1 (c036), as the hazard PDF writes them, each with the number of assets it applies to.
-  para("Flags", { f: bold, size: 9, color: C.blueDark });
-  for (const f of flags.list) para(`* ${f.note} (${f.assets} of ${flags.located} asset${flags.located === 1 ? "" : "s"}): ${f.views.map((h) => h.short).join("; ")}`, { size: 8 });
-  para(flags.list.length ? PORTFOLIO_FLAG_COUNTS : PORTFOLIO_NO_FLAGS, { size: 8 });
+  set("Flags", { f: bold, size: 9, color: C.blueDark });
+  for (const f of flags.list) set(`* ${f.note} (${f.assets} of ${flags.located} asset${flags.located === 1 ? "" : "s"}): ${f.views.map((h) => h.short).join("; ")}`, { size: 8 });
+  set(flags.list.length ? PORTFOLIO_FLAG_COUNTS : PORTFOLIO_NO_FLAGS, { size: 8 });
+  const jump = jumpLine(r.assets);
+  if (jump) set(jump, { size: 8 });          // not borrowed data: no star
   d.y -= 4;
-  para(r.method.impacts); d.y -= 4; para(r.method.var); d.y -= 8;
+  set(r.method.impacts); d.y -= 4; set(r.method.var); d.y -= 8;
   for (const z of Z) {
     if (d.y < M + 60) newPage("Method, sources and limits (continued)");
-    para(`${z.label} (${z.type})`, { f: bold, size: 9, color: C.blueDark });
-    para(`${z.measure}. Bands 1 to 5: ${z.bands.join("; ")}.${z.impact ? ` Impact: ${z.impact}.` : ""} Source: ${z.source}.`, { size: 8.2 });
+    set(`${z.label} (${z.type})`, { f: bold, size: 9, color: C.blueDark });
+    set(`${z.measure}. Bands 1 to 5: ${z.bands.join("; ")}.${z.impact ? ` Impact: ${z.impact}.` : ""} Source: ${z.source}.`, { size: 8.2 });
     d.y -= 4;
   }
   d.y -= 4;
-  para("Data and licences", { f: bold, size: 9, color: C.blueDark });
-  para(r.attribution, { size: 8 });
+  set("Data and licences", { f: bold, size: 9, color: C.blueDark });
+  set(r.attribution, { size: 8 });
   d.y -= 4;
-  para("Limitations", { f: bold, size: 9, color: C.blueDark });
-  for (const t of r.method.limits) para(`- ${t}`, { size: 8.2 });
+  set("Limitations", { f: bold, size: 9, color: C.blueDark });
+  for (const t of r.method.limits) set(`- ${t}`, { size: 8.2 });
 
   finish(d, footerUrl);
+  if (stats && typeof stats === "object") Object.assign(stats, { pages: d.pages.length, titles: d.titles.slice(), end: d.y });
   return pdf.save();
 }
 
@@ -358,7 +379,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
 // Spec: Climate/specs/c004 (Formula, rules 1 to 5).
 // =====================================================================================================================
 export const HAZARD_PDF_SUBJECT = "Indicative physical climate risk screening of one asset for one hazard, today and in 2030, 2050 and 2100 under SSP and RCP scenarios";
-const NO_TODAY = "No Today score: changes are measured from 1995-2014";
+const noTodayScore = (z) => `No Today score: ${noTodayText(z)}`;    // chronic hazards: why the Today cell is empty
 const NO_FLAGS = "No view of this hazard uses data borrowed from another scenario or year.";
 const CYCLONE_SAME = "The cyclone score is held at today's in every view (tracks 1980 to 2024), so these squares repeat the Today map. The change is in the damage, from STORM's winds scaled by warming: see Figures on page 1.";
 
@@ -390,10 +411,13 @@ const impN = (k) => (s) => s.impact?.[k] ?? null;
 const DAMAGE_PCT = col("Damage, % of value a year", (s) => (s.impact?.ead ?? 0) * 100, fix(3));
 const DAMAGE_A_YEAR = col("Damage a year", (s, a) => (a.value ? (s.impact?.ead ?? 0) * a.value : null), (v) => Math.round(v).toLocaleString("en-GB"));
 const DOWNTIME = col("Downtime days a year", imp0("downtime_days"), fix(1));
+// The flood PDFs name what their days are (c186): Hazus's time to full restoration, as their method page says. A short label, so
+// that the header stays on one line. Cyclones and wildfire keep "downtime": a recovery time.
+const RESTORATION = col("Restoration days a year", imp0("downtime_days"), fix(1));
 export const FIGURES = {
   river_flood: null,                                                  // filled below: the same columns as coastal flood
   coastal_flood: [col("1-in-100 depth (m)", imp0("d100"), fix(1)), DAMAGE_PCT, col("Without defences", (s) => (s.impact?.ead_unprotected ?? s.impact?.ead ?? 0) * 100, fix(3)),
-    DAMAGE_A_YEAR, DOWNTIME, col("Days affected a year", imp0("days_affected"), fix(1))],
+    DAMAGE_A_YEAR, RESTORATION, col("Days affected a year", imp0("days_affected"), fix(1))],
   tropical_cyclone: [col("Hurricane-force passes within 100 km a year, 1980-2024", (s) => s.value ?? null, fix(2)),
     col("1-in-100 wind, 1-minute (m/s)", (s) => (s.impact?.w100 != null ? s.impact.w100 / 0.88 : null), whole), DAMAGE_PCT, DAMAGE_A_YEAR, DOWNTIME],
   wildfire: [col("Land burnt a year, 2001-2020 (%)", (s) => s.value ?? null, fix(2)), col("Fire weather days, x 1995-2014", impN("fwi_ratio"), fix(1)),
@@ -426,7 +450,7 @@ export function hazardPdfModel(result, asset, hazard) {
   const noteOf = Object.fromEntries(HORIZONS.map((h) => [h.id, hazardViewNotes(asset, hazard, h.id)]));
   const cell = (v, c) => ({ col: c, view: v, score: s(v)?.score ?? null, star: noteOf[v].length > 0 });
   const grid = GRID_ROWS.map((row, i) => ({ label: row.label,
-    cells: i === 0 ? [chronic ? { col: 0, view: "today", score: null, star: false, why: NO_TODAY } : cell("today", 0)] : row.views.map((v, j) => cell(v, j + 1)) }));
+    cells: i === 0 ? [chronic ? { col: 0, view: "today", score: null, star: false, why: noTodayScore(z) } : cell("today", 0)] : row.views.map((v, j) => cell(v, j + 1)) }));
   const why = KEY_HORIZONS.filter((v) => !(chronic && v === "today")).map((v) => {
     const x = s(v);
     return { view: v, label: HORIZON[v].short, score: x?.score ?? null, text: x ? x.text + (x.note ? `. ${x.note}` : "") : "No data at this location." };
@@ -475,25 +499,31 @@ export async function hazardPdfMaps(reader, asset, hazard) {
 }
 
 // A 7 x 7 legend swatch with its bottom left at (x, yy): an unfilled square for "outline" (dashed by the entry's `dash`), a short
-// line for "line", a dot for "circle", else a filled square (with a thin edge, so a white one shows).
+// line for "line", a dot for "circle", else a filled square (with a thin edge, so a white one shows), with a line from corner to
+// corner in `slash` when the entry has one.
 function swatch(d, e, x, yy) {
   const colour = hex(e.colour);
   if (e.shape === "outline") d.page.drawRectangle({ x, y: yy, width: 7, height: 7, borderColor: colour, borderWidth: 1, borderDashArray: e.dash });
   else if (e.shape === "line") d.page.drawLine({ start: { x, y: yy + 3.5 }, end: { x: x + 10, y: yy + 3.5 }, thickness: 2, color: colour });
   else if (e.shape === "circle") d.page.drawCircle({ x: x + 3.5, y: yy + 3.5, size: 3.2, color: colour });
   else d.page.drawRectangle({ x, y: yy, width: 7, height: 7, color: colour, borderColor: C.line, borderWidth: 0.5 });
+  if (e.slash) d.page.drawLine({ start: { x, y: yy }, end: { x: x + 7, y: yy + 7 }, thickness: 1, color: hex(e.slash) });
 }
 
+// The space added to the type size in each line of the column beside a map (pages 2 and 3 of the hazard PDF): 3 points, and
+// 2.5, then 2, only on a page that would otherwise lose a line (c208). AFC's own steps.
+const COLUMN_LEADS = [3, 2.5, 2];
+
 // The hazard PDF as bytes. `maps` is hazardPdfMaps' pair (null for a map that could not be drawn). If `stats` is an object it is
-// filled for the tests: { pages, titles, lowest: [y1, y2, y3], flagsMoved, dropped: [p2, p3], end }, `end` being where the
-// method text stops on the last page.
+// filled for the tests: { pages, titles, lowest: [y1, y2, y3], flagsMoved, dropped: [p2, p3], lead: [p2, p3], end }, `lead`
+// being the COLUMN_LEADS step each map page took and `end` where the method text stops on the last page.
 export async function buildHazardPdf({ result, asset, hazard, maps, reportId, info, footerUrl, stats }) {
   const m = hazardPdfModel(result, asset, hazard), z = hazardOf(hazard), views = hazardPdfViews(hazard);
   const d = await makeDoc({ result, reportId, info });
   d.pdf.setTitle(m.title); d.pdf.setSubject(HAZARD_PDF_SUBJECT);
   const { pdf, font, bold, text, newPage, para, chip, wrap, fit, L } = d;
   const HEAD = { f: bold, size: 9, color: C.blueDark };
-  const st = { pages: 0, titles: [], lowest: [0, 0, 0], flagsMoved: false, dropped: [0, 0] };
+  const st = { pages: 0, titles: [], lowest: [0, 0, 0], flagsMoved: false, dropped: [0, 0], lead: [0, 0] };
 
   // ---------- page 1: the summary
   newPage(fit(m.title, bold, 16, W - 184));
@@ -570,9 +600,10 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
       const ls = wrap("The map could not be drawn this time. The scores and figures are not affected.", font, 9, S - 40);
       ls.forEach((l, i) => text(l, x0 + (S - font.widthOfTextAtSize(d.clean(l), 9)) / 2, oy - S / 2 + (ls.length / 2 - i) * 12 - 9, { size: 9, color: C.muted }));
     }
-    // the right column: a list of lines, placed from the top, and any that would fall below y = 42 dropped
+    // the right column: a list of lines, placed from the top, each line of text taking its type size plus a COLUMN_LEADS step,
+    // and any that would still fall below y = 42 at the last step dropped
     const cx = x0 + S + 18, cwid = PW - M - cx, rows = [];
-    const add = (ls, o) => ls.forEach((t) => rows.push({ kind: "text", text: t, h: o.size + 3, ...o }));
+    const add = (ls, o) => ls.forEach((t) => rows.push({ kind: "text", text: t, ...o }));
     const gap = (h) => rows.push({ kind: "gap", h });
     if (map) { add(wrap(map.subtitle, font, 8, cwid), { x: cx, w: cwid, f: font, size: 8, color: C.muted }); gap(5); }
     rows.push({ kind: "asset", h: 14, size: 8.5 });
@@ -581,18 +612,26 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
     if (hazard === "tropical_cyclone" && k === 1) { add(wrap(CYCLONE_SAME, font, 7.5, cwid), { x: cx, w: cwid, f: font, size: 7.5, color: C.muted }); gap(5); }
     if (map) {
       add(["Legend"], { x: cx, w: cwid, f: bold, size: 9, color: C.blueDark });
-      for (const e of map.legend) wrap(e.label, font, 7.5, 262).forEach((t, i) => rows.push({ kind: "text", text: t, h: 10.5, x: cx + 13, w: 262, f: font, size: 7.5, color: C.muted, ...(i === 0 ? { swatch: e } : {}) }));
+      for (const e of map.legend) wrap(e.label, font, 7.5, 262).forEach((t, i) => rows.push({ kind: "text", text: t, x: cx + 13, w: 262, f: font, size: 7.5, color: C.muted, ...(i === 0 ? { swatch: e } : {}) }));
       gap(5);
       add(["Notes"], { x: cx, w: cwid, f: bold, size: 9, color: C.blueDark });
       map.note.forEach((n, i) => { if (i) gap(3); add(wrap(n, font, 7.2, cwid), { x: cx, w: cwid, f: font, size: 7.2, color: C.muted }); });
     }
-    let cy = oy, cut = rows.length;
-    const placed = [];
-    for (const [i, r] of rows.entries()) {
-      if (r.kind !== "gap" && cy - r.size < 42) { cut = i; break; }
-      placed.push({ r, top: cy }); cy -= r.h;
+    const place = (lead) => {                                             // the rows that fit, each with its top
+      const fits = [];
+      let cy = oy;
+      for (const r of rows) {
+        if (r.kind !== "gap" && cy - r.size < 42) break;
+        fits.push({ r, top: cy }); cy -= r.kind === "text" ? r.size + lead : r.h;
+      }
+      return fits;
+    };
+    let placed;
+    for (const lead of COLUMN_LEADS) {                                    // the first step at which every row fits, else the last
+      placed = place(lead); st.lead[k] = lead;
+      if (placed.length === rows.length) break;
     }
-    st.dropped[k] = rows.slice(cut).filter((r) => r.kind !== "gap").length;
+    st.dropped[k] = rows.slice(placed.length).filter((r) => r.kind !== "gap").length;
     if (st.dropped[k]) {                                                  // the last line kept says there was more
       const last = [...placed].reverse().find((p) => p.r.kind === "text");
       if (last) last.r.text = fit(`${last.r.text.replace(/\s+$/, "")}...`, last.r.f, last.r.size, last.r.w);

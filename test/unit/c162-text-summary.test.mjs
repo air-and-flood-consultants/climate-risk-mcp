@@ -53,7 +53,7 @@ const futures = HORIZONS.filter((h) => h.family).map((h) => h.id);
 {
   eq([times(md, BASIS_NOTE), times(md, SCORE_NOTE), md.includes("Damage and disruption come from published curves for the asset type.")], [1, 1, false],
     "c162: the report has the basis sentence and the score sentence once each, and the replaced sentence is gone");
-  ok(md.includes(`leaving out temperature rise (shown as an indicator). ${BASIS_NOTE}\n`), "c162: the sentence on the score scale stays, with the basis sentence after it");
+  ok(md.includes(`leaving out temperature rise and sea level rise (shown as indicators). ${BASIS_NOTE}\n`), "c162: the sentence on the score scale stays, with the basis sentence after it");
   ok(md.includes(`\n## Assets: overall score and impacts\nImpacts are a year, today and in 2050, SSP5-8.5.\n${SCORE_NOTE}\n\n| # | Asset |`), "c162: the score sentence is above the assets table, with an empty line between them");
 }
 
@@ -145,7 +145,7 @@ for (const h of HORIZONS) for (const a of full.assets) {
   ok(flagsOf(one).length > 1 && flagsOf(one).slice(1).every((l) => l.includes(" (1 of 1 asset): ")), "c162: one located asset reads \"1 of 1 asset\"");
 
   const none = reportText((await screen([{ ref: "X1", name: "Nowhere", value: "900000000", revenue: "5000000" }])).full);
-  eq([none.includes(STAR), flagsOf(none), portfolio(none).above, none.includes(UNVALUED)], [false, null, [], false], "c162: no asset located: no star line, no Flags, no line on values");
+  eq([none.includes(STAR), flagsOf(none), none.includes("## Portfolio by scenario and horizon"), none.includes(UNVALUED)], [false, null, false, false], "c162: no asset located: no star line, no Flags, no portfolio section (c178), no line on values");
 }
 
 // ---------------------------------------------------------------- 5. part-filled and unvalued lists

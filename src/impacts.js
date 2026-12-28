@@ -9,7 +9,7 @@
 //   wind damage      Emanuel (2011) impact function with Eberenz et al. (2021) regional v_half (TDR calibration)
 //   wind downtime    FEMA Hazus Hurricane Technical Manual 4.2.3, loss-of-use curve and Table 8-15 multipliers
 //   heat             Foster et al. (2021) physical work capacity versus WBGT, shifted by work intensity (AFC assumption)
-//   wildfire         USDA Forest Service Wildfire Risk to Communities response function; 11% loss given fire (assumption)
+//   wildfire         11% loss given fire, an AFC screening assumption (METHODOLOGY section 5)
 //   discounting      HM Treasury Green Book declining schedule (VAR.discount in config.js)
 import { VAR } from "./config.js";
 
@@ -171,10 +171,12 @@ function depthAt(rp, depths) {
 }
 
 // depths: metres at FLOOD_RPS (null = no data, treated as dry). protection: return period the defences hold to
-// (0 = none). duration: days a flood lasts at the asset (assumption: river 3, coastal 1).
-export function floodImpact(depths, { cls, region, protection = 0, duration = 3 }) {
+// (0 = none). duration: days a flood lasts at the asset (assumption: river 3, coastal 1). d200: the 200-year depth where it is
+// known (the 90 m river map); else it is read between the 100 and 1000-year depths, as a protection standard is (c085). It goes
+// into dr200 only, never into the integration: 200 years is not one of FLOOD_RPS.
+export function floodImpact(depths, { cls, region, protection = 0, duration = 3, d200 = null }) {
   const d = depths.map((x) => (x > 0 ? x : 0));
-  if (!d.some((x) => x > 0)) return { ead: 0, ead_unprotected: 0, downtime_days: 0, days_affected: 0, dr100: 0, d100: 0, protection };
+  if (!d.some((x) => x > 0)) return { ead: 0, ead_unprotected: 0, downtime_days: 0, days_affected: 0, dr100: 0, dr200: 0, d100: 0, protection };
   const pts = (useProt) => {
     const S = useProt ? protection : 0;
     const out = [];
@@ -198,6 +200,8 @@ export function floodImpact(depths, { cls, region, protection = 0, duration = 3 
     ead: prot.ead, ead_unprotected: unprot.ead,
     downtime_days: prot.downtime, days_affected: prot.pAffected * duration,
     d100, dr100: protection >= 100 ? 0 : floodDamageRatio(d100, cls.occ, region), protection,
+    // never less than at 100 years: a rarer flood can't be the shallower one, so a fall in the maps is a fault of the maps
+    dr200: protection >= 200 ? 0 : floodDamageRatio(Math.max(d100, d200 ?? depthAt(200, d)), cls.occ, region),
   };
 }
 
@@ -240,29 +244,39 @@ export function shiftedRp(r, t, Ah) {
 
 // River depths (m) at FLOOD_RPS for one layer of one asset: J is the asset's 90 m depths at JRC_RPS (m), Ah the Aqueduct
 // 1980 depths and As the layer's, both at FLOOD_RPS (null as 0, each made non-decreasing). Also the return period read
-// at each, and whether Aqueduct maps no river flood here (so the layer equals today's 90 m depths).
+// at each, whether Aqueduct maps no river flood here (so the layer equals today's 90 m depths), and d200, the 200-year
+// depth by the same rule (c085): today the mapped one, else read at the return period that 200 years shifts to.
 export function jrcRiverDepths(J, Ah, As) {
   const H = runMax(Ah.map(nz)), S = runMax(As.map(nz));
   const no_change = H.every((x) => !(x > 0));
   const same = S.every((x, i) => x === H[i]);
   const rho = FLOOD_RPS.map((r, i) => (no_change || same ? r : shiftedRp(r, S[i], H)));
-  return { depths: rho.map((x) => jrcDepthAt(x, J)), rho, no_change };
+  const rho200 = no_change || same ? 200 : shiftedRp(200, depthAt(200, S), H);
+  return { depths: rho.map((x) => jrcDepthAt(x, J)), rho, no_change, d200: jrcDepthAt(rho200, J) };
 }
 
 // ---------------------------------------------------------------- tropical cyclone wind
-// Eberenz et al. (2021) regions and v_half (m/s, TDR calibration); v_thresh 25.7 m/s, 1-minute sustained wind.
+// Eberenz et al. (2021): v_half (m/s, 1-minute wind) is Table A2, column (c), p. 410; v_thresh 25.7 m/s.
+// Countries: NA2, NI, SI, WP2, WP3 and WP4 are Table A1's lists (p. 409), and a place it does not list is ROW, the paper's global fit. AFC's
+// exceptions: Mayotte (YT, and the box below) is SI. Not yet as Table A1: NA1, OC, and PG and TL in WP1 (c255; METHODOLOGY section 5).
 const TC_REGION = [
   ["NA2", ["US", "CA"], 89.2],
-  ["NI", ["BD", "IN", "MM", "PK", "LK", "OM", "YE", "MV"], 70.8],
+  ["NI", ["AF", "AM", "AZ", "BH", "BD", "BT", "DJ", "ER", "ET", "GE", "IN", "IR", "IQ", "IL", "JO", "KZ", "KW", "KG", "LB", "MV", "MN", "MM", "NP", "OM",
+    "PK", "QA", "SA", "SO", "LK", "SY", "TJ", "TM", "UG", "AE", "UZ", "YE"], 70.8],
   ["WP2", ["PH"], 188.4],
   ["WP3", ["CN"], 112.8],
-  ["WP4", ["HK", "JP", "MO", "KR", "TW", "KP"], 190.5],
-  ["WP1", ["VN", "TH", "MY", "ID", "KH", "LA", "SG", "BN", "TL", "PG"], 66.4],
-  ["SI", ["MG", "MZ", "MU", "RE", "KM", "SC", "ZA", "TZ", "YT"], 52.4],
+  ["WP4", ["HK", "JP", "MO", "KR", "TW"], 190.5],
+  ["WP1", ["VN", "TH", "MY", "ID", "KH", "LA", "TL", "PG"], 66.4],
+  ["SI", ["KM", "CD", "SZ", "MG", "MW", "ML", "MU", "MZ", "ZA", "TZ", "ZW", "YT"], 52.4],
   ["OC", ["AU", "NZ", "FJ", "VU", "NC", "SB", "TO", "WS", "PF", "CK", "NU", "TV", "KI", "FM", "MH", "PW", "GU", "MP", "AS", "WF"], 64.1],
 ];
-export function tcRegion(iso, subregion) {
-  const c = String(iso || "").toUpperCase();
+// The region of one asset: iso its country code, subregion its map subregion, place the name the map gives its square, lat and lon the point.
+export function tcRegion(iso, subregion, { place, lat, lon } = {}) {
+  let c = String(iso || "").toUpperCase();
+  // the map draws Somaliland apart, with no country code: it counts as Somalia
+  if (!c && place === "Somaliland") c = "SO";
+  // Mayotte also where the country is France or there is none (AFC's box, edges included: the only French land in it)
+  if ((!c || c === "FR") && lat >= -14 && lat <= -12 && lon >= 44 && lon <= 46) c = "YT";
   for (const [name, list, vh] of TC_REGION) if (list.includes(c)) return { name, v_half: vh };
   if (/Caribbean|Central America/.test(String(subregion || "")) || ["MX", "BZ", "GT", "HN", "SV", "NI", "CR", "PA", "BS", "BM"].includes(c)) return { name: "NA1", v_half: 66.3 };
   return { name: "ROW", v_half: 110.1 };
@@ -292,7 +306,7 @@ export function damageDowntimeDays(lossRatio, cls) {
 export function windImpact(winds10, { cls, vHalf, stormsPerYear = 0, closureDays = 2 }) {
   const ok = winds10 && winds10.some((w) => w > 0);
   const daysAffected = (stormsPerYear || 0) * closureDays;
-  if (!ok) return { ead: 0, downtime_days: 0, days_affected: daysAffected, w100: null, dr100: 0 };
+  if (!ok) return { ead: 0, downtime_days: 0, days_affected: daysAffected, w100: null, dr100: 0, dr200: 0 };
   const pts = STORM_RPS.map((rp, i) => {
     const v = (winds10[i] || 0) / 0.88;
     const dr = windDamageRatio(v, vHalf);
@@ -300,8 +314,9 @@ export function windImpact(winds10, { cls, vHalf, stormsPerYear = 0, closureDays
   });
   const ead = integrate([{ p: 0.5, v: 0 }, ...pts.map((x) => ({ p: x.p, v: x.dr }))]);
   const dt = integrate([{ p: 0.5, v: 0 }, ...pts.map((x) => ({ p: x.p, v: x.dt }))]);
-  const i100 = STORM_RPS.indexOf(100);
-  return { ead, downtime_days: dt, days_affected: daysAffected, w100: winds10[i100] || 0, dr100: pts[i100].dr };
+  const i100 = STORM_RPS.indexOf(100), i200 = STORM_RPS.indexOf(200);
+  return { ead, downtime_days: dt, days_affected: daysAffected, w100: winds10[i100] || 0, dr100: pts[i100].dr,
+    dr200: Math.max(pts[i100].dr, pts[i200].dr) };   // never less than at 100 years, where a wind falls or is missing at 200 (c085)
 }
 
 // ---------------------------------------------------------------- heat and work capacity
@@ -343,7 +358,7 @@ export function heatImpact(c, cls) {
 }
 
 // ---------------------------------------------------------------- wildfire
-export const FIRE_LOSS = 0.11;         // loss given fire at the asset (USFS response function x built-up share, assumption)
+export const FIRE_LOSS = 0.11;         // loss given fire at the asset: an AFC screening assumption (METHODOLOGY section 5)
 export function fireImpact(bp, cls, evacuationDays = 5) {
   if (!(bp > 0)) return { ead: 0, downtime_days: 0, days_affected: 0, bp: bp || 0 };
   return { ead: bp * FIRE_LOSS, downtime_days: bp * damageDowntimeDays(FIRE_LOSS, cls), days_affected: bp * evacuationDays, bp };

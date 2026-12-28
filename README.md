@@ -37,12 +37,13 @@ on the Air & Flood Consultants website.
   RCP4.5 and RCP8.5 (CMIP5).
 - **Scores you can explain.** Every hazard is banded 1 (Very low) to 5 (Very high) from a named physical measure,
   such as the depth of a 1-in-100-year flood or days a year above 35 C, with the value and data source behind it.
-- **Impacts.** Expected annual damage as a share of value (flood, cyclone wind, wildfire), downtime days, days
-  affected and working days lost to heat, from published damage and disruption curves for the asset type.
+- **Impacts.** Expected annual damage as a share of value (flood, cyclone wind, wildfire), downtime days (for floods,
+  to full restoration), days affected and working days lost to heat, from published damage and disruption curves for
+  the asset type (wildfire damage is one loss rate that AFC assumes).
 - **Value at risk.** With asset values (and optionally revenue): annual losses and the present value of losses to
   2050 and 2100 for each scenario, discounted at the HM Treasury Green Book declining rate. The card shows the
-  climate change part beside each total; the files and text report also give the sums undiscounted and a 1-in-100
-  event damage for each asset.
+  climate change part beside each total; the files and text report also give the sums undiscounted and a 1-in-100 and a
+  1-in-200 event damage for each asset.
 - **Portfolio summary.** Assets and share of value at High or above for every view, the physical risk metric asked
   for by IFRS S2 paragraph 29(c).
 - **Interactive report and files.** The result card as a web page you can open from Claude Code, Codex or any client:
@@ -97,8 +98,9 @@ claude mcp add climate-risk -- npx -y github:air-and-flood-consultants/climate-r
 
 Air & Flood Consultants publishes this engine as the **Climate Risk Screener** app for ChatGPT, with an interactive
 result card: a world map coloured by risk, a sortable table, charts, CSV or Excel upload of up to 250 assets, and
-downloads. It has been submitted to OpenAI and will appear in the ChatGPT app directory once review is complete.
-Until then, ChatGPT users with developer mode turned on can add the hosted endpoint as a custom connector.
+downloads. It is in the ChatGPT app directory:
+[Climate Risk Screener](https://chatgpt.com/plugins/plugin_asdk_app_6b12da079ec08191b78168de14289c40). ChatGPT users with
+developer mode turned on can also add the hosted endpoint as a custom connector.
 
 ### OpenAI Codex
 
@@ -166,7 +168,7 @@ Excel, PDF and CSV files. An excerpt of the Markdown, for three assets (real out
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Canary Wharf office | United Kingdom | 2 Low | 3 Medium | 5 Very high | Wildfire, Drought | 0.000% → 0.000% | 0.0 → 0.0 |
 | 2 | Phoenix logistics hub | United States | 5 Very high | 5 Very high | 5 Very high | Heat | 0.072% → 0.102% | 35.1 → 42.9 |
-| 3 | Rotterdam port warehouse | Netherlands | 2 Low | 3 Medium | 4 High | Wildfire, Drought, Sea level | 0.006% → 0.010% | 0.0 → 0.0 |
+| 3 | Rotterdam port warehouse | Netherlands | 2 Low | 3 Medium | 4 High | Wildfire, Drought | 0.006% → 0.010% | 0.0 → 0.0 |
 
 > **Why the High and Very high scores (2050, SSP5-8.5)**
 > - **Phoenix logistics hub**: River flood 4 High (1.4 m deep in a 1-in-100-year river flood); Heat 5 Very high
@@ -187,7 +189,7 @@ One read-only tool, `screen_climate_risk`. Pass up to 60 assets a call (the Chat
 | `latitude`, `longitude` | one of these or `address` | Decimal degrees |
 | `address`, `city`, `country` | one of these or coordinates | Looked up on OpenStreetMap Nominatim (25 a screening at most) |
 | `type` | no | Office, retail, hotel, hospital, clinic, care or nursing home, residential, data centre, warehouse and logistics, industrial or agricultural (free text is matched to these); sets the damage curves and heat work intensity. Give the kind of asset, not its name: free text is matched in a fixed order, so a name such as "Millennium House office" can match an earlier class (here residential, from "house"). A bare "DC" is not read as a data centre, as it often means distribution centre: write "data centre" or "distribution centre". A type the engine does not recognise is screened as an office and shown as "Office (assumed: type not recognised)"; with no type it shows "Office (assumed: no type given)". |
-| `value` | no | Asset value in any currency, for damage in money and the share of value at risk |
+| `value` | no | Asset value in any currency, for damage in money and the share of value at risk. The damage share is applied to the whole figure: a building-only value leaves out equipment and contents, and a value that includes land counts damage to the land too. The closest match to the flood and wind curves is buildings with their equipment and contents, without land. Use the same kind of value for every asset (METHODOLOGY section 5) |
 | `revenue` | no | Annual revenue, rent or net operating income (same currency, above zero), to value disruption |
 | `ref` | no | Your own asset ID |
 
@@ -200,10 +202,10 @@ One read-only tool, `screen_climate_risk`. Pass up to 60 assets a call (the Chat
 | Tropical cyclones | Hurricane and typhoon-force passages within 100 km, 1980-2024; damage from wind return periods | NOAA IBTrACS, STORM |
 | Wildfire | Share of the land within about 25 km burnt each year; damage damped where people live densely and scaled by fire weather | GFED5, Quilcaille et al. 2023, GPW v4 |
 | Extreme heat | Days above 35 C or with a heat index of 39 C or more; working days lost | World Bank CCKP CMIP6, IPCC AR6 Atlas CMIP5 |
-| Temperature rise | Change in mean annual temperature from 1995-2014 | CCKP CMIP6, AR6 Atlas CMIP5 |
+| Temperature rise | Change in mean annual temperature from 1995-2014; shown, not counted in the overall score | CCKP CMIP6, AR6 Atlas CMIP5 |
 | Changing rainfall | Change in annual rainfall or in the wettest 5 days | CCKP CMIP6, AR6 Atlas CMIP5 |
 | Drying and drought | Change in SPEI-12 and the longest dry spell | CCKP CMIP6 |
-| Sea level rise | Coastal 1-in-100-year flood area with sea level rise, local projected rise | Aqueduct coastal maps, NASA / IPCC AR6 via CCKP |
+| Sea level rise | Coastal 1-in-100-year flood area with sea level rise, local projected rise; shown, not counted in the overall score | Aqueduct coastal maps, NASA / IPCC AR6 via CCKP |
 
 Every band, threshold, curve and source, with the checks made against historical events, is in
 [docs/METHODOLOGY.md](docs/METHODOLOGY.md). Licences and attributions are in [DATA-LICENCES.md](DATA-LICENCES.md).
@@ -220,7 +222,7 @@ over the same years. It is measured from each dataset's baseline (1980 for the f
 has already happened, and for coastal flooding the land subsidence in the future maps. The undiscounted sum has no
 discount rate. The 1-in-100 event damage is the damage from the worst of the 1-in-100-year river flood, coastal flood and
 cyclone wind at the asset (after flood protection), a single severe event rather than an annual average, and is not
-added across hazards or assets. Portfolio figures are simple
+added across hazards or assets; the files give the same figure at 1 in 200 years beside it. Portfolio figures are simple
 sums and do not model one event hitting several assets.
 
 ## Using it for TCFD, ISSB IFRS S2, CSRD ESRS E1 and ESG reporting
@@ -248,19 +250,27 @@ local knowledge, and commission site assessments where the screening points to h
   has no land subsidence. The flood scores use the mapped depths. FLOPROS protection standards, not the defences at a
   site, lower only the damage, downtime and days affected; on the coast they apply only where FLOPROS records a standard
   within 0.75 degree. A Very low coastal score means only that the 1 km map shows no 1-in-100-year flood at the point or
-  within about 1 km. It can miss low built-up coasts, so check the national or local flood map.
+  within about 1 km. It can miss low built-up coasts, and a wet square can be too shallow, so check the national or
+  local flood map.
 - Small rivers and streams are not in the river flood maps: the 90 m map (JRC) models rivers that drain more than
   500 km2, and the 1 km map (WRI Aqueduct) only rivers above a size threshold. A Very low river score can mean the river
   is not modelled. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level
   mapping, flat lowland rivers (no backwater) or the effect of bridges, levees and weirs. Future flood damage assumes
   defences are raised to keep today's standard.
 - Wind covers tropical cyclones only; extratropical windstorms such as the European winter storms are not modelled.
+- Hail, extreme cold, landslides and ground movement under the building (shrink-swell clay, mining, sinkholes) are not
+  screened either. The scores say nothing about them.
 - Today's count of days above 35 C is for a square of about 25 km and can be lower than a weather station in it records. A
   Very low or Low heat score does not show that such days are rare at the site: check the national weather service's record.
 - Projections are ensemble medians; individual models and years vary widely around them.
-- Damage and disruption use generic curves for the asset type. Flood damage assumes no raised floor, 40% of the value never
-  damaged, and defences that hold to their standard; METHODOLOGY section 5 shows how much each matters. Treat results as
-  orders of magnitude for comparing assets.
+- The rainfall score uses annual rainfall and the wettest 5 days, a multi-day total and not a measure of short downpours.
+  Published research points to short heavy rain increasing; the tool does not estimate that change. The change in the
+  wettest 5 days may read low; METHODOLOGY section 7 gives the check.
+- Damage and disruption use generic curves for the asset type (wildfire damage is one loss rate that AFC assumes). Flood
+  damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard; METHODOLOGY
+  section 5 shows how much each matters. Treat results as orders of magnitude for comparing assets.
+- Damage, downtime and value at risk are the asset's own. Losses at suppliers, customers, utilities or other sites, or
+  from a cut access road, power or water supply, are left out.
 - Known weak spots, such as built-up coastal cities on the 1 km coastal maps and landscape fire near cities, are listed
   in [the methodology](docs/METHODOLOGY.md#7-known-weak-spots). Help fixing them is very welcome.
 
@@ -329,6 +339,13 @@ The reply has `structured` (every asset, hazard and view as JSON) and `text` (a 
 An asset that was not scored has a `problem`, and a `refused_point` where the point is known; its `precision` is null when
 the numbers cannot be a point.
 
+A `value` or `revenue` sent as text can carry a currency mark (`"GBP 1,000,000"`), and an asset can carry a `currency`,
+or a `value_currency` and a `revenue_currency`, which come first.
+The reply then has `value_currency` and `revenue_currency` on the asset. Where no single currency fits all the figures, the
+money totals in `summary` are null and `summary.mixed` gives the `currencies` found and the number of `assets` with a value
+and a revenue that no single currency fits. `currencies` names at most six; where there are more, the word `"others"`
+follows them and is not a currency. Nothing is converted.
+
 `POST /api/flood-window` with `{"lat": 51.952, "lon": 4.045}` returns the 1-in-100-year flood depths round one point,
 which the result card draws as its flood layer: a 41 x 41 window of the 1 km flood cells (about 38 km north to south),
 river and coastal, for all 7 flood layers, as base64 bytes in tenths of a metre (0 dry, or no tile for that 2 degree
@@ -341,8 +358,9 @@ Where the server has the 90 m river tiles (the optional `FLOOD_JRC` binding), th
 river score reads (`river_map`: "JRC 90 m" or "Aqueduct 1 km"). For the 1 km map it says why (`river_map_reason`, and
 `river_note` in words). For the 90 m map it adds `river90`: a 41 x 41 window of the 90 m cells (about 3.8 km north to
 south) with the same kind of fields, `river` as base64 bytes (255 also for a cell whose depths are not used) and `mask`,
-one flag byte a cell (1 spurious depths, 2 permanent water, 4 not modelled or outside the map). `river` and `coastal`
-above stay the 1 km windows. That reply is about 55 kB.
+one flag byte a cell (1 spurious depths, 2 permanent water, 4 not modelled or outside the map, 8 a cell whose depth AFC
+does not rely on, though its byte in `river` is still the depth). `river` and `coastal` above stay the 1 km windows. That
+reply is about 55 kB.
 
 `POST /api/hazard-window` with `{"lat": 25.7617, "lon": -80.1918, "hazard": "extreme_heat"}` returns AFC's band for each
 square of the 17 x 17 window of 0.25 degree climate cells round that point (about 470 km north to south), which the
@@ -361,7 +379,8 @@ kept for 24 hours. An asset with no usable point is not looked up here: it keeps
 if none was sent. The engine's own reason is given instead where a `refused_point` came with no `problem`, or where the
 asset's own `latitude` and `longitude` are out of range. An optional `"unread"` (`{"count": 1, "first": "12 mdr kr"}`, as
 `/api/screen` answers it when a value or revenue was not read) makes the CSV, workbook, PDF and ZIP say so; a count that is
-not a whole number from 1 to 500, or a `first` with no text, is ignored.
+not a whole number from 1 to 500, or a `first` with no text, is ignored. An asset's optional `value_currency` and
+`revenue_currency` (as `/api/screen` answers them) say which currency each figure is in.
 With `"format": "hazard-pdf"` it makes the PDF of one asset and one hazard:
 `{"format": "hazard-pdf", "hazard": "coastal_flood", "assets": [{"name": "Rotterdam DC", "latitude": 51.952, "longitude": 4.045, "type": "warehouse", "value": 22000000}]}`.
 Send exactly one located asset and one of the nine hazard ids (`river_flood`, `coastal_flood`, `tropical_cyclone`, `wildfire`,
@@ -395,7 +414,7 @@ npm run test:unit
 npm run test:stdio
 ```
 
-The unit suite (no network once the tiles are there) pins a few of the scores of a 12-asset sample portfolio on six
+The unit suite (no network once the tiles are there) pins a few of the scores of a 12-asset sample portfolio on five
 continents exactly, holds a few more to lower bounds and checks rules that every asset must meet; it also checks the
 impact curves against published reference values, and covers the exports, the HTTP API and MCP for both card and text
 clients. `npm run test:e2e` runs the official MCP client against a running Worker.

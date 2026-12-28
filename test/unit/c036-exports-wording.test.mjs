@@ -22,7 +22,7 @@ const full = res.full;
 const URL_ = "https://example";
 const INFO = { title: "Climate risk screening", subject: "s", creator: "c" };
 
-const BASIS = "Damage and disruption are expected annual figures from generic published curves, before insurance and any measures at the site itself; flood losses allow for the regional protection standard, where there is one. Money is in the currency of the values given. Indicative screening, not a site-specific assessment or loss estimate.";
+const BASIS = "Damage and disruption are expected annual figures from generic published curves (wildfire: an assumed loss rate), before insurance and any site measures; flood losses allow for any regional protection standard. Money is in the currency of the values given. Indicative screening, not a site-specific assessment or loss estimate.";
 const SCORE = "A score rates the hazard at the point. Damage is worked out separately: for floods, from curves for the asset's type and continent, after the protection standard; for cyclones, from modelled winds and a regional curve, where the score counts past storms. Only flooding, cyclones and wildfire have a damage figure, so a High score for heat or drought adds no damage. A High score can therefore sit beside a small damage figure, and the reverse.";
 eq([BASIS_NOTE, SCORE_NOTE], [BASIS, SCORE], "c036: the two texts are the spec's, word for word");
 
@@ -92,12 +92,13 @@ const pdf = await pdfOf(full);
 }
 
 // ---------------------------------------------------------------- 2. the Impacts sheet
-const IMPACT_HEAD = ["Asset", "View", "Hazard", "Score", "What it means", "Expected annual damage %", "Damage % without defences", "Downtime days a year", "Days affected a year",
-  "Working days lost to heat", "1-in-100 flood depth (m)", "Damage % in a 1-in-100 event after flood protection", "Protection (1 in N years)", "1-in-100 wind, 1-minute (m/s)", "Longest dry spell (days)", "Notes"];
-const LETTERS = "ABCDEFGHIJKLMNOP".split("");
+const IMPACT_HEAD = ["Asset", "View", "Hazard", "Score", "What it means", "Expected annual damage %", "Damage % without defences", "Downtime days a year (floods: to full restoration)", "Days affected a year",
+  "Working days lost to heat", "1-in-100 flood depth (m)", "Damage % in a 1-in-100 event after flood protection", "Protection (1 in N years)", "1-in-100 wind, 1-minute (m/s)", "Longest dry spell (days)",
+  "Damage % in a 1-in-200 event at this asset, after flood protection, to two significant figures", "Notes"];     // c085: last before Notes
+const LETTERS = "ABCDEFGHIJKLMNOPQ".split("");
 {
   const rd = (v, n) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** n) / 10 ** n);
-  eq(LETTERS.map((c) => xlsx.impacts[0].cells[c]), IMPACT_HEAD, "c036: Impacts headers, A to M where they were and the two new columns before Notes");
+  eq(LETTERS.map((c) => xlsx.impacts[0].cells[c]), IMPACT_HEAD, "c036: Impacts headers, A to M where they were and the two new columns before Notes, then c085's");
   const want = [];
   for (const a of full.assets) {
     if (!a.scores) continue;
@@ -106,11 +107,14 @@ const LETTERS = "ABCDEFGHIJKLMNOP".split("");
       if (!s) continue;
       const m = s.impact || {}, flood = z.id === "river_flood" || z.id === "coastal_flood", dry = z.id === "drought";
       const affected = m.days_affected != null ? rd(m.days_affected, 2) : null;
+      // c085: two significant figures, never below the 1-in-100 beside it
+      const tail = a.risk?.per[h.id]?.by[z.id], p100 = rd(tail?.dr100_pct, 4);
+      const p200 = tail?.dr200_pct == null ? null : Math.max(rd(Number(tail.dr200_pct.toPrecision(2)), 3), p100);
       want.push([a.name, h.label, z.label, s.score, s.text + (s.note ? `. ${s.note}` : ""), m.ead != null ? rd(m.ead * 100, 4) : null,
         m.ead_unprotected != null && m.ead_unprotected !== m.ead ? rd(m.ead_unprotected * 100, 4) : null, m.downtime_days != null ? rd(m.downtime_days, 2) : null,
         dry ? null : affected, m.lost_days != null ? rd(m.lost_days, 2) : null, flood ? m.d100 ?? null : null, rd(a.risk?.per[h.id]?.by[z.id]?.dr100_pct, 4),
         (z.id === "river_flood" ? a.region?.river_protection : z.id === "coastal_flood" ? a.region?.coastal_protection : null) || null,
-        z.id === "tropical_cyclone" && m.w100 ? Math.round(m.w100 / 0.88) : null, dry ? affected : null, (s.notes || []).join("; ") || null]);
+        z.id === "tropical_cyclone" && m.w100 ? Math.round(m.w100 / 0.88) : null, dry ? affected : null, p200, (s.notes || []).join("; ") || null]);
     }
   }
   const got = xlsx.impacts.slice(1).map((r) => LETTERS.map((c) => r.cells[c] ?? null));
