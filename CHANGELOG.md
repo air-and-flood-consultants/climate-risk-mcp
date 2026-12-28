@@ -2,6 +2,62 @@
 
 ## Unreleased
 
+### Changed: postal code and `Street 1` columns are read, and an address not found can go to a district's centre (c231)
+
+**A file without coordinates can now place some assets elsewhere, so their figures change, and can leave some unplaced
+that were placed before.** No score, band, curve, constant or tool definition changes. These rules are AFC's own
+(`docs/METHODOLOGY.md`, section 2).
+
+- **The names.** Where no other column gives the address, the upload box reads `Street 1`, `Street1`, `Postal code`,
+  `Post code`, `Zip code`, `Zipcode` or `PostalCode` (OED), in that order. A column with no filled cell is not taken, but
+  one filled cell is enough. Where a file has both an address and a postal code column, only the first is read. This
+  replaces the line under c196 below that `Postal code`, `Post code`, `Street 1` and `Street1` "are still not read".
+- **Postal codes,** from one of these columns or from a `Zip` or `Postcode` column, are used only through a match that
+  the service itself calls a postal code. `1012 AB` under `Postcode` was placed at a house in Alberta and is now not
+  located.
+- **A postal code with no town and no country** is located if the code the service returns has a letter and a digit and
+  is found in one country only. So `SW1A 1AA` is located again; `75008` is still not.
+- **Address not found.** The town alone is looked up, also where the search for the address gave nothing or only a
+  region. Where the town is a city, town or village, or a district that the service calls a suburb, neighbourhood,
+  quarter, subdivision or city district, its centre is used and the result says "address not found"
+  ("district centre (address not found)" for a district).
+- **The country.** A search is limited to the country given only where the service files places under that country's
+  code, and the town is then searched in that country. The country column is read as a country: two letters that are a
+  country's code are searched there, even where they are also a state's (`CA` is Canada, `IN` is India). For a country
+  filed under another code, such as Hong Kong or Puerto Rico, the country is searched as a word, with one search fewer.
+- **Rows with coordinates** are placed by them, as before. A code from one of the new columns now shows as their address
+  in the result and the downloads, and names a row that has no name.
+- **Searches:** still at most three an address. A row from one of the new columns can need up to three, where its town
+  alone was searched before. The upload box now says "about one to four seconds each" and shows the longer waiting time,
+  and says when rows are placed by postal code.
+
+**By kind of town: what is lost.** A row located before, and right or roughly right, that can now be not located or move
+more than 30 km:
+
+1. The town alone is a county, a road, an airport, a station, a building or anything else that is no settlement or
+   district, and the address or code is not found: not located. `Athens` given as `EL` is one of these: it was placed at
+   a shop.
+2. A street that fits several places about equally well, none in or near the town: not located, where a file whose
+   address column was not read got the town's centre (`Jefferson Avenue` in Newport).
+3. A street found only in another place of the town's name, or of a longer form of it: the row goes there, which can be
+   in another country (a street of Richmond, California, for Richmond, `CA`). A match that is itself a city, town or
+   village is not checked.
+4. The town is not in the country given, the service holds that country, and the address is not found or its match does
+   not name the town: the row is not located (`Belfast` given as Ireland; not Hong Kong) or, where that country has
+   another place of the town's name, is put there, marked "address not found" (`Walgrove Avenue`, Venice, `CA` was
+   placed in Los Angeles and now goes to a hamlet in Alberta). A state's letters that are also a country's code count
+   as the country: Atlanta, given as `GA` (Gabon), with an address that is not found, was at the city's centre and is now
+   not located.
+5. One of the added searches fails: "didn't respond", where one search was made before.
+6. A `Zip` or `Postcode` cell that is no postal code, or whose code the service does not hold: before, whatever the text
+   found was used. Now the row goes to its town's centre, marked, or is not located where the town gives no centre or
+   there is no town. The earlier point can have been right, where the cell holds a street.
+
+- **Not caught:** the centre is that of the place the town's name alone gives. `Kingston`, UK, with an address that is
+  not found, goes to a parish in Devon, marked.
+- Tests: `test/unit/c231-postal-code.test.mjs`. Expected values in the `c175`, `c196`, `c216` and `c230` tests follow the
+  new rules.
+
 ### Added: the damage curves as one open file (c240)
 
 - `docs/damage-curves.json` lists every curve and constant used for damage, downtime and working days lost, with source,

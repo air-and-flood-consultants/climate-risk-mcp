@@ -54,7 +54,7 @@ const CHANGED = [
   ["Avinguda del Port", "Valencia", "Spain", [39.463729, -0.345341, "address"], ["Avinguda del Port, Valencia|es", "Valencia|es"]],
   // right before and no longer located: a known limit (a shop in Tigard, given with the town Portland), and a bare code
   ["Southwest Washington Square Road", "Portland", "US", PORTLAND, ["Southwest Washington Square Road, Portland|us", "Portland|us"]],
-  ["SW1A 1AA", "", "", postal("SW1A 1AA"), ["SW1A 1AA|"]],
+  ["SW1A 1AA", "", "", [51.501338, -0.141795, "street or district"], ["SW1A 1AA|"]],   // located again: one country, letters and digits (c231)
 ];
 // right before, and kept at the same point
 const KEPT = [
@@ -159,10 +159,12 @@ const town = [cityAt("Madeville", 50, 0)];
 // the town is not found, or alone is no city, town or village
 {
   const as = (addresstype, place_rank) => [{ ...town[0], addresstype, type: addresstype, category: "boundary", place_rank }];
-  for (const [what, answer] of [["not found", []], ["a district", as("suburb", 19)], ["a road", as("road", 26)]]) {
+  for (const [what, answer] of [["not found", []], ["a road", as("road", 26)]]) {
     const x = await made([ELSEWHERE], answer);
     eq([x.is, x.asked.length], [NOT_FOUND, 2], `c230 town ${what}: not located`);
   }
+  const district = await made([ELSEWHERE], as("suburb", 19));   // a district of a town is used since c231
+  eq([district.is, district.asked.length], [[50, 0, "district centre (address not found)"], 2], "c230 town a district: its centre (c231)");
 }
 // the search for the town fails: the message, and the next row with that town searches again
 {
@@ -216,8 +218,8 @@ const town = [cityAt("Madeville", 50, 0)];
 
   const abroad = { address: "5 Made Road", city: "Madeville", country: "United States" };
   const searches = await locate([abroad], (key) => (key === "5 Made Road, Madeville|us" ? [] : key.startsWith("5 Made Road") ? [ELSEWHERE] : town));
-  eq([searches, got(abroad)], [["5 Made Road, Madeville|us", "5 Made Road, Madeville, United States|", "Madeville, United States|"], [50, 0, LOST]],
-    "c230 requests: found only outside the country, the town is searched with the country and no filter");
+  eq([searches, got(abroad)], [["5 Made Road, Madeville|us", "5 Made Road, Madeville, United States|", "Madeville|us"], [50, 0, LOST]],
+    "c230 requests: found only outside the country, the town is searched in the country given (c231)");
 }
 
 // ---------------------------------------------------------------- test 6: a postal code alone

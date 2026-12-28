@@ -342,7 +342,7 @@ window.__AFC__ = __CONFIG__;
     if (u.error) h.push('<p class="status error">' + esc(u.error) + '</p>');
     if (u.rows) {
       var m = u.map, used = [];
-      ["name", "address", "city", "country", "latitude", "longitude", "type", "oed_occupancy", "value", "revenue", "currency", "ref"].forEach(function (k) { if (m[k] != null) used.push('<span class="maptag">' + (k === "oed_occupancy" ? "type" : k) + ' ← ' + esc(u.headers[m[k]]) + '</span>'); });
+      ["name", "address", "postcode", "city", "country", "latitude", "longitude", "type", "oed_occupancy", "value", "revenue", "currency", "ref"].forEach(function (k) { if (m[k] != null) used.push('<span class="maptag">' + (k === "oed_occupancy" ? "type" : k) + ' ← ' + esc(u.headers[m[k]]) + '</span>'); });
       var n = u.rows.length, withCoords = u.rows.filter(function (r) { return r.latitude !== "" && r.latitude != null && r.longitude !== "" && r.longitude != null; }).length;
       h.push('<div class="panelbox"><h3>' + esc(u.file || "Pasted rows") + ': ' + n + ' asset' + (n === 1 ? '' : 's') + '</h3>');
       h.push('<p class="hint">Columns used: ' + (used.join(" ") || "none recognised") + '</p>');
@@ -350,6 +350,7 @@ window.__AFC__ = __CONFIG__;
       if (m.oed_occupancy != null) h.push('<p class="hint">Type comes from OccupancyCode. A code with no matching class is screened as an office and marked \'type not recognised\'.</p>');
       if (m.currency != null) h.push('<p class="hint" style="overflow-wrap:anywhere">Currency comes from <em>' + esc(u.headers[m.currency].slice(0, 40)) + '</em>. It is used for a figure with no currency mark of its own, or with a mark that several currencies share. Write a code or a sign, such as GBP or £. Nothing is converted.</p>');
       if (u.formats) h.push('<p class="hint">In an Excel file, the currency sign or code in the number format of a value or revenue is read too. Where the two cannot be the same currency, the column counts. Some of Excel\'s own formats are not read: if your sheet shows more than one currency and no line here says so, give the currency of each row in a Currency column.</p>');
+      if (m.postcode != null && n > withCoords) h.push('<p class="hint">Rows without coordinates are placed by postal code, because no address column was read. Where a code is not found, the centre of the row\'s town or district is used, if it has one.</p>');
       // What was not read, and what that means for the type (c196)
       if (u.notRead) h.push('<p class="hint" style="overflow-wrap:anywhere">' + esc(u.notRead) + '</p>');
       if (m.type == null && m.oed_occupancy == null) {
@@ -363,13 +364,13 @@ window.__AFC__ = __CONFIG__;
       // More than one currency among the rows to be screened: the answer will have no money total (src/sums.js)
       var mx = mixedCurrencies(u.rows.slice(0, CFG.maxAssets).map(function (r) { return Object.assign({ value: readSum(r.value), revenue: readSum(r.revenue) }, moneyMarks(r)); }));
       if (mx) h.push('<p class="hint">' + esc(mixedNote(mx)) + '</p>');
-      if (m.name == null && m.address == null && m.latitude == null) h.push('<p class="status error">No name, address or latitude column found. Check the header row.</p>');
+      if (m.name == null && m.address == null && m.postcode == null && m.latitude == null) h.push('<p class="status error">No name, address or latitude column found. Check the header row.</p>');
       var needGeo = n - withCoords;
       if (needGeo > CFG.maxGeocode) h.push('<p class="hint"><strong>' + needGeo + ' rows have no coordinates.</strong> Only the first ' + CFG.maxGeocode + ' addresses are looked up in one go; add latitude and longitude for the rest.</p>');
-      else if (needGeo) h.push('<p class="hint">' + needGeo + ' address' + (needGeo === 1 ? '' : 'es') + ' will be looked up (about a second each).</p>');
+      else if (needGeo) h.push('<p class="hint">' + needGeo + ' address' + (needGeo === 1 ? '' : 'es') + ' will be looked up (about one to four seconds each).</p>');
       if (n > CFG.maxAssets) h.push('<p class="status error">Only the first ' + CFG.maxAssets + ' rows will be screened.</p>');
       h.push('<div style="overflow-x:auto"><table class="preview"><tr><th>Name</th><th>Address</th><th>Country</th><th>Lat</th><th>Lon</th></tr>');
-      u.rows.slice(0, 5).forEach(function (r) { h.push('<tr><td>' + esc(r.name) + '</td><td>' + esc(r.address) + '</td><td>' + esc(r.country) + '</td><td>' + esc(r.latitude) + '</td><td>' + esc(r.longitude) + '</td></tr>'); });
+      u.rows.slice(0, 5).forEach(function (r) { h.push('<tr><td>' + esc(r.name) + '</td><td>' + esc(r.address || r.postcode) + '</td><td>' + esc(r.country) + '</td><td>' + esc(r.latitude) + '</td><td>' + esc(r.longitude) + '</td></tr>'); });
       if (n > 5) h.push('<tr><td colspan="5" class="hint">and ' + (n - 5) + ' more</td></tr>');
       h.push('</table></div><div class="row" style="margin-top:10px"><button class="btn primary" data-action="screen"' + (u.busy ? ' disabled' : '') + '>' +
         (u.busy ? '<span class="spinner"></span> Screening…' : 'Screen ' + Math.min(n, CFG.maxAssets) + ' asset' + (n === 1 ? '' : 's')) + '</button>' +
@@ -1454,6 +1455,10 @@ window.__AFC__ = __CONFIG__;
     var OED_ALIASES = { name: ["locname"], ref: ["locnumber"], country: ["countrycode"], value: ["buildingtiv"] };
     // Other names for the type, tried last and in this order (c196). The same list and rule as src/input.js.
     var LATE_TYPES = ["activity", "occupancy type", "building type", "line of business", "occupancy"];
+    // Other names for the address, tried in this order, and the headers that hold postal codes (c231). The same lists and rule
+    // as src/input.js.
+    var LATE_ADDRESS = ["street 1", "street1", "postal code", "post code", "zip code", "zipcode", "postalcode"];
+    var POSTCODES = ["postcode", "zip", "postal code", "post code", "zip code", "zipcode", "postalcode"];
     var SHARE = /%|\d\s*pc(?!\p{L})|(?:^|[^\p{L}])(?:per ?cent|pct)(?!\p{L})/iu;
     // Whether more than half of the filled cells of column i are words. A column that holds something else goes into `passed`.
     function holdsWords(i) {
@@ -1480,6 +1485,13 @@ window.__AFC__ = __CONFIG__;
       var n = normH(h);
       Object.keys(OED_ALIASES).forEach(function (f) { if (map[f] == null && OED_ALIASES[f].indexOf(n) >= 0) map[f] = i; });
     });
+    // The late address names, only where no other column gave the address; then a postal code column is named as one (c231)
+    if (map.address == null) LATE_ADDRESS.forEach(function (name) {
+      headers.forEach(function (h, i) {
+        if (map.address == null && normH(h) === name && (rows || []).some(function (r) { return String(r[i] == null ? "" : r[i]).trim() !== ""; })) map.address = i;
+      });
+    });
+    if (map.address != null && POSTCODES.indexOf(normH(headers[map.address])) >= 0) { map.postcode = map.address; delete map.address; }
     // The occupancy code is read only when the file has no type column at all; the server turns it into a type
     if (map.type == null) headers.forEach(function (h, i) { if (map.oed_occupancy == null && normH(h) === "occupancycode") map.oed_occupancy = i; });
     // Last: a type only where no other column gave one (c196)
@@ -1504,7 +1516,7 @@ window.__AFC__ = __CONFIG__;
         if (f) o[k + "_currency"] = sumCurrency((sumCurrency(1, o.currency) || "") + " 1", f);
       });
       return o;
-    }).filter(function (o) { return o.name || o.address || o.latitude; });
+    }).filter(function (o) { return o.name || o.address || o.postcode || o.latitude; });
     if (!out.length) { u.error = "No usable rows: each asset needs a name, an address, or a latitude and longitude."; render(); return; }
     u.rows = out; u.headers = headers; u.map = map; u.file = fileName;
     u.formats = !!rows.markOf && (map.value != null || map.revenue != null);   // a workbook whose number formats were read (c267)
@@ -1544,7 +1556,8 @@ window.__AFC__ = __CONFIG__;
     if (!u.rows || u.busy) return;
     var rows = u.rows.slice(0, CFG.maxAssets);
     var geo = rows.filter(function (r) { return !(r.latitude && r.longitude); }).length;
-    u.busy = true; u.note = geo ? "Looking up " + Math.min(geo, CFG.maxGeocode) + " address" + (geo === 1 ? "" : "es") + " takes about " + Math.min(geo, CFG.maxGeocode) + " seconds." : "";
+    var looked = Math.min(geo, CFG.maxGeocode);   // each takes one to three searches, a little over a second apart
+    u.busy = true; u.note = geo ? "Looking up " + looked + " address" + (geo === 1 ? "" : "es") + " takes about " + looked + " to " + Math.ceil(looked * 33 / 10) + " seconds." : "";
     render();
     var notRead = u.notRead; // taken with the list it belongs to: another file can be dropped while this one is screened (c196)
     api("/api/screen", { assets: rows }).then(function (res) {

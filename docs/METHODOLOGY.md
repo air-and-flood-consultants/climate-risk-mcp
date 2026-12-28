@@ -17,25 +17,44 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
 
 ## 2. How a screening runs
 
-1. **Locate.** Coordinates win. Otherwise the address is looked up on OpenStreetMap Nominatim (at most 25 a screening,
-   one a second, cached 24 hours). A town or city name is placed at its centre and the report says so; a name that
-   fits two places about equally well (Cambridge: England or Massachusetts) is not guessed, and the user is asked for
-   the country or state. Where the row names a town, a street, house or postal code match is used only if its own
-   address names that town, in full or in a longer form (Kingston upon Thames for Kingston), or it lies inside the
-   town's box on OpenStreetMap or within 30 km of the box. Otherwise, where the town alone is a city, town or village,
-   its centre is used and the result says "address not found", which means that the address search gave no one best
-   match in or near that town, and no other match that both names the town and is near it. Where the town alone is not a
-   city, town or village, the asset is not located. It is also not located where the search found several places that
-   fit about equally well, all with the town's name or a longer form of it and none in or near the town (for Jefferson
-   Avenue in Newport, roads in two other towns called Newport): the user is asked for the state, region or country.
-   If the town's name fits two places, as Portland does, and the match does not name it, the asset is not located even
-   when the address is complete: give the suburb or town the address is really in, add the state or region, or give
-   coordinates. If the town is known only as a region, as Tokyo is, the match must be in that region or within 30 km of
-   its point. A postal code alone, with no town and no country, is not located (AFC's rule, code from December 2026).
-   The check is for a match in another part of the country. It does not catch one in a neighbouring town, or in another
-   place with the same name or a longer form of it, so read the place found. It reads the town from its own column or
-   field only, not from the address text. Results coarser than a town are refused, and points at sea are reported, not
-   scored. A point
+1. **Locate.** Coordinates win. Otherwise the address is looked up on OpenStreetMap Nominatim (at most 25 addresses a
+   screening, up to three searches each, one search a second, cached 24 hours). The search is limited to the country
+   given where the service files places under that country's code. It files Hong Kong's under China and Puerto Rico's
+   under the United States, so there the country is searched as a word. Results coarser than a town are refused. The
+   rules are AFC's own (code from December 2026).
+   - **Used.** A town or city name is placed at its centre and the report says so. Where the row names a town, a street,
+     house or postal code match is used only if its own address names that town, in full or in a longer form (Kingston
+     upon Thames for Kingston), or it lies inside the town's box on OpenStreetMap or within 30 km of the box. If the
+     town is known only as a region, as Tokyo is, the match must be in that region or within 30 km of its point. A
+     postal code column is used only where no address column was read, and only through a match that the service itself
+     calls a postal code.
+   - **Placed at the centre of the town or district.** Otherwise the town alone is looked up, in the country the row
+     gives. Where it is a city, town or village, or a district that the service calls a suburb, neighbourhood, quarter,
+     subdivision or city district (Buckhead in Atlanta), its centre is used and the result says "address not found": the
+     search gave nothing, or no one best match in or near that town and no other match that both names the town and is
+     near it.
+   - **Not located.** The user is asked for more where a name fits two places about equally well (Cambridge: England or
+     Massachusetts); where the town's name fits two places, as Portland does, and the match does not name it, even if the
+     address is complete (give the suburb or town it is really in, the state or region, or coordinates); where several
+     places fit about equally well, all with the town's name or a longer form of it and none in or near the town
+     (Jefferson Avenue in Newport); and, for an address or postal code that is not found, where the town alone is
+     anything else: a county (Kent), a road, an airport (Heathrow), a station or a building, or is not in the country
+     given (Belfast, given as Ireland). A postal code with no town and no country is located only if it has a letter and
+     a digit and the service finds that code in one country only (SW1A 1AA is; 75008, a code in France and Estonia, is
+     not).
+   - **Not caught.** The check is for a match in another part of the country. It does not catch one in a neighbouring
+     town, or in another place with the same name or a longer form of it (in another country, where the address is not
+     found in the one given), and a match that is itself a city, town or village is not checked. The centre used is that
+     of the place the town's name alone gives, which can be another place of that name. Where the town is not in the
+     country given, a row whose address is not found, or whose match does not name the town, is not located or, where
+     that country has another place of the town's name, is put there, marked "address not found": `Walgrove Avenue` in
+     Venice, given as `CA`, goes to a hamlet in Alberta. The country column is read as a country. Two letters that are a
+     country's code are searched in that country, even where they are also a state's (`CA` is Canada, `IN` is India).
+     A state's letters that are also a country's code do the same where the address is not found: Atlanta, given as `GA`
+     (Gabon), is then not located. The town is read from its own column or field only, not from the address text. So
+     read the place found.
+
+   Points at sea are reported, not scored. A point
    counts as at sea where there is no climate tile, or where its 0.25 degree cell holds none of three signs of land:
    a country, a population figure or a drought index (SPEI-12) value (AFC's rule, code from 23 December 2026). The
    drought index is the grid's own mark of land: a climate tile is made only where it has a value. The country and
@@ -1106,8 +1125,9 @@ STORM winds, not from these layers.
   marks. The runtime's list holds only some withdrawn codes (on Node 26, HRK and BGN but not DEM or FRF). It also lacks
   some codes in use: on Node 22 and 26 it lacks CLF, COU, MXV, UYI, UYW, VED, BOV, CHE, CHW and USN, which AFC's list
   adds, and codes for metals and funds such as XAU, which it does not. From 26 December 2026 AFC's list also adds CNH,
-  a code used for the renminbi traded offshore that is not an ISO 4217 code (c196). A sum in a currency on neither list
-  is not read.
+  a code used for the renminbi traded offshore that is not an ISO 4217 code
+  ([Federal Reserve, FR Y-14Q answers, 17 April 2025](https://www.federalreserve.gov/publications/fr-y-14-qas/fr-y-14-qas-fr-y-14q.htm))
+  (c196). A sum in a currency on neither list is not read.
   Anything else, such as "1.2m", "12 mdr kr", a decimal comma, brackets or a negative sum, is not read, and the answer and
   the portfolio downloads (CSV, Excel, PDF and ZIP) say how many figures were not. A negative number given as a number is
   not read either. An asset with no value read has no damage in money, and one with no revenue read has no disruption in
@@ -1212,7 +1232,8 @@ STORM winds, not from these layers.
   and check the class label (c167, c205).
 - **Insurers' files (OED), from 24 December 2026.** The upload box reads the Open Exposure Data names `LocName`,
   `LocNumber`, `CountryCode` and `BuildingTIV`, where no other column gives that field. The asset value is the building sum
-  insured. A location on more than one row is counted once for each row, so its value is added each time. Other structures (`OtherTIV`), contents
+  insured. A location on more than one row is counted once for each row, so its value is added each time. Other
+  structures (`OtherTIV`), contents
   (`ContentsTIV`) and business interruption (`BITIV`) are not used: the damage share is applied to the building, and OED
   does not say what `BITIV`'s yearly amount measures, so it is not read as revenue (c157). In a file with no type column,
   `OccupancyCode` gives the asset class through a table of 123 of OED's 217 codes, AFC's own reading of OED's names; any
@@ -1223,8 +1244,22 @@ STORM winds, not from these layers.
   than half of the column's filled cells are words. Numbers and percentages are not, since occupancy can mean the share
   let: a cell holding a percentage is not counted as words. The rule and the order are AFC's own. A column of words that
   are not the building's use can give a wrong class; the upload box shows which column gave the type; rename the header or
-  add a `Type` column. The upload box and the result name the columns that were not read, such as `Postal code`; the
+  add a `Type` column. The upload box and the result name the columns that were not read, such as `Street 2`; the
   downloads do not (c196).
+- **Address and postal code columns, from 28 December 2026.** Where no other column gives the address, the upload box
+  reads `Street 1`, `Street1`, `Postal code`, `Post code`, `Zip code`, `Zipcode` or `PostalCode` (OED), in that order.
+  A column with no filled cell is not taken, but one filled cell is enough, so a `Street 1` column that is nearly empty
+  is read before a full `Postal code` column, and its empty rows go to the town's centre. Where a file has both an
+  address and a postal code column, only the first of them is read, and the other is named as not read. Before this
+  change such a file was placed at the centre of its towns. Some of its rows are now not located: those whose address
+  or code is not found and whose town is a county, a road, an airport, a station or a building, or is found only
+  outside the country given; and those whose street fits several places of the town's name. A street found only in
+  another place of the town's name moves the row there, even to another country (c231).
+  In any file, with these columns or not: where the town is not in the country given and that country has another place
+  of the town's name, a row whose address is not found, or whose match does not name the town, is put there, marked
+  "address not found" (`Walgrove Avenue`, Venice, `CA` was placed in Los Angeles and now goes to a hamlet in Alberta).
+  A state's letters that are also a country's code count as the country: Atlanta, given as `GA` (Gabon), with an
+  address that is not found, was at the city's centre and is now not located.
 
 ### Coastal checks (26 December 2026)
 

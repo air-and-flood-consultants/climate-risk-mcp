@@ -1,11 +1,11 @@
 // Turns whatever the user supplied (tool arguments, or rows read from a CSV / Excel file in the card)
 // into a clean list of assets: { ref, name, address, city, country, latitude, longitude, type, value, revenue } and, where a
-// currency was read, value_currency and revenue_currency.
+// currency was read, value_currency and revenue_currency; where the address is a postal code column's cell, postcode.
 import { LIMITS } from "./config.js";
 import { readSum, unreadSums, moneyMarks } from "./sums.js";
 
 export const ALIASES = {
-  name:["name", "asset", "asset name", "site", "site name", "property", "property name", "building", "facility", "location name", "title"],
+  name: ["name", "asset", "asset name", "site", "site name", "property", "property name", "building", "facility", "location name", "title"],
   ref: ["id", "ref", "reference", "asset id", "asset ref", "site id", "code"],
   address: ["address", "full address", "street address", "location", "street", "address line 1", "addr", "postcode", "zip"],
   city: ["city", "town", "municipality", "locality"],
@@ -24,6 +24,11 @@ export const OED_ALIASES = { name: ["locname"], ref: ["locnumber"], country: ["c
 // The order is AFC's judgement. A column is taken only when more than half of its filled cells are words (two letters in a
 // row, and not written as a percentage), because "occupancy" can mean the share let. One half is AFC's own choice.
 export const LATE_TYPES = ["activity", "occupancy type", "building type", "line of business", "occupancy"];
+// Other names for the address, tried in this order only where no other column gave one, and only for a column with a filled
+// cell. A column whose header is in POSTCODES holds postal codes, whichever pass found it: it goes to the server as
+// `postcode` (c231). Both lists and the order are AFC's judgement.
+export const LATE_ADDRESS = ["street 1", "street1", "postal code", "post code", "zip code", "zipcode", "postalcode"];
+export const POSTCODES = ["postcode", "zip", "postal code", "post code", "zip code", "zipcode", "postalcode"];
 const SHARE = /%|\d\s*pc(?!\p{L})|(?:^|[^\p{L}])(?:per ?cent|pct)(?!\p{L})/iu;
 const holdsWords = (rows, i) => {
   const filled = rows.map((r) => String(r?.[i] ?? "").trim()).filter(Boolean);
@@ -69,7 +74,8 @@ export function oedType(raw) {
 const norm = (h) => String(h || "").toLowerCase().replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim();
 
 // Header row -> field for each column (unknown columns ignored). `rows` are the data rows as arrays of cells; without
-// them no name in LATE_TYPES is taken. Exported for the tests and the card.
+// them no name in LATE_TYPES or LATE_ADDRESS is taken. Exported for the tests; the card (app.html) has its own copy of the
+// mapper, and the tests hold the two together.
 export function mapHeaders(headers, rows = []) {
   const map = {};
   headers.forEach((h, i) => {
@@ -79,9 +85,10 @@ export function mapHeaders(headers, rows = []) {
       if (names.includes(n)) { map[field] = i; return; }
     }
   });
-  // loose matches ("Site Latitude", "Asset Name (EN)")
+  // loose matches ("Site Latitude", "Asset Name (EN)"), for a column that has no field yet
   headers.forEach((h, i) => {
     const n = norm(h);
+    if (Object.values(map).includes(i)) return;
     if (map.latitude == null && /\blat/.test(n)) map.latitude = i;
     else if (map.longitude == null && /\b(lon|lng|long)/.test(n)) map.longitude = i;
     else if (map.name == null && /\bname\b/.test(n)) map.name = i;
@@ -92,6 +99,17 @@ export function mapHeaders(headers, rows = []) {
     const n = norm(h);
     for (const [field, names] of Object.entries(OED_ALIASES)) if (map[field] == null && names.includes(n)) map[field] = i;
   });
+  // The late address names, only where no other column gave the address; then a postal code column is named as one (c231)
+  if (map.address == null) {
+    for (const name of LATE_ADDRESS) {
+      const i = headers.findIndex((h, k) => norm(h) === name && rows.some((r) => String(r?.[k] ?? "").trim()));
+      if (i >= 0) { map.address = i; break; }
+    }
+  }
+  if (map.address != null && POSTCODES.includes(norm(headers[map.address]))) {
+    map.postcode = map.address;
+    delete map.address;
+  }
   // The occupancy code is read only when the file has no type column at all
   if (map.type == null) {
     const i = headers.findIndex((h) => norm(h) === "occupancycode");
@@ -127,6 +145,9 @@ export function cleanAssets(list, { max = LIMITS.maxAssets } = {}) {
       revenue: readSum(raw.revenue),
       ...moneyMarks(raw),                       // value_currency and revenue_currency, each only when there is a mark (c257)
     };
+    // A postal code column with no address beside it is the address, marked as a code (c231). The key is set only then.
+    const code = clip(raw.postcode, 300);
+    if (!a.address && code) { a.address = code; a.postcode = code; }
     if (typeof a.latitude === "string") a.latitude = a.latitude.trim();
     if (typeof a.longitude === "string") a.longitude = a.longitude.trim();
     if (!a.name && !a.address && a.latitude == null) continue;
