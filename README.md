@@ -39,7 +39,7 @@ on the Air & Flood Consultants website.
   such as the depth of a 1-in-100-year flood or days a year above 35 C, with the value and data source behind it.
 - **Impacts.** Expected annual damage as a share of value (flood, cyclone wind, wildfire), downtime days (for floods,
   to full restoration), days affected and working days lost to heat, from published damage and disruption curves for
-  the asset type.
+  the asset type (wildfire damage is one loss rate that AFC assumes).
 - **Value at risk.** With asset values (and optionally revenue): annual losses and the present value of losses to
   2050 and 2100 for each scenario, discounted at the HM Treasury Green Book declining rate. The card shows the
   climate change part beside each total; the files and text report also give the sums undiscounted and a 1-in-100 and a
@@ -266,9 +266,9 @@ local knowledge, and commission site assessments where the screening points to h
 - The rainfall score uses annual rainfall and the wettest 5 days, a multi-day total and not a measure of short downpours.
   Published research points to short heavy rain increasing; the tool does not estimate that change. The change in the
   wettest 5 days may read low; METHODOLOGY section 7 gives the check.
-- Damage and disruption use generic curves for the asset type. Flood damage assumes no raised floor, 40% of the value never
-  damaged, and defences that hold to their standard; METHODOLOGY section 5 shows how much each matters. Treat results as
-  orders of magnitude for comparing assets.
+- Damage and disruption use generic curves for the asset type (wildfire damage is one loss rate that AFC assumes). Flood
+  damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard; METHODOLOGY
+  section 5 shows how much each matters. Treat results as orders of magnitude for comparing assets.
 - Damage, downtime and value at risk are the asset's own. Losses at suppliers, customers, utilities or other sites, or
   from a cut access road, power or water supply, are left out.
 - Known weak spots, such as built-up coastal cities on the 1 km coastal maps and landscape fire near cities, are listed

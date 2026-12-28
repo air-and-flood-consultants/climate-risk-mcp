@@ -19,6 +19,27 @@ money totals are now gone and one line says why.** Before, the cells arrived as 
   dollar. Before, it was read as Surinamese dollars.
 - No score, damage rate or downtime changes.
 - Tests: `test/unit/c267-excel-formats.test.mjs`.
+### Changed: five sets of words on what the damage figures rest on (c199)
+
+No figure, score, band or field changes.
+
+- **Wildfire damage** is no longer said to come from a published curve. It is one loss rate, 11%, that AFC assumes. The
+  server's instructions to chat clients (`src/tool.js`) are not changed yet.
+- **Heat.** The method text and the extreme heat text now say that AFC uses Foster et al.'s curve for moderate work and
+  shifts it for light and heavy work. Three small corrections in METHODOLOGY section 5.
+- **A new limit on wildfire.** The score rests on how much land burns, not on how often buildings burn. The damage summed
+  over the eastern United States, and over Kansas, Oklahoma and Texas, is far above recorded building losses. METHODOLOGY
+  section 7 gives the comparison for all seven regions, in four groups.
+- **Flood damage without defences.** The texts now name where it is printed: the card's asset detail, the Excel Impacts
+  sheet and the flood PDFs. They used to say all the downloads. METHODOLOGY section 5 also says which of the JRC classes
+  leave out gardens and which leave out vehicles.
+- **A note on an earlier entry.** The change merged under the title "Wildfire: correct the source of the 11% and stop
+  scaling fuel-limited landscapes by fire weather" (c021) corrected the credit only. The scaling of wildfire by fire
+  weather days is unchanged.
+- Tests: `test/unit/c199-damage-words.test.mjs`. Expected values changed to follow this: the basis sentence in c036's
+  test, and thirteen limits to fourteen, with the places that move with them, in `test/unit.mjs` and the c033, c064, c103,
+  c106, c149, c209 and c242 tests. c220's page check for its hardest case now allows 8 or 9 pages: with every sample asset
+  flagged by the 90 m map's note, the portfolio PDF runs to a ninth page.
 
 ### Fixed: values in different currencies were added together with no warning (c257)
 
@@ -75,6 +96,7 @@ office. Downtime can rise by more: at Mamoudzou given as France it goes from 0.0
   figure.
 - **Not changed:** the Caribbean, the Americas and Oceania, where the engine still differs from the paper for 23 places
   and for some territories. METHODOLOGY section 5 names them and says why.
+
 ### Changed: the method text says what the screening leaves out (c106)
 
 Words only. No score, band, damage, downtime or money figure moves, and no field or column is renamed.
@@ -91,11 +113,13 @@ Words only. No score, band, damage, downtime or money figure moves, and no field
   (Seneviratne et al. 2021, doi:10.1017/9781009157896.013; Kahana et al. 2024, doi:10.3389/fclim.2024.1419704; Kendon
   et al. 2019, doi:10.1038/s41467-019-09776-9).
 - **Portfolio percentages.** METHODOLOGY section 2 says that they are value-weighted means over the located assets.
+
 ### Added: licences of four benchmark sources (c247)
 
 Documents only. `DATA-LICENCES.md` lists the terms and credits of four sources AFC may check the engine against: climate normals of
 Canada, fire perimeters of British Columbia, and station normals and design wind speeds of Taiwan. None is in the engine or its tiles.
 No score, damage, downtime or tool text changes.
+
 ### Documented: the methodology says that global river flood maps differ widely (c212)
 
 METHODOLOGY section 7 now says that published comparisons of global river flood maps find low agreement on where floods

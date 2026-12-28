@@ -14,7 +14,7 @@ import { mapWindow, hazardMapDraw, mapPng, pngLayout, legendSwatch } from "../..
 import { floodSquare, floodSquares, floodFill, riverFill, jumpStroke, jumpLines, floodJump, floodJumps, floodGrey, swipeFill, waterWords, SPURIOUS_GREY, JUMP_INK, JUMP_TIP, JUMP_LEGEND } from "../../src/charts.js";
 import { centreNote } from "../../src/geocode.js";
 import { BANDS, HORIZONS, REPORT, LINKS } from "../../src/config.js";
-import { ok, eq, sample, HAZARD_PDF_PAGES, PORTFOLIO_PAGES } from "./check.mjs";
+import { ok, eq, sample, HAZARD_PDF_PAGES, PORTFOLIO_PAGES_ALL_CAUGHT } from "./check.mjs";
 import { fakeEnv } from "../env.mjs";
 
 const { env, run: SAMPLE, A } = await sample();
@@ -191,7 +191,7 @@ const places = async (label, run) => {
     const o = await outputs(run, image);
     const worst = o.full.assets.filter((a) => a.overall).sort((a, b) => b.overall.ssp585_2050.score - a.overall.ssp585_2050.score || (b.risk.per.ssp585_2050.ead_pct - a.risk.per.ssp585_2050.ead_pct)).slice(0, 8);
     const listed = worst.filter((a) => o.pages[0].some((s) => s.startsWith(a.name.slice(0, 12)))).length;
-    ok(PORTFOLIO_PAGES.includes(o.pages.length), `c220 5 ${label}: the portfolio PDF keeps its page limit (${o.pages.length} pages)`);
+    ok(PORTFOLIO_PAGES_ALL_CAUGHT.includes(o.pages.length), `c220 5 ${label}: the portfolio PDF keeps its page limit (${o.pages.length} pages)`);
     ok(o.p1.includes(POINTER(12)), `c220 5 ${label}: the pointer is on page 1`);
     ok(listed >= 4, `c220 5 ${label}: at least four assets are still listed (${listed})`);
   }

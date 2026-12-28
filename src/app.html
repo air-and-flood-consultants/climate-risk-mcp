@@ -479,7 +479,7 @@ window.__AFC__ = __CONFIG__;
       out.push('</tr>');
     });
     out.push('</tbody></table></div>');
-    if (S.view === "impacts") out.push('<p class="hint" style="margin-top:6px">Expected annual damage as a share of value, downtime days a year and working days lost to heat, from generic published curves for each asset type. ' + (hasMoney ? 'Annual loss = damage x value, plus operations lost x annual revenue where given.' : 'Add a value column (and annual revenue) to see them in money.') + '</p><p class="hint" style="margin-top:4px">' + esc(DOWNTIME_NOTE) + '</p>');
+    if (S.view === "impacts") out.push('<p class="hint" style="margin-top:6px">Expected annual damage as a share of value, downtime days a year and working days lost to heat, from generic published curves for each asset type (wildfire damage: one loss rate that AFC assumes). ' + (hasMoney ? 'Annual loss = damage x value, plus operations lost x annual revenue where given.' : 'Add a value column (and annual revenue) to see them in money.') + '</p><p class="hint" style="margin-top:4px">' + esc(DOWNTIME_NOTE) + '</p>');
     else if (h === "today") out.push('<p class="hint" style="margin-top:6px">Warming, rainfall and drought are changes from 1995-2014, and sea level is read from the future coastal flood maps, so they have scores for 2030, 2050 and 2100 only.</p>');
     else if (HZ.some(function (z) { return z.indicator; })) out.push('<p class="hint" style="margin-top:6px">Overall is the highest hazard score, leaving out temperature rise (Warming), an indicator of background warming, and sea level rise (Sea level), which reads the coastal flood map that coastal flooding already scores.</p>');
     return out.join("");
