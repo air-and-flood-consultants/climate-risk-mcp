@@ -7,7 +7,7 @@ import { HAZARDS } from "./hazards.js";
 import { centreNote, problemText } from "./geocode.js";
 import { BASIS_NOTE, SCORE_NOTE, event200 } from "./exports.js";
 import { portfolioFlags, PORTFOLIO_FLAG_COUNTS } from "./report.js";
-import { unreadNote } from "./sums.js";
+import { unreadNote, mixedNote } from "./sums.js";
 import { DOWNTIME_NOTE } from "./charts.js";
 import { jumpLine } from "./river.js";
 import { orderLine } from "./screen.js";
@@ -67,23 +67,28 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   const above = [];
   if (starred.size) above.push("Views marked * use data borrowed from another scenario or year, here and in the rest of this report: see Flags.");
   const valued = located.filter((a) => a.value).length;
+  // In a mixed file (c257) there are no money totals to describe, so a short sentence about each asset's own annual loss stands
+  // in the place of each of the two.
   if (valued && valued < located.length) {
-    above.push(`${valued} of ${located.length} located assets have a value: in the table below, value at High or above, expected annual damage and damage % of value cover those only. ` +
+    above.push(s.mixed ? `${valued} of ${located.length} located assets have a value: for the others, any annual loss is disruption only and includes no damage.`
+      : `${valued} of ${located.length} located assets have a value: in the table below, value at High or above, expected annual damage and damage % of value cover those only. ` +
       "All other money figures here, such as annual loss and present values, leave out damage to the rest.");
   } else if (!valued && located.some((a) => a.revenue)) {
-    above.push("No located asset has a value: the money figures here, such as annual loss and present values, are disruption only and include no damage.");
+    above.push(s.mixed ? "No located asset has a value: any annual loss here is disruption only and includes no damage."
+      : "No located asset has a value: the money figures here, such as annual loss and present values, are disruption only and include no damage.");
   }
+  if (s.mixed) above.push(mixedNote(s.mixed));
   if (full.unread) above.push(unreadNote(full.unread));
   if (above.length) out.push(`${above.join("\n")}\n`);
   const pHead = ["View", "Very high", "High", "Medium", "Low", "Very low"];
   if (s.total_value) pHead.push("Value at High or above", "Expected annual damage", "Damage % of value");
-  if (hasMoney) pHead.push("Annual loss incl. disruption");
+  if (hasMoney && !s.mixed) pHead.push("Annual loss incl. disruption");
   pHead.push("Downtime days (sum)", "Working days lost to heat (sum)");
   if (located.length) out.push(table(pHead, full.horizons.map((h) => {
     const b = s.by_horizon[h.id];
     const r = [starred.has(h) ? `${h.label} *` : h.label, ...[5, 4, 3, 2, 1].map((k) => b.counts[k])];
     if (s.total_value) r.push(b.high_value_share == null ? "n/a" : `${b.high_value_share}%`, num(b.eal), pct(b.ead_pct_of_value, 3));
-    if (hasMoney) r.push(num(b.annual_loss));
+    if (hasMoney && !s.mixed) r.push(num(b.annual_loss));
     r.push(num(b.downtime_days, 1), num(b.heat_lost_days, 1));
     return r;
   })));
@@ -109,7 +114,8 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
     const head = ["#", "Asset", "Country", "Type", ...key.map((k) => `Overall ${H[k].short}`), "Main hazards " + H[late].short,
       "Expected damage % of value", "Downtime days", "Working days lost to heat"];
     if (hasMoney) head.push("Annual loss");
-    if (s.total_value) head.push("1-in-100 event damage today (after flood protection)",
+    // by the assets' own values, not the total, which a mixed file does not have (c257)
+    if (valued) head.push("1-in-100 event damage today (after flood protection)",
       "1-in-200 event damage today, % of value to two significant figures (one event at this asset, after flood protection)");
     out.push(table(head, located.map((a) => {
       const today = a.risk.per.today, fut = a.risk.per[late];
@@ -119,10 +125,10 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
         `${num(today.heat_lost_days, 1)} → ${num(fut.heat_lost_days, 1)}`];
       if (hasMoney) r.push(today.annual_loss == null ? "n/a" : `${num(today.annual_loss)} → ${num(fut.annual_loss)}`);
       // an asset with no value is "n/a" in both, as the 1-in-100 column has it
-      if (s.total_value) r.push(...(today.tail_100_loss == null ? ["n/a", "n/a"] : [`${num(today.tail_100_loss)} (${pct(today.tail_100_pct, 1)})`, pct200(today.tail_200_pct, today.tail_100_pct)]));
+      if (valued) r.push(...(today.tail_100_loss == null ? ["n/a", "n/a"] : [`${num(today.tail_100_loss)} (${pct(today.tail_100_pct, 1)})`, pct200(today.tail_200_pct, today.tail_100_pct)]));
       return r;
     })));
-    if (s.total_value) out.push(`\n${EVENT_ZEROS}`);
+    if (valued) out.push(`\n${EVENT_ZEROS}`);
 
     // ---- hazard by hazard
     const views = ["today", "ssp585_2050", "ssp585_2100"];

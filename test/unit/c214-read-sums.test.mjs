@@ -4,7 +4,7 @@
 // the reader.
 import { readFileSync } from "node:fs";
 import { cleanAssets } from "../../src/input.js";
-import { unreadSums, unreadNote } from "../../src/sums.js";
+import { unreadSums, unreadNote, readSum, moneyMarks, mixedCurrencies, mixedNote } from "../../src/sums.js";
 import { reportText } from "../../src/text.js";
 import { screenPortfolio, buildResult } from "../../src/screen.js";
 import cardHtml from "../../src/app.generated.js";
@@ -127,8 +127,8 @@ const fnSrc = (name) => (app.match(new RegExp(`^  function ${name}\\(.*\\}$`, "m
 const cardSrc = [app.match(/^  var ALIASES = \{[^]*?^  \};$/m)?.[0], ...["esc", "normH", "mapHeaders", "takeRows", "uploadHtml"].map(fnSrc)];
 ok(cardSrc.every((s) => s && s.length > 40), "c214 card: the functions under test were found in app.html");
 const S = { upload: {} };
-const card = new Function("S", "CFG", "render", "unreadSums", "unreadNote", `${cardSrc.join("\n")}\nreturn { takeRows: takeRows, uploadHtml: uploadHtml };`)(
-  S, { maxAssets: 250, maxGeocode: 25 }, () => {}, unreadSums, unreadNote);
+const card = new Function("S", "CFG", "render", "unreadSums", "unreadNote", "readSum", "moneyMarks", "mixedCurrencies", "mixedNote", `${cardSrc.join("\n")}\nreturn { takeRows: takeRows, uploadHtml: uploadHtml };`)(
+  S, { maxAssets: 250, maxGeocode: 25 }, () => {}, unreadSums, unreadNote, readSum, moneyMarks, mixedCurrencies, mixedNote);
 const box = (rows) => { card.takeRows(rows, "list.csv"); return card.uploadHtml().match(/<p class="hint">[^<]*money figure[^<]*<\/p>/g) || []; };
 const HEAD = ["name", "latitude", "longitude", "value", "revenue"];
 const row = (name, value, revenue = "") => [name, name ? "51.5" : "", name ? "-0.1" : "", value, revenue];
