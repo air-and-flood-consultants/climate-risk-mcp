@@ -21,6 +21,12 @@ decimals, the precision the ratio is stored to.
   `test/unit.mjs` with a test of the rule. The pinned scenario text of the wildfire PDF, in c166's test, loses the
   deleted sentence, and two tests print the ratio to two decimals.
 
+### Documented: metres of sea level rise do not show how often an extreme level is reached (c271)
+
+Words only. No score, band, damage, downtime or money figure changes, and no field is added. The limit on the local sea
+level rise gains a sentence: the metres do not show how much more often an extreme sea level will be reached.
+METHODOLOGY section 7 gives a published example, Galveston and Cape Town (Hermans et al. 2023,
+doi:10.5285/6b33327d0d0d4bcca872b431279086db), and says that a low factor is not a low risk.
 ### Changed: the method pages of the portfolio PDF are set a little closer (c270)
 
 **The pages of the portfolio PDF on method, sources and limits now have slightly less space between their lines.** No
