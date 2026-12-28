@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added: a note where river flooding reads lower than Today (c039)
+
+Today's river flood map and the future maps come from different model runs, and in 25 of the 37 IPCC land regions counted
+the average flood is shallower in the 2030 map than in the 1980 one. The cause is not known. A future view that reads lower
+than Today in depth, score or damage (to 3 decimals of a percent) now says that the runs differ and that the fall is not to
+be read as less risk from the climate. The river flood limits and the methodology say the same. The limit on small rivers
+also says that global river flood maps often disagree on where floods reach, and to check the national or local flood map.
+The hazard PDF's star footnote is reworded to cover the note. No depth, score, damage or downtime has changed.
+
 ### Documented: metres of sea level rise do not show how often an extreme level is reached (c271)
 
 Words only. No score, band, damage, downtime or money figure changes, and no field is added. The limit on the local sea

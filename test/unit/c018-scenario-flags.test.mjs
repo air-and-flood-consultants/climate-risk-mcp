@@ -6,6 +6,7 @@ import { hazardPdfModel } from "../../src/report.js";
 import { Reader, GRIDS } from "../../src/grids.js";
 import { FLOOD_RPS, STORM_RPS } from "../../src/impacts.js";
 import { HORIZONS, HORIZON } from "../../src/config.js";
+import { BELOW_TODAY_NOTE } from "../../src/river.js";
 import { ok, eq, sample } from "./check.mjs";
 
 const { env, run, res, A } = await sample();
@@ -69,7 +70,7 @@ const YEAR_IDS = ["2030", "2050", "2100"];
         const s = a.scores[hazard][h.id];
         if (!s) nulls++;
         const want = s ? texts(TABLE[row][COLUMN[h.id]]) : [];
-        const got = (s?.notes ?? []).filter((n) => !n.startsWith("River flood:") && !n.includes(": scored lower than under "));   // neither the river map's own note nor the scenario order note (c041) is a borrowing
+        const got = (s?.notes ?? []).filter((n) => !n.startsWith("River flood:") && n !== BELOW_TODAY_NOTE && !n.includes(": scored lower than under "));   // neither the river map's own note, the note on a view below Today (c039) nor the scenario order note (c041) is a borrowing
         for (const n of got) seen.add(Object.keys(TEXT).find((k) => TEXT[k] === n) ?? n);
         if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${a.ref} ${hazard} ${h.id}: ${JSON.stringify(got)} vs ${JSON.stringify(want)}`);
       }

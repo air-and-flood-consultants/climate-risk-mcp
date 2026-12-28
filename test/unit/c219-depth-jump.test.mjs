@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { GRIDS, Reader } from "../../src/grids.js";
 import { HORIZONS, REPORT } from "../../src/config.js";
-import { jrcPick, depthJump, JRC_JUMP_DM } from "../../src/river.js";
+import { jrcPick, depthJump, JRC_JUMP_DM, BELOW_TODAY_NOTE } from "../../src/river.js";
 import { screenPortfolio, buildResult } from "../../src/screen.js";
 import { buildHazardPdf, hazardPdfMaps } from "../../src/report.js";
 import { ok, eq, sample, HAZARD_PDF_PAGES } from "./check.mjs";
@@ -115,8 +115,14 @@ const views = (run) => HORIZONS.map((h) => run.assets[0].scores.river_flood[h.id
 {
   const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => (typeof v === "number" ? +v.toPrecision(12) : v))).digest("hex");
   eq(res.full.assets.map((a) => a.region.river_map_reason), Array(12).fill("no_tiles"), "c219: the 12 sample assets give no_tiles without the binding");
-  // recorded on main at 4848bae8, before this item changed any code
-  eq(shaRound(res.full.assets.map((a) => [a.ref, HORIZONS.map((h) => a.scores?.river_flood?.[h.id] ?? null)])), "f280490faceea05db590fa5f79e6b8842149a986a3e90db4fdef6bc4a8a8c2d5",
+  // recorded on main at 4848bae8, before this item changed any code. c039 added a note to the views below Today: it is taken
+  // out before hashing (and the notes key with it where nothing is left), so the hash still holds every other figure and word.
+  const unnoted = (s) => {
+    if (!s?.notes?.includes(BELOW_TODAY_NOTE)) return s;
+    const { notes, ...rest } = s, left = notes.filter((n) => n !== BELOW_TODAY_NOTE);
+    return left.length ? { ...s, notes: left } : rest;
+  };
+  eq(shaRound(res.full.assets.map((a) => [a.ref, HORIZONS.map((h) => unnoted(a.scores?.river_flood?.[h.id] ?? null))])), "f280490faceea05db590fa5f79e6b8842149a986a3e90db4fdef6bc4a8a8c2d5",
     "c219: river flood of the 12 sample assets in 19 views is as on main without the binding");
 }
 

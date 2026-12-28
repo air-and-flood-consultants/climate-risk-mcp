@@ -5,6 +5,7 @@ import { BASIS_NOTE, SCORE_NOTE } from "../../src/exports.js";
 import { reportText } from "../../src/text.js";
 import { screenPortfolio, buildResult } from "../../src/screen.js";
 import { HORIZONS } from "../../src/config.js";
+import { BELOW_TODAY_NOTE } from "../../src/river.js";
 import * as check from "./check.mjs";
 
 // The test runner shows only the end of the output, so this file's failures are printed again at exit.
@@ -59,7 +60,7 @@ const futures = HORIZONS.filter((h) => h.family).map((h) => h.id);
 
 // ---------------------------------------------------------------- 2. the stars
 // Every borrowed note of every located asset in all 19 views, by a loop of the test's own.
-const borrowed = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && !n.includes(": scored lower than under ");
+const borrowed = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && n !== BELOW_TODAY_NOTE && !n.includes(": scored lower than under ");
 const found = new Map();
 for (const h of HORIZONS) for (const a of full.assets) {
   if (!a.location) continue;
