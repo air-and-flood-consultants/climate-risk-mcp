@@ -75,7 +75,7 @@ eq([mumbai.hd35_hist, airport.hd35_hist, airport.hd30_hist === mumbai.hd30_hist]
 
 // 4. The new limit: the twelfth (c199 added one before it, c106 two after it), for extreme heat only
 const limit = METHOD.limits[11];
-eq([METHOD.limits.length, LIMIT_HAZARDS.length, LIMIT_HAZARDS[11]], [14, 14, ["extreme_heat"]], "c209: the twelfth limit, tagged extreme heat only");
+eq([METHOD.limits.length, LIMIT_HAZARDS.length, LIMIT_HAZARDS[11]], [15, 15, ["extreme_heat"]], "c209: the twelfth limit, tagged extreme heat only");
 ok(limit.startsWith("Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record"), "c209 limit: what the count is");
 eq(["which is mostly sea", "it can be lower than a station in the square records", "Mumbai airport", "Rasmussen 2026", "ten hot United States stations chosen as test sites",
   "are not published yet", "is not known", "not every count does", "Very low or Low heat score", "check the national weather service's station record"].filter((s) => !limit.includes(s)), [], "c209 limit: what it says");
