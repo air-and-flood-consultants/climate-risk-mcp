@@ -58,6 +58,22 @@ more than 30 km:
 - Tests: `test/unit/c231-postal-code.test.mjs`. Expected values in the `c175`, `c196`, `c216` and `c230` tests follow the
   new rules.
 
+### Documented: metres of sea level rise do not show how often an extreme level is reached (c271)
+
+Words only. No score, band, damage, downtime or money figure changes, and no field is added. The limit on the local sea
+level rise gains a sentence: the metres do not show how much more often an extreme sea level will be reached.
+METHODOLOGY section 7 gives a published example, Galveston and Cape Town (Hermans et al. 2023,
+doi:10.5285/6b33327d0d0d4bcca872b431279086db), and says that a low factor is not a low risk.
+### Changed: the method pages of the portfolio PDF are set a little closer (c270)
+
+**The pages of the portfolio PDF on method, sources and limits now have slightly less space between their lines.** No
+word, score, figure, page title or type size changes, and every line breaks at the same word as before.
+
+- The space added to the type size from line to line goes from 3 points to 2.2, on those pages only. The pages before
+  them and the hazard PDFs are as they were.
+- The PDF of the 12 sample assets keeps 8 pages, with room for 14 more one-line limits on page 8 (3 before). With all 12
+  assets flagged by the 90 m river map's note, it goes from 9 pages to 8, with room for 9 more.
+- Tests: `test/unit/c270-method-page-room.test.mjs`. c220's page check reads the usual 7 or 8 pages again.
 ### Added: the damage curves as one open file (c240)
 
 - `docs/damage-curves.json` lists every curve and constant used for damage, downtime and working days lost, with source,
@@ -111,8 +127,7 @@ No figure, score, band or field changes.
   weather days is unchanged.
 - Tests: `test/unit/c199-damage-words.test.mjs`. Expected values changed to follow this: the basis sentence in c036's
   test, and thirteen limits to fourteen, with the places that move with them, in `test/unit.mjs` and the c033, c064, c103,
-  c106, c149, c209 and c242 tests. c220's page check for its hardest case now allows 8 or 9 pages: with every sample asset
-  flagged by the 90 m map's note, the portfolio PDF runs to a ninth page.
+  c106, c149, c209 and c242 tests.
 
 ### Fixed: values in different currencies were added together with no warning (c257)
 
