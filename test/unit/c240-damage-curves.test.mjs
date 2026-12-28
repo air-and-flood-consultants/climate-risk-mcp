@@ -318,6 +318,11 @@ function classLists(F) {
   eq(FILE.rows.filter((r) => r.sources.some((s) => /^(jrc|hazus)/.test(s.key) && /Tables [\d-]+ to /.test(s.where))).map((r) => r.id), [],
     "c240: no row cites a range of tables");
   eq(wordsAndLists(FILE), [], "c240: the wind rows' changes are the places left out");
+  // JRC's 1 is the top of its own curve, not a figure for the share a flood can damage (its advice there is about 0.6).
+  const TOP = "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)";
+  const jrcChanges = (r) => [[TOP, 1, 0.6], ...(r.id.endsWith("-NA") ? [["share at 0 m", null, 0]] : [])];
+  eq(curves.filter((r) => !same(r.changes.map((c) => [c.what, c.what === TOP ? c.source_value : null, c.engine_value]), jrcChanges(r))).map((r) => r.id), [],
+    "c240: a JRC curve lists the top of the curve and, for North America, the share at 0 m, and no other change");
   eq(classLists(FILE), [], "c240: each row names the classes that read it");
   for (const id of ["flood-damage-res-EU", "heat-p50-light"]) {
     const F = JSON.parse(text);

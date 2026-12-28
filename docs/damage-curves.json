@@ -2,7 +2,7 @@
   "title": "Damage, downtime and work-loss curves of the climate risk screener",
   "version": "1.0.0",
   "updated": "2026-12-28",
-  "about": "Every curve and constant that src/impacts.js uses to turn a hazard value into damage, downtime or working days lost. The code is the master; test/unit/c240-damage-curves.test.mjs fails if a value in this file differs from it. In each list of changes, source_value is the figure the source itself gives (null where it gives none), never one AFC worked out, and engine_value is what the engine uses. AFC has not calibrated these curves against observed losses. They are for screening, not design or insurance pricing. See METHODOLOGY.md section 5.",
+  "about": "Every curve and constant that src/impacts.js uses to turn a hazard value into damage, downtime or working days lost. The code is the master; test/unit/c240-damage-curves.test.mjs fails if a value in this file differs from it. In each list of changes, source_value is the figure the source itself gives (null where it gives none), never one AFC worked out, and engine_value is what the engine uses, before any cap given in a rule row. AFC has not calibrated these curves against observed losses. They are for screening, not design or insurance pricing. See METHODOLOGY.md section 5.",
   "licence": "This file is part of the climate-risk-mcp repository. AFC's selection, wording and own values are under the repository's Apache License 2.0. Values taken from a source keep that source's terms, given in each row: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/: credit the source and say that AFC changed the values where the row says so) or US Government work, public domain. The sources do not endorse AFC or this file.",
   "formulas": {
     "flood": [
@@ -100,8 +100,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Figure F-3, p. 100 (no table is printed; the curve is the database's)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 100). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 100). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-res-NA",
@@ -113,9 +113,9 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-4, p. 17 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9, 11 and 12). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). AFC also sets the share at 0 m to 0, where the database gives 0.202; the other points are the database's.",
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9, 11 and 12). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). AFC also sets the share at 0 m to 0, where the database gives 0.202; the other points are the database's.",
       "changes": [
-        { "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 },
+        { "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 },
         { "what": "share at 0 m", "source_value": 0.202, "engine_value": 0 }
       ]
     },
@@ -129,8 +129,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-5, p. 18 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9, 11 and 12). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9, 11 and 12). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-res-AS",
@@ -142,8 +142,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-2, p. 14 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9, 11 and 12). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9, 11 and 12). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-res-AF",
@@ -155,8 +155,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-1, p. 12 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9, 11 and 12). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9, 11 and 12). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-res-OC",
@@ -168,8 +168,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-3, p. 15 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9, 11 and 12). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed. Table 3-3 prints 0.04 at 0 m; the database has 0.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9, 11 and 12). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed. Table 3-3 prints 0.04 at 0 m; the database has 0.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-com-EU",
@@ -181,8 +181,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Figure F-5, p. 101 (no table is printed; the curve is the database's)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 101). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 101). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-com-NA",
@@ -194,9 +194,9 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-8, p. 23 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 18). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). AFC also sets the share at 0 m to 0, where the database gives 0.018; the other points are the database's.",
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 18). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). AFC also sets the share at 0 m to 0, where the database gives 0.018; the other points are the database's.",
       "changes": [
-        { "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 },
+        { "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 },
         { "what": "share at 0 m", "source_value": 0.018, "engine_value": 0 }
       ]
     },
@@ -210,8 +210,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-9, p. 24 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 18). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 18). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-com-AS",
@@ -223,8 +223,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-6, p. 20 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 18). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 18). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-com-OC",
@@ -236,8 +236,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-7, p. 21 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 18). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 18). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-com-GL",
@@ -249,8 +249,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); global curve of the database, not printed in the report" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 18). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 18). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-ind-EU",
@@ -262,8 +262,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Figure F-7, p. 102 (no table is printed; the curve is the database's)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 102). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 102). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-ind-NA",
@@ -275,9 +275,9 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-12, p. 29 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 24). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). AFC also sets the share at 0 m to 0, where the database gives 0.026; the other points are the database's. Table 3-12 is lower by up to 0.031 at 0.5 to 4 m; the engine follows the database. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 24). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). AFC also sets the share at 0 m to 0, where the database gives 0.026; the other points are the database's. Table 3-12 is lower by up to 0.031 at 0.5 to 4 m; the engine follows the database. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
       "changes": [
-        { "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 },
+        { "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 },
         { "what": "share at 0 m", "source_value": 0.026, "engine_value": 0 }
       ]
     },
@@ -291,8 +291,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-13, p. 30 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 24). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 24). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-ind-AS",
@@ -304,8 +304,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-11, p. 27 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 24). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 24). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-ind-AF",
@@ -317,8 +317,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-10, p. 26 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 24). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 24). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-ind-GL",
@@ -330,8 +330,8 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); global curve of the database, not printed in the report" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 24). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule). JRC's points are not changed. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
-      "changes": [{ "what": "share of value a flood can damage", "source_value": 1, "engine_value": 0.6 }]
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 24). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). JRC's points are not changed. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
+      "changes": [{ "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 }]
     },
     {
       "id": "flood-damage-rule",
