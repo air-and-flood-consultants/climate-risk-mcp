@@ -160,7 +160,13 @@ export function portfolioFlags(r, H) {
   return { located: located.length, list: [...seen].map(([note, f]) => ({ note, views: [...f.views], assets: f.assets.size })) };
 }
 
-export async function buildPdf({ result: r, image, reportId, info, footerUrl }) {
+// The space added to the type size from line to line on the portfolio PDF's method pages, in place of para's 3 (c270), so that more
+// limits fit before a ninth page. 2.2 because the smallest type there, 8 points, then keeps the 10.2 points from line to line that
+// the notes beside the hazard PDFs' maps have as usually set (7.2 with 3). Size and width stay, so no line breaks at another word.
+const METHOD_GAP = 2.2;
+
+// If `stats` is an object it is filled with { pages, titles, end }, as buildHazardPdf does; `end` is the height the last line ends at.
+export async function buildPdf({ result: r, image, reportId, info, footerUrl, stats }) {
   const d = await makeDoc({ result: r, reportId, info });
   const { pdf, font, bold, clean, wrap, fit, text, newPage, para, chip, L, num, pc } = d;
   const Z = r.hazards, S = r.summary;
@@ -335,30 +341,32 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
 
   // ---------- method
   newPage("Method, sources and limits");
-  para(r.method.scale); d.y -= 4; para(SCORE_NOTE); d.y -= 4;
-  para(r.method.scenarios.replace("the card flags these", "page 1 stars them; see Flags")); d.y -= 4;
+  const set = (t, o) => para(t, { ...o, gap: METHOD_GAP });
+  set(r.method.scale); d.y -= 4; set(SCORE_NOTE); d.y -= 4;
+  set(r.method.scenarios.replace("the card flags these", "page 1 stars them; see Flags")); d.y -= 4;
   // The flags of the seven views of page 1 (c036), as the hazard PDF writes them, each with the number of assets it applies to.
-  para("Flags", { f: bold, size: 9, color: C.blueDark });
-  for (const f of flags.list) para(`* ${f.note} (${f.assets} of ${flags.located} asset${flags.located === 1 ? "" : "s"}): ${f.views.map((h) => h.short).join("; ")}`, { size: 8 });
-  para(flags.list.length ? PORTFOLIO_FLAG_COUNTS : PORTFOLIO_NO_FLAGS, { size: 8 });
+  set("Flags", { f: bold, size: 9, color: C.blueDark });
+  for (const f of flags.list) set(`* ${f.note} (${f.assets} of ${flags.located} asset${flags.located === 1 ? "" : "s"}): ${f.views.map((h) => h.short).join("; ")}`, { size: 8 });
+  set(flags.list.length ? PORTFOLIO_FLAG_COUNTS : PORTFOLIO_NO_FLAGS, { size: 8 });
   const jump = jumpLine(r.assets);
-  if (jump) para(jump, { size: 8 });          // not borrowed data: no star
+  if (jump) set(jump, { size: 8 });          // not borrowed data: no star
   d.y -= 4;
-  para(r.method.impacts); d.y -= 4; para(r.method.var); d.y -= 8;
+  set(r.method.impacts); d.y -= 4; set(r.method.var); d.y -= 8;
   for (const z of Z) {
     if (d.y < M + 60) newPage("Method, sources and limits (continued)");
-    para(`${z.label} (${z.type})`, { f: bold, size: 9, color: C.blueDark });
-    para(`${z.measure}. Bands 1 to 5: ${z.bands.join("; ")}.${z.impact ? ` Impact: ${z.impact}.` : ""} Source: ${z.source}.`, { size: 8.2 });
+    set(`${z.label} (${z.type})`, { f: bold, size: 9, color: C.blueDark });
+    set(`${z.measure}. Bands 1 to 5: ${z.bands.join("; ")}.${z.impact ? ` Impact: ${z.impact}.` : ""} Source: ${z.source}.`, { size: 8.2 });
     d.y -= 4;
   }
   d.y -= 4;
-  para("Data and licences", { f: bold, size: 9, color: C.blueDark });
-  para(r.attribution, { size: 8 });
+  set("Data and licences", { f: bold, size: 9, color: C.blueDark });
+  set(r.attribution, { size: 8 });
   d.y -= 4;
-  para("Limitations", { f: bold, size: 9, color: C.blueDark });
-  for (const t of r.method.limits) para(`- ${t}`, { size: 8.2 });
+  set("Limitations", { f: bold, size: 9, color: C.blueDark });
+  for (const t of r.method.limits) set(`- ${t}`, { size: 8.2 });
 
   finish(d, footerUrl);
+  if (stats && typeof stats === "object") Object.assign(stats, { pages: d.pages.length, titles: d.titles.slice(), end: d.y });
   return pdf.save();
 }
 
@@ -502,16 +510,20 @@ function swatch(d, e, x, yy) {
   if (e.slash) d.page.drawLine({ start: { x, y: yy }, end: { x: x + 7, y: yy + 7 }, thickness: 1, color: hex(e.slash) });
 }
 
+// The space added to the type size in each line of the column beside a map (pages 2 and 3 of the hazard PDF): 3 points, and
+// 2.5, then 2, only on a page that would otherwise lose a line (c208). AFC's own steps.
+const COLUMN_LEADS = [3, 2.5, 2];
+
 // The hazard PDF as bytes. `maps` is hazardPdfMaps' pair (null for a map that could not be drawn). If `stats` is an object it is
-// filled for the tests: { pages, titles, lowest: [y1, y2, y3], flagsMoved, dropped: [p2, p3], end }, `end` being where the
-// method text stops on the last page.
+// filled for the tests: { pages, titles, lowest: [y1, y2, y3], flagsMoved, dropped: [p2, p3], lead: [p2, p3], end }, `lead`
+// being the COLUMN_LEADS step each map page took and `end` where the method text stops on the last page.
 export async function buildHazardPdf({ result, asset, hazard, maps, reportId, info, footerUrl, stats }) {
   const m = hazardPdfModel(result, asset, hazard), z = hazardOf(hazard), views = hazardPdfViews(hazard);
   const d = await makeDoc({ result, reportId, info });
   d.pdf.setTitle(m.title); d.pdf.setSubject(HAZARD_PDF_SUBJECT);
   const { pdf, font, bold, text, newPage, para, chip, wrap, fit, L } = d;
   const HEAD = { f: bold, size: 9, color: C.blueDark };
-  const st = { pages: 0, titles: [], lowest: [0, 0, 0], flagsMoved: false, dropped: [0, 0] };
+  const st = { pages: 0, titles: [], lowest: [0, 0, 0], flagsMoved: false, dropped: [0, 0], lead: [0, 0] };
 
   // ---------- page 1: the summary
   newPage(fit(m.title, bold, 16, W - 184));
@@ -588,9 +600,10 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
       const ls = wrap("The map could not be drawn this time. The scores and figures are not affected.", font, 9, S - 40);
       ls.forEach((l, i) => text(l, x0 + (S - font.widthOfTextAtSize(d.clean(l), 9)) / 2, oy - S / 2 + (ls.length / 2 - i) * 12 - 9, { size: 9, color: C.muted }));
     }
-    // the right column: a list of lines, placed from the top, and any that would fall below y = 42 dropped
+    // the right column: a list of lines, placed from the top, each line of text taking its type size plus a COLUMN_LEADS step,
+    // and any that would still fall below y = 42 at the last step dropped
     const cx = x0 + S + 18, cwid = PW - M - cx, rows = [];
-    const add = (ls, o) => ls.forEach((t) => rows.push({ kind: "text", text: t, h: o.size + 3, ...o }));
+    const add = (ls, o) => ls.forEach((t) => rows.push({ kind: "text", text: t, ...o }));
     const gap = (h) => rows.push({ kind: "gap", h });
     if (map) { add(wrap(map.subtitle, font, 8, cwid), { x: cx, w: cwid, f: font, size: 8, color: C.muted }); gap(5); }
     rows.push({ kind: "asset", h: 14, size: 8.5 });
@@ -599,18 +612,26 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
     if (hazard === "tropical_cyclone" && k === 1) { add(wrap(CYCLONE_SAME, font, 7.5, cwid), { x: cx, w: cwid, f: font, size: 7.5, color: C.muted }); gap(5); }
     if (map) {
       add(["Legend"], { x: cx, w: cwid, f: bold, size: 9, color: C.blueDark });
-      for (const e of map.legend) wrap(e.label, font, 7.5, 262).forEach((t, i) => rows.push({ kind: "text", text: t, h: 10.5, x: cx + 13, w: 262, f: font, size: 7.5, color: C.muted, ...(i === 0 ? { swatch: e } : {}) }));
+      for (const e of map.legend) wrap(e.label, font, 7.5, 262).forEach((t, i) => rows.push({ kind: "text", text: t, x: cx + 13, w: 262, f: font, size: 7.5, color: C.muted, ...(i === 0 ? { swatch: e } : {}) }));
       gap(5);
       add(["Notes"], { x: cx, w: cwid, f: bold, size: 9, color: C.blueDark });
       map.note.forEach((n, i) => { if (i) gap(3); add(wrap(n, font, 7.2, cwid), { x: cx, w: cwid, f: font, size: 7.2, color: C.muted }); });
     }
-    let cy = oy, cut = rows.length;
-    const placed = [];
-    for (const [i, r] of rows.entries()) {
-      if (r.kind !== "gap" && cy - r.size < 42) { cut = i; break; }
-      placed.push({ r, top: cy }); cy -= r.h;
+    const place = (lead) => {                                             // the rows that fit, each with its top
+      const fits = [];
+      let cy = oy;
+      for (const r of rows) {
+        if (r.kind !== "gap" && cy - r.size < 42) break;
+        fits.push({ r, top: cy }); cy -= r.kind === "text" ? r.size + lead : r.h;
+      }
+      return fits;
+    };
+    let placed;
+    for (const lead of COLUMN_LEADS) {                                    // the first step at which every row fits, else the last
+      placed = place(lead); st.lead[k] = lead;
+      if (placed.length === rows.length) break;
     }
-    st.dropped[k] = rows.slice(cut).filter((r) => r.kind !== "gap").length;
+    st.dropped[k] = rows.slice(placed.length).filter((r) => r.kind !== "gap").length;
     if (st.dropped[k]) {                                                  // the last line kept says there was more
       const last = [...placed].reverse().find((p) => p.r.kind === "text");
       if (last) last.r.text = fit(`${last.r.text.replace(/\s+$/, "")}...`, last.r.f, last.r.size, last.r.w);
