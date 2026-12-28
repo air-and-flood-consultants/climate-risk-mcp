@@ -107,7 +107,7 @@ const PRINTED = {
   coastal_flood: MAPS + YEARS_TEXT + FLOOD_RUNS + STARS + END,
   tropical_cyclone: BASE + "cyclones 1980-2024)." + YEARS_TEXT +
     " Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming." + STARS + END,
-  wildfire: BASE + "climate indicators 1995-2014; wildfire 2001-2020)." + YEARS_TEXT + SETS + GAPS + " Where a site has no fire weather data, wildfire damage keeps today's burn chance." + STARS + END,
+  wildfire: BASE + "climate indicators 1995-2014; wildfire 2001-2020)." + YEARS_TEXT + SETS + GAPS + STARS + END,
   extreme_heat: HEAT,
   temperature_rise: INDICATORS + YEARS_TEXT + SETS +
     " Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole." + END,

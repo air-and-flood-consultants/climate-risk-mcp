@@ -94,7 +94,7 @@ for (const [c, id, ratio] of [[cell({ popd: 2859 }), "today", 1], [cell({ popd: 
   const raised = views.filter((v) => A.P03.scores.wildfire[v].score >= 4);
   eq(raised, ["ssp585_2100", "rcp85_2100"], "c040: Miami is High in two views, as before");
   for (const v of views) eq((A.P03.scores.wildfire[v].note || "").includes(sentence(1653)), raised.includes(v), `c040: Miami ${v}: the sentence only where the view is High`);
-  eq(A.P03.scores.wildfire.ssp585_2100.note, `Raised one band: fire weather days x1.7 on 1995-2014. ${sentence(1653)}`, "c040: Miami at 2100 under SSP5-8.5");
+  eq(A.P03.scores.wildfire.ssp585_2100.note, `Raised one band: fire weather days x1.65 on 1995-2014. ${sentence(1653)}`, "c040: Miami at 2100 under SSP5-8.5");
   const others = Object.values(A).filter((a) => a.scores && a.ref !== "P09" && a.ref !== "P03");
   eq([others.length, others.filter((a) => views.some((v) => (a.scores.wildfire[v]?.note || "").includes("people per km2"))).map((a) => a.ref)], [10, []], "c040: no other sample asset gets the sentence");
 
