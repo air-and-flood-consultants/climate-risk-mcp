@@ -1,6 +1,6 @@
 // c271: beside the local sea level rise, the engine and METHODOLOGY say that the metres do not show how much more often an
-// extreme sea level will be reached. Words only. Spec: Climate/specs/c271 (Test plan 1 to 7), with code of spec review r1
-// (Hall's value at Charleston, and the published numbers of the example). The texts are written out here, not read back.
+// extreme sea level will be reached. Words only. Spec: Climate/specs/c271 (Test plan 1 to 7), with the additions of spec
+// review r1 (Hall's value at Charleston, and the published numbers of the example). The texts are written out here, not read back.
 import { readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { ok, eq, sample } from "./check.mjs";
