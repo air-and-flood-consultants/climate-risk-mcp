@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added: the damage curves as one open file (c240)
+
+- `docs/damage-curves.json` lists every curve and constant used for damage, downtime and working days lost, with source,
+  licence and AFC's changes. No result changes.
+- A test keeps its values equal to the code. METHODOLOGY no longer says that the care home wind multipliers are unread, and
+  DATA-LICENCES gains two methods already in use.
 ### Fixed: a currency shown only by an Excel cell's number format was not seen (c267)
 
 **If the upload box can see two currencies in your workbook's cell formats, such as € on one row and $ on another, the
