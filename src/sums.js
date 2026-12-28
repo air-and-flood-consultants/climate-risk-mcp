@@ -120,7 +120,9 @@ function sumCurrency(figure, cell) {
   const m = typeof figure === "number" ? null : SUM_TEXT.exec(sumText(figure));
   const own = m ? sumReduce([m[2], m[3], m[6], m[7]]) : [], col = sumCell(cell);
   const narrower = own.length === 1 && col.length === 1 && sumShare(own[0], col[0]) && col[0].codes.length < own[0].codes.length;
-  return (!own.length || narrower ? col : own).map((mark) => mark.name).join(" ") || null;
+  const names = (!own.length || narrower ? col : own).map((mark) => mark.name).join(" ");
+  // two marks, SR and $, written in that order would be read back as "SR $", the Surinamese dollar, so they are turned (c267)
+  return (names === "SR $" ? "$ SR" : names) || null;
 }
 // { value_currency, revenue_currency } of a row or an asset, each only where there is a mark. One currency column serves both.
 function moneyMarks(raw) {
