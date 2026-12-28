@@ -339,7 +339,8 @@ The reply has `structured` (every asset, hazard and view as JSON) and `text` (a 
 An asset that was not scored has a `problem`, and a `refused_point` where the point is known; its `precision` is null when
 the numbers cannot be a point.
 
-A `value` or `revenue` sent as text can carry a currency mark (`"GBP 1,000,000"`), and an asset can carry a `currency`.
+A `value` or `revenue` sent as text can carry a currency mark (`"GBP 1,000,000"`), and an asset can carry a `currency`,
+or a `value_currency` and a `revenue_currency`, which come first.
 The reply then has `value_currency` and `revenue_currency` on the asset. Where no single currency fits all the figures, the
 money totals in `summary` are null and `summary.mixed` gives the `currencies` found and the number of `assets` with a value
 and a revenue that no single currency fits. `currencies` names at most six; where there are more, the word `"others"`

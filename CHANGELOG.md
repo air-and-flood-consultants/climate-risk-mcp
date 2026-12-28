@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Fixed: a currency shown only by an Excel cell's number format was not seen (c267)
+
+**If the upload box can see two currencies in your workbook's cell formats, such as € on one row and $ on another, the
+money totals are now gone and one line says why.** Before, the cells arrived as plain numbers and were added together.
+
+- What is read: the currency sign or code that a custom number format names, for a value or revenue held as a number.
+  Only the upload box reads it, from an .xlsx file, and it passes on a sign or code, never the format's text.
+- What is not read, so such a file needs a `Currency` column: Excel's built-in formats (format numbers below 164), among
+  them the currency and accounting formats 5 to 8, 42 and 44, whose sign can follow the settings of the computer that
+  opens the file; a format with a condition in it; and a sign that AFC's table does not hold.
+- Where the format and the currency column cannot be the same currency, the column counts. Where they share one, as with
+  `$` in the column and `CAD` in the format, the narrower of the two counts.
+- A file in one currency has the same figures as before.
+- A figure written `SR 1,200 $` or `SRs $1,200` is now read as two currencies, the Saudi riyal or Seychelles rupee and a
+  dollar. Before, it was read as Surinamese dollars.
+- No score, damage rate or downtime changes.
+- Tests: `test/unit/c267-excel-formats.test.mjs`.
+
 ### Fixed: values in different currencies were added together with no warning (c257)
 
 **If the engine can see that your file holds more than one currency, the money totals are now gone, and one line says
@@ -16,8 +34,7 @@ totals too.
 - The currency is read from the mark beside a figure ("GBP 1,000,000", "£1,000,000") or from a `Currency`,
   `Currency code` or `LocCurrency` column, which the upload box now reads. Write a code or a sign in the column, such as
   GBP or £. A mark that several currencies share, such as $ or kr, conflicts only with a currency that does not use it.
-- A currency shown only by an Excel cell's number format is not read: the cell arrives as a plain number. Such a file needs
-  a `Currency` column.
+- A currency shown only by an Excel cell's number format was not read at first; see c267.
 - Three optional keys are new: `summary.mixed` (the `currencies` found and the number of `assets` with a value and a revenue
   that no single currency fits), present only for a mixed file; and `value_currency` and `revenue_currency` on an asset,
   the currency of each figure, present only where a mark was given.
@@ -26,6 +43,7 @@ totals too.
 - No score, damage rate or downtime changes, and a file in one currency, or with no marks, has the same figures as before.
 - Tests: `test/unit/c257-mixed-currencies.test.mjs`. `c157-oed-headers.test.mjs` follows the new column and drops the words
   "LocCurrency is not read"; `c187`, `c196` and `c214` pass the upload box's new helpers, with no expected figure changed.
+
 ### Documented: every reference in the methodology can be opened (c188)
 
 Six lines of METHODOLOGY's reference list had no DOI or address. Each now has one, with a line of its own for each FEMA manual, IFRS S2 and the two
