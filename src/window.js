@@ -26,7 +26,7 @@ export const CLIMATE_CAPTION = {
   },
   wildfire: {
     licences: [{ name: "GFED5 burned area, CC BY 4.0", url: CC_BY }, { name: "CMIP6 fire weather index (Quilcaille et al.), CC BY 4.0", url: CC_BY }, CCKP, ATLAS],
-    changed: "the 2001 to 2020 burnt share averaged round about 25 km and resampled to the 0.25 degree grid; future bands raised one step by fire weather from a 2.5 degree grid, or by the warmer-and-drier rule; scored into AFC's five bands",
+    changed: "the 2001 to 2020 burnt share averaged round about 25 km and resampled to the 0.25 degree grid; future bands raised one step by fire weather from a 2.5 degree grid; scored into AFC's five bands",
   },
   extreme_heat: { licences: [CCKP, ATLAS], changed: GRID_CHANGE },
   temperature_rise: { licences: [CCKP, ATLAS], changed: GRID_CHANGE },
