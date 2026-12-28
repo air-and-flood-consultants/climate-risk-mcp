@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Documented: metres of sea level rise do not show how often an extreme level is reached (c271)
+
+Words only. No score, band, damage, downtime or money figure changes, and no field is added. The limit on the local sea
+level rise gains a sentence: the metres do not show how much more often an extreme sea level will be reached.
+METHODOLOGY section 7 gives a published example, Galveston and Cape Town (Hermans et al. 2023,
+doi:10.5285/6b33327d0d0d4bcca872b431279086db), and says that a low factor is not a low risk.
+
 ### Fixed: the last words beside a map were cut on some hazard PDFs (c208)
 
 **The last words of the notes beside the map are no longer cut on page 3 of some wildfire and tropical cyclone PDFs.**
