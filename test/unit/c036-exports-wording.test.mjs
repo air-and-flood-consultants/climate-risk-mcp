@@ -22,7 +22,7 @@ const full = res.full;
 const URL_ = "https://example";
 const INFO = { title: "Climate risk screening", subject: "s", creator: "c" };
 
-const BASIS = "Damage and disruption are expected annual figures from generic published curves, before insurance and any measures at the site itself; flood losses allow for the regional protection standard, where there is one. Money is in the currency of the values given. Indicative screening, not a site-specific assessment or loss estimate.";
+const BASIS = "Damage and disruption are expected annual figures from generic published curves (wildfire: an assumed loss rate), before insurance and any site measures; flood losses allow for any regional protection standard. Money is in the currency of the values given. Indicative screening, not a site-specific assessment or loss estimate.";
 const SCORE = "A score rates the hazard at the point. Damage is worked out separately: for floods, from curves for the asset's type and continent, after the protection standard; for cyclones, from modelled winds and a regional curve, where the score counts past storms. Only flooding, cyclones and wildfire have a damage figure, so a High score for heat or drought adds no damage. A High score can therefore sit beside a small damage figure, and the reverse.";
 eq([BASIS_NOTE, SCORE_NOTE], [BASIS, SCORE], "c036: the two texts are the spec's, word for word");
 
