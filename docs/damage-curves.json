@@ -1,8 +1,8 @@
 {
   "title": "Damage, downtime and work-loss curves of the climate risk screener",
   "version": "1.0.0",
-  "updated": "2026-12-27",
-  "about": "Every curve and constant that src/impacts.js uses to turn a hazard value into damage, downtime or working days lost. The code is the master; test/unit/c240-damage-curves.test.mjs fails if this file differs from it. AFC has not calibrated these curves against observed losses. They are for screening, not design or insurance pricing. See METHODOLOGY.md section 5.",
+  "updated": "2026-12-28",
+  "about": "Every curve and constant that src/impacts.js uses to turn a hazard value into damage, downtime or working days lost. The code is the master; test/unit/c240-damage-curves.test.mjs fails if a value in this file differs from it. In each list of changes, source_value is the figure the source itself gives (null where it gives none), never one AFC worked out, and engine_value is what the engine uses. AFC has not calibrated these curves against observed losses. They are for screening, not design or insurance pricing. See METHODOLOGY.md section 5.",
   "licence": "This file is part of the climate-risk-mcp repository. AFC's selection, wording and own values are under the repository's Apache License 2.0. Values taken from a source keep that source's terms, given in each row: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/: credit the source and say that AFC changed the values where the row says so) or US Government work, public domain. The sources do not endorse AFC or this file.",
   "formulas": {
     "flood": [
@@ -33,7 +33,7 @@
       "citation": "JRC global flood depth-damage database, spreadsheet of 30 October 2017, JRC Publications Repository record JRC105688, and Huizinga, J., de Moel, H. and Szewczyk, W. (2017) Global flood depth-damage functions, doi:10.2760/16510.",
       "link": "https://publications.jrc.ec.europa.eu/repository/bitstream/JRC105688/copy_of_global_flood_depth-damage_functions__30102017.xlsx",
       "licence": "CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)",
-      "note": "AFC read the points from the spreadsheet in December 2026 and keeps no copy. On 15 December 2026 it checked the 16 continental curves against the copy in CLIMADA Petals, and North America's also against OS-Climate physrisk's. The two global curves equal the mean of the five continental curves of their use to 3 decimals."
+      "note": "AFC read the points from the spreadsheet in December 2026 and keeps no copy. On 15 December 2026 it checked the 16 continental curves against the copy in CLIMADA Petals, and North America's also against OS-Climate physrisk's. From 0.5 m up, the two global curves equal the mean of the five continental curves of their use to 3 decimals. On 28 December 2026 AFC compared all 18 curves with the copy in OS-Climate physrisk's notebook: they agree to 0.001 after the x 0.6."
     },
     "hazus_flood": {
       "citation": "FEMA. Hazus Flood Model Technical Manual 2.1.",
@@ -447,13 +447,13 @@
       "units": "months, for depths of 0 to 1.2 m, 1.2 to 2.4 m, 2.4 to 3.7 m, and a total loss",
       "sources": [{ "key": "hazus_flood", "where": "Table 14.12, classes RES3 (MED) and (LRG), p. 14-28; total loss also in section 14.2.9, p. 14-25" }],
       "licences": ["US Government work, public domain"],
-      "afc_change": "AFC takes the middle of Hazus's physical range (5 to 8, 8 to 12 and 12 months) and adds every delay the table prints for the class (1 month drying out, 2 permits, 3 contractor). Hazus's own total uses the top of the range. For a total loss Hazus prints 18 months outside the 100-year floodplain and 24 inside it; AFC uses 18, because the engine does not know whether a site is in that floodplain. The engine then caps the time at 24 months and never lets a total loss take less time than a repair (row flood-downtime-rule). AFC reads Hazus's rows for blocks of 5 or more homes, RES3 (MED) and (LRG). For small blocks, RES3 (SM), and for houses without a basement, RES1, the table (p. 14-27) prints 3 to 6 and 6 to 9 months, which would give 10.5 and 13.5 where the engine has 12.5 and 16, and it counts a total loss from 8 ft.",
+      "afc_change": "AFC takes the middle of Hazus's physical range (5 to 8, 8 to 12 and 12 months) and adds every delay the table prints for the class (1 month drying out, 2 permits, 3 contractor). Hazus's own total uses the top of the range. For a total loss Hazus prints 18 months outside the 100-year floodplain and 24 inside it; AFC uses 18, because the engine does not know whether a site is in that floodplain. The engine then caps the time at 24 months and never lets a total loss take less time than a repair (row flood-downtime-rule). AFC reads Hazus's rows for blocks of 5 or more homes, RES3 (MED) and (LRG). For small blocks, RES3 (SM), and for houses without a basement, RES1, the table (p. 14-27) prints 3 to 6 and 6 to 9 months, with totals of 12 and 15. AFC's method on those rows (the middle of the range and the 6 months of add-ons) would give 10.5 and 13.5 where the engine has 12.5 and 16. Those rows also count a total loss from 8 ft.",
       "changes": [
         { "what": "total printed by Hazus, months, 0 to 4 ft", "source_value": 14, "engine_value": 12.5 },
         { "what": "total printed by Hazus, months, 4 to 8 ft", "source_value": 18, "engine_value": 16 },
         { "what": "total loss inside the 100-year floodplain, months", "source_value": 24, "engine_value": 18 },
-        { "what": "middle of the range for a house without a basement, months, 0 to 4 ft", "source_value": 10.5, "engine_value": 12.5 },
-        { "what": "middle of the range for a house without a basement, months, 4 to 8 ft", "source_value": 13.5, "engine_value": 16 }
+        { "what": "total printed by Hazus for a house without a basement, months, 0 to 4 ft", "source_value": 12, "engine_value": 12.5 },
+        { "what": "total printed by Hazus for a house without a basement, months, 4 to 8 ft", "source_value": 15, "engine_value": 16 }
       ]
     },
     {
@@ -521,8 +521,7 @@
         { "what": "total printed by Hazus, months, 0 to 4 ft", "source_value": 18, "engine_value": 24 },
         { "what": "total printed by Hazus, months, 4 to 8 ft", "source_value": 24, "engine_value": 30 },
         { "what": "months from 8 to 12 ft", "source_value": null, "engine_value": 30 },
-        { "what": "total loss outside the 100-year floodplain, months", "source_value": 18, "engine_value": 24 },
-        { "what": "longest time counted, months", "source_value": 30, "engine_value": 24 }
+        { "what": "total loss outside the 100-year floodplain, months", "source_value": 18, "engine_value": 24 }
       ]
     },
     {
@@ -585,7 +584,7 @@
       "region": "any (US source)",
       "values": { "share_made_up_later": 0.6 },
       "units": "share, 0 to 1",
-      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36" }],
+      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36: the HAZUS99 earthquake table of recapture factors, which the flood manual reuses" }],
       "licences": ["US Government work, public domain"],
       "afc_change": "AFC applies the factor to wind and wildfire downtime as well as flood.",
       "changes": []
@@ -599,7 +598,7 @@
       "values": { "share_made_up_later": 0 },
       "units": "share, 0 to 1",
       "sources": [
-        { "key": "hazus_flood", "where": "Table 14.16, p. 14-36" },
+        { "key": "hazus_flood", "where": "Table 14.16, p. 14-36: the HAZUS99 earthquake table of recapture factors, which the flood manual reuses" },
         { "key": "afc", "where": "METHODOLOGY section 5, Data centre recapture" }
       ],
       "licences": ["US Government work, public domain", "Apache License 2.0"],
@@ -614,7 +613,7 @@
       "region": "any (US source)",
       "values": { "share_made_up_later": 0.87 },
       "units": "share, 0 to 1",
-      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36" }],
+      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36: the HAZUS99 earthquake table of recapture factors, which the flood manual reuses" }],
       "licences": ["US Government work, public domain"],
       "afc_change": "AFC applies the factor to wind and wildfire downtime as well as flood.",
       "changes": []
@@ -627,7 +626,7 @@
       "region": "any (US source)",
       "values": { "share_made_up_later": 0.6 },
       "units": "share, 0 to 1",
-      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36" }],
+      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36: the HAZUS99 earthquake table of recapture factors, which the flood manual reuses" }],
       "licences": ["US Government work, public domain"],
       "afc_change": "AFC applies the factor to wind and wildfire downtime as well as flood.",
       "changes": []
@@ -640,7 +639,7 @@
       "region": "any (US source)",
       "values": { "share_made_up_later": 0 },
       "units": "share, 0 to 1",
-      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36" }],
+      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36: the HAZUS99 earthquake table of recapture factors, which the flood manual reuses" }],
       "licences": ["US Government work, public domain"],
       "afc_change": "AFC applies the factor to wind and wildfire downtime as well as flood.",
       "changes": []
@@ -653,7 +652,7 @@
       "region": "any (US source)",
       "values": { "share_made_up_later": 0.98 },
       "units": "share, 0 to 1",
-      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36" }],
+      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36: the HAZUS99 earthquake table of recapture factors, which the flood manual reuses" }],
       "licences": ["US Government work, public domain"],
       "afc_change": "AFC applies the factor to wind and wildfire downtime as well as flood.",
       "changes": []
@@ -666,7 +665,7 @@
       "region": "any (US source)",
       "values": { "share_made_up_later": 0.75 },
       "units": "share, 0 to 1",
-      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36" }],
+      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36: the HAZUS99 earthquake table of recapture factors, which the flood manual reuses" }],
       "licences": ["US Government work, public domain"],
       "afc_change": "AFC applies the factor to wind and wildfire downtime as well as flood.",
       "changes": []
@@ -679,7 +678,7 @@
       "region": "any (US source)",
       "values": { "share_made_up_later": 0.87 },
       "units": "share, 0 to 1",
-      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36" }],
+      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36: the HAZUS99 earthquake table of recapture factors, which the flood manual reuses" }],
       "licences": ["US Government work, public domain"],
       "afc_change": "AFC applies the factor to wind and wildfire downtime as well as flood.",
       "changes": []
@@ -692,7 +691,7 @@
       "region": "any (US source)",
       "values": { "share_made_up_later": 0.6 },
       "units": "share, 0 to 1",
-      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36" }],
+      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36: the HAZUS99 earthquake table of recapture factors, which the flood manual reuses" }],
       "licences": ["US Government work, public domain"],
       "afc_change": "AFC applies the factor to wind and wildfire downtime as well as flood.",
       "changes": []
@@ -705,7 +704,7 @@
       "region": "any (US source)",
       "values": { "share_made_up_later": 0.6 },
       "units": "share, 0 to 1",
-      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36" }],
+      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36: the HAZUS99 earthquake table of recapture factors, which the flood manual reuses" }],
       "licences": ["US Government work, public domain"],
       "afc_change": "AFC applies the factor to wind and wildfire downtime as well as flood.",
       "changes": []
@@ -718,7 +717,7 @@
       "region": "any (US source)",
       "values": { "share_made_up_later": 0.9 },
       "units": "share, 0 to 1",
-      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36" }],
+      "sources": [{ "key": "hazus_flood", "where": "Table 14.16, p. 14-36: the HAZUS99 earthquake table of recapture factors, which the flood manual reuses" }],
       "licences": ["US Government work, public domain"],
       "afc_change": "AFC applies the factor to wind and wildfire downtime as well as flood.",
       "changes": []
@@ -1037,7 +1036,7 @@
       "region": "any (US source)",
       "values": { "multiplier": [0, 0, 0.05, 0.1, 0.2] },
       "units": "multiplier, at the loss ratios 0, 0.02, 0.1, 0.5 and 1 of row wind-downtime-days",
-      "sources": [{ "key": "hazus_hurricane", "where": "Table 8-15, p. 8-27, row AGR1" }],
+      "sources": [{ "key": "hazus_hurricane", "where": "Table 8-15, p. 8-27, row AGR" }],
       "licences": ["US Government work, public domain"],
       "afc_change": "For wildfire AFC reads them at the wildfire loss; Hazus gives them for hurricanes.",
       "changes": []

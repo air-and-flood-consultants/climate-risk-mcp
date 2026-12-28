@@ -41,8 +41,9 @@ Team for developing and hosting the IPCC AR6 Sea Level Projection Tool.
 
 ## Methods and curves in the code
 
-The values taken from these sources are also published in [docs/damage-curves.json](docs/damage-curves.json), each with its
-source and terms.
+The values used for damage, downtime and working days lost are also published in
+[docs/damage-curves.json](docs/damage-curves.json), each with its source and terms. The IPCC, OED and HM Treasury entries
+below are not in that file.
 
 | Source | Used for | Terms |
 | --- | --- | --- |

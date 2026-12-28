@@ -591,7 +591,7 @@ The engine is told at most four things about a building: where it is, its type, 
 assumed, for every asset alike or by type. AFC has not tested any of these assumptions against observed losses. The
 comparison with US insurance claims above settles none of them. Every curve and constant used for damage, downtime and
 working days lost, with its source, licence and AFC's changes, is in [damage-curves.json](damage-curves.json); a test
-keeps the file equal to the code.
+keeps its values equal to the code.
 
 - **Depth is measured from the ground, with no floor height.** The flood curve is read at the mapped depth, as if the floor
   were level with the ground. The curves were probably meant for depth inside the building. The JRC report's glossary says

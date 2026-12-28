@@ -234,6 +234,22 @@ function wordsAndLists(F) {
   return out;
 }
 
+// ---------------------------------------------------------------- the classes each row names (part of 4)
+// A curve is named for the classes on that flood curve, a work capacity row for those at that intensity, a per-class row for its
+// own class and every other row for "any". 2 holds the flood curve and intensity of each class to the code.
+function classLists(F) {
+  const keys = Object.keys(F.asset_classes), setting = (key) => F.rows.find((r) => r.id === `heat-setting-${key}`).values;
+  const expected = (id) => {
+    const curve = id.match(/^flood-damage-(res|com|ind)-/), p50 = id.match(/^heat-p50-(.+)$/);
+    const own = id.match(/^(?:flood-months|recapture|wind-multiplier|heat-setting)-(.+)$/);
+    if (curve) return keys.filter((k) => F.asset_classes[k].flood_curve === curve[1]).sort();
+    if (p50) return keys.filter((k) => setting(k).intensity === p50[1]).sort();
+    return own ? [own[1]] : "any";
+  };
+  const named = (row) => (Array.isArray(row.asset_class) ? [...row.asset_class].sort() : row.asset_class);
+  return F.rows.filter((r) => !same(named(r), expected(r.id))).map((r) => r.id);
+}
+
 // ---------------------------------------------------------------- 3. no number in the file is unheld
 {
   const paths = (x, at) => (typeof x === "number" ? [at] : x && typeof x === "object" ? Object.entries(x).flatMap(([k, y]) => paths(y, [...at, k])) : []);
@@ -302,6 +318,12 @@ function wordsAndLists(F) {
   eq(FILE.rows.filter((r) => r.sources.some((s) => /^(jrc|hazus)/.test(s.key) && /Tables [\d-]+ to /.test(s.where))).map((r) => r.id), [],
     "c240: no row cites a range of tables");
   eq(wordsAndLists(FILE), [], "c240: the wind rows' changes are the places left out");
+  eq(classLists(FILE), [], "c240: each row names the classes that read it");
+  for (const id of ["flood-damage-res-EU", "heat-p50-light"]) {
+    const F = JSON.parse(text);
+    F.rows.find((r) => r.id === id).asset_class.pop();
+    eq(classLists(F), [id], `c240: a class taken out of ${id} is noticed`);
+  }
 }
 
 // ---------------------------------------------------------------- 5. the worked examples, from the file and from the engine
