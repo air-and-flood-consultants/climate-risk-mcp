@@ -1115,16 +1115,22 @@ STORM winds, not from these layers.
 - **More than one currency (from 27 December 2026).** Nothing is converted. The currency mark beside a figure, or a
   `Currency`, `Currency code` or `LocCurrency` (OED) column, is kept with the figure. The column is used for a figure with
   no mark, or with a mark that several currencies share; otherwise the mark beside the figure counts. Write a code or a
-  sign in the column, such as GBP or £: a name such as "British pounds" is not read. A currency shown only by an Excel
-  cell's number format is not read either, so such a file needs a `Currency` column. Where no single currency fits all the
-  values and revenues of the located assets, no money total, value-weighted share or largest event loss is given, and the
-  answer and the downloads say so. Each asset keeps its own figures, except that one with a value and a revenue that no
-  single currency fits has no annual loss or present value in money. A mark that several currencies share, such as $ or
-  kr, conflicts only with a currency that does not use it: $ beside USD, or beside CAD, is not a conflict, and $ beside £
-  is. A bare number, or a mark AFC cannot place, never makes a conflict, so a mixed file without marks is still added up.
-  Give every figure in one currency (c257). Which currencies share a mark is AFC's table in `src/sums.js`, from ISO 4217,
-  Unicode CLDR and Wikipedia's list of currency symbols. `SR$` is read as the Surinamese dollar; `SR` without the `$` is
-  the Saudi riyal or the Seychelles rupee, so $ beside it is a conflict.
+  sign in the column, such as GBP or £: a name such as "British pounds" is not read. In an Excel file, the upload box
+  also reads the currency sign or code that a custom number format names (from 28 December 2026, c267), for a value or
+  revenue held as a number. Where the format and the currency column share a currency, the one that could mean fewer
+  currencies counts; where they share none, the column does. Three things are not read, so such a file needs a `Currency`
+  column: Excel's built-in formats (format numbers below 164), among them the currency and accounting formats 5 to 8, 42
+  and 44, whose sign can follow the settings of the computer that opens the file; a format with a condition in it; and a
+  sign that AFC's table does not hold. The language tag in a format is not used, so `[$$-409]` is $, not US dollars.
+  Where no single currency fits all the values and revenues of the located assets, no money total, value-weighted share
+  or largest event loss is given, and the answer and the downloads say so. Each asset keeps its own figures, except that
+  one with a value and a revenue that no single currency fits has no annual loss or present value in money. A mark that
+  several currencies share, such as $ or kr, conflicts only with a currency that does not use it: $ beside USD, or beside
+  CAD, is not a conflict, and $ beside £ is. A bare number, or a mark AFC cannot place, never makes a conflict, so a mixed
+  file without marks is still added up. Give every figure in one currency (c257). Which currencies share a mark is AFC's
+  table in `src/sums.js`, from ISO 4217, Unicode CLDR and Wikipedia's list of currency symbols. `SR$`, with or without a
+  space, is read as the Surinamese dollar; `SR` without the `$` is the Saudi riyal or the Seychelles rupee, so $ beside it
+  is a conflict.
 - **The climate change part and the 1-in-100 and 1-in-200 event damages are not validated.** No source checks the size of
   the climate change part: it inherits every assumption of the expected annual damage, and its baseline is not the same
   period for every hazard (see section 5). The event damages are per asset and per view, at two return periods, from
@@ -1374,6 +1380,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Huizinga, J., de Moel, H. and Szewczyk, W. (2017) Global flood depth-damage functions. JRC Technical Report, European Commission. doi:10.2760/16510.
 - JRC (2017) Global flood depth-damage functions: database, `copy_of_global_flood_depth-damage_functions__30102017.xlsx`. JRC Publications Repository, record JRC105688. https://publications.jrc.ec.europa.eu/repository/bitstream/JRC105688/copy_of_global_flood_depth-damage_functions__30102017.xlsx. The source of the flood curve points; read by AFC in December 2026 and checked against the CLIMADA Petals and OS-Climate physrisk copies (section 5).
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629.
+- ISO/IEC 29500-1, sections 18.8.30 and 18.8.31, on the text of a spreadsheet's number formats, as printed in Microsoft's Open XML SDK pages (first edition, 2008; read 27 December 2026). https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformat and https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformats?view=openxml-3.0.1.
 - Iturbide, M. et al. (2020) An update of IPCC climate reference regions for subcontinental analysis of climate model data: definition and aggregated datasets. *Earth System Science Data* 12, 2959-2970. doi:10.5194/essd-12-2959-2020.
 - Kahana, R. et al. (2024) Future precipitation projections for Brazil and tropical South America from a convection-permitting climate simulation. *Frontiers in Climate* 6, 1419704. doi:10.3389/fclim.2024.1419704.
 - Kendon, E. J. et al. (2019) Enhanced future changes in wet and dry extremes over Africa at convection-permitting scale. *Nature Communications* 10, 1794. doi:10.1038/s41467-019-09776-9.
@@ -1406,10 +1413,11 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Vanos, J. K. et al. (2020) Simplicity lacks robustness when projecting heat-health outcomes in a changing climate. *Nature Communications* 11, 6079. doi:10.1038/s41467-020-19994-1.
 - van Vuuren, D. P. et al. (2026) The Scenario Model Intercomparison Project for CMIP7 (ScenarioMIP-CMIP7). *Geoscientific Model Development* 19, 2627-2656. doi:10.5194/gmd-19-2627-2026.
 - Ward, P. J. et al. (2020) Aqueduct Floods Methodology. World Resources Institute technical note. https://www.wri.org/research/aqueduct-floods-methodology.
-- Wikipedia, "Currency symbol" (read 26 and 27 December 2026). https://en.wikipedia.org/wiki/Currency_symbol. "Dollar sign" (read 27 December 2026). https://en.wikipedia.org/wiki/Dollar_sign.
+- Wikipedia, "Currency symbol" (read 26 and 27 December 2026). https://en.wikipedia.org/wiki/Currency_symbol. "Dollar sign" (read 27 December 2026). https://en.wikipedia.org/wiki/Dollar_sign. "Surinamese dollar" (read 27 December 2026). https://en.wikipedia.org/wiki/Surinamese_dollar.
 - Wing, O. E. J., Pinter, N., Bates, P. D. and Kousky, C. (2020) New insights into US flood vulnerability revealed from flood insurance big data. Nature Communications 11, 1444. doi:10.1038/s41467-020-15264-2.
 - Winsemius, H. C. et al. (2013) A framework for global river flood risk assessments. *Hydrology and Earth System Sciences* 17, 1871-1892. doi:10.5194/hess-17-1871-2013.
 - World Bank Group, Climate Change Knowledge Portal: CMIP6 0.25 degree downscaled data, https://climateknowledgeportal.worldbank.org.
+- XlsxWriter, "The Format Class", on number format strings and built-in format numbers (read 27 December 2026). https://xlsxwriter.readthedocs.io/format.html.
 - IFRS Foundation (2023) IFRS S2 Climate-related Disclosures. https://www.ifrs.org/content/dam/ifrs/publications/html-standards-issb/english/2023/issued/issbs2.html (the text as issued in June 2023; amended in December 2025 on greenhouse gas disclosures).
 - TCFD (2017) Recommendations of the Task Force on Climate-related Financial Disclosures. https://www.fsb.org/2017/06/recommendations-of-the-task-force-on-climate-related-financial-disclosures-2/.
 - TCFD (2021) Implementing the Recommendations of the Task Force on Climate-related Financial Disclosures. https://www.fsb.org/uploads/P141021-4.pdf.
