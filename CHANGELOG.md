@@ -12,6 +12,12 @@ word, score, figure, page title or type size changes, and every line breaks at t
 - The PDF of the 12 sample assets keeps 8 pages, with room for 14 more one-line limits on page 8 (3 before). With all 12
   assets flagged by the 90 m river map's note, it goes from 9 pages to 8, with room for 9 more.
 - Tests: `test/unit/c270-method-page-room.test.mjs`. c220's page check reads the usual 7 or 8 pages again.
+### Added: the damage curves as one open file (c240)
+
+- `docs/damage-curves.json` lists every curve and constant used for damage, downtime and working days lost, with source,
+  licence and AFC's changes. No result changes.
+- A test keeps its values equal to the code. METHODOLOGY no longer says that the care home wind multipliers are unread, and
+  DATA-LICENCES gains two methods already in use.
 ### Fixed: a currency shown only by an Excel cell's number format was not seen (c267)
 
 **If the upload box can see two currencies in your workbook's cell formats, such as € on one row and $ on another, the
