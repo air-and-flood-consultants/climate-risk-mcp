@@ -21,6 +21,22 @@ decimals, the precision the ratio is stored to.
   `test/unit.mjs` with a test of the rule. The pinned scenario text of the wildfire PDF, in c166's test, loses the
   deleted sentence, and two tests print the ratio to two decimals.
 
+### Changed: the method pages of the portfolio PDF are set a little closer (c270)
+
+**The pages of the portfolio PDF on method, sources and limits now have slightly less space between their lines.** No
+word, score, figure, page title or type size changes, and every line breaks at the same word as before.
+
+- The space added to the type size from line to line goes from 3 points to 2.2, on those pages only. The pages before
+  them and the hazard PDFs are as they were.
+- The PDF of the 12 sample assets keeps 8 pages, with room for 14 more one-line limits on page 8 (3 before). With all 12
+  assets flagged by the 90 m river map's note, it goes from 9 pages to 8, with room for 9 more.
+- Tests: `test/unit/c270-method-page-room.test.mjs`. c220's page check reads the usual 7 or 8 pages again.
+### Added: the damage curves as one open file (c240)
+
+- `docs/damage-curves.json` lists every curve and constant used for damage, downtime and working days lost, with source,
+  licence and AFC's changes. No result changes.
+- A test keeps its values equal to the code. METHODOLOGY no longer says that the care home wind multipliers are unread, and
+  DATA-LICENCES gains two methods already in use.
 ### Fixed: a currency shown only by an Excel cell's number format was not seen (c267)
 
 **If the upload box can see two currencies in your workbook's cell formats, such as € on one row and $ on another, the
@@ -69,8 +85,7 @@ No figure, score, band or field changes.
   weather days is unchanged.
 - Tests: `test/unit/c199-damage-words.test.mjs`. Expected values changed to follow this: the basis sentence in c036's
   test, and thirteen limits to fourteen, with the places that move with them, in `test/unit.mjs` and the c033, c064, c103,
-  c106, c149, c209 and c242 tests. c220's page check for its hardest case now allows 8 or 9 pages: with every sample asset
-  flagged by the 90 m map's note, the portfolio PDF runs to a ninth page.
+  c106, c149, c209 and c242 tests.
 
 ### Fixed: values in different currencies were added together with no warning (c257)
 

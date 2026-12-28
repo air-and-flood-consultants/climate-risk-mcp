@@ -160,7 +160,13 @@ export function portfolioFlags(r, H) {
   return { located: located.length, list: [...seen].map(([note, f]) => ({ note, views: [...f.views], assets: f.assets.size })) };
 }
 
-export async function buildPdf({ result: r, image, reportId, info, footerUrl }) {
+// The space added to the type size from line to line on the portfolio PDF's method pages, in place of para's 3 (c270), so that more
+// limits fit before a ninth page. 2.2 because the smallest type there, 8 points, then keeps the 10.2 points from line to line that
+// the notes beside the hazard PDFs' maps have as usually set (7.2 with 3). Size and width stay, so no line breaks at another word.
+const METHOD_GAP = 2.2;
+
+// If `stats` is an object it is filled with { pages, titles, end }, as buildHazardPdf does; `end` is the height the last line ends at.
+export async function buildPdf({ result: r, image, reportId, info, footerUrl, stats }) {
   const d = await makeDoc({ result: r, reportId, info });
   const { pdf, font, bold, clean, wrap, fit, text, newPage, para, chip, L, num, pc } = d;
   const Z = r.hazards, S = r.summary;
@@ -335,30 +341,32 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl }) 
 
   // ---------- method
   newPage("Method, sources and limits");
-  para(r.method.scale); d.y -= 4; para(SCORE_NOTE); d.y -= 4;
-  para(r.method.scenarios.replace("the card flags these", "page 1 stars them; see Flags")); d.y -= 4;
+  const set = (t, o) => para(t, { ...o, gap: METHOD_GAP });
+  set(r.method.scale); d.y -= 4; set(SCORE_NOTE); d.y -= 4;
+  set(r.method.scenarios.replace("the card flags these", "page 1 stars them; see Flags")); d.y -= 4;
   // The flags of the seven views of page 1 (c036), as the hazard PDF writes them, each with the number of assets it applies to.
-  para("Flags", { f: bold, size: 9, color: C.blueDark });
-  for (const f of flags.list) para(`* ${f.note} (${f.assets} of ${flags.located} asset${flags.located === 1 ? "" : "s"}): ${f.views.map((h) => h.short).join("; ")}`, { size: 8 });
-  para(flags.list.length ? PORTFOLIO_FLAG_COUNTS : PORTFOLIO_NO_FLAGS, { size: 8 });
+  set("Flags", { f: bold, size: 9, color: C.blueDark });
+  for (const f of flags.list) set(`* ${f.note} (${f.assets} of ${flags.located} asset${flags.located === 1 ? "" : "s"}): ${f.views.map((h) => h.short).join("; ")}`, { size: 8 });
+  set(flags.list.length ? PORTFOLIO_FLAG_COUNTS : PORTFOLIO_NO_FLAGS, { size: 8 });
   const jump = jumpLine(r.assets);
-  if (jump) para(jump, { size: 8 });          // not borrowed data: no star
+  if (jump) set(jump, { size: 8 });          // not borrowed data: no star
   d.y -= 4;
-  para(r.method.impacts); d.y -= 4; para(r.method.var); d.y -= 8;
+  set(r.method.impacts); d.y -= 4; set(r.method.var); d.y -= 8;
   for (const z of Z) {
     if (d.y < M + 60) newPage("Method, sources and limits (continued)");
-    para(`${z.label} (${z.type})`, { f: bold, size: 9, color: C.blueDark });
-    para(`${z.measure}. Bands 1 to 5: ${z.bands.join("; ")}.${z.impact ? ` Impact: ${z.impact}.` : ""} Source: ${z.source}.`, { size: 8.2 });
+    set(`${z.label} (${z.type})`, { f: bold, size: 9, color: C.blueDark });
+    set(`${z.measure}. Bands 1 to 5: ${z.bands.join("; ")}.${z.impact ? ` Impact: ${z.impact}.` : ""} Source: ${z.source}.`, { size: 8.2 });
     d.y -= 4;
   }
   d.y -= 4;
-  para("Data and licences", { f: bold, size: 9, color: C.blueDark });
-  para(r.attribution, { size: 8 });
+  set("Data and licences", { f: bold, size: 9, color: C.blueDark });
+  set(r.attribution, { size: 8 });
   d.y -= 4;
-  para("Limitations", { f: bold, size: 9, color: C.blueDark });
-  for (const t of r.method.limits) para(`- ${t}`, { size: 8.2 });
+  set("Limitations", { f: bold, size: 9, color: C.blueDark });
+  for (const t of r.method.limits) set(`- ${t}`, { size: 8.2 });
 
   finish(d, footerUrl);
+  if (stats && typeof stats === "object") Object.assign(stats, { pages: d.pages.length, titles: d.titles.slice(), end: d.y });
   return pdf.save();
 }
 

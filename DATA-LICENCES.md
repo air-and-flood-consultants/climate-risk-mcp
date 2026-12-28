@@ -41,12 +41,18 @@ Team for developing and hosting the IPCC AR6 Sea Level Projection Tool.
 
 ## Methods and curves in the code
 
+The values used for damage, downtime and working days lost are also published in
+[docs/damage-curves.json](docs/damage-curves.json), each with its source and terms. The IPCC, OED and HM Treasury entries
+below are not in that file.
+
 | Source | Used for | Terms |
 | --- | --- | --- |
 | JRC global flood depth-damage functions: the database (spreadsheet of 30 October 2017, JRC Publications Repository record JRC105688), the source of the curve points; method and tables in Huizinga, J., de Moel, H. and Szewczyk, W. (2017), doi:10.2760/16510 | Flood damage by occupancy and continent | © European Union. Report: reuse authorised under the European Commission's reuse policy (CC BY 4.0). Database: the spreadsheet and its record page state no licence, so AFC applies the same policy (CC BY 4.0; AFC chose this on 21 December 2026). On 20 December 2026 the record page also carried two notices that contradict each other: one bars distribution outside the European Commission, the other calls it a public document that may be shared. Rescaled by AFC |
 | FEMA Hazus Flood Model Technical Manual 2.1 (https://www.fema.gov/sites/default/files/2020-09/fema_hazus_flood-model_technical-manual_2.1.pdf) and Hurricane Model Technical Manual 4.2.3 (https://www.fema.gov/sites/default/files/documents/fema_hazus-hurricane-technical-manual-4.2.3_0.pdf) | Downtime, restoration times, recapture factors | US Government work, public domain |
 | Emanuel, K. (2011) *Weather, Climate, and Society* 3, 261-268, doi:10.1175/WCAS-D-11-00007.1; Eberenz, S. et al. (2021) *NHESS* 21, 393-415, doi:10.5194/nhess-21-393-2021 | Cyclone wind damage curve and regional calibration | Published method; Eberenz et al. CC BY 4.0 |
 | Foster, J. et al. (2021) *International Journal of Biometeorology*, doi:10.1007/s00484-021-02105-0 | Work capacity lost to heat | CC BY 4.0 |
+| Bloemendaal, N. et al. (2020) *Scientific Data* 7, 377, doi:10.1038/s41597-020-00720-x | Factor between 10-minute and 1-minute winds (0.88) | CC BY 4.0 |
+| Parsons, L. A. et al. (2021) *Nature Communications* 12, 7286, doi:10.1038/s41467-021-27328-y | Simplified WBGT formula | CC BY 4.0 |
 | IPCC AR6 WG1 Table 4.5 | Global warming by scenario, used to scale STORM future winds | Cited figures |
 | Open Exposure Data (OED) 5.0.0, Oasis Loss Modelling Framework, github.com/OasisLMF/ODS_OpenExposureData | Occupancy codes in uploaded files, matched to asset classes by AFC | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | HM Treasury (2026) Green Book Discount Rate Review: HM Treasury response, Box 1.A (updated 28 October 2026), www.gov.uk/government/publications/green-book-discount-rate-review-2026 | Discount rate: the Green Book declining schedule (3.00% for years 1 to 30, 2.50% for years 31 to 75, 2.25% for years 76 to 125) | Crown copyright, Open Government Licence v3.0, attribution (a documentation link, not a service the software calls) |
