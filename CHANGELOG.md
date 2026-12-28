@@ -19,6 +19,7 @@ money totals are now gone and one line says why.** Before, the cells arrived as 
   dollar. Before, it was read as Surinamese dollars.
 - No score, damage rate or downtime changes.
 - Tests: `test/unit/c267-excel-formats.test.mjs`.
+
 ### Changed: five sets of words on what the damage figures rest on (c199)
 
 No figure, score, band or field changes.
