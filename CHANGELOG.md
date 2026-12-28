@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed: the last words beside a map were cut on some hazard PDFs (c208)
+
+**The last words of the notes beside the map are no longer cut on page 3 of some wildfire and tropical cyclone PDFs.**
+Before, where that text was too long for the page, the last line kept ended in "..." and the rest was left out, such as
+"screening only.". This could happen on the wildfire PDF of a densely populated site where fire weather raises the
+score, and on the cyclone PDF of an asset with a long name in capital letters.
+
+- The lines of that column are now set slightly closer, on such a page only: the space added to the type size goes from
+  3 points to 2.5, or to 2. Type sizes and the map stay as they were.
+- No figure, score, wording or page count changes.
 ### Changed: five sets of words on what the damage figures rest on (c199)
 
 No figure, score, band or field changes.
