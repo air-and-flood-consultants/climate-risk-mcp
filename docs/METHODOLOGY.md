@@ -331,7 +331,13 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   one of them. The damage curve, the card, the hazard PDFs and the Excel workbook use the 1-minute wind, which is the
   10-minute wind divided by 0.88, the factor STORM's authors used to go the other way (Bloemendaal et al. 2020b). The
   Excel workbook has shown the 1-minute wind since 23 December 2026 (c036); before, it showed the 10-minute wind with no
-  averaging time.
+  averaging time. The wind takes no account of the shape or roughness of the ground, on the coast or inland. After
+  landfall the storms weaken, by a rule drawn from storms in the United States, but the wind model behind STORM's return
+  periods does not include the influence of land (Bloemendaal et al. 2020b, pp. 6 and 7). So the wind can read higher
+  than a building code's wind, or a study's, for open land at the same place, return period, height and averaging time.
+  AFC has not measured how much of any such difference comes from the ground. The damage curves were fitted on winds that
+  also leave out variations in topography and surface roughness (Eberenz et al. 2021, p. 405), so AFC does not lower the
+  wind before using them.
 - **Wildfire.** The burnt share of the land within about 25 km is damped where people live densely
   (x 1 / (1 + people per km2 / 300)) and
   scaled in future by the change in fire weather days (capped at 3 times). That damping is for the damage only: the score
@@ -1158,6 +1164,14 @@ STORM winds, not from these layers.
   AFC tested its own rise at 18 of these gauges (2100, SSP2-4.5): calling a gauge yearly (the 1-in-100-year level of 1995-2014 reached at least
   once a year) where the rise is at least some height did no better, at any height, than calling every gauge yearly, which is wrong at 7 of the
   18. The gauges were picked by hand, not drawn at random, and the test could show little.
+
+  AFC also read from the coastal maps how often today's 1-in-100-year flood depth returns by 2050 (SSP2-4.5), at 59 other
+  gauges of the same IPCC data, the first in the file by name (text table `facts_esl_af_allow_ssp245_2050.txt` of the
+  same repository); at 37 of them the maps show no such flood today in the gauge's 1 km square or the eight round it (some
+  of those squares are sea). At the other 22, the return period from the maps fell in the same class as the IPCC's (100
+  years divided by its factor; the classes are 2 years or less, over 2 to 10, over 10 to 50, and over 50) at 7, and
+  classes dealt out at random would match at 6.6 on average. So a return period of this kind should not be read from the
+  maps; the test does not show which of the two is wrong, and it says nothing of the depths or the damage.
 - **Drying and drought: a high score in dry land does not mean less rain (25 December 2026).** By AFC's count on the
   engine's own layers (main `4d1a066`, the land and weights of the drought check in section 6), 14.4% of land is in the
   top drought band in 2050 (2040-2059) under SSP2-4.5; 79% of that land gets under 250 mm of rain a year in 1995-2014
