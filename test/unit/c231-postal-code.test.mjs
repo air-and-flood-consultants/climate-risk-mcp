@@ -64,6 +64,7 @@ const check = async (asset, want, searches, what, more) => {
 
 const NOT_FOUND = "Address not found. Check it, or add latitude and longitude.";
 const postal = (code) => `"${code}" is a postal code, and another country can have the same one. Add the country or the town, or coordinates.`;
+const noCode = (text) => `No postal code was found for "${text}". Check it, or add the country, the town or coordinates.`;   // c284
 const TOKYO = "Only found as a region (Tokyo, Japan). Add a fuller address or coordinates.";
 const PORTLAND = '"Portland" matches more than one place (Portland, Oregon, United States; Portland, Maine, United States). Add the state or region, or coordinates.';
 const MARK = " (address not found)";
@@ -252,7 +253,7 @@ const SW1A = [51.501338, -0.141795, "street or district"];
 await check(column("", "", "Postal code", "SW1A 1AA"), SW1A, ["SW1A 1AA|"], "K16 found, a code with no country");
 await check(column("", "UK", "Street 1", "1 Made Street"), [10, 10, "address"], ["1 Made Street|gb"], "K16 found, a street", { "1 Made Street|gb": matchIn("Elsewhere") });
 await check(column("", "UK", "Postal code", "ZZ1 1ZZ"), NOT_FOUND, ["ZZ1 1ZZ|gb", "ZZ1 1ZZ, UK|"], "K16 a code not found, with a country");
-await check(column("", "", "Postal code", "ZZ1 1ZZ"), postal("ZZ1 1ZZ"), ["ZZ1 1ZZ|"], "K16 a code not found, no country");
+await check(column("", "", "Postal code", "ZZ1 1ZZ"), noCode("ZZ1 1ZZ"), ["ZZ1 1ZZ|"], "K16 a code not found, no country");
 await check(column("", "UK", "Street 1", "1 Nosuch Street"), NOT_FOUND, ["1 Nosuch Street|gb", "1 Nosuch Street, UK|"], "K16 a street not found, UK");
 await check(column("", "", "Street 1", "1 Nosuch Street"), NOT_FOUND, ["1 Nosuch Street|"], "K16 a street not found, no country");
 
@@ -313,12 +314,12 @@ await check(typed("Walgrove Avenue", "Venice", "CA"), [54.698056, -112.147222, "
 await check(column("Boston", "US", "Zip", "2108"), marked(BOSTON), ["2108, Boston|us", "Boston|us"], "Z1 (worked example 4)");
 await check(column("Boston", "US", "Zip", "02108-1234"), [42.357599, -71.065915, "street or district"], ["02108-1234, Boston|us"], "Z2");
 await check(column("Buckhead", "US", "Zip", "30326"), marked(BUCKHEAD), ["30326, Buckhead|us", "Buckhead|us"], "Z3");
-await check(column("", "", "Postcode", "1012 AB"), postal("1012 AB"), ["1012 AB|"], "Z4 (worked example 6)");
+await check(column("", "", "Postcode", "1012 AB"), noCode("1012 AB"), ["1012 AB|"], "Z4 (worked example 6)");
 await check(column("Canary Wharf", "UK", "Postcode", "E14 5AB"), [51.504895, -0.019001, "district centre (address not found)", "Canary Wharf, London Borough of Tower Hamlets, Greater London, England, E14 5AB, United Kingdom"],
   ["E14 5AB, Canary Wharf|gb", "Canary Wharf|gb"], "Z5");
 const inBoston = [house(42.35, -71.06, { city: "Boston" })];
 await check(column("Boston", "US", "Zip", "1 Made Street"), marked(BOSTON), ["1 Made Street, Boston|us", "Boston|us"], "Z6 a street in a Zip column", { "1 Made Street, Boston|us": inBoston });
-await check(column("", "", "Zip", "1 Made Street"), postal("1 Made Street"), ["1 Made Street|"], "Z6 the same with no town", { "1 Made Street|": inBoston });
+await check(column("", "", "Zip", "1 Made Street"), noCode("1 Made Street"), ["1 Made Street|"], "Z6 the same with no town", { "1 Made Street|": inBoston });
 await check(column("Kent", "UK", "Zip", "1 Made Street"), NOT_FOUND, ["1 Made Street, Kent|gb", "1 Made Street, Kent, UK|", "Kent|gb"], "Z6 the same in a county");
 await check(column("Heathrow", "UK", "Postcode", "TW6 1PY"), NOT_FOUND, ["TW6 1PY, Heathrow|gb", "TW6 1PY, Heathrow, UK|", "Heathrow|gb"], "Z7 (worked example 7)");
 await check(column("", "US", "Zip", "2108"), NOT_FOUND, ["2108|us"], "Z9");
@@ -340,7 +341,7 @@ await check(column("", "", "Postcode", "1012 AB"), postal("1012 AB"), ["1012 AB|
 await check(column("Amsterdam", "Netherlands", "Postal code", "1012 AB"), [52.378786, 4.900087, "street or district", "1012 AB, Centrum, Amsterdam, North Holland, Netherlands"], ["1012 AB, Amsterdam|nl"], "1012 AB, Amsterdam");
 await check(column("London", "UK", "Postal code", "E145AB"), [51.504801, -0.019144, "street or district"], ["E145AB, London|gb"], "E145AB is E14 5AB", { "E145AB, London|gb": recorded["E14 5AB, London|gb"] });
 await check(column("Boston", "US", "Postcode", "99999"), marked(BOSTON), ["99999, Boston|us", "Boston|us"], "a code whose only matches are houses", { "99999, Boston|us": inBoston });
-await check(column("", "", "Postcode", "99999"), postal("99999"), ["99999|"], "the same with no town", { "99999|": inBoston });
+await check(column("", "", "Postcode", "99999"), noCode("99999"), ["99999|"], "the same with no town", { "99999|": inBoston });
 await check(column("London", "UK", "Postal code", "London"), [51.507446, -0.127765, "city centre"], ["London|gb"], "a code cell and a town cell that both say London");
 
 // ---------------------------------------------------------------- test 9: an answer with only a region
