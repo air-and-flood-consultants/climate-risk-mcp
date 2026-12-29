@@ -25,6 +25,17 @@ curve, constant or tool definition changes.
   still four.
 - Tests: `test/unit/c287-country-names.test.mjs`. Four rows of the `c231` test now expect "(another country)". In the
   `c284` test, `Latvia`, `Saint Lucia` and `Estonia` are now searched as countries, and `500` in `Andorra` is found.
+### Documented: what the cyclone wind, the coastal maps and the heat figure do not show (c294)
+
+No score, band, depth, wind, damage, downtime or money figure changes.
+
+- **The text report gains one sentence.** Working days lost to heat count people's lost time only. For power stations,
+  data centres, substations and process plant they are not a measure of the heat risk to the equipment.
+- METHODOLOGY section 4: the cyclone wind takes no account of the shape or roughness of the ground, so it can read higher
+  than a building code's wind for open land.
+- METHODOLOGY section 7: the coastal maps should not be read for how often today's 1-in-100-year flood depth returns. The
+  check behind this is given.
+- Tests: `test/unit/c294-what-is-not-shown.test.mjs`. One line of c209's test follows the new sentence.
 
 ### Fixed: a site on a Pacific island has one cyclone damage figure, however its country is given (c292)
 
@@ -137,6 +148,7 @@ tool definition changes.
   town's centre, marked.
 - A postal code column with no town and no country, where no code is found, now says "No postal code was found".
 - Tests: `test/unit/c284-postal-code-letters.test.mjs`. Four expected messages in the `c231` test follow the new one.
+
 ### Fixed: a currency shown by one of Excel's built-in formats was not seen (c279)
 
 **If your workbook shows one currency through a built-in currency or accounting format and another currency on other
@@ -172,6 +184,7 @@ No figure, score, band or field changes.
 - Removed an unused setting, `cooling`, from the data centre class in `src/impacts.js`. Nothing read it, so there is no
   effect.
 - Tests: the pinned number of limits goes from 14 to 15.
+
 ### Changed: postal code and `Street 1` columns are read, and an address not found can go to a district's centre (c231)
 
 **A file without coordinates can now place some assets elsewhere, so their figures change, and can leave some unplaced
