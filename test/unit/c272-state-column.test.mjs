@@ -192,7 +192,7 @@ for (const [id, row] of [["P1", us("Boston", "MA")], ["P2", { town: "Killarney",
     await check(`${id} ${Object.keys(extra)[0]} not found (property)`, full, before.is, before.asked);
   }
 }
-// S5 is a row that main places at a house in Missouri, and it stays there with no added search
+// S5 is placed at a house in Missouri without the state, and stays there with no added search
 const HOUSE_MO = [39.111771, -94.584067];
 await stays("S5", us("Kansas City", "MO", { address: "100 Main Street" }), HOUSE_MO);
 
@@ -248,7 +248,8 @@ const AVENUE = [45.481299, -122.568612, "address"];
 const S4 = ["100 Main Street, Portland|us", "Portland|us", "Portland, OR|us", "100 Main Street, Portland, OR|us"];
 await check("S4, four searches with a first try that is not empty", us("Portland", "OR", { address: "100 Main Street" }), AVENUE, S4);
 await check("S5, two searches", us("Kansas City", "MO", { address: "100 Main Street" }), [...HOUSE_MO, "address"], ["100 Main Street, Kansas City|us", "Kansas City|us"]);
-// main places this row at the house in Missouri; the house names Kansas City, so it is not kept as an address over the border
+// without the state this row is at the house in Missouri; the house names Kansas City, so it is not kept as an address over
+// the border
 await check("S6", us("Kansas City", "KS", { address: "100 Main Street" }), [39.113456, -94.626497, "city centre" + GONE], ["100 Main Street, Kansas City|us", "Kansas City|us", "Kansas City, KS|us", "100 Main Street, Kansas City, KS|us"]);
 const S7 = addressOnly("100 Main Street, Portland", "OR", "US");
 const S7SEARCHES = ["100 Main Street, Portland|us", "100 Main Street, Portland, OR|us", "Portland, OR|us"];
