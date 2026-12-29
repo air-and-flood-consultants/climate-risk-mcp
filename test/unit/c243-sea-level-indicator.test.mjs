@@ -81,8 +81,10 @@ for (const a of located) {
     if (o.score !== p.score) moved.push(`${a.ref} ${h.id}`);
   }
 }
-eq(moved, ["ssp126_2030", "ssp126_2050", "ssp126_2100", "ssp245_2030", "ssp585_2030", "rcp26_2030", "rcp26_2050", "rcp26_2100", "rcp45_2030", "rcp85_2030"].map((h) => `P02 ${h}`),
-  "c243: the 10 sample views that move, all at Rotterdam");
+// (c283: Jakarta's coastal depth in the 2030 views is now 1.3 m, under the 1.5 m of band 5, so sea level rise was its only top score)
+eq(moved, [...["ssp126_2030", "ssp126_2050", "ssp126_2100", "ssp245_2030", "ssp585_2030", "rcp26_2030", "rcp26_2050", "rcp26_2100", "rcp45_2030", "rcp85_2030"].map((h) => `P02 ${h}`),
+  ...["ssp126_2030", "ssp245_2030", "ssp585_2030", "rcp26_2030", "rcp45_2030", "rcp85_2030"].map((h) => `P12 ${h}`)],
+  "c243: the 16 sample views that move, at Rotterdam and Jakarta");
 eq(HORIZONS.map((h) => A.P02.overall[h.id].score).join(""), "2222233234222233234", "c243: Rotterdam's overall scores, today then the 18 future views");
 
 // ---------------------------------------------------------------- 4. why a fall is at most one band: S is never above C + 1
@@ -104,10 +106,11 @@ for (const [d, near, far, want] of [[1.5, 1, 1, [5, 5]], [1.4, 1, 1, [4, 5]], [1
 
 // ---------------------------------------------------------------- 5. no sea level rise score object changes
 // Saved from main 959cfea in the build's step 0: the 18 future scores, and the first 10 hex digits of the SHA-256 of the JSON
-// of the asset's sea level rise scores (all 19 views: score, text, value, msl_m, notes).
+// of the asset's sea level rise scores (all 19 views: score, text, value, msl_m, notes). P12 recorded again under c283: its
+// scores are the same, and `value`, the coastal depth at the asset, is now the mean of the wet squares round it.
 const SEA = {
   P01: ["1", "a1b8ee5121"], P02: ["3", "1f1a8ebec4"], P03: ["2", "b0e84b71de"], P04: ["1", "ff5cb2d8be"], P05: ["1", "95cd923f11"], P06: ["2", "1628cad497"],
-  P07: ["2", "a58a232383"], P08: ["2", "d234397250"], P09: ["2", "b43dfd9491"], P10: ["2", "dd8e524cbd"], P11: ["1", "8d7753af26"], P12: ["5", "09db116f26"],
+  P07: ["2", "a58a232383"], P08: ["2", "d234397250"], P09: ["2", "b43dfd9491"], P10: ["2", "dd8e524cbd"], P11: ["1", "8d7753af26"], P12: ["5", "ad4b68f42a"],
 };
 for (const a of located) {
   const got = [FUTURE.map((h) => a.scores.sea_level_rise[h.id]?.score).join(""), createHash("sha256").update(JSON.stringify(a.scores.sea_level_rise)).digest("hex").slice(0, 10)];

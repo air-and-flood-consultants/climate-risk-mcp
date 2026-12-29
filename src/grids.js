@@ -351,9 +351,31 @@ export function floodPlace(lat, lon) {
 
 // The coastal curves read at a point, from the squares round it (c283). nine: floodAt's reading of each square of the 3 x 3,
 // row by row from the north-west, so nine[4] is the asset's own; null for a row past a pole. place: floodPlace of the point.
-// Pure. It gives the asset's own square.
+// Pure.
+//
+// Where the asset's own square is wet at 1 in 100, the depth is the mean of the squares of the nine that are wet at 1 in 100.
+// The squares are picked once for a pathway (today, then 2030, 2050 and 2080 of one RCP), on the first of those maps where
+// the own square is wet, and kept on the later ones, so that a later map never reads differently only because the squares
+// changed. On the maps before it, and where the own square is never wet, the reading is the own square's. A mean is rounded
+// to 0.1 m, as the tiles are. A square with no value at a return period counts as 0 there, and where the own square has no
+// value a mean of 0 stays no value.
 export function coastReading(nine, place) {
-  return nine[4];
+  const g = GRIDS.flood, i100 = g.rps.indexOf(100), own = nine[4];
+  const wet = (square, name) => square != null && square[name][i100] > 0;     // no value (null) is not wet
+  const mean = (squares, name) => own[name].map((mine, i) => {
+    const sum = squares.reduce((total, square) => total + Math.round((square[name][i] ?? 0) * g.scale), 0);   // whole decimetres
+    const depth = Math.round(sum / squares.length) / g.scale;
+    return mine == null && depth === 0 ? null : depth;
+  });
+  const out = {};
+  for (const rcp of ["45", "85"]) {
+    let squares = null;
+    for (const name of ["hist", ...g.layers.filter((layer) => layer.startsWith(`${rcp}_`))]) {
+      if (!squares && wet(own, name)) squares = nine.filter((square) => wet(square, name));
+      out[name] = squares ? mean(squares, name) : own[name];
+    }
+  }
+  return out;
 }
 
 // Where the (2 half + 1) x (2 half + 1) window of flood cells round (lat, lon) sits: the asset's cell (r, c), the window's

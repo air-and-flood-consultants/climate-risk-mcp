@@ -40,9 +40,10 @@ const OFFICE = I.assetClass("Office");
 // ---------------------------------------------------------------- 3. Jakarta's coast, from the sample run
 {
   const u = run.assets.find((a) => a.ref === "P12"), f = full.assets.find((a) => a.ref === "P12");
-  near(u.risk.per.today.by.coastal_flood.dr200_pct / 100, 0.34743, 0.00001, "c085: Jakarta, coast, today, 1 in 200");
+  // c283: the depth is the mean of the four wet squares among the nine, 0.9 m at 1 in 100 and 1.0 m at 1 in 1,000
+  near(u.risk.per.today.by.coastal_flood.dr200_pct / 100, 0.27251, 0.00001, "c085: Jakarta, coast, today, 1 in 200");
   eq(u.risk.per.today.by.coastal_flood.dr100_pct, 0, "c085: Jakarta, coast, today, 1 in 100 (standard 100 years)");
-  ok(rel(f.risk.per.today.by.coastal_flood.dr200_pct, 34.743) && rel(f.risk.per.today.tail_200_pct, 34.743),
+  ok(rel(f.risk.per.today.by.coastal_flood.dr200_pct, 27.251) && rel(f.risk.per.today.tail_200_pct, 27.251),
     `c085: the full result carries dr200_pct and tail_200_pct (${f.risk.per.today.by.coastal_flood.dr200_pct}, ${f.risk.per.today.tail_200_pct})`);
   ok(!("dr200" in f.scores.coastal_flood.today.impact), "c085: the full result's scores drop dr200, as they drop dr100");
 }
