@@ -74,6 +74,7 @@ export const METHOD = {
     "Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record, and it can be lower than a station in the square records. ERA5, a global weather reanalysis on squares of similar size, counts no days above 35 C at Mumbai airport, where the weather station does record them (Rasmussen 2026); the engine's square there, which is mostly sea, also reads 0. At ten hot United States stations chosen as test sites, the engine's count lies between the station's days at or above 37.8 C and its days at or above 32.2 C, which is a wide allowance. AFC's checks at other stations are not published yet. Why a count reads low is not known, and not every count does. So a Very low or Low heat score does not show that days above 35 C are rare at the site: check the national weather service's station record.",
     "Damage, downtime and value at risk are the asset's own: losses at suppliers, customers, utilities or other sites, or from a cut access road, power or water supply, are left out.",
     "Hazards not screened include hail, extreme cold, landslides, ground movement under the building (shrink-swell clay, mining, sinkholes), surface water and groundwater flooding, and extratropical windstorms: the scores say nothing about them.",
+    "Working days lost to heat count people's lost working time only: equipment that stops or runs below its rating in heat, and power output lost to warm cooling water or low water, are not counted. For power stations, data centres, substations and process plant, the figure is not a measure of the heat risk to the equipment.",
   ],
 };
 
@@ -96,6 +97,7 @@ export const LIMIT_HAZARDS = [
   ["extreme_heat"],                                                                      // today's days above 35 C can read low against a station (c209)
   ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"],                      // the asset's own losses only: the PDFs that print damage and downtime (c106)
   "portfolio",                                                                           // hazards not screened: about the whole screening (c106)
+  ["extreme_heat"],                                                                      // people's lost time only: no equipment, no power output (c253)
 ];
 
 function country(a) {

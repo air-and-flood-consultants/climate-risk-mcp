@@ -608,7 +608,9 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
      no WBGT the two chains produce reaches it.
   3. *Hours and air conditioning.* Each hot day loses that share for half its working hours (the hours near the
      afternoon peak, AFC's assumption), times the share of working time outside air-conditioned space. The dry and
-     humid totals describe the same hot days, so the larger is used, not their sum.
+     humid totals describe the same hot days, so the larger is used, not their sum. These are hours that people lose.
+     Equipment that stops or runs below its rating in heat, and power output lost to warm cooling water or low water,
+     are not counted (section 7).
   4. *Days to money.* As in section 8: days lost / 250 working days x 40% (a typical labour share of revenue).
 
   Section 8 says this in short: AFC uses Foster et al.'s curve for moderate work and shifts it for light and heavy
@@ -1171,6 +1173,9 @@ STORM winds, not from these layers.
   damage has no curve: it is one loss rate, AFC's assumption (section 5, "Wildfire loss given fire"). Section 5 ("What
   the damage figures assume about the building") lists the assumptions and what the main ones do to flood damage.
 - **The asset's own losses only.** Damage, downtime, operations lost and value at risk stop at the asset. Losses at suppliers, customers, utilities or other sites are left out, and so are days closed because an access road is cut or power or water fails. A road, substation or water works can be screened as a row of its own, but the engine does not link rows: a result for one does not change the other.
+- **Heat counts people's lost time, not equipment (added December 2026, c253).** The working days lost to heat are people's lost working time, from a curve of physical work capacity (section 5). Equipment that stops or runs below its rating in heat, and power output lost to warm cooling water or low water, are not counted, so operations lost and value at risk leave them out too. For power stations, data centres, substations and process plant, the heat figure is therefore not a measure of the heat risk to the equipment. The engine takes a data centre as light work with 90% of the time in air-conditioned space, and a power station or substation as industrial, moderate work with 50%, so the figure, for a data centre above all, can be small whatever the heat does to the plant.
+
+  The effect on power stations is on record. In daily outage records from 61 nuclear stations in the United States and 52 thermal power plants in the European Union, plant capacity in July and August falls on days when the air is hotter than average, and when river runoff is below or above average (Coffel and Mankin 2021, pp. 3 and 6). The paper has no water temperatures. For those, a review of reports, newspaper articles and press releases in the United States records 43 incidents at coal and nuclear stations from 2000 to 2015. Of the 43, 35 were put down to intake or discharge water that was too warm and seven to too little intake water; the page does not put the remaining one in a group. It also says that in five cases the sources named a plant at risk where no incident had happened yet (McCall et al. 2016, p. 8). AFC takes no loss rate from either. In Coffel and Mankin, temperature and runoff explain about 8% of the daily variation in capacity (p. 4), the records are mostly from nuclear stations in the United States, none are from developing countries (p. 9), and the engine does not know a plant's cooling system. In a limited search, AFC found no open, published heat threshold for data centre or electrical equipment that was checked against recorded outages. That is why the engine says what is left out and gives no figure.
 - **How a value or revenue is read (changed 24 December 2026, and again on 24 and 25 December 2026).** A sum given as
   text is read only
   when the whole text is one number above zero: digits, with commas, spaces, apostrophes or underscores between thousands
@@ -1426,6 +1431,7 @@ Value at risk: expected annual damage x asset value, plus operations lost x annu
 - Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record, and it can be lower than a station in the square records. ERA5, a global weather reanalysis on squares of similar size, counts no days above 35 C at Mumbai airport, where the weather station does record them (Rasmussen 2026); the engine's square there, which is mostly sea, also reads 0. At ten hot United States stations chosen as test sites, the engine's count lies between the station's days at or above 37.8 C and its days at or above 32.2 C, which is a wide allowance. AFC's checks at other stations are not published yet. Why a count reads low is not known, and not every count does. So a Very low or Low heat score does not show that days above 35 C are rare at the site: check the national weather service's station record.
 - Damage, downtime and value at risk are the asset's own: losses at suppliers, customers, utilities or other sites, or from a cut access road, power or water supply, are left out.
 - Hazards not screened include hail, extreme cold, landslides, ground movement under the building (shrink-swell clay, mining, sinkholes), surface water and groundwater flooding, and extratropical windstorms: the scores say nothing about them.
+- Working days lost to heat count people's lost working time only: equipment that stops or runs below its rating in heat, and power output lost to warm cooling water or low water, are not counted. For power stations, data centres, substations and process plant, the figure is not a measure of the heat risk to the equipment.
 
 ### Attribution
 
@@ -1447,6 +1453,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Chen, Y. et al. (2023) Multi-decadal trends and variability in burned area from the fifth version of the Global Fire Emissions Database (GFED5). *Earth System Science Data* 15, 5227-5259. doi:10.5194/essd-15-5227-2023. Data: doi:10.5281/zenodo.7668424 (CC BY 4.0).
 - CIESIN (2018) Gridded Population of the World, Version 4 (GPW v4), Population Density, Revision 11. NASA SEDAC. doi:10.7927/H49C6VHW.
 - CLIMADA Petals, `climada_petals/hazard/rf_glofas/transform_ops.py`, function `apply_flopros` (main branch, read 20 December 2026). https://github.com/CLIMADA-project/climada_petals/blob/main/climada_petals/hazard/rf_glofas/transform_ops.py.
+- Coffel, E. D. and Mankin, J. S. (2021) Thermal power generation is disadvantaged in a warming world. *Environmental Research Letters* 16, 024043. doi:10.1088/1748-9326/abd4a8.
 - Cunningham, C. X. et al. (2025) Climate-linked escalation of societally disastrous wildfires. *Science*. doi:10.1126/science.adr5127.
 - Dijkstra, L. et al. (2021) Applying the Degree of Urbanisation to the globe: A new harmonised definition reveals a different picture of global urbanisation. *Journal of Urban Economics* 125, 103312. doi:10.1016/j.jue.2020.103312.
 - Dottori, F., Salamon, P., Bianchi, A., Alfieri, L., Hirpa, F. A. and Feyen, L. (2016) Development and evaluation of a framework for global flood hazard mapping. *Advances in Water Resources* 94, 87-102. doi:10.1016/j.advwatres.2016.05.002. The method paper of version 1 of the JRC maps; version 2 is not yet published (its paper is "under preparation", README R01).
@@ -1488,6 +1495,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
 - Lindersson, S., Brandimarte, L., Mård, J. and Di Baldassarre, G. (2021) Global riverine flood risk - how do hydrogeomorphic floodplain maps compare to flood hazard maps? *Natural Hazards and Earth System Sciences* 21, 2921-2948. doi:10.5194/nhess-21-2921-2021.
 - Lopes, F. M., Dutra, E. and Boussetta, S. (2024) Evaluation of Daily Temperature Extremes in the ECMWF Operational Weather Forecasts and ERA5 Reanalysis. *Atmosphere* 15, 93. doi:10.3390/atmos15010093.
+- McCall, J., Macknick, J. and Hillman, D. (2016) Water-Related Power Plant Curtailments: An Overview of Incidents and Contributing Factors. National Renewable Energy Laboratory, NREL/TP-6A20-67084. doi:10.2172/1338176.
 - McConnell, K. et al. (2026) Urban areas in the United States experience substantial wildfire impacts. *Communications Earth & Environment* 7, 352. doi:10.1038/s43247-026-03336-y.
 - NOAA National Centers for Environmental Information (2021) U.S. Annual/Seasonal Climate Normals (1991-2020). doi:10.25921/4ek7-fk11.
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.

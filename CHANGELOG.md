@@ -12,6 +12,17 @@ the same. The limit on small rivers also says that global river flood maps often
 check the national or local flood map. The hazard PDF's star footnote is reworded to cover the note. No depth, score,
 damage or downtime has changed.
 
+### Changed: the limits say that the heat figure counts people's lost time, not equipment (c253)
+
+No figure, score, band or field changes.
+
+- A new limit, printed with the others and in the extreme heat PDF: working days lost to heat leave out equipment that
+  stops or runs below its rating in heat, and power output lost to warm cooling water or low water. The limit names
+  power stations, data centres, substations and process plant: for them the figure is not a measure of the heat risk to
+  the equipment. METHODOLOGY sections 5 and 7 explain it.
+- Removed an unused setting, `cooling`, from the data centre class in `src/impacts.js`. Nothing read it, so there is no
+  effect.
+- Tests: the pinned number of limits goes from 14 to 15.
 ### Changed: postal code and `Street 1` columns are read, and an address not found can go to a district's centre (c231)
 
 **A file without coordinates can now place some assets elsewhere, so their figures change, and can leave some unplaced
