@@ -10,7 +10,7 @@ import { LIMIT_HAZARDS, scenariosFor, orderLine } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
 import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
 import { unreadNote, mixedNote } from "./sums.js";
-import { jumpLine, jumpCount, LEFT_OPENING } from "./river.js";
+import { jumpLine, jumpCount, LEFT_OPENING, BELOW_TODAY_NOTE } from "./river.js";
 
 const hex = (h) => { const n = parseInt(h.replace("#", ""), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 const C = { blue: hex("#357CA2"), blueDark: hex("#2B6585"), blueLight: hex("#ABC9DE"), stripe: hex("#E6EDF4"), line: hex("#D9E3EB"),
@@ -141,10 +141,10 @@ export const PDF_CHARTS = [
 export const PORTFOLIO_FLAG_COUNTS = "Each count is the assets with that flag in at least one of the views named, and \"here\" means at those assets. The Notes columns of the Excel and CSV downloads say which assets, for every view.";
 const PORTFOLIO_NO_FLAGS = "No view on page 1 uses data borrowed from another scenario or year. Flags for the other views are in the Notes columns of the Excel and CSV downloads.";
 
-// Whether a score's note means the view uses a value borrowed from another scenario or year (c036). Three kinds of note do not:
-// which river map the asset uses (written in every view, Today included), that deep water beside it is left out (c220) and the
-// note that a scenario scored lower than another.
-const borrowedNote = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && !n.startsWith(LEFT_OPENING) && !n.includes(": scored lower than under ");
+// Whether a score's note means the view uses a value borrowed from another scenario or year (c036). Four kinds of note do not:
+// which river map the asset uses (written in every view, Today included), that deep water beside it is left out (c220), that
+// river flooding reads lower than Today (c039) and the note that a scenario scored lower than another.
+const borrowedNote = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && !n.startsWith(LEFT_OPENING) && n !== BELOW_TODAY_NOTE && !n.includes(": scored lower than under ");
 
 // The flags of the portfolio PDF and the text report (c162), for the views `H` (page 1's in the PDF, every view in the report): for
 // each borrowed-value note, the views that carry it and the located assets it applies to (in at least one of those views), in order
@@ -549,7 +549,7 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
     }
   });
   gy -= 9.5;
-  if (starred) text("* see Flags: borrowed data, the map used, or a score lower than under a lower scenario.", M + 4, gy + 2, { size: 6.5, color: C.muted });
+  if (starred) text("* see Flags: borrowed data, the map used, or a figure lower than Today or than under a lower scenario.", M + 4, gy + 2, { size: 6.5, color: C.muted });
   // right: why
   const rx = M + W * 0.5 + 18, rw = W * 0.5 - 18;
   let ry = top;

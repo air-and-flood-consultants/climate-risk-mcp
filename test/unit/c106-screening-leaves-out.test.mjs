@@ -27,8 +27,8 @@ const times = (hay, needle) => hay.split(needle).length - 1;
 const md = reportText(full);
 
 // ---------------------------------------------------------------- 1. each sentence once, in its own text
-eq([METHOD.limits.length, LIMIT_HAZARDS.length], [14, 14], "c106: fourteen limits and fourteen tags");
-eq([METHOD.limits[12], METHOD.limits[13]], [A, B], "c106: the last two limits, word for word");
+eq([METHOD.limits.length, LIMIT_HAZARDS.length], [15, 15], "c106: fifteen limits and fifteen tags");
+eq([METHOD.limits[12], METHOD.limits[13]], [A, B], "c106: the thirteenth and fourteenth limits, word for word");
 eq([times(METHOD.limits.join("\n"), A), times(METHOD.limits.join("\n"), B)], [1, 1], "c106: each new limit once");
 eq([LIMIT_HAZARDS[12], LIMIT_HAZARDS[13]], [["river_flood", "coastal_flood", "tropical_cyclone", "wildfire"], "portfolio"], "c106: their tags");
 ok(METHOD.var.startsWith(`Value at risk: expected annual damage x asset value, plus operations lost x annual revenue where a revenue column is given. ${C} Present value`) && times(METHOD.var, C) === 1,
