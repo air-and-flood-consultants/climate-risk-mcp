@@ -28,6 +28,23 @@ revenue rises with it.
   than one figure. METHODOLOGY section 5 says where and why.
 - Tests: `test/unit/c292-oceania-region.test.mjs`.
 
+### Fixed: a postal code written without its country's letters was not matched (c284)
+
+**Rows without coordinates in nine countries can move, so their figures can change.** No score, band, curve, constant or
+tool definition changes.
+
+- In Andorra, Anguilla, Barbados, the British Virgin Islands, the Cayman Islands, Latvia, Moldova, Saint Lucia, and
+  Saint Vincent and the Grenadines the address service writes the country's two letters in front of a postal code:
+  `LV-1010` for `1010`. Between the change to postal code columns (c231) and this one, a code written without them was
+  not matched: the row was not located, or was put at its town's centre, marked "address not found". It is now matched,
+  where the row gives the country as its two-letter code or by the English name the service uses ("St" is read as
+  "Saint").
+- Still not matched: `500` with the country given as `Andorra` (as `AD` it is); a code that lost its first zero in a
+  spreadsheet (`100` for `0100`); and some codes written in full with a hyphen, as the service gives no postal code for
+  `LV-1010` or `MD-2001`. With the town given too, the service can leave the code out, as it does for Andorra la Vella,
+  The Valley, Kingstown and Road Town: such a row stays at the town's centre, marked.
+- A postal code column with no town and no country, where no code is found, now says "No postal code was found".
+- Tests: `test/unit/c284-postal-code-letters.test.mjs`. Four expected messages in the `c231` test follow the new one.
 ### Fixed: a currency shown by one of Excel's built-in formats was not seen (c279)
 
 **If your workbook shows one currency through a built-in currency or accounting format and another currency on other
@@ -71,8 +88,9 @@ that were placed before.** No score, band, curve, constant or tool definition ch
 
 - **The names.** Where no other column gives the address, the upload box reads `Street 1`, `Street1`, `Postal code`,
   `Post code`, `Zip code`, `Zipcode` or `PostalCode` (OED), in that order. A column with no filled cell is not taken, but
-  one filled cell is enough. Where a file has both an address and a postal code column, only the first is read. This
-  replaces the line under c196 below that `Postal code`, `Post code`, `Street 1` and `Street1` "are still not read".
+  one filled cell is enough. An address column is read before any of these seven names; between `Address` and `Postcode`
+  or `Zip`, the one that stands first is read. This replaces the line under c196 below that `Postal code`, `Post code`,
+  `Street 1` and `Street1` "are still not read".
 - **Postal codes,** from one of these columns or from a `Zip` or `Postcode` column, are used only through a match that
   the service itself calls a postal code. `1012 AB` under `Postcode` was placed at a house in Alberta and is now not
   located.
@@ -99,7 +117,9 @@ more than 30 km:
    district, and the address or code is not found: not located. `Athens` given as `EL` is one of these: it was placed at
    a shop.
 2. A street that fits several places about equally well, none in or near the town: not located, where a file whose
-   address column was not read got the town's centre (`Jefferson Avenue` in Newport).
+   address column was not read got the town's centre (`Jefferson Avenue` in Newport). The same now holds, in any file,
+   where the matches name the town in another language: an `Address` row in `München` with two far-apart matches that
+   both say Munich was put at the town's centre, marked, and is now not located.
 3. A street found only in another place of the town's name, or of a longer form of it: the row goes there, which can be
    in another country (a street of Richmond, California, for Richmond, `CA`). A match that is itself a city, town or
    village is not checked.
