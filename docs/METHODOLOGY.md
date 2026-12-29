@@ -759,39 +759,61 @@ keeps its values equal to the code.
 - **Wind: one curve for each region, for every type of building.** The curves were fitted to damage reported by country, on
   a 10 km grid of asset value that does not resolve single buildings (Eberenz et al. 2021, sections 2.2.2 to 2.2.4). Roof,
   height and construction are not read. Only the downtime differs by type.
-- **Which region a site is in (changed 26 December 2026, c250).** Eberenz et al. (2021) fit nine regions and list the
-  countries of each (Table A1, p. 409). The half-damage speeds are Table A2's, column (c), for 1-minute wind. The engine
-  follows the list in six of the nine. The full result gives each asset's `wind_region` and `v_half`.
+- **Which region a site is in (changed 26 December 2026, c250, and 29 December 2026, c292).** Eberenz et al. (2021) fit
+  nine regions and list the countries of each (Table A1, p. 409). The half-damage speeds are Table A2's, column (c), for
+  1-minute wind. The engine follows the list in eight of the nine. The full result gives each asset's `wind_region` and
+  `v_half`.
   - *As the paper lists them:* NA2 (United States and Canada, 89.2 m/s); NI (North Indian Ocean, with the Middle East,
     Central Asia and the Horn of Africa, Somalia and Djibouti among them (Somaliland, which the map draws without a
     country code, counts as Somalia), 70.8); SI (South Indian Ocean, 52.4: Madagascar, Mozambique, Mauritius, Comoros,
     South Africa, Tanzania, Malawi, Zimbabwe, Eswatini, DR Congo and Mali); WP2 (Philippines, 188.4); WP3 (mainland
     China, 112.8); WP4 (Hong Kong, Japan, South Korea, Macao and Taiwan, 190.5). WP1 holds the paper's six countries
-    (Cambodia, Indonesia, Laos, Malaysia, Thailand and Vietnam, 66.4) and two more, below. One exception is AFC's choice:
-    Mayotte, which the table does not list, takes SI (next point), also where the country given or found is France, by a
-    latitude and longitude box. A place the table does not list, such as Brazil, Kenya, North Korea, Singapore, Brunei,
-    Reunion or Seychelles, takes the paper's global fit, 110.1 (`ROW`).
+    (Cambodia, Indonesia, Laos, Malaysia, Thailand and Vietnam, 66.4). OC holds the paper's 26 places of Oceania (64.1),
+    Australia, New Zealand, Papua New Guinea and Timor-Leste among them. One exception is AFC's choice: Mayotte, which the
+    table does not list, takes SI (next point), also where the country given or found is France, by a latitude and
+    longitude box. A place the table does not list, such as Brazil, Kenya, North Korea, Singapore, Brunei, Reunion or
+    Seychelles, takes the paper's global fit, 110.1 (`ROW`).
   - *Not yet as the paper lists them.* (1) Seventeen places of NA1 (66.3) take the global fit: Argentina, Bolivia, Cabo
     Verde, Chile, Colombia, Ecuador, the Falkland Islands, French Guiana, Guadeloupe, Guyana, Martinique, Paraguay, Peru,
     Saint Helena, Suriname, Uruguay and Venezuela. Where the wind is above the damage threshold, damage there is lower
-    than the paper's region would give, by up to 9.0 times. (2) Of OC (Oceania, 64.1), Nauru, Norfolk Island, Pitcairn
-    and Tokelau take the global fit (lower by up to 10.7 times), and Papua New Guinea and Timor-Leste take WP1 (South East
-    Asia, 66.4; lower by up to 1.2 times). (3) A site in a listed United States, French or Dutch territory takes the
-    parent's curve or the global fit where the country given or found is the parent. Damage is then lower by up to 3.9
-    times in Puerto Rico and the US Virgin Islands, 4.6 in Guam, the Northern Marianas and American Samoa, 9.0 in
-    Guadeloupe, Martinique, French Guiana, Aruba and Sint Maarten, and 10.7 in New Caledonia, French Polynesia, and Wallis
-    and Futuna. (4) A British territory given as United Kingdom takes the global fit. A Hong Kong or Macao site given or
-    found as China takes mainland China's curve, which can make damage up to 6.8 times higher. (5) Curacao, Saint-Martin
-    and Saint-Barthelemy are not in the table and take NA1 when given or found as themselves.
+    than the paper's region would give, by up to 9.0 times. (2) A site in a listed United States territory, wherever it
+    is, or in a listed French or Dutch territory outside the Oceania boxes below, takes the parent's curve or the global
+    fit where the country given or found is the parent. Damage is then lower by up to 3.9 times in Puerto Rico and the US
+    Virgin Islands, 4.6 in Guam, the Northern Marianas and American Samoa, and 9.0 in Guadeloupe, Martinique, French
+    Guiana, Aruba and Sint Maarten. (3) A British territory given as United Kingdom takes the global fit, except
+    Pitcairn. A Hong Kong or Macao site given or found as China takes mainland China's curve, which can make damage up to
+    6.8 times higher. (4) Curacao, Saint-Martin and Saint-Barthelemy are not in the table and take NA1 when given or found
+    as themselves.
   - *Sites given by coordinates only* take the country of their 0.25 degree map square. On a small island that can be a
-    neighbour's, or none, and with none the site takes the global fit, except in Somaliland and in Mayotte's box. Hagatna,
-    Mata-Utu, Funafuti and Willemstad all take the global fit this way.
-  - *Why NA1 and OC wait.* AFC measured both curves on 26 December 2026 (engine at commit `49d916f587`), in expected
-    annual damage today. They already give 1.38% of value a year at San Juan and 1.35% at Charlotte Amalie (NA1), and
-    0.31% at Noumea and 0.685% at Pago Pago (OC), for sites given by coordinates. That is above the limits AFC had set
-    itself, 1% in NA1 and 0.2% in OC. Extending the curves would put more islands there, 3.0% at Hagatna among them. AFC
-    has not yet compared these figures with a recorded loss on such an island, so it does not know whether the curves or
-    the limits are wrong.
+    neighbour's, or none. **In the Pacific** a site with no country, or given or found as France or the United Kingdom,
+    takes OC inside four latitude and longitude boxes that are AFC's: 2 to 12 north, 130 to 180 east; 56 south to 12
+    north, 141 to 180 east; 56 south to 15 north, 150 to 180 east; and 56 south to 5 north, 180 to 124 west. So a site in
+    Tonga, say, has one figure whether its country is given or not. The boxes leave out Guam and the Northern Marianas.
+    **Elsewhere** a site with no country takes the global fit, except in Somaliland and in Mayotte's box. AFC found this
+    at Hagatna, Saipan, Bridgetown, St George's, Basseterre, George Town, Cockburn Town and Hamilton. At Roseau, Brades
+    and Willemstad the square holds a neighbour's country, with the same result. Give the country's two-letter code for
+    sites on small islands: a name written in full is not always recognised.
+  - *Guam, the Northern Marianas and American Samoa* still have more than one figure, by how the country is given. An
+    office at Hagatna reads 0.33% of value a year by coordinates, 0.76% as United States and 3.0% with its own country
+    code. At Saipan it reads 0.42%, 0.96% and 3.8%. Most of the higher figure comes from winds expected every 10 to 50
+    years. For Guam and the Northern Marianas the one published loss estimate AFC has found is for Guam, and it is too
+    weak to judge the figures by, so AFC has left them as they are. At Pago Pago in American Samoa an office reads 0.18%
+    given or found as United States and 0.68% by coordinates or with its own country code. AFC set those two figures
+    beside the only published estimates it has near the town, one for its district and one for neighbouring Samoa.
+    Neither is a firm level for the town, and both are nearer the lower figure, so the figure for a site given as United
+    States is left as it is.
+  - *Why NA1 waits, and what was compared for OC.* Until this change this section said that these figures were above
+    limits AFC had set itself, 1% of value a year in NA1 and 0.2% in OC. AFC has withdrawn those limits. They were round
+    numbers set before the comparison below was made. In their place AFC applied two tests to this change: every listed
+    place that moves goes to the curve the paper lists for it, and no figure moves away from a published estimate where
+    AFC has one for the place, except in the parts of American Samoa whose map square has no country (eastern Tutuila and
+    the Manu'a Islands among them), where a site given by coordinates now takes the paper's curve, as one given by its own
+    code already did. On 29 December 2026 AFC set its figures at island towns beside published loss estimates. These are
+    model results for whole countries or, at two towns, for a county, not recorded losses, and those for the Pacific also
+    count storm surge, rain, infrastructure and crops, so the comparison is loose. On NA1's curve the engine read above
+    the estimate at all eight towns compared. On OC's curve it read above at three and below at two, and at the two of
+    them where a site given by coordinates took the global fit, that figure was far below the estimate. So OC now follows
+    the paper and NA1 waits. AFC has not compared either curve with a recorded loss on these islands.
 - **Why Mayotte and Reunion differ (AFC's check, one event for each island).** Cyclones Chido (Mayotte, 14 December 2024)
   and Garance (Reunion, 28 February 2025) brought gusts of 226 and 213 km/h to the two airports (Meteo Paris;
   Meteo-France). At a 10-minute wind of 43 m/s the SI curve gives a loss of about 40% of value and the global fit about 2%.

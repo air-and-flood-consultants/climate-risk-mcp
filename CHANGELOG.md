@@ -14,6 +14,32 @@ No score, band, depth, wind, damage, downtime or money figure changes.
   check behind this is given.
 - Tests: `test/unit/c294-what-is-not-shown.test.mjs`. One line of c209's test follows the new sentence.
 
+### Fixed: a site on a Pacific island has one cyclone damage figure, however its country is given (c292)
+
+**Warning: a site in Tonga, the Cook Islands, Niue, Tuvalu, Palau, Micronesia or Wallis and Futuna that is given by
+coordinates now reads about ten times more cyclone damage than before, the same as when its country code is given. A site
+on Norfolk Island or Pitcairn reads about ten times more by coordinates and by code.** Other places change too, by the
+amounts below. Value at risk and the 1-in-100 and 1-in-200 event damage rise as well. Scores and winds do not change.
+Figures are expected annual damage today, in % of value, for an office. No damage figure rises more than 10.7 times.
+
+**Downtime can rise by far more than damage, because it starts near zero.** By coordinates at Nuku'alofa, an office goes
+from 0.035 to 0.42 days a year, a hotel or home from 0.0012 to 1.4, and an industrial site from 0.063 to 3.0. The loss of
+revenue rises with it.
+
+- **By coordinates, or with the country's name in full:** Tonga (Nuku'alofa 0.043 to 0.41), the Cook Islands (Avarua
+  0.016 to 0.16), Niue (Alofi 0.059 to 0.56), Tuvalu (Funafuti 0.0049 to 0.048), Palau (Koror 0.0024 to 0.025),
+  Micronesia (Palikir 0.00085 to 0.0088), and Wallis and Futuna (Mata-Utu 0.076 to 0.64). The same holds on other islands
+  of the region whose map square has no country. In American Samoa these include eastern Tutuila (Tula 0.076 to 0.66)
+  and the Manu'a Islands (0.073 to 0.63).
+- **Where the country given or found is France:** New Caledonia (Noumea 0.032 to 0.31), French Polynesia (Papeete 0.019
+  to 0.18) and Wallis and Futuna.
+- **Six places take the curve the paper gives them:** Norfolk Island (0.0044 to 0.046) and Pitcairn (0.0018 to 0.019), by
+  up to 10.7 times; Papua New Guinea (Port Moresby 0.028 to 0.032) and Timor-Leste, by up to 1.2 times; Nauru (no
+  modelled cyclone wind there, so still 0); and Tokelau, where sites are refused as at sea, before and after.
+- **Not changed:** Guam, the Northern Marianas, American Samoa given or found as United States (an office at Pago Pago
+  reads 0.18 that way and 0.68 by coordinates or with its own code), and the Caribbean, where a site can still have more
+  than one figure. METHODOLOGY section 5 says where and why.
+- Tests: `test/unit/c292-oceania-region.test.mjs`.
 ### Added: a State, Province or Region column is read, and a town can be placed in the state given (c272)
 
 **A file with such a column and no coordinates can now place some assets elsewhere, so their figures change.** Newport
@@ -338,7 +364,8 @@ office. Downtime can rise by more: at Mamoudzou given as France it goes from 0.0
   Djibouti, Mali and Bhutan the 1-in-1000-year wind is close to the threshold, so a future view may show a very small
   figure.
 - **Not changed:** the Caribbean, the Americas and Oceania, where the engine still differs from the paper for 23 places
-  and for some territories. METHODOLOGY section 5 names them and says why.
+  and for some territories. METHODOLOGY section 5 names them and says why. Oceania has changed since: see c292. 17 places
+  are left.
 
 ### Changed: the method text says what the screening leaves out (c106)
 
