@@ -159,10 +159,15 @@ export class Reader {
     return out;
   }
 
+  // The curves a point is scored on: the river curves of the asset's own square, and the coastal curves that coastReading makes
+  // from the nine squares round it (c283). Rows past a pole are not asked for; columns wrap at the antimeridian.
   async floodPoint(lat, lon) {
-    const { r, c } = Reader.cell(GRIDS.flood, lat, lon);
-    const [riv, coast] = await Promise.all([this.floodAt("r", r, c), this.floodAt("c", r, c)]);
-    return { r: riv, c: coast };
+    const g = GRIDS.flood;
+    const place = floodPlace(lat, lon), { r, c } = place;
+    const nine = [-1, 0, 1].flatMap((dr) => [-1, 0, 1].map((dc) =>
+      r + dr < 0 || r + dr >= g.rows ? null : this.floodAt("c", r + dr, (c + dc + g.cols) % g.cols)));
+    const [riv, coast] = await Promise.all([this.floodAt("r", r, c), Promise.all(nine)]);
+    return { r: riv, c: coastReading(coast, place) };
   }
 
   // Highest 1-in-100-year depth of each layer within `radius` cells (radius 1 = 3 x 3 cells, about 2.5 km across),
@@ -333,6 +338,22 @@ export class Reader {
     }
     return { r, c, cells };
   }
+}
+
+// Where (lat, lon) sits in the flood grid: its square (r, c), as Reader.cell gives it, and the point's place in that square,
+// fy from the north edge and fx from the west edge, each as a share of the square (c283). Pure.
+export function floodPlace(lat, lon) {
+  const g = GRIDS.flood;
+  const { r, c } = Reader.cell(g, lat, lon);
+  const x = (((((lon + 180) % 360) + 360) % 360) - 180 - g.lon0) / g.res;
+  return { r, c, lat, fy: (g.lat0 - lat) / g.res - r, fx: x - Math.floor(x) };
+}
+
+// The coastal curves read at a point, from the squares round it (c283). nine: floodAt's reading of each square of the 3 x 3,
+// row by row from the north-west, so nine[4] is the asset's own; null for a row past a pole. place: floodPlace of the point.
+// Pure. It gives the asset's own square.
+export function coastReading(nine, place) {
+  return nine[4];
 }
 
 // Where the (2 half + 1) x (2 half + 1) window of flood cells round (lat, lon) sits: the asset's cell (r, c), the window's
