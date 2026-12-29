@@ -4,7 +4,7 @@
 import { PDFDocument, StandardFonts, rgb, PDFString } from "pdf-lib";
 import { chartScenarios, chartHazardBars, chartTreemap, chartBubbles, chartArrows } from "./charts.js";
 import { SWAP } from "./ascii.js";
-import { HAZARDS, heatDays, toward0, noTodayText } from "./hazards.js";
+import { HAZARDS, heatDays, fireRatio, toward0, noTodayText } from "./hazards.js";
 import { HORIZONS, HORIZON, KEY_HORIZONS, SCENARIOS, YEARS, REPORT, attributionFor } from "./config.js";
 import { LIMIT_HAZARDS, scenariosFor, orderLine } from "./screen.js";
 import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
@@ -420,7 +420,7 @@ export const FIGURES = {
     DAMAGE_A_YEAR, RESTORATION, col("Days affected a year", imp0("days_affected"), fix(1))],
   tropical_cyclone: [col("Hurricane-force passes within 100 km a year, 1980-2024", (s) => s.value ?? null, fix(2)),
     col("1-in-100 wind, 1-minute (m/s)", (s) => (s.impact?.w100 != null ? s.impact.w100 / 0.88 : null), whole), DAMAGE_PCT, DAMAGE_A_YEAR, DOWNTIME],
-  wildfire: [col("Land burnt a year, 2001-2020 (%)", (s) => s.value ?? null, fix(2)), col("Fire weather days, x 1995-2014", impN("fwi_ratio"), fix(1)),
+  wildfire: [col("Land burnt a year, 2001-2020 (%)", (s) => s.value ?? null, fix(2)), col("Fire weather days, x 1995-2014", impN("fwi_ratio"), (v) => fireRatio(v).toFixed(2)),
     col("Urban damping", impN("urban_factor"), fix(2)), DAMAGE_PCT, DAMAGE_A_YEAR, DOWNTIME],
   extreme_heat: [col("Days above 35 C", imp0("hd35"), (v) => String(heatDays(v))), col("Heat index 39 C+ days", imp0("hi39"), (v) => String(heatDays(v))),
     col("Days above 30 / 40 C", (s) => `${toward0(s.impact?.hd30 ?? 0, 0)} / ${toward0(s.impact?.hd40 ?? 0, 0)}`, String), col("Tropical nights", imp0("tr"), (v) => String(toward0(v, 0))),

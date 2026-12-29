@@ -33,7 +33,6 @@ export const SCENARIO_PARTS = [
   { text: "Future flood maps exist only for RCP4.5 and RCP8.5, to 2080: SSP2-4.5 and SSP5-8.5 views use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080, for flooding and sea level rise alike.", hazards: FLOODS },
   { text: "Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100).", hazards: ["wildfire", "extreme_heat", "drought", "sea_level_rise"] },
   { text: "Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming.", hazards: ["tropical_cyclone"] },
-  { text: "Where a site has no fire weather data, wildfire damage keeps today's burn chance.", hazards: ["wildfire"] },
   { text: "All of these are stand-ins: the card flags these.", hazards: ["river_flood", "coastal_flood", "tropical_cyclone", "wildfire", "extreme_heat", "drought", "sea_level_rise"] },
   { text: "Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014.", hazards: ["temperature_rise"] },
   { text: "It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole.", hazards: ["temperature_rise"] },

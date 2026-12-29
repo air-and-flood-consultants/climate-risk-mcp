@@ -5,11 +5,86 @@
 ### Added: a note where river flooding reads lower than Today (c039)
 
 Today's river flood map and the future maps come from different model runs, and in 25 of the 37 IPCC land regions counted
-the average flood is shallower in the 2030 map than in the 1980 one. The cause is not known. A future view that reads lower
-than Today in depth, score or damage (to 3 decimals of a percent) now says that the runs differ and that the fall is not to
-be read as less risk from the climate. The river flood limits and the methodology say the same. The limit on small rivers
-also says that global river flood maps often disagree on where floods reach, and to check the national or local flood map.
-The hazard PDF's star footnote is reworded to cover the note. No depth, score, damage or downtime has changed.
+under RCP8.5 (28 under RCP4.5) the average flood is shallower in the 2030 map than in the 1980 one. The cause is not known.
+A future view that reads lower than Today in depth, score or damage (to 3 decimals of a percent) now says that the runs
+differ and that the fall is not to be read as less risk from the climate. The river flood limits and the methodology say
+the same. The limit on small rivers also says that global river flood maps often disagree on where floods reach, and to
+check the national or local flood map. The hazard PDF's star footnote is reworded to cover the note. No depth, score,
+damage or downtime has changed.
+
+### Changed: postal code and `Street 1` columns are read, and an address not found can go to a district's centre (c231)
+
+**A file without coordinates can now place some assets elsewhere, so their figures change, and can leave some unplaced
+that were placed before.** No score, band, curve, constant or tool definition changes. These rules are AFC's own
+(`docs/METHODOLOGY.md`, section 2).
+
+- **The names.** Where no other column gives the address, the upload box reads `Street 1`, `Street1`, `Postal code`,
+  `Post code`, `Zip code`, `Zipcode` or `PostalCode` (OED), in that order. A column with no filled cell is not taken, but
+  one filled cell is enough. Where a file has both an address and a postal code column, only the first is read. This
+  replaces the line under c196 below that `Postal code`, `Post code`, `Street 1` and `Street1` "are still not read".
+- **Postal codes,** from one of these columns or from a `Zip` or `Postcode` column, are used only through a match that
+  the service itself calls a postal code. `1012 AB` under `Postcode` was placed at a house in Alberta and is now not
+  located.
+- **A postal code with no town and no country** is located if the code the service returns has a letter and a digit and
+  is found in one country only. So `SW1A 1AA` is located again; `75008` is still not.
+- **Address not found.** The town alone is looked up, also where the search for the address gave nothing or only a
+  region. Where the town is a city, town or village, or a district that the service calls a suburb, neighbourhood,
+  quarter, subdivision or city district, its centre is used and the result says "address not found"
+  ("district centre (address not found)" for a district).
+- **The country.** A search is limited to the country given only where the service files places under that country's
+  code, and the town is then searched in that country. The country column is read as a country: two letters that are a
+  country's code are searched there, even where they are also a state's (`CA` is Canada, `IN` is India). For a country
+  filed under another code, such as Hong Kong or Puerto Rico, the country is searched as a word, with one search fewer.
+- **Rows with coordinates** are placed by them, as before. A code from one of the new columns now shows as their address
+  in the result and the downloads, and names a row that has no name.
+- **Searches:** still at most three an address. A row from one of the new columns can need up to three, where its town
+  alone was searched before. The upload box now says "about one to four seconds each" and shows the longer waiting time,
+  and says when rows are placed by postal code.
+
+**By kind of town: what is lost.** A row located before, and right or roughly right, that can now be not located or move
+more than 30 km:
+
+1. The town alone is a county, a road, an airport, a station, a building or anything else that is no settlement or
+   district, and the address or code is not found: not located. `Athens` given as `EL` is one of these: it was placed at
+   a shop.
+2. A street that fits several places about equally well, none in or near the town: not located, where a file whose
+   address column was not read got the town's centre (`Jefferson Avenue` in Newport).
+3. A street found only in another place of the town's name, or of a longer form of it: the row goes there, which can be
+   in another country (a street of Richmond, California, for Richmond, `CA`). A match that is itself a city, town or
+   village is not checked.
+4. The town is not in the country given, the service holds that country, and the address is not found or its match does
+   not name the town: the row is not located (`Belfast` given as Ireland; not Hong Kong) or, where that country has
+   another place of the town's name, is put there, marked "address not found" (`Walgrove Avenue`, Venice, `CA` was
+   placed in Los Angeles and now goes to a hamlet in Alberta). A state's letters that are also a country's code count
+   as the country: Atlanta, given as `GA` (Gabon), with an address that is not found, was at the city's centre and is now
+   not located.
+5. One of the added searches fails: "didn't respond", where one search was made before.
+6. A `Zip` or `Postcode` cell that is no postal code, or whose code the service does not hold: before, whatever the text
+   found was used. Now the row goes to its town's centre, marked, or is not located where the town gives no centre or
+   there is no town. The earlier point can have been right, where the cell holds a street.
+
+- **Not caught:** the centre is that of the place the town's name alone gives. `Kingston`, UK, with an address that is
+  not found, goes to a parish in Devon, marked.
+- Tests: `test/unit/c231-postal-code.test.mjs`. Expected values in the `c175`, `c196`, `c216` and `c230` tests follow the
+  new rules.
+### Fixed: the fire weather ratio prints as stored, and five wildfire texts are clearer (c144)
+
+**A fire weather ratio just under 1.5 no longer prints as "x1.5", the figure that raises a wildfire score.** The note
+printed the change in fire weather days to one decimal, rounded to the nearest, so 1.46 read as "x1.5" at a site that
+was not raised (Jakarta in the sample, 2100 under SSP2-4.5 and RCP4.5). The column in the wildfire PDF rounded in the
+same way and could differ from the note: 2.6 beside "x2.7" for London under SSP5-8.5 in 2100. Both now print two
+decimals, the precision the ratio is stored to.
+
+- The method text says "the burnt share of the land within about 25 km" in place of "25 km burned fraction".
+- The scenario text and the wildfire map's caption no longer describe a rule for sites without fire weather data: no
+  shipped square lacks it. METHODOLOGY section 4 keeps the rule for people who build their own grids.
+- The METHODOLOGY data table gives the resolution of the fire weather data as "2.5 degree, interpolated", in place of
+  "0.25 degree".
+- The METHODOLOGY note on fire near cities says that "homes and other buildings" burnt.
+- No score, band, damage or money figure changes.
+- Tests: `test/unit/c144-wildfire-words.test.mjs`. It replaces the three pinned hashes of the wildfire map replies in
+  `test/unit.mjs` with a test of the rule. The pinned scenario text of the wildfire PDF, in c166's test, loses the
+  deleted sentence, and two tests print the ratio to two decimals.
 
 ### Documented: metres of sea level rise do not show how often an extreme level is reached (c271)
 
@@ -61,6 +136,7 @@ score, and on the cyclone PDF of an asset with a long name in capital letters.
 - The lines of that column are now set slightly closer, on such a page only: the space added to the type size goes from
   3 points to 2.5, or to 2. Type sizes and the map stay as they were.
 - No figure, score, wording or page count changes.
+
 ### Changed: five sets of words on what the damage figures rest on (c199)
 
 No figure, score, band or field changes.
@@ -180,6 +256,7 @@ order or JSON field changes.
   text report says so in one sentence in place of a table of zeros (c174).
 - Tests: `test/unit/c178-order-line.test.mjs`. One line of `c162-text-summary.test.mjs` follows the text report's new
   form for a list with nothing located.
+
 ### Added: the methodology says what was checked about the drought index, and what a high score in dry land means (c236)
 
 METHODOLOGY section 6 says that, averaged over IPCC regions, the drought index falls in all 16 regions AR6 pools as drying at 2 C of
@@ -187,6 +264,7 @@ warming, that it also falls in 14 of the other 28, and that this checks directio
 drought band in 2050 under SSP2-4.5 is dry already and that the engine's rainfall rises on about three quarters of the band's land, so a
 high score in dry land does not mean less rain. Two references are added. Documents only: no score, band, figure or text that the tool
 returns changes.
+
 ### Documented: what the asset value should include (c187)
 
 No number changes. The upload box, the README, the support page and the text for chat clients say that the damage share is
@@ -232,6 +310,7 @@ sinking faster than modelled can flood sooner and deeper than shown. Check the n
   no-Today cell and map; c042's before-and-after table is now computed with temperature rise alone left out, so its
   figures are as published; the sentences on the overall score, also in c162's and c186's tests; and the README sentence
   on a Very low coastal score, in c149's test.
+
 ### Documented: how STORM's winds reach an asset, and other corrections to the documents (c189)
 
 Words only: no score, figure, card, download or tool text changes.
@@ -292,6 +371,7 @@ No existing figure changes: every score, annual damage, depth, wind, downtime an
 - The card and the PDFs do not show the new figure. The method text in the card and the portfolio PDF says what it is.
 - Tests: `test/unit/c085-event-200.test.mjs`; the pinned headers in `test/unit.mjs` and
   `test/unit/c036-exports-wording.test.mjs` now include the new columns.
+
 ### Fixed: a file with an Activity or Occupancy column was screened as offices (c196)
 
 The upload box did not read a type column headed `Activity`, `Occupancy type`, `Building type`, `Line of business` or
@@ -368,6 +448,7 @@ score, band, curve, constant or tool definition changes. An asset that now gets 
   A town written only in the address text is not checked.
 - **Searches:** a row may need one more, for the town alone, so at most three an address and 75 a screening (before: 50),
   one a second. The limit of 25 addresses a screening is unchanged.
+
 ### Changed: flood downtime is said to be the time to full restoration where the days are printed (c186)
 
 Wording only. No score, band, depth, damage, downtime, operations lost or money figure changes, and no JSON field or
@@ -393,6 +474,7 @@ CSV column is renamed. The card's file differs, because it carries the new words
 
 The figure always held downtime and working days lost to heat together. It now has its own place, "Operations lost". No
 figure changes. If you copied "N% of operations" into a report as the downtime share, correct its name.
+
 ### Changed: the 90 m river map is not relied on where its depth rises 6 m or more between the 10-year and 100-year flood (c219)
 
 Nothing changes until the 90 m tiles are bound to the Worker. Until then every result is as before.
@@ -417,6 +499,7 @@ Nothing changes until the 90 m tiles are bound to the Worker. Until then every r
 - **How many cells.** In a sample of 72 of JRC's 271 source files, 0.54% of flooded land cells with no flag rise 6 m or
   more (48,748 of 9,091,147).
 - Tests: `test/unit/c219-depth-jump.test.mjs`. No existing test or pinned value changed.
+
 ### Fixed: the demo embedded on a website says what to do when a download does not start (c218)
 
 Where `/demo` is shown in another site's frame that does not allow downloads, as on AFC's own web page, the download
@@ -585,6 +668,7 @@ showed as "Not located".
 - The card's changed rows have been tested by running its own code. Nobody has yet seen one in a browser.
 - Tests: `test/unit/c175-refused-point.test.mjs`; one expected sentence in `test/unit/c168-points-at-sea.test.mjs` now ends
   with the coordinates.
+
 ### Fixed: more solar and power network texts are no longer warehouses, and a battery joined by "and" keeps the class of the named building (c205)
 
 c167 stopped "storage" and "distribution" reading as warehouse words for battery, solar, wind and power sites, but missed
@@ -714,6 +798,7 @@ tool definition changes.
 - **Still misread:** a point is always the decimal point, so in a file with points between thousands a sum under a million
   (`850.000`) is read 1,000 times too small and is not counted.
 - One existing test changes: it pinned revenue "$2.5m" as 2.5, and now wants no figure.
+
 ### Fixed: open sea with no flood tile is no longer drawn as dry on the still maps (c182)
 
 A flood tile is shipped for a 2 degree square only where a cell in it holds a depth, so a square with no tile can be open
@@ -745,6 +830,7 @@ or tool definition changes: `/api/flood-window` replies as before, and only the 
   that cell. The first holds Cherbaniani Reef (12.30 N, 71.88 E, by Wikipedia's coordinates), three small uninhabited
   islands.
 - Tests: `test/unit/c182-missing-flood-tiles.test.mjs`. No other test or expected value changes.
+
 ### Changed: the heat text and limits say that today's hot day count can read low (wording only, c209)
 
 No score, band, count, damage or money figure changes, and no field is added.
@@ -857,6 +943,7 @@ left are settled. No class, class order or constant changes.
 - Tests: `test/unit/c167-type-patterns.test.mjs` pins 84 of the texts that change class and 47 that keep theirs (c205's
   test holds the four rows it moved), the classes of the 12 demo and 12 sample assets, and the Phoenix flood figures. Four
   storage rows leave c143's test, as they pinned the fault this mends.
+
 ### Changed: each hazard PDF prints only its own hazard's scenario text and data credits (c166)
 
 The method pages of the PDF for one asset and one hazard now print the sentences of the scenario text, and the data
@@ -870,6 +957,7 @@ winds and explained flood maps. No sentence is reworded, and no score, figure or
 - The "Data and licences" block of a hazard PDF is no longer split between two pages.
 - For the 12 sample assets, the hazard PDFs with five pages fall from 72 to 24 of 108 (river and coastal flooding).
   The tightest can take 31 more lines of limits before a sixth page, against 20 before.
+
 ### Fixed: the text report says what the damage figures are and marks borrowed data (c162)
 
 Clients with no result card read the screening as a Markdown report. It did not say that damage is before insurance and
@@ -886,6 +974,7 @@ any measures at the site, and it marked no view that uses data borrowed from ano
 - The short summary that ChatGPT's model reads, also returned as `text` by `POST /api/screen`, now gives the same basis
   sentence. It replaces the words "using generic damage curves, not a site-specific assessment or loss estimate".
 - No score, band, damage or money figure changes. The JSON results, the card and the downloads are unchanged.
+
 ### Changed: a Very low coastal flood score says what it means (wording only, c149)
 
 No score, band, depth, damage or money figure changes, and no field is added.
@@ -1383,6 +1472,7 @@ and every constant of every class are as before.
   class key (the table above, in both directions), and checks that "  Warehouse  " still finds the warehouse class (carried
   from c074). No existing check and no pinned value changed. The README `type` row's example of a name that matches an
   earlier class is now "Millennium House office" (residential, from "house"), as "Southport hospital" is a hospital.
+
 ### Changed: the river flood limits say small rivers are not modelled (wording only, c064)
 
 No score, band, damage, downtime, value at risk or present value changes.
@@ -1457,6 +1547,7 @@ only: no score, impact, value at risk, card control or route changes.
   hidden "Today" of the Compare "Right side" row, so that fix belongs to the check, not the card (spec c132). The other points
   of the idea (a map picture that fails to encode, test 9's date, the phrase about c004's `notes` in c005's entry) were done
   in c005's round 1.
+
 ### Fixed: a score at an exact band cut no longer comes out one band low (c137)
 
 Drought, extreme heat (RCP views), changing rainfall (SSP views) and, through the warmer-and-drier rule, wildfire scores rise
@@ -1618,6 +1709,7 @@ days do not change.
   "Care and nursing home" and "RES6". No pinned value of any other class changes.
 - Not in this change, left for later items: the RES6 row of Hazus Hurricane Table 8-15, the words "assisted living",
   "nursing facility" and "aged care facility" and the one-word "carehome" and "nursinghome", and a heat setting for care homes.
+
 ### Fixed: the figures that set a climate band are printed toward zero, so a printed figure agrees with its band (c046)
 
 The printed figures of temperature rise, changing rainfall and drought, in the table, the downloads and the map, are
@@ -1658,6 +1750,7 @@ downtime and value at risk is unchanged.
   hair under, on and over the cut and half a print step either side; the binary cases above; printed zeros; the
   warmer-and-drier note; the burnt share; and, at the 12 sample assets, that the table's `value` is the popup's figure.
   No existing test, `BASE_SHA` or `BASE_SWAP` hash changes.
+
 ### Added: a ZIP of the downloads, with the charts, the maps and the per-hazard PDFs (v3 maps 5, c005)
 
 No score, impact, value at risk, existing download (Excel, CSV, PDF summary, the PDF for one asset and hazard), text or tool
@@ -1765,6 +1858,7 @@ discount rate changes, and new figures sit beside them.
   `presentValue` check (17.06 at 3.5%) now passes `rate: 0.035`, because the default is no longer 3.5%; its value and
   tolerance are unchanged. The stored hashes of the card's HTML and of the v2 PDF's text, c003's test 9, are retired: c115.
   No other existing check changed.
+
 ### Added: one PDF for each asset and hazard (v3 maps 4, c004)
 
 No score, impact, value at risk, export of the portfolio (Excel, CSV, PDF summary), text or tool definition changes, and no
@@ -1847,6 +1941,7 @@ for industrial (recapture 0.98), more for agricultural (0.75). No field, key or 
   damage (the exact triggers) and at total loss; and the two worked examples above. The sweep of every class and JRC
   region (downtime never falls as depth rises) passes unchanged. The benchmark has no downtime metric and all its public
   cases score expected damage, so its unchanged scorecard says nothing for or against this change.
+
 ### Added: the compare swipe on the card's hazard squares (v3 maps 2c, c045)
 
 The card only. No score, impact, value at risk, export, text, route or tool definition changes, no library is added and the
@@ -1997,6 +2092,7 @@ and band, and every other asset class are unchanged.
   objects (no recapture in every view, and exactly 50 times the 98% figure for the downtime part today and in 2050 under
   SSP5-8.5), the method text, the Excel Method sheet row and the public method page. No existing check and no pinned value
   changed. The benchmark scores expected annual damage only, so its scorecard says nothing for or against this change.
+
 ### Changed: river flooding reads the JRC/CEMS 90 m maps where the Worker has them
 
 River flood scores, damage and downtime read the JRC/CEMS global river flood hazard maps v2.1.2 (3 arc seconds, about
@@ -2044,6 +2140,7 @@ The card's flood squares stay Aqueduct 1 km, so a 90 m score can disagree with t
   dry, a window across two tiles, the tile cache), rule 4 for each reason (including a cell wet at 100 years but 0 at 500),
   a window whose masks hold 1 (set) and 255 (not set), and screening with and without the binding (Rotterdam and Dhaka).
   No existing check or pinned value changed.
+
 ### Added: every hazard on the card's map (v3 maps 2)
 
 No score, impact, value at risk, export, text or tool definition changes, no library is added and the card loads from no

@@ -17,25 +17,44 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
 
 ## 2. How a screening runs
 
-1. **Locate.** Coordinates win. Otherwise the address is looked up on OpenStreetMap Nominatim (at most 25 a screening,
-   one a second, cached 24 hours). A town or city name is placed at its centre and the report says so; a name that
-   fits two places about equally well (Cambridge: England or Massachusetts) is not guessed, and the user is asked for
-   the country or state. Where the row names a town, a street, house or postal code match is used only if its own
-   address names that town, in full or in a longer form (Kingston upon Thames for Kingston), or it lies inside the
-   town's box on OpenStreetMap or within 30 km of the box. Otherwise, where the town alone is a city, town or village,
-   its centre is used and the result says "address not found", which means that the address search gave no one best
-   match in or near that town, and no other match that both names the town and is near it. Where the town alone is not a
-   city, town or village, the asset is not located. It is also not located where the search found several places that
-   fit about equally well, all with the town's name or a longer form of it and none in or near the town (for Jefferson
-   Avenue in Newport, roads in two other towns called Newport): the user is asked for the state, region or country.
-   If the town's name fits two places, as Portland does, and the match does not name it, the asset is not located even
-   when the address is complete: give the suburb or town the address is really in, add the state or region, or give
-   coordinates. If the town is known only as a region, as Tokyo is, the match must be in that region or within 30 km of
-   its point. A postal code alone, with no town and no country, is not located (AFC's rule, code from December 2026).
-   The check is for a match in another part of the country. It does not catch one in a neighbouring town, or in another
-   place with the same name or a longer form of it, so read the place found. It reads the town from its own column or
-   field only, not from the address text. Results coarser than a town are refused, and points at sea are reported, not
-   scored. A point
+1. **Locate.** Coordinates win. Otherwise the address is looked up on OpenStreetMap Nominatim (at most 25 addresses a
+   screening, up to three searches each, one search a second, cached 24 hours). The search is limited to the country
+   given where the service files places under that country's code. It files Hong Kong's under China and Puerto Rico's
+   under the United States, so there the country is searched as a word. Results coarser than a town are refused. The
+   rules are AFC's own (code from December 2026).
+   - **Used.** A town or city name is placed at its centre and the report says so. Where the row names a town, a street,
+     house or postal code match is used only if its own address names that town, in full or in a longer form (Kingston
+     upon Thames for Kingston), or it lies inside the town's box on OpenStreetMap or within 30 km of the box. If the
+     town is known only as a region, as Tokyo is, the match must be in that region or within 30 km of its point. A
+     postal code column is used only where no address column was read, and only through a match that the service itself
+     calls a postal code.
+   - **Placed at the centre of the town or district.** Otherwise the town alone is looked up, in the country the row
+     gives. Where it is a city, town or village, or a district that the service calls a suburb, neighbourhood, quarter,
+     subdivision or city district (Buckhead in Atlanta), its centre is used and the result says "address not found": the
+     search gave nothing, or no one best match in or near that town and no other match that both names the town and is
+     near it.
+   - **Not located.** The user is asked for more where a name fits two places about equally well (Cambridge: England or
+     Massachusetts); where the town's name fits two places, as Portland does, and the match does not name it, even if the
+     address is complete (give the suburb or town it is really in, the state or region, or coordinates); where several
+     places fit about equally well, all with the town's name or a longer form of it and none in or near the town
+     (Jefferson Avenue in Newport); and, for an address or postal code that is not found, where the town alone is
+     anything else: a county (Kent), a road, an airport (Heathrow), a station or a building, or is not in the country
+     given (Belfast, given as Ireland). A postal code with no town and no country is located only if it has a letter and
+     a digit and the service finds that code in one country only (SW1A 1AA is; 75008, a code in France and Estonia, is
+     not).
+   - **Not caught.** The check is for a match in another part of the country. It does not catch one in a neighbouring
+     town, or in another place with the same name or a longer form of it (in another country, where the address is not
+     found in the one given), and a match that is itself a city, town or village is not checked. The centre used is that
+     of the place the town's name alone gives, which can be another place of that name. Where the town is not in the
+     country given, a row whose address is not found, or whose match does not name the town, is not located or, where
+     that country has another place of the town's name, is put there, marked "address not found": `Walgrove Avenue` in
+     Venice, given as `CA`, goes to a hamlet in Alberta. The country column is read as a country. Two letters that are a
+     country's code are searched in that country, even where they are also a state's (`CA` is Canada, `IN` is India).
+     A state's letters that are also a country's code do the same where the address is not found: Atlanta, given as `GA`
+     (Gabon), is then not located. The town is read from its own column or field only, not from the address text. So
+     read the place found.
+
+   Points at sea are reported, not scored. A point
    counts as at sea where there is no climate tile, or where its 0.25 degree cell holds none of three signs of land:
    a country, a population figure or a drought index (SPEI-12) value (AFC's rule, code from 23 December 2026). The
    drought index is the grid's own mark of land: a climate tile is made only where it has a value. The country and
@@ -61,7 +80,8 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    cut toward zero to the precision shown, not rounded to the nearest (AFC's own print rule, code from 18 December 2026),
    so a figure always agrees with its band and a printed change is never larger than the stored one. From 20 December 2026
    the same rule prints extreme heat's whole-day counts (in the table, the downloads, the hazard PDF and the card) and the
-   cyclone storm rates a year (to two decimals).
+   cyclone storm rates a year (to two decimals). The fire weather ratio prints as stored, to two decimals (from
+   28 December 2026, c144); before, it was rounded to one, so 1.46 read as the 1.5 that raises a score.
    Where a figure is a change, a sum or a ratio of two stored figures (SPEI-12 under SSPs and RCPs; the days above 35 C
    and 40 C and the longest dry spell under RCPs; the dry spell change and the wettest 5 days under SSPs), it is first
    put back on its grid (0.01 for SPEI-12, 0.1 day for the day counts, a millionth of a point for the wettest 5 days
@@ -152,8 +172,8 @@ A screening of 250 assets takes well under a second once the tiles are read.
 | Tropical cyclones (score) | NOAA NCEI IBTrACS v04r01 best tracks (Knapp et al. 2010), passages within 100 km; the since-1980 file of 13 December 2026, SHA-256 `5ac8e5fe...168e` (`DATA-LICENCES.md` gives it in full) | 0.25 degree | 1980-2024 | Public domain (NOAA) |
 | Tropical cyclones (damage) | STORM 10-minute wind speed return periods (Bloemendaal et al. 2020a, 2020b, 2022), present and the median of four future HighResMIP models | 0.1 degree (about 10 km), one pixel kept at each 0.25 degree grid point | present; future scaled by global warming (IPCC AR6 WG1 Table 4.5) up to STORM's own change (SSP5-8.5, 2015-2050) and held there | CC0 |
 | Wildfire | GFED5 burned area (Chen et al. 2023), non-crop fires | 0.25 degree cells, averaged 2 x 2 round each square (about 0.5 degree) | 2001-2020 | CC BY 4.0 |
-| Fire weather | Canadian Fire Weather Index extremes in 14 to 16 CMIP6 models (Quilcaille et al. 2023), as a ratio to 1995-2014, capped at 3 | 0.25 degree | SSP1-2.6, SSP2-4.5, SSP5-8.5 | CC BY 4.0 |
-| Population density | GPW v4 rev 11 (CIESIN) via the World Bank CCKP, to damp the 25 km burned fraction in dense urban areas and to say in the wildfire note where a square is dense | 0.25 degree | 1995-2014 | CC BY 4.0 |
+| Fire weather | Canadian Fire Weather Index extremes in 14 to 16 CMIP6 models (Quilcaille et al. 2023), as a ratio to 1995-2014, capped at 3 | 2.5 degree, interpolated | SSP1-2.6, SSP2-4.5, SSP5-8.5 | CC BY 4.0 |
+| Population density | GPW v4 rev 11 (CIESIN) via the World Bank CCKP, to damp the burnt share in dense urban areas and to say in the wildfire note where a square is dense | 0.25 degree | 1995-2014 | CC BY 4.0 |
 | Heat, temperature, rainfall, drought (SSP) | World Bank Climate Change Knowledge Portal, CMIP6 downscaled ensemble medians: tas, hd30, hd35, hd40, heat index days, tropical nights, pr, Rx5day, SPEI-12, longest dry spell | 0.25 degree | 1995-2014; SSP1-2.6, SSP2-4.5, SSP5-8.5 for 2020-2039, 2040-2059, 2080-2099 | CC BY 4.0 |
 | Same indicators (RCP) | IPCC AR6 Interactive Atlas CMIP5 dataset (Iturbide et al. 2022): median of 21 to 29 models' change on 1995-2014, added to the CCKP baseline | 2 degree, interpolated | RCP2.6, RCP4.5, RCP8.5, same windows | CC BY 4.0 |
 | Sea level rise | NASA Sea Level Projection Tool / IPCC AR6 WG1 regional projections (Fox-Kemper et al. 2021; Garner et al. 2021; Kopp et al. 2023) via the World Bank CCKP, with the Aqueduct coastal maps | source grid 1 degree, interpolated to 0.25 degree, with empty cells filled from their neighbours up to 8 cells (2 degrees) away; the Aqueduct maps about 1 km | SSP scenarios to 2100 | CC BY 4.0 |
@@ -187,9 +207,9 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   et al. 2021, page 555). Aqueduct's future flood maps exist only for RCP4.5 and RCP8.5, to 2080. So SSP2-4.5 and
   SSP5-8.5 use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080; sea level rise is scored from the
   same coastal maps. Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to
-  that run's own change and no further; RCP views use the matching SSP's warming ("Cyclone winds", below). Where a site
-  has no fire weather data, wildfire damage keeps today's burn chance. Each such view carries a flag in the card, the
-  CSV, the Excel workbook, the hazard PDFs, the ZIP index and the JSON. Page 1 of the portfolio PDF stars the views that
+  that run's own change and no further; RCP views use the matching SSP's warming ("Cyclone winds", below). Each such
+  view carries a flag in the card, the CSV, the Excel workbook, the hazard PDFs, the ZIP index and the JSON. Page 1 of
+  the portfolio PDF stars the views that
   use borrowed data, and its method pages list the flags of those seven views (changed 23 December 2026, c036). The text
   report stars the views in its portfolio table and lists the flags of all 19 views (added 24 December 2026, c162). The
   short summary for ChatGPT's model does not print flags; the card, or the full result that `POST /api/screen` returns
@@ -217,6 +237,13 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   is changed. Where the 90 m map is used, the future views take Aqueduct's change at the asset's own 1 km square ("River
   flood at 90 m", rule 3), so they inherit any such step; AFC has not measured how much. Section 7 gives the size of the
   step.
+- **Wildfire without fire weather data (c144).** Every square of the shipped climate tiles has fire weather data: all
+  612,800 squares of the 383 tiles, in all nine layers (counted on 28 December 2026 at commit 2fa47e84b0). A unit test
+  repeats the check on the tiles it is given. A grid built without `--fwi` (`scripts/grids/build_clim.py`) has none.
+  There, a wildfire band of 2 to 4 goes up one step where the site gets at least 1.0 C warmer and its SPEI-12 falls by
+  0.3 or more, and the damage keeps today's burn chance. The view carries a flag that says so. Where that rule is read
+  in an RCP view (a band of 2 to 4, at least 1.0 C warmer and an SPEI-12 figure), a second flag says that the SPEI-12 is
+  the matching SSP's.
 - **Printed heat and cyclone figures (changed 20 December 2026).** Extreme heat's text prints the two counts that set its
   band, days above 35 C and days with a heat index of 39 C or more, and its value is the higher of the two, which is the
   figure the map's popup prints (it was days above 35 C alone, and the text gave days with a heat index of 35 C or more).
@@ -302,7 +329,8 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   10-minute wind divided by 0.88, the factor STORM's authors used to go the other way (Bloemendaal et al. 2020b). The
   Excel workbook has shown the 1-minute wind since 23 December 2026 (c036); before, it showed the 10-minute wind with no
   averaging time.
-- **Wildfire.** The 25 km burned fraction is damped where people live densely (x 1 / (1 + people per km2 / 300)) and
+- **Wildfire.** The burnt share of the land within about 25 km is damped where people live densely
+  (x 1 / (1 + people per km2 / 300)) and
   scaled in future by the change in fire weather days (capped at 3 times). That damping is for the damage only: the score
   bands the burned share as it is. The two figures are at two scales. The burned share is the mean of the four GFED5 0.25
   degree cells round the square, a box about 55 km across (so "the land within about 25 km"); the population density is
@@ -907,10 +935,10 @@ STORM winds, not from these layers.
 - **Landscape fire near cities (23 December 2026).** The wildfire score is not lowered for population density; only the
   damage is. Lagos scores High from burning in a box about 55 km across, and the engine cannot say where in it the burning
   was. A hold of the band at Medium in squares of 1,500 people per km2 or more was tested over the whole grid and not
-  used, because homes burnt in two of the dense squares it would have lowered, Sylmar in 2008 and Tierrasanta in 2003
-  (LAist, 17 November 2008; City of San Diego Fire-Rescue). At such an edge the damage may also be too low, because the density damping
-  cannot tell an edge from a core. Land cover near the site is needed (for example GHSL or ESA WorldCover). GFED5's
-  small-fire estimates also count some farmland burning (Zurich).
+  used, because homes and other buildings burnt in two of the dense squares it would have lowered, Sylmar in 2008 and
+  Tierrasanta in 2003 (LAist, 17 November 2008; City of San Diego Fire-Rescue). At such an edge the damage may also be
+  too low, because the density damping cannot tell an edge from a core. Land cover near the site is needed (for example
+  GHSL or ESA WorldCover). GFED5's small-fire estimates also count some farmland burning (Zurich).
 - **Wildfire damage summed over the United States (December 2026).** AFC compared its wildfire formula, summed over
   regions, with the structures recorded as destroyed in incident reports from 1999 to 2020 (McConnell et al. 2026,
   Fig. 3). The recorded totals are AFC's sums of the paper's counts by region, divided by 22 years. The formula was
@@ -1038,15 +1066,15 @@ STORM winds, not from these layers.
   RCP8.5 it falls by 58% in Northern Europe and 50% in the Mediterranean, and in 18 of the 25 regions it then rises to 2080
   (in Northern Europe by 8%). Not every fall is firm. When each region's 2 degree squares are redrawn at random 1,000
   times, 21 of the 25 stay falls in more than 95% of draws; those in the Caribbean, South East Asia, eastern Australia and
-  Tibet do not (5% to 10% of draws rise). Of the three regions that join under RCP4.5, northern South America and northern
-  Australia are not firm either. At a single site the step can also go up: at the Phoenix sample asset the depth goes from
-  0.2 m to 1.3 m. AFC counted this once, in December 2026, on the engine's own tiles. Each region's figure is a mean
-  weighted by the cosine of latitude over the cells wet in either map, with a dry cell as 0 and no flood protection. The
-  regions are 37 of the IPCC's 46 land reference regions (Iturbide et al. 2020); Eastern Europe, Russia's Arctic, Siberian
-  and Far Eastern regions, West Central Asia, Greenland and Iceland, and Antarctica were not counted. The tests do not
-  repeat the count. The cause is not known. Part of the fall may be a real change in climate, and AFC cannot say how much.
-  The step also enters the damage and the climate change part of the present value. A fall in river flooding from Today to
-  a future view is therefore not to be read as less risk from the climate.
+  Tibet do not (5% to 10% of draws rise). Under RCP4.5, 23 of the 28 are firm by the same test. At a single site the step
+  can also go up: at the Phoenix sample asset the depth goes from 0.2 m Today to 1.3 m in 2030 under RCP8.5. AFC counted
+  this once, in December 2026, on the engine's own tiles. Each region's figure is a mean weighted by the cosine of latitude
+  over the cells wet in either map, with a dry cell as 0 and no flood protection. The regions are 37 of the IPCC's 46 land
+  reference regions (Iturbide et al. 2020); Eastern Europe, Russia's Arctic, Siberian and Far Eastern regions, West Central
+  Asia, Greenland and Iceland, and Antarctica were not counted. The tests do not repeat the count. The cause is not known.
+  Part of the fall may be a real change in climate, and AFC cannot say how much. The step also enters the damage and the
+  climate change part of the present value. A fall in river flooding from Today to a future view is therefore not to be
+  read as less risk from the climate.
 - **Shallow flooding.** Any depth scores Medium and 0.5 m High; Moody's and ThinkHazard! draw a line at 0.2 m, so
   shallow flooding may be under-rated.
 - **No surface water, groundwater or local defences** beyond the FLOPROS protection standards, and those lower only damage, downtime and days affected: the flood scores use the mapped depths without defences. Where a unit has no FLOPROS value, the grid takes one from the nearest recorded cells up to 0.75 degree away, on land as well as at sea (`build_flopros.py`), else none.
@@ -1152,8 +1180,9 @@ STORM winds, not from these layers.
   marks. The runtime's list holds only some withdrawn codes (on Node 26, HRK and BGN but not DEM or FRF). It also lacks
   some codes in use: on Node 22 and 26 it lacks CLF, COU, MXV, UYI, UYW, VED, BOV, CHE, CHW and USN, which AFC's list
   adds, and codes for metals and funds such as XAU, which it does not. From 26 December 2026 AFC's list also adds CNH,
-  a code used for the renminbi traded offshore that is not an ISO 4217 code (c196). A sum in a currency on neither list
-  is not read.
+  a code used for the renminbi traded offshore that is not an ISO 4217 code
+  ([Federal Reserve, FR Y-14Q answers, 17 April 2025](https://www.federalreserve.gov/publications/fr-y-14-qas/fr-y-14-qas-fr-y-14q.htm))
+  (c196). A sum in a currency on neither list is not read.
   Anything else, such as "1.2m", "12 mdr kr", a decimal comma, brackets or a negative sum, is not read, and the answer and
   the portfolio downloads (CSV, Excel, PDF and ZIP) say how many figures were not. A negative number given as a number is
   not read either. An asset with no value read has no damage in money, and one with no revenue read has no disruption in
@@ -1258,7 +1287,8 @@ STORM winds, not from these layers.
   and check the class label (c167, c205).
 - **Insurers' files (OED), from 24 December 2026.** The upload box reads the Open Exposure Data names `LocName`,
   `LocNumber`, `CountryCode` and `BuildingTIV`, where no other column gives that field. The asset value is the building sum
-  insured. A location on more than one row is counted once for each row, so its value is added each time. Other structures (`OtherTIV`), contents
+  insured. A location on more than one row is counted once for each row, so its value is added each time. Other
+  structures (`OtherTIV`), contents
   (`ContentsTIV`) and business interruption (`BITIV`) are not used: the damage share is applied to the building, and OED
   does not say what `BITIV`'s yearly amount measures, so it is not read as revenue (c157). In a file with no type column,
   `OccupancyCode` gives the asset class through a table of 123 of OED's 217 codes, AFC's own reading of OED's names; any
@@ -1269,8 +1299,22 @@ STORM winds, not from these layers.
   than half of the column's filled cells are words. Numbers and percentages are not, since occupancy can mean the share
   let: a cell holding a percentage is not counted as words. The rule and the order are AFC's own. A column of words that
   are not the building's use can give a wrong class; the upload box shows which column gave the type; rename the header or
-  add a `Type` column. The upload box and the result name the columns that were not read, such as `Postal code`; the
+  add a `Type` column. The upload box and the result name the columns that were not read, such as `Street 2`; the
   downloads do not (c196).
+- **Address and postal code columns, from 28 December 2026.** Where no other column gives the address, the upload box
+  reads `Street 1`, `Street1`, `Postal code`, `Post code`, `Zip code`, `Zipcode` or `PostalCode` (OED), in that order.
+  A column with no filled cell is not taken, but one filled cell is enough, so a `Street 1` column that is nearly empty
+  is read before a full `Postal code` column, and its empty rows go to the town's centre. Where a file has both an
+  address and a postal code column, only the first of them is read, and the other is named as not read. Before this
+  change such a file was placed at the centre of its towns. Some of its rows are now not located: those whose address
+  or code is not found and whose town is a county, a road, an airport, a station or a building, or is found only
+  outside the country given; and those whose street fits several places of the town's name. A street found only in
+  another place of the town's name moves the row there, even to another country (c231).
+  In any file, with these columns or not: where the town is not in the country given and that country has another place
+  of the town's name, a row whose address is not found, or whose match does not name the town, is put there, marked
+  "address not found" (`Walgrove Avenue`, Venice, `CA` was placed in Los Angeles and now goes to a hamlet in Alberta).
+  A state's letters that are also a country's code count as the country: Atlanta, given as `GA` (Gabon), with an
+  address that is not found, was at the city's centre and is now not located.
 
 ### Coastal checks (26 December 2026)
 
@@ -1337,7 +1381,7 @@ Every hazard is scored on five bands: 1 Very low, 2 Low, 3 Medium, 4 High, 5 Ver
 
 ### Scenarios and horizons
 
-Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models, on a 2 degree grid) added to the same 1995-2014 baseline. Future flood maps exist only for RCP4.5 and RCP8.5, to 2080: SSP2-4.5 and SSP5-8.5 views use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080, for flooding and sea level rise alike. Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100). Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming. Where a site has no fire weather data, wildfire damage keeps today's burn chance. All of these are stand-ins: the card flags these. Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole. The wettest 5 days are a multi-day total from global climate models, not a measure of short downpours. Research points to those increasing; this tool does not estimate that. The change in the wettest 5 days may read low: averaged over IPCC regions, the high scenario's change by 2100 is below the IPCC's lower bound for 4 C of warming in most of the 13 regions AFC tested, and the reason is not known. The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026). A hazard can score lower under a higher scenario than under the next lower one for the same year: scores follow the data and are not put in order. Where that happens, a note says so in the asset's detail in the card, the Notes columns of the CSV and Excel files, and the hazard PDFs. IPCC AR6 projects "no discernible differences" in precipitation changes between SSPs in 2021-2040 (Working Group I, Chapter 4, page 556).
+Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 reanalysis; JRC does not state the years, and the reanalysis starts in 1979) with Aqueduct's change from its 1980 baseline for future views, so part of the change to 2030 may be counted twice, Aqueduct's 1980 climate where the 90 m maps are not used, and present-day sea level for coasts; climate indicators 1995-2014; cyclones 1980-2024; wildfire 2001-2020). Futures are 2030 (2020-2039), 2050 (2040-2059) and 2100 (2080-2099). SSP views use CMIP6 (SSP1-2.6, SSP2-4.5, SSP5-8.5, World Bank CCKP); RCP views use CMIP5 (RCP2.6, RCP4.5, RCP8.5, IPCC AR6 Atlas, median of 21 to 29 models, on a 2 degree grid) added to the same 1995-2014 baseline. Future flood maps exist only for RCP4.5 and RCP8.5, to 2080: SSP2-4.5 and SSP5-8.5 views use the matching RCP, SSP1-2.6 and RCP2.6 use RCP4.5, and 2100 uses 2080, for flooding and sea level rise alike. Where the CMIP5 dataset used here has no data (days above 30 C, heat index days, tropical nights, SPEI-12, sea level, fire weather), RCP views use the matching SSP (the same nominal forcing in 2100). Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to that run's own change and no further; RCP views use the matching SSP's warming. All of these are stand-ins: the card flags these. Temperature rise is the median of the climate models at the asset's location, measured from 1995-2014. It is not the IPCC's assessed global warming (AR6 Working Group I, Table 4.5), which puts 1995-2014 about 0.85 C above 1850-1900 for the world as a whole. The wettest 5 days are a multi-day total from global climate models, not a measure of short downpours. Research points to those increasing; this tool does not estimate that. The change in the wettest 5 days may read low: averaged over IPCC regions, the high scenario's change by 2100 is below the IPCC's lower bound for 4 C of warming in most of the 13 regions AFC tested, and the reason is not known. The highest scenario of the newest set (CMIP7) is expected to give less forcing than SSP5-8.5 (van Vuuren et al. 2026). A hazard can score lower under a higher scenario than under the next lower one for the same year: scores follow the data and are not put in order. Where that happens, a note says so in the asset's detail in the card, the Notes columns of the CSV and Excel files, and the hazard PDFs. IPCC AR6 projects "no discernible differences" in precipitation changes between SSPs in 2021-2040 (Working Group I, Chapter 4, page 556).
 
 | Family | Scenarios | Horizons |
 | --- | --- | --- |
@@ -1351,7 +1395,7 @@ Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 r
 | **River flooding** | acute | Depth of a 1-in-100-year (1% a year) river flood at the asset, 90 m grid (1 km where the 90 m map is not used) | Not in the mapped flood area and none within about 1 km (smaller rivers and streams are not mapped) | Flood area within about 1 km | Up to 0.5 m deep | 0.5 to 1.5 m deep | 1.5 m or deeper | Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the local flood protection standard (FLOPROS); downtime from FEMA Hazus restoration times | JRC/CEMS global river flood hazard maps v2.1.2 (90 m, present climate) where the 90 m map is used, else WRI Aqueduct Floods v2 (1980 baseline); change to 2030, 2050 and 2080 under RCP4.5 and RCP8.5 from WRI Aqueduct Floods v2, median of five climate models |
 | **Coastal flooding** | acute | Depth of a 1-in-100-year (1% a year) coastal flood at the asset, 1 km grid | Not in the mapped flood area and none within about 1 km (the 1 km map can miss low built-up coasts) | Flood area within about 1 km | Up to 0.5 m deep | 0.5 to 1.5 m deep | 1.5 m or deeper | Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the coastal protection standard where FLOPROS gives one (design or policy layers, for the area or within 0.75 degree; otherwise none); the figure without defences is in the card's asset detail, the Excel Impacts sheet and the coastal flood PDF; downtime from FEMA Hazus restoration times | WRI Aqueduct Floods v2: present-day sea level; 2030, 2050 and 2080 under RCP4.5 and RCP8.5 with median sea level rise and land subsidence |
 | **Tropical cyclones** | acute | How often tropical cyclones passed within 100 km, 1980 to 2024 | Less than 1 tropical storm in 50 years | Tropical storms (34 kt+) at least once in 50 years | Hurricane-force (64 kt+) once in 33 years or more, or tropical storms every 5 years | Hurricane-force once in 10 years or more, or a major storm (96 kt+) once in 50 | Hurricane-force once in 4 years or more, or a major storm once in 20 | Expected annual damage from STORM wind speeds at return periods of 10 to 1000 years and the Emanuel wind damage curve with Eberenz et al. regional calibration; downtime from FEMA Hazus hurricane recovery times | NOAA IBTrACS v04r01 best tracks, 1980 to 2024 (score); STORM synthetic cyclone winds (damage), future winds scaled from STORM's high-emissions 2015-2050 run by global warming, up to STORM's own change and held there |
-| **Wildfire** | acute | Average share of the land within about 25 km (the 2 x 2 GFED5 0.25 degree cells round the square, about 0.5 degree) burnt each year by non-agricultural fires, 2001 to 2020 | Almost no fire recorded | 0.05% to 0.5% a year, or fires in 8 of 20 years | 0.5% to 1.5% a year | 1.5% to 5% a year | 5% a year or more | Expected annual damage = chance of burning a year x 11% loss given fire (an AFC screening assumption). The chance is the 25 km burned fraction, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve | GFED5 burned area (Chen et al. 2023); fire weather days from the Canadian Fire Weather Index in 14-16 CMIP6 models (Quilcaille et al. 2023). Future scores go up one band where fire weather days rise by half or more |
+| **Wildfire** | acute | Average share of the land within about 25 km (the 2 x 2 GFED5 0.25 degree cells round the square, about 0.5 degree) burnt each year by non-agricultural fires, 2001 to 2020 | Almost no fire recorded | 0.05% to 0.5% a year, or fires in 8 of 20 years | 0.5% to 1.5% a year | 1.5% to 5% a year | 5% a year or more | Expected annual damage = chance of burning a year x 11% loss given fire (an AFC screening assumption). The chance is the burnt share of the land within about 25 km, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve | GFED5 burned area (Chen et al. 2023); fire weather days from the Canadian Fire Weather Index in 14-16 CMIP6 models (Quilcaille et al. 2023). Future scores go up one band where fire weather days rise by half or more |
 | **Extreme heat** | acute | Days a year above 35 C, or with a heat index of 39 C or more (humid heat), whichever is higher | Fewer than 2 days | 2 to 9 days | 10 to 29 days | 30 to 59 days | 60 days or more | Working days lost a year from the Foster et al. (2021) work capacity curve, which AFC uses for moderate work and shifts for light and heavy work, leaving out work in air-conditioned space | World Bank Climate Change Knowledge Portal, CMIP6 ensemble median (0.25 degree); CMIP5 days above 35 and 40 C from the IPCC AR6 Atlas for RCPs |
 | **Temperature rise** | chronic | Rise in mean annual temperature from 1995-2014 | Under 1.0 C | 1.0 to 1.4 C | 1.5 to 1.9 C | 2.0 to 2.4 C | 2.5 C or more | Shown as a change; not counted in the overall score and not converted to money | World Bank CCKP CMIP6 ensemble median (SSP); IPCC AR6 Atlas CMIP5 median of 21 to 29 models (RCP) |
 | **Changing rainfall** | chronic | Change in annual rainfall (wetter or drier) or in the wettest 5 days of the year, from 1995-2014; the larger counts | Under 5% | 5% to 9% | 10% to 19% | 20% to 29% | 30% or more | Shown as a change; not converted to money | World Bank CCKP CMIP6 ensemble median (SSP); IPCC AR6 Atlas CMIP5 (RCP): annual precipitation and Rx5day |

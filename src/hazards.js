@@ -38,7 +38,7 @@ export const HAZARDS = [
     id: "wildfire", label: "Wildfire", short: "Wildfire", type: "acute",
     measure: "Average share of the land within about 25 km (the 2 x 2 GFED5 0.25 degree cells round the square, about 0.5 degree) burnt each year by non-agricultural fires, 2001 to 2020",
     bands: ["Almost no fire recorded", "0.05% to 0.5% a year, or fires in 8 of 20 years", "0.5% to 1.5% a year", "1.5% to 5% a year", "5% a year or more"],
-    impact: "Expected annual damage = chance of burning a year x 11% loss given fire (an AFC screening assumption). The chance is the 25 km burned fraction, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve",
+    impact: "Expected annual damage = chance of burning a year x 11% loss given fire (an AFC screening assumption). The chance is the burnt share of the land within about 25 km, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve",
     source: "GFED5 burned area (Chen et al. 2023); fire weather days from the Canadian Fire Weather Index in 14-16 CMIP6 models (Quilcaille et al. 2023). Future scores go up one band where fire weather days rise by half or more",
   },
   {
@@ -244,8 +244,8 @@ function wildfireOf(c, h, cl) {
   let wf = wf0, raised = 0;
   const ratio = h.family && cl.fwi != null ? cl.fwi : null;
   if (ratio != null) {
-    if (wf.score >= 2 && wf.score < 5 && ratio >= 1.5) { wf = { ...wf, score: wf.score + 1, trend: "up", note: `Raised one band: fire weather days x${r1(ratio)} on 1995-2014` }; raised = 1; }
-    else wf = { ...wf, note: `Fire weather days x${r1(ratio)} on 1995-2014` };
+    if (wf.score >= 2 && wf.score < 5 && ratio >= 1.5) { wf = { ...wf, score: wf.score + 1, trend: "up", note: `Raised one band: fire weather days x${fireRatio(ratio)} on 1995-2014` }; raised = 1; }
+    else wf = { ...wf, note: `Fire weather days x${fireRatio(ratio)} on 1995-2014` };
   } else if (h.family && cl.dT != null) {                     // no fire weather data here: the warmer-and-drier rule
     const dS = cl.spei_d ?? 0;
     if (wf.score >= 2 && wf.score < 5 && cl.dT >= 1.0 && dS <= -0.3) {
@@ -351,6 +351,9 @@ export function printed(x, d, bandOf) {
 // A heat day count in whole days, printed by the same rule: the figure the table's text, the hazard PDF and the card print for
 // days above 35 C and days with a heat index of 39 C or more, and heat's `value` (the higher of the two) (c120).
 export function heatDays(x) { return printed(x ?? 0, 0, (v) => band(v, BAND_CUTS.extreme_heat)); }
+// The fire weather ratio as printed. It is stored to 0.01, so two decimals print it as stored, and a printed 1.5 or more is a
+// ratio that reached the raise threshold (1.46 does not read as 1.5). The wildfire note and the hazard PDF share it (c144).
+export function fireRatio(x) { return toward0(x, 2); }
 
 // What each climate hazard's popup prints, in order: `label` has the figure at "_" (its `unit` follows it, `one` is the
 // unit for 1), `d` is the decimals printed (`trim` drops trailing zeros: 1.2, not 1.20), `signed` puts a + on a rise,

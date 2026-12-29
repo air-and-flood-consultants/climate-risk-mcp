@@ -190,6 +190,7 @@ const bare = { ...full, assets: without(full.assets) };
   ok(pdf === await portfolio(bare), "c039: the note puts no star and no other mark in the portfolio PDF");
   const text = reportText(full);
   eq([text.includes("River flooding: lower than Today"), text === reportText(bare), times(text, REPORT_LINE)], [false, true, 1], "c039: the text report has no note and no star for it, and says the runs differ in its limits");
+  ok(text.includes(`levees and weirs. ${REPORT_LINE} Coastal maps leave out waves`), "c039: the text report's sentence on the runs has a space on each side");
   ok(!res.text.includes("River flooding: lower than Today") && !JSON.stringify(res.compact).includes("River flooding: lower than Today"), "c039: the short summary and structuredContent carry no note");
 }
 
