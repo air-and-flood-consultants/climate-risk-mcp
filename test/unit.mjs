@@ -1977,7 +1977,13 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
   let same = 0;
   for (const ref of ["P02", "P03", "P11"]) {
     const { latitude: lat, longitude: lon } = A[ref].location;
-    const got = { flood: shaRound(await (await post("/api/flood-window", { lat, lon })).json()) };
+    // c283: the middle coastal square is the depth the score read. The hashes were taken with the asset's own square there, so
+    // its raw bytes go back before hashing (they stay right whatever the reading is)
+    const flood = await (await post("/api/flood-window", { lat, lon })).json();
+    const raw = await new Reader(env).floodWindow(lat, lon, 20), coastal = Buffer.from(flood.coastal, "base64");
+    for (let li = 0; li < raw.layers.length; li++) { const own = li * 41 * 41 + 20 * 41 + 20; coastal[own] = raw.coastal[own]; }
+    flood.coastal = coastal.toString("base64");
+    const got = { flood: shaRound(flood) };
     for (const id of CLIMATE_IDS) got[id] = shaRound(await (await post("/api/hazard-window", { lat, lon, hazard: id })).json());
     for (const [k, v] of Object.entries(BASE_SHA[ref])) { if (got[k] === v) same++; else console.log(`     reply differs from the base commit: ${ref} ${k}`); }
   }
