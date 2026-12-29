@@ -19,6 +19,29 @@ tool definition changes.
   The Valley, Kingstown and Road Town: such a row stays at the town's centre, marked.
 - A postal code column with no town and no country, where no code is found, now says "No postal code was found".
 - Tests: `test/unit/c284-postal-code-letters.test.mjs`. Four expected messages in the `c231` test follow the new one.
+### Fixed: a currency shown by one of Excel's built-in formats was not seen (c279)
+
+**If your workbook shows one currency through a built-in currency or accounting format and another currency on other
+rows, the money totals are now gone and one line says why, where the file carries that format's text.** Before, the
+figures were added together with no warning.
+
+- Not every file carries that text. Where a built-in format (a number below 164, such as the accounting format 44) has
+  none in the file, it is not read, as before, and the file needs a `Currency` column.
+- The sign read is the one written when the file was saved. If your computer shows another sign, a `Currency` column puts
+  it right.
+- A file in one currency has the same figures as before. No score, damage rate or downtime changes.
+- The hint in the upload box says more plainly that the currency column counts where it and a format disagree.
+- Tests: `test/unit/c267-excel-formats.test.mjs`.
+
+### Added: a note where river flooding reads lower than Today (c039)
+
+Today's river flood map and the future maps come from different model runs, and in 25 of the 37 IPCC land regions counted
+under RCP8.5 (28 under RCP4.5) the average flood is shallower in the 2030 map than in the 1980 one. The cause is not known.
+A future view that reads lower than Today in depth, score or damage (to 3 decimals of a percent) now says that the runs
+differ and that the fall is not to be read as less risk from the climate. The river flood limits and the methodology say
+the same. The limit on small rivers also says that global river flood maps often disagree on where floods reach, and to
+check the national or local flood map. The hazard PDF's star footnote is reworded to cover the note. No depth, score,
+damage or downtime has changed.
 
 ### Changed: the limits say that the heat figure counts people's lost time, not equipment (c253)
 
@@ -89,6 +112,7 @@ more than 30 km:
   not found, goes to a parish in Devon, marked.
 - Tests: `test/unit/c231-postal-code.test.mjs`. Expected values in the `c175`, `c196`, `c216` and `c230` tests follow the
   new rules.
+
 ### Fixed: the fire weather ratio prints as stored, and five wildfire texts are clearer (c144)
 
 **A fire weather ratio just under 1.5 no longer prints as "x1.5", the figure that raises a wildfire score.** The note
@@ -114,6 +138,7 @@ Words only. No score, band, damage, downtime or money figure changes, and no fie
 level rise gains a sentence: the metres do not show how much more often an extreme sea level will be reached.
 METHODOLOGY section 7 gives a published example, Galveston and Cape Town (Hermans et al. 2023,
 doi:10.5285/6b33327d0d0d4bcca872b431279086db), and says that a low factor is not a low risk.
+
 ### Changed: the method pages of the portfolio PDF are set a little closer (c270)
 
 **The pages of the portfolio PDF on method, sources and limits now have slightly less space between their lines.** No
@@ -124,12 +149,14 @@ word, score, figure, page title or type size changes, and every line breaks at t
 - The PDF of the 12 sample assets keeps 8 pages, with room for 14 more one-line limits on page 8 (3 before). With all 12
   assets flagged by the 90 m river map's note, it goes from 9 pages to 8, with room for 9 more.
 - Tests: `test/unit/c270-method-page-room.test.mjs`. c220's page check reads the usual 7 or 8 pages again.
+
 ### Added: the damage curves as one open file (c240)
 
 - `docs/damage-curves.json` lists every curve and constant used for damage, downtime and working days lost, with source,
   licence and AFC's changes. No result changes.
 - A test keeps its values equal to the code. METHODOLOGY no longer says that the care home wind multipliers are unread, and
   DATA-LICENCES gains two methods already in use.
+
 ### Fixed: a currency shown only by an Excel cell's number format was not seen (c267)
 
 **If the upload box can see two currencies in your workbook's cell formats, such as € on one row and $ on another, the
@@ -137,9 +164,9 @@ money totals are now gone and one line says why.** Before, the cells arrived as 
 
 - What is read: the currency sign or code that a custom number format names, for a value or revenue held as a number.
   Only the upload box reads it, from an .xlsx file, and it passes on a sign or code, never the format's text.
-- What is not read, so such a file needs a `Currency` column: Excel's built-in formats (format numbers below 164), among
-  them the currency and accounting formats 5 to 8, 42 and 44, whose sign can follow the settings of the computer that
-  opens the file; a format with a condition in it; and a sign that AFC's table does not hold.
+- What is not read, so such a file needs a `Currency` column: a format with a condition in it; a sign or code written in
+  one piece with other words, such as `0.0,," £m"` or `#,##0" USD per year"`; and a sign that AFC's table does not hold.
+  Excel's built-in formats (format numbers below 164) were not read at first; see c279.
 - Where the format and the currency column cannot be the same currency, the column counts. Where they share one, as with
   `$` in the column and `CAD` in the format, the narrower of the two counts.
 - A file in one currency has the same figures as before.
