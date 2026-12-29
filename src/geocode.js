@@ -17,6 +17,7 @@
 //    of district are AFC's own choices.
 // 5. A postal code from a postal code column is used only through a match that the service itself calls a postal code. A
 //    postal code with no town and no country is located only if it has a letter and a digit and is found in one country.
+//    The country's letters may be missing from the cell ("1010" for LV-1010) where the row gives that country.
 import { getJson, sleep } from "./http.js";
 import { LIMITS } from "./config.js";
 
@@ -233,10 +234,16 @@ const townOnly = (a, searched) => [false, true].some((withCountry) => norm(searc
 
 // Postal codes compared without their spaces and punctuation ("E145AB" is "E14 5AB").
 const squash = (s) => norm(s).replace(/ /g, "");
+// Whether the country the row gives is the match's: by its two-letter code (`cc`), or, where `cc` is null, by the
+// English name the service uses, "St" read as "Saint".
+const givenCountry = (r, a, cc) => (cc ? r.address?.country_code === cc
+  : !!norm(a.country ?? "") && norm(a.country).replace(/^st /, "saint ") === norm(r.address?.country ?? ""));
 // Whether a match is the postal code of a postal code column's cell: the service calls it a postal code, and it is the
-// cell, or stands in it as whole words ("02108-1234" holds 02108).
-const isCodeOf = (r, cell) => r.addresstype === "postcode" && !!r.address?.postcode &&
-  (squash(r.address.postcode) === squash(cell) || ` ${norm(cell)} `.includes(` ${norm(r.address.postcode)} `));
+// cell, or stands in it as whole words ("02108-1234" holds 02108), or is the cell with the match's own country letters in
+// front ("LV-1010" for 1010) where the row gives that country.
+const isCodeOf = (r, a, cc) => r.addresstype === "postcode" && !!r.address?.postcode &&
+  (squash(r.address.postcode) === squash(a.postcode) || ` ${norm(a.postcode)} `.includes(` ${norm(r.address.postcode)} `) ||
+    (givenCountry(r, a, cc) && squash(r.address.postcode) === `${r.address.country_code}${squash(a.postcode)}`));
 
 // A row with no town and no country is a postal code and nothing else where it comes from a postal code column, or where
 // the match is a postal code that is the whole address. Another country can have the same code, so it is located only
@@ -316,10 +323,14 @@ export async function locateAll(assets, { search = true } = {}) {
     if (answer === "RATE" || answer === "ERROR") { a.problem = NO_ANSWER; continue; }
     const raw = Array.isArray(answer) ? answer : [];
     // for a postal code column, only the matches that are that postal code, unless the text searched was the town alone
-    const res = a.postcode && !townOnly(a, searched) ? raw.filter((r) => isCodeOf(r, a.postcode)) : raw;
+    const res = a.postcode && !townOnly(a, searched) ? raw.filter((r) => isCodeOf(r, a, cc)) : raw;
     const first = choosePlace(res);
     const lone = loneCode(a, raw, res, first);
-    if (lone && !lone.pick) { a.problem = `"${query}" is a postal code, and another country can have the same one. Add the country or the town, or coordinates.`; continue; }
+    if (lone && !lone.pick) {
+      a.problem = a.postcode && !res.length ? `No postal code was found for "${query}". Check it, or add the country, the town or coordinates.`
+        : `"${query}" is a postal code, and another country can have the same one. Add the country or the town, or coordinates.`;
+      continue;
+    }
     // the town is searched in the country given, whichever try gave the answer
     const checked = lone || await inTown(a, res, first, searched, cc, towns);
     const problem = checked.problem || noPlace(checked.pick, query);
