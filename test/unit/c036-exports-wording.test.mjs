@@ -9,6 +9,7 @@ import { buildZip } from "../../src/zipexport.js";
 import { METHOD, screenPortfolio, buildResult } from "../../src/screen.js";
 import { Reader } from "../../src/grids.js";
 import { HORIZONS, HORIZON, LINKS, REPORT } from "../../src/config.js";
+import { BELOW_TODAY_NOTE } from "../../src/river.js";
 import * as check from "./check.mjs";
 
 // The test runner shows only the end of the output, so this file's failures are printed again at exit.
@@ -217,7 +218,7 @@ const flagList = (pages) => {
   return { lines: i < 0 || j < 0 ? null : all.slice(i + 1, j).join(" ").split(/ (?=\* )/).filter(Boolean), after: all.slice(j).join(" ") };
 };
 {
-  const borrowed = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && !n.includes(": scored lower than under ");
+  const borrowed = (n) => !n.startsWith("River flood: the 1 km Aqueduct map is used here") && n !== BELOW_TODAY_NOTE && !n.includes(": scored lower than under ");
   const expected = (result) => {
     const located = result.assets.filter((a) => a.location), found = new Map();
     for (const v of KEYS) for (const a of located) for (const z of result.hazards) for (const n of a.scores[z.id]?.[v]?.notes ?? []) {

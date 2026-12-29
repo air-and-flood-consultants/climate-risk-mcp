@@ -217,7 +217,7 @@ const FUTURE = HORIZONS.filter((h) => h.family).map((h) => h.id);
   const streams = contents instanceof PDFArray ? contents.asArray().map((r) => page.node.context.lookup(r)) : [contents];
   const body = streams.map((s) => Buffer.from(decodePDFRawStream(s).decode()).toString("latin1")).join("\n");
   const drawn = [...body.matchAll(/<([0-9A-Fa-f]+)>\s*Tj/g)].map((x) => Buffer.from(x[1], "hex").toString("latin1"));
-  const footnote = "* see Flags: borrowed data, the map used, or a score lower than under a lower scenario.";
+  const footnote = "* see Flags: borrowed data, the map used, or a figure lower than Today or than under a lower scenario.";
   ok(drawn.includes(footnote), "hazard PDF page 1: the new star footnote");
   ok(!drawn.join(" ").includes("uses data borrowed from another scenario or year; see Flags."), "hazard PDF page 1: the old footnote is gone");
 
