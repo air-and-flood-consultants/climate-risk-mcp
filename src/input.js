@@ -1,6 +1,7 @@
 // Turns whatever the user supplied (tool arguments, or rows read from a CSV / Excel file in the card)
 // into a clean list of assets: { ref, name, address, city, country, latitude, longitude, type, value, revenue } and, where a
-// currency was read, value_currency and revenue_currency; where the address is a postal code column's cell, postcode.
+// currency was read, value_currency and revenue_currency; where the address is a postal code column's cell, postcode; where
+// a state or region column has a cell, state, and state_name_only for a region (both only for the address search).
 import { LIMITS } from "./config.js";
 import { readSum, unreadSums, moneyMarks } from "./sums.js";
 
@@ -29,6 +30,9 @@ export const LATE_TYPES = ["activity", "occupancy type", "building type", "line 
 // `postcode` (c231). Both lists and the order are AFC's judgement.
 export const LATE_ADDRESS = ["street 1", "street1", "postal code", "post code", "zip code", "zipcode", "postalcode"];
 export const POSTCODES = ["postcode", "zip", "postal code", "post code", "zip code", "zipcode", "postalcode"];
+// The names of a state or region column, tried in this order; only one column is taken, and only one with a filled cell. It
+// checks the place found (geocode.js, c272). A `Region` column goes to the server as `region`: its short codes are not read.
+export const LATE_STATES = ["state", "province", "region"];
 const SHARE = /%|\d\s*pc(?!\p{L})|(?:^|[^\p{L}])(?:per ?cent|pct)(?!\p{L})/iu;
 const holdsWords = (rows, i) => {
   const filled = rows.map((r) => String(r?.[i] ?? "").trim()).filter(Boolean);
@@ -110,6 +114,11 @@ export function mapHeaders(headers, rows = []) {
     map.postcode = map.address;
     delete map.address;
   }
+  // A state or province column, or else a region column (c272)
+  for (const name of LATE_STATES) {
+    const i = headers.findIndex((h, k) => norm(h) === name && rows.some((r) => String(r?.[k] ?? "").trim()));
+    if (i >= 0) { map[name === "region" ? "region" : "state"] = i; break; }
+  }
   // The occupancy code is read only when the file has no type column at all
   if (map.type == null) {
     const i = headers.findIndex((h) => norm(h) === "occupancycode");
@@ -148,6 +157,10 @@ export function cleanAssets(list, { max = LIMITS.maxAssets } = {}) {
     // A postal code column with no address beside it is the address, marked as a code (c231). The key is set only then.
     const code = clip(raw.postcode, 300);
     if (!a.address && code) { a.address = code; a.postcode = code; }
+    // A state or province, or else a region, checks the place found (c272). The keys are set only when they hold something.
+    const state = clip(raw.state, 60), region = clip(raw.region, 60);
+    if (state) a.state = state;
+    else if (region) { a.state = region; a.state_name_only = true; }
     if (typeof a.latitude === "string") a.latitude = a.latitude.trim();
     if (typeof a.longitude === "string") a.longitude = a.longitude.trim();
     if (!a.name && !a.address && a.latitude == null) continue;
