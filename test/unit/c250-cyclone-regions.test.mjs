@@ -1,6 +1,8 @@
 // c250: the North Indian and South Indian cyclone regions are Eberenz et al. (2021) Table A1's lists, a place the table does not
-// list takes the global fit, and Mayotte is SI also where the country is France or missing. Nothing in NA1 or OC moves. The
+// list takes the global fit, and Mayotte is SI also where the country is France or missing. Nothing in NA1 moves. The
 // lists below are typed from page 409 of the paper, by name, and not from src/.
+// c292 changed OC: it now holds the table's 26 places, and in AFC's Oceania boxes (test/unit/c292-oceania-region.test.mjs) a site
+// with no country, or France or the United Kingdom, is OC too.
 import { readFileSync } from "node:fs";
 import { tcRegion, windImpact, windDamageRatio, assetClass } from "../../src/impacts.js";
 import { screenPortfolio, buildResult } from "../../src/screen.js";
@@ -43,38 +45,40 @@ const UNLISTED = ["KP", "SG", "BN", "RE", "SC", "BR", "KE", "NG", "GB", "RU", "F
 eq(UNLISTED.filter((c) => !(at(c).name === "ROW" && at(c).v_half === 110.1)), [], "c250: unlisted places and no code take the global fit at 110.1");
 eq(at("YT"), region("SI", 52.4), "c250: Mayotte is SI by AFC's exception");
 
-// ---------------------------------------------------------------- 3. nothing in NA1 or OC moves
+// ---------------------------------------------------------------- 3. nothing in NA1 moves; OC is the table's row (c292)
 const NA1_KEPT = ["AI", "AG", "AW", "BS", "BB", "BZ", "BM", "KY", "CR", "CU", "DM", "DO", "SV", "GD", "GT", "HT", "HN", "JM", "MX", "MS",
   "NI", "PA", "PR", "KN", "LC", "VC", "SX", "TT", "TC", "VG", "VI"];
 const NA1_ALSO = ["CW", "MF", "BL"];                                                       // not in the table; NA1 on main by subregion
-const ROW_KEPT = ["AR", "BO", "CV", "CL", "CO", "EC", "FK", "GF", "GP", "GY", "MQ", "PY", "PE", "SH", "SR", "UY", "VE", "NR", "NF", "PN", "TK", "BQ"];
-const WP1_KEPT = ["PG", "TL"];
-const OC_KEPT = ["AU", "NZ", "FJ", "VU", "NC", "SB", "TO", "WS", "PF", "CK", "NU", "TV", "KI", "FM", "MH", "PW", "GU", "MP", "AS", "WF"];
-eq([NA1_KEPT.length + 17, OC_KEPT.length + 6], [48, 26], "c250: the typed NA1 and OC codes cover Table A1's 48 and 26 places");
+const ROW_KEPT = ["AR", "BO", "CV", "CL", "CO", "EC", "FK", "GF", "GP", "GY", "MQ", "PY", "PE", "SH", "SR", "UY", "VE", "BQ"];
+const OC_ROW = ["AU", "NZ", "FJ", "VU", "NC", "SB", "TO", "WS", "PF", "CK", "NU", "TV", "KI", "FM", "MH", "PW", "GU", "MP", "AS", "WF",
+  "NF", "NR", "PG", "PN", "TK", "TL"];                                                      // the last six since c292
+eq([NA1_KEPT.length + 17, OC_ROW.length], [48, 26], "c250: the typed NA1 and OC codes cover Table A1's 48 and 26 places");
 const moved = (codes, name, v_half) => codes.filter((c) => !(at(c).name === name && at(c).v_half === v_half));
 eq(moved([...NA1_KEPT, ...NA1_ALSO], "NA1", 66.3), [], "c250: main's NA1 places stay NA1");
-eq(moved(ROW_KEPT, "ROW", 110.1), [], "c250: the NA1 and OC places main leaves at the global fit stay there");
-eq(moved(WP1_KEPT, "WP1", 66.4), [], "c250: Papua New Guinea and Timor-Leste stay in WP1");
-eq(moved(OC_KEPT, "OC", 64.1), [], "c250: main's OC places stay OC");
+eq(moved(ROW_KEPT, "ROW", 110.1), [], "c250: the NA1 places main leaves at the global fit stay there");
+eq(moved(OC_ROW, "OC", 64.1), [], "c250: the OC places of the table are OC (c292)");
 
 const US_AT = [["San Juan", 18.47, -66.11], ["Charlotte Amalie", 18.34, -64.93], ["Hagatna", 13.47, 144.75], ["Saipan", 15.19, 145.75], ["Pago Pago", -14.28, -170.7]];
 const FR_AT = [["Pointe-a-Pitre", 16.24, -61.53], ["Fort-de-France", 14.61, -61.07], ["Cayenne", 4.92, -52.31], ["Marigot", 18.07, -63.08],
   ["Noumea", -22.27, 166.46], ["Mata-Utu", -13.28, -176.17], ["Papeete", -17.54, -149.57]];
 const NL_AT = [["Willemstad", 12.11, -68.93], ["Kralendijk", 12.15, -68.27]];
-for (const [code, towns, name, v_half] of [["US", US_AT, "NA2", 89.2], ["FR", FR_AT, "ROW", 110.1], ["NL", NL_AT, "ROW", 110.1]]) {
+const FR_IN_BOX = ["Noumea", "Mata-Utu", "Papeete"];                                        // c292: OC where given as France
+for (const [code, towns, name, v_half] of [["US", US_AT, "NA2", 89.2], ["FR", FR_AT.filter(([n]) => !FR_IN_BOX.includes(n)), "ROW", 110.1],
+  ["FR", FR_AT.filter(([n]) => FR_IN_BOX.includes(n)), "OC", 64.1], ["NL", NL_AT, "ROW", 110.1]]) {
   eq(towns.filter(([, lat, lon]) => { const r = at(code, { lat, lon }); return !(r.name === name && r.v_half === v_half); }).map(([n]) => n), [],
-    `c250: territory towns given as ${code} keep ${name}`);
+    `c250: territory towns given as ${code} take ${name}`);
 }
-eq([...US_AT, ...FR_AT, ...NL_AT].filter(([, lat, lon]) => tcRegion(null, undefined, { lat, lon }).name !== "ROW").map(([n]) => n), [],
-  "c250: the same towns with no code and no place take the global fit");
+const NONE_IN_BOX = ["Pago Pago", ...FR_IN_BOX];                                             // c292: in the Oceania boxes
+eq([...US_AT, ...FR_AT, ...NL_AT].filter(([n, lat, lon]) => tcRegion(null, undefined, { lat, lon }).name !== (NONE_IN_BOX.includes(n) ? "OC" : "ROW")).map(([n]) => n), [],
+  "c250: the same towns with no code and no place take OC in the Oceania boxes and the global fit outside");
 
 // ---------------------------------------------------------------- 4. nothing else has a region
 {
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", n = {};
   for (const a of letters) for (const b of letters) { const r = at(a + b); if (r.name !== "ROW") n[r.name] = (n[r.name] || 0) + 1; }
   const sorted = Object.fromEntries(Object.entries(n).sort(([x], [y]) => (x < y ? -1 : 1)));
-  eq(sorted, { NA1: 34, NA2: 2, NI: 36, OC: 20, SI: 12, WP1: 8, WP2: 1, WP3: 1, WP4: 5 }, "c250: of all 676 two-letter codes, these have a region");
-  eq(Object.values(n).reduce((s, x) => s + x, 0), 119, "c250: 119 codes in all");
+  eq(sorted, { NA1: 34, NA2: 2, NI: 36, OC: 26, SI: 12, WP1: 6, WP2: 1, WP3: 1, WP4: 5 }, "c250: of all 676 two-letter codes, these have a region");
+  eq(Object.values(n).reduce((s, x) => s + x, 0), 123, "c250: 123 codes in all");
 }
 
 // ---------------------------------------------------------------- 5. Somaliland and Mayotte where the code is missing or the parent's
@@ -147,7 +151,6 @@ eq([at("KE", { place: "Somaliland" }).name, at("MU", { place: "Somaliland" }).na
   ok(bullets.includes("Table A1"), "c250: METHODOLOGY section 5 names Table A1");
   const LEFT_NA1 = ["Argentina", "Bolivia", "Cabo Verde", "Chile", "Colombia", "Ecuador", "Falkland Islands", "French Guiana", "Guadeloupe", "Guyana",
     "Martinique", "Paraguay", "Peru", "Saint Helena", "Suriname", "Uruguay", "Venezuela"];
-  const LEFT_OC = ["Nauru", "Norfolk Island", "Pitcairn", "Tokelau", "Papua New Guinea", "Timor-Leste"];
-  eq([LEFT_NA1.length, LEFT_OC.length], [17, 6], "c250: 17 places of NA1 and 6 of OC are still not as the paper lists them");
-  eq([...LEFT_NA1, ...LEFT_OC, "Mayotte", "Reunion", "North Korea"].filter((n) => !bullets.includes(n)), [], "c250: METHODOLOGY names them, Mayotte, Reunion and North Korea");
+  eq(LEFT_NA1.length, 17, "c250: 17 places of NA1 are still not as the paper lists them (the 6 of OC are since c292)");
+  eq([...LEFT_NA1, "Mayotte", "Reunion", "North Korea"].filter((n) => !bullets.includes(n)), [], "c250: METHODOLOGY names them, Mayotte, Reunion and North Korea");
 }
