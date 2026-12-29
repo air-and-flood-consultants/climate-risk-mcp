@@ -285,15 +285,15 @@ const text = (bytes) => new TextDecoder().decode(bytes);
       script("text", { latitude: "abc", longitude: "def", precision: "x" }, { city: "Rotterdam" }), script("nulls", { latitude: null, longitude: null, precision: null }),
       script("not an object", "56, 3"), script("named", { latitude: 56, longitude: 3, precision: "city centre" }), script("no precision", { latitude: 56, longitude: 3 }),
       script("empty", { latitude: 56, longitude: 3, precision: "" }), script("number", { latitude: 56, longitude: 3, precision: 7 }),
-      script("long", { latitude: 56, longitude: 3, precision: "p".repeat(60) }), script("unusable", { latitude: 121, longitude: 14, precision: "city centre" }),
+      script("long", { latitude: 56, longitude: 3, precision: "p".repeat(100) }), script("unusable", { latitude: 121, longitude: 14, precision: "city centre" }),
       script("no reason", { latitude: 56, longitude: 3, precision: "coordinates" }, { problem: null }),
     ])));
     const sentReason = ["", "", "", "", "Sent reason"];
     eq([odd.text, odd.nulls, odd["not an object"]], [sentReason, sentReason, sentReason], "c175 script: text or null as the numbers: no error, no point, the reason stays");
     eq(["named", "no precision", "empty", "number", "long", "unusable"].map((n) => [odd[n][2], odd[n][4]]), [
       ["city centre (refused)", "Sent reason"], ["coordinates (refused)", "Sent reason"], ["coordinates (refused)", "Sent reason"], ["coordinates (refused)", "Sent reason"],
-      [`${"p".repeat(40)} (refused)`, "Sent reason"], ["coordinates (not usable)", "Sent reason"],
-    ], "c175 script: a text precision is kept, cut to 40; otherwise the engine's own, and a null precision stays null");
+      [`${"p".repeat(80)} (refused)`, "Sent reason"], ["coordinates (not usable)", "Sent reason"],
+    ], "c175 script: a text precision is kept, cut to 80; otherwise the engine's own, and a null precision stays null");
     eq(odd["no reason"], ["56", "3", "coordinates (refused)", "", SEA], "c175 script: refused again with no reason sent, the engine's own");
     // as a card sends it when a later engine refuses a point that was located when the card was opened
     const older = [{ name: "Older card", location: { latitude: 56, longitude: 3, precision: "city centre" }, problem: null }];

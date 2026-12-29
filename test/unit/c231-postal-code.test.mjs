@@ -97,8 +97,7 @@ maps(["Name", "Street 1", "Address"], [["A", "x", "y"]], { name: 0, address: 2 }
 maps(["Name", "Site address", "Postal code"], [["A", "x", "E1"]], { name: 0, address: 1 }, "Site address beside Postal code");
 maps(["Name", "Postcode", "Address"], [["A", "E1", "y"]], { name: 0, postcode: 1 }, "Postcode before Address");
 maps(["Name", "Address", "Postcode"], [["A", "y", "E1"]], { name: 0, address: 1 }, "Address before Postcode");
-maps(["Name", "State", "Province", "Region", "Street 1"], [["A", "a", "b", "c", "d"]], { name: 0, address: 4 }, "State, Province and Region are in no map");
-eq(load(["Name", "State", "Province", "Region", "Street 1"], [["A", "a", "b", "c", "d"]]).upload.notRead, "Columns not read: State, Province, Region.", "c231 card: State, Province and Region are named as not read");
+// (State, Province and Region columns are read from c272: test/unit/c272-state-column.test.mjs, test 1)
 // ---------------------------------------------------------------- test 3: a column that has a field gets no second one
 maps(["Country name", "Latitude", "Longitude"], [["UK", "1", "2"]], { country: 0, latitude: 1, longitude: 2 }, "Country name, Latitude, Longitude");
 // ---------------------------------------------------------------- test 4: the lists

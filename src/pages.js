@@ -73,7 +73,7 @@ method.</p>
     "Results use WRI Aqueduct Floods (CC BY 4.0), FLOPROS (CC BY 3.0), World Bank Climate Change Knowledge Portal CMIP6 data (CC BY 4.0), the IPCC AR6 Atlas CMIP5 dataset (CC BY 4.0), NOAA IBTrACS (public domain), STORM (CC0), GFED5 burned area (CC BY 4.0), NASA / IPCC AR6 regional sea level projections (CC BY 4.0), JRC depth-damage functions (CC BY 4.0), FEMA Hazus manuals, OpenStreetMap data under the Open Database Licence and Natural Earth boundaries (public domain). Damage, disruption and value at risk figures are indicative and are not a loss estimate, valuation or investment advice."),
   support: supportPage(P, META, `<p><strong>What file can I upload?</strong><br>
 A CSV or Excel (.xlsx) file with one asset per row and a header row. Columns named like <em>name</em>, <em>address</em>,
-<em>city</em>, <em>country</em>, <em>latitude</em> and <em>longitude</em> are recognised; <em>type</em> (for the damage curves),
+<em>city</em>, <em>state</em>, <em>country</em>, <em>latitude</em> and <em>longitude</em> are recognised; <em>type</em> (for the damage curves),
 <em>value</em> and <em>revenue</em> (to put damage and disruption in money) and an ID are optional. <a href="/template.csv">Download a template</a>. Up to 250 assets at a time.</p>
 <p><strong>What should the value include?</strong><br>
 Money damage is a share of the whole value you give. The closest match to the flood and wind curves is buildings with their equipment and contents, without land. If you hold another kind of value, such as a market value, you can use it: just read the result with that in mind, and use the same kind for every asset.</p>
