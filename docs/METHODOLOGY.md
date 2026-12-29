@@ -749,21 +749,24 @@ keeps its values equal to the code.
   - *Guam, the Northern Marianas and American Samoa* still have more than one figure, by how the country is given. An
     office at Hagatna reads 0.33% of value a year by coordinates, 0.76% as United States and 3.0% with its own country
     code. At Saipan it reads 0.42%, 0.96% and 3.8%. Most of the higher figure comes from winds expected every 10 to 50
-    years. AFC has found no published loss level for these islands that it could judge the figures by, so it has left
-    them as they are. At Pago Pago in American Samoa an office reads 0.18% given or found as United States and 0.68% by
-    coordinates or with its own country code. AFC set those two figures beside the only published estimates it has near
-    the town, one for the territory and one for neighbouring Samoa. Neither is a firm level for the town, and both are
-    nearer the lower figure, so the figure for a site given as United States is left as it is.
+    years. For Guam and the Northern Marianas the one published loss estimate AFC has found is for Guam, and it is too
+    weak to judge the figures by, so AFC has left them as they are. At Pago Pago in American Samoa an office reads 0.18%
+    given or found as United States and 0.68% by coordinates or with its own country code. AFC set those two figures
+    beside the only published estimates it has near the town, one for its district and one for neighbouring Samoa.
+    Neither is a firm level for the town, and both are nearer the lower figure, so the figure for a site given as United
+    States is left as it is.
   - *Why NA1 waits, and what was compared for OC.* Until this change this section said that these figures were above
     limits AFC had set itself, 1% of value a year in NA1 and 0.2% in OC. AFC has withdrawn those limits. They were round
     numbers set before the comparison below was made. In their place AFC applied two tests to this change: every listed
     place that moves goes to the curve the paper lists for it, and no figure moves away from a published estimate where
-    AFC has one for the place. On 29 December 2026 AFC set its figures at island towns beside published national loss
-    estimates. These are model results for whole countries, not recorded losses, and those for the Pacific also count
-    storm surge, rain, infrastructure and crops, so the comparison is loose. On NA1's curve the engine read above the
-    estimate at all eight towns compared. On OC's curve it read above at three and below at two, and at the two of them
-    where a site given by coordinates took the global fit, that figure was far below the estimate. So OC now follows the
-    paper and NA1 waits. AFC has not compared either curve with a recorded loss on these islands.
+    AFC has one for the place, except in the parts of American Samoa whose map square has no country (eastern Tutuila and
+    the Manu'a Islands among them), where a site given by coordinates now takes the paper's curve, as one given by its own
+    code already did. On 29 December 2026 AFC set its figures at island towns beside published loss estimates. These are
+    model results for whole countries or, at two towns, for a county, not recorded losses, and those for the Pacific also
+    count storm surge, rain, infrastructure and crops, so the comparison is loose. On NA1's curve the engine read above
+    the estimate at all eight towns compared. On OC's curve it read above at three and below at two, and at the two of
+    them where a site given by coordinates took the global fit, that figure was far below the estimate. So OC now follows
+    the paper and NA1 waits. AFC has not compared either curve with a recorded loss on these islands.
 - **Why Mayotte and Reunion differ (AFC's check, one event for each island).** Cyclones Chido (Mayotte, 14 December 2024)
   and Garance (Reunion, 28 February 2025) brought gusts of 226 and 213 km/h to the two airports (Meteo Paris;
   Meteo-France). At a 10-minute wind of 43 m/s the SI curve gives a loss of about 40% of value and the global fit about 2%.

@@ -113,8 +113,8 @@ eq(TOWNS.filter(([, lat, lon, , parent]) => parent && region(parent, lat, lon) !
 }
 
 // ---------------------------------------------------------------- 7. through the engine
-// GitHub's test run holds only the tiles round the samples and test/points.json. Mata-Utu and Pago Pago share a tile it has; the
-// other towns are checked where their tile is present.
+// GitHub's test run holds only the tiles round the samples and test/points.json. Mata-Utu, Pago Pago and Tula share a tile it
+// has; the other places are checked where their tile is present.
 {
   const env = fakeEnv(), reader = new Reader(env);
   const hasTile = async ([, lat, lon]) => {
@@ -125,7 +125,9 @@ eq(TOWNS.filter(([, lat, lon, , parent]) => parent && region(parent, lat, lon) !
     env, { search: false })).assets;
   const figures = (a) => JSON.stringify(Object.entries(a.scores.tropical_cyclone).map(([h, s]) => [h, s.impact?.ead, s.impact?.downtime_days]));
   const told = (a) => [a.ctx?.tcRegion, a.ctx?.vHalf, a.country_code];
-  for (const p of [["Mata-Utu", -13.28, -176.17], ["Pago Pago", -14.28, -170.7]]) ok(await hasTile(p), `c292: ${p[0]} is on a tile GitHub's test run has`);
+  for (const p of [["Mata-Utu", -13.28, -176.17], ["Pago Pago", -14.28, -170.7], ["Tula", -14.253, -170.566]]) {
+    ok(await hasTile(p), `c292: ${p[0]} is on a tile GitHub's test run has`);
+  }
   // name, latitude, longitude, country typed, wind region, v_half, country code
   const MATA = [["Mata-Utu", -13.28, -176.17, "", "OC", 64.1, null], ["Mata-Utu", -13.28, -176.17, "Wallis and Futuna", "OC", 64.1, null],
     ["Mata-Utu", -13.28, -176.17, "WF", "OC", 64.1, "WF"], ["Mata-Utu", -13.28, -176.17, "FR", "OC", 64.1, "FR"]];
@@ -153,6 +155,18 @@ eq(TOWNS.filter(([, lat, lon, , parent]) => parent && region(parent, lat, lon) !
     const two = await screen([[name, lat, lon, ""], [name, lat, lon, code]]);
     eq(two.map(told), [["OC", 64.1, byCoords], ["OC", 64.1, code]], `c292: ${name} takes OC by coordinates and as ${code}`);
     eq(figures(two[0]), figures(two[1]), `c292: ${name} has one figure by coordinates and as ${code}`);
+  }
+
+  // American Samoa away from Pago Pago: the map square holds no country, so by coordinates, or with the name in full, a site
+  // takes OC as it does with AS. As United States it keeps NA2. Tula is at the east end of Tutuila; the second point is a
+  // round one of AFC's in the Manu'a Islands.
+  // country typed, wind region, v_half, country code
+  const WAYS = [["", "OC", 64.1, null], ["American Samoa", "OC", 64.1, null], ["AS", "OC", 64.1, "AS"], ["US", "NA2", 89.2, "US"]];
+  for (const p of [["Tula", -14.253, -170.566], ["Manu'a", -14.25, -169.5]]) {
+    if (!(await hasTile(p))) { skipped.push(p[0]); continue; }
+    const got = await screen(WAYS.map(([country]) => [...p, country]));
+    eq(got.map(told), WAYS.map((w) => w.slice(1)), `c292: ${p[0]} takes OC by coordinates, name and AS, and NA2 as United States`);
+    eq(new Set(got.slice(0, 3).map(figures)).size, 1, `c292: ${p[0]} has one figure by coordinates, name and AS`);
   }
   if (skipped.length) console.log(`     c292: not checked, no climate tile in this run: ${skipped.join("; ")}`);
 }

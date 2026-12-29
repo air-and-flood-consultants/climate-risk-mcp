@@ -16,13 +16,14 @@ revenue rises with it.
 
 - **By coordinates, or with the country's name in full:** Tonga (Nuku'alofa 0.043 to 0.41), the Cook Islands (Avarua
   0.016 to 0.16), Niue (Alofi 0.059 to 0.56), Tuvalu (Funafuti 0.0049 to 0.048), Palau (Koror 0.0024 to 0.025),
-  Micronesia (Palikir 0.0008 to 0.0088), and Wallis and Futuna (Mata-Utu 0.076 to 0.64). The same holds on other islands
-  of the region whose map square has no country.
+  Micronesia (Palikir 0.00085 to 0.0088), and Wallis and Futuna (Mata-Utu 0.076 to 0.64). The same holds on other islands
+  of the region whose map square has no country. In American Samoa these include eastern Tutuila (Tula 0.076 to 0.66)
+  and the Manu'a Islands (0.073 to 0.63).
 - **Where the country given or found is France:** New Caledonia (Noumea 0.032 to 0.31), French Polynesia (Papeete 0.019
   to 0.18) and Wallis and Futuna.
-- **Six places take the curve the paper gives them:** Norfolk Island (0.0044 to 0.046), Pitcairn (0.0018 to 0.019), Nauru
-  (no modelled cyclone wind there, so still 0) and Tokelau, by up to 10.7 times; Papua New Guinea (Port Moresby 0.028 to
-  0.032) and Timor-Leste, by up to 1.2 times.
+- **Six places take the curve the paper gives them:** Norfolk Island (0.0044 to 0.046) and Pitcairn (0.0018 to 0.019), by
+  up to 10.7 times; Papua New Guinea (Port Moresby 0.028 to 0.032) and Timor-Leste, by up to 1.2 times; Nauru (no
+  modelled cyclone wind there, so still 0); and Tokelau, where sites are refused as at sea, before and after.
 - **Not changed:** Guam, the Northern Marianas, American Samoa given or found as United States (an office at Pago Pago
   reads 0.18 that way and 0.68 by coordinates or with its own code), and the Caribbean, where a site can still have more
   than one figure. METHODOLOGY section 5 says where and why.
