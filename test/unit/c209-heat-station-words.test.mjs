@@ -73,7 +73,7 @@ const mumbai = await reader.point("clim", A.P06.location.latitude, A.P06.locatio
 const airport = await reader.point("clim", 19.089, 72.868);
 eq([mumbai.hd35_hist, airport.hd35_hist, airport.hd30_hist === mumbai.hd30_hist], [0, 0, true], "c209: the Mumbai square holds 0 days above 35 C, and the airport reads the same square");
 
-// 4. The new limit: the twelfth (c199 added one before it, c106 two after it), for extreme heat only
+// 4. The new limit: the twelfth (c199 added one before it, c106 two and c253 one after it), for extreme heat only
 const limit = METHOD.limits[11];
 eq([METHOD.limits.length, LIMIT_HAZARDS.length, LIMIT_HAZARDS[11]], [15, 15, ["extreme_heat"]], "c209: the twelfth limit, tagged extreme heat only");
 ok(limit.startsWith("Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record"), "c209 limit: what the count is");
@@ -86,7 +86,7 @@ eq(HAZARD_IDS.filter((h) => R.hazardPdfModel(full, asset, h).limits.includes(lim
 // 5. The text report, the public method page, the README and METHODOLOGY
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const flat = (s) => s.replace(/\s+/g, " ");
-ok(reportText(full).includes(`${REPORT_SENTENCE} Future views are ensemble medians.`), "c209 text report: the sentence comes before the ensemble medians");
+ok(reportText(full).includes(`${REPORT_SENTENCE} Working days lost to heat count people's lost working time only: `), "c209 text report: the sentence, with the one on people's lost time after it");
 ok(PAGES.method.includes(limit), "c209 PAGES.method: the new limit");
 ok(flat(read("README.md")).includes(README_SENTENCE), "c209 README: the limits say it");
 const method = read("docs/METHODOLOGY.md");
