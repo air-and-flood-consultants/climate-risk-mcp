@@ -13,6 +13,7 @@ No score, band, depth, wind, damage, downtime or money figure changes.
 - METHODOLOGY section 7: the coastal maps should not be read for how often today's 1-in-100-year flood depth returns. The
   check behind this is given.
 - Tests: `test/unit/c294-what-is-not-shown.test.mjs`. One line of c209's test follows the new sentence.
+
 ### Added: a State, Province or Region column is read, and a town can be placed in the state given (c272)
 
 **A file with such a column and no coordinates can now place some assets elsewhere, so their figures change.** Newport
