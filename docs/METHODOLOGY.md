@@ -45,19 +45,25 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      given (Belfast, given as Ireland). A postal code with no town and no country is located only if it has a letter and
      a digit and the service finds that code in one country only (SW1A 1AA is; 75008, a code in France and Estonia, is
      not).
-   - **State or region** (from 29 December 2026). A state, province or region column is a check on the place found. A
-     place in the state given is kept. Where the place is in another state, or none was found, the town is looked up with
-     its state. A city, town, village or district of exactly that name in the state is used or, if there is none, a city
-     or town with a longer name (Newcastle-under-Lyme for Newcastle in Staffordshire). "St.", "Ft." and "Mt." are read as
-     Saint, Fort and Mount. The address is then looked for in and near that town, and otherwise its centre is used and the
-     result says "address not found". An address over the state border is kept if it is within 30 km of the box of the town
-     in the state and does not itself name the town (Dulles Airport, in Virginia, for Washington, DC). Where two places of
-     the name in the state fit about equally well, the asset is not located. Where the state can't be matched, the place is
-     the one that would be used without it, and the result says "state or region not matched": check it. A state that only
-     repeats the town's name is not used. Where there is no town column, the town is read from the last part of the address
-     ("100 Main Street, Portland"). A place found in another state is then replaced only by one that is in that town, in
-     the state given and 30 km or more away. Where an address of one part, such as a street or a postal code alone, gives
-     no one place, only the state is checked, not the town.
+   - **State or region** (from 29 December 2026). A state, province or region column is a check on the place found. What is
+     compared with the state given is what the address service says of that place itself (its address, its full name and
+     its ISO 3166-2 codes), which for a street can differ from what it says of the town. A place in the state given is
+     kept. Where the place is in another state, or none was found, the town is looked up with its state. A city, town,
+     village or district of exactly that name in the state is used or, if there is none, a city or town with a longer name
+     (Newcastle-under-Lyme for Newcastle in Staffordshire). "St.", "Ft." and "Mt." are read as Saint, Fort and Mount. An
+     address over the state border is kept if it is within 30 km of the box of the town in the state and does not itself
+     name the town (Dulles Airport, in Virginia, for Washington, DC). Otherwise the address is looked for in and near that
+     town, in the state: first among the matches already found, then by a search with the state. The service can give a
+     county for a town and not for its streets (High Street in Nottingham, with "Nottinghamshire"). So before that search,
+     where no match already found is both in the state and names the town, the place first found is kept, with no mark, if
+     it names the town, is within 30 km of the box of the town in the state, and the town's name alone gives that same
+     town. Where the address is not found, the town's centre is used and the result says "address not found". Where two
+     places of the name in the state fit about equally well, the asset is not located. Where the state can't be matched,
+     the place is the one that would be used without it, and the result says "state or region not matched": check it. A
+     state that only repeats the town's name is not used. Where there is no town column, the town is read from the last
+     part of the address ("100 Main Street, Portland"). A place found in another state is then replaced only by one that is
+     in that town, in the state given and 30 km or more away. Where an address of one part, such as a street or a postal
+     code alone, gives no one place, only the state is checked, not the town.
    - **Not caught.** The check is for a match in another part of the country. It does not catch one in a neighbouring
      town, or in another place with the same name or a longer form of it (in another country, where the address is not
      found in the one given), and a match that is itself a city, town or village is not checked. The centre used is that
@@ -70,15 +76,22 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      (Gabon), is then not located. The town is read from its own column or field only, not from the address text, except
      to check a state (above). So read the place found.
 
-     A wrong state is followed if the town's name exists there. A county counts as wrong if the address service does not
-     give it for the town. That is so for an old county (Bolton with the state "Lancashire"), and for a county that is
-     right today where the town has its own council (York with "North Yorkshire"). Such a row stays where it is, marked,
-     but where the county has another place of exactly the town's name, however small, that place is used with no mark
+     A wrong state is followed if the town's name exists there. A county counts as wrong for a town if the address service
+     does not give it for the town. That is so for an old county (Bolton with the state "Lancashire"), and for a county
+     that is right today where the town has its own council (York with "North Yorkshire"). Such a row stays where it is,
+     marked, but where the county has another place of exactly the town's name, however small, that place is used with no mark
      about the state. `Long Street`, Middleton, with "Lancashire" is found without the state in the town in Greater
      Manchester, and with it goes 68.7 km to a village of that name near Lancaster. Where the row has a street, as there,
      the result can say "address not found" although the street was found in the other place. Middleton alone, which was
      not located, goes to that village. And a city or district with the state's name counts as the state (Georgetown with
      the state "Washington" can be the one in Washington, D.C.).
+
+     Two limits are left where a street's labels differ from its town's. A street that was found rightly can still be
+     replaced by another one found with the state, or the row refused, where the town's name alone means a town in another
+     state or no one place, or where two places of the name in the state fit about equally well. And a street that the
+     service files in another state is kept, with no mark, where it names the town, is within 30 km of the town in the
+     state, the town's name alone means that town, and the first search gave no match in the state that names the town
+     (a street found only in Kansas City, Kansas, in a row that says Missouri).
 
      With no town column a wrong place also stays, marked, where the address has no comma before its town, where the right
      place is less than 30 km from it, or where the town's name is not in the town labels of the match in the state

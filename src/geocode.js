@@ -20,7 +20,8 @@
 //    The country's letters may be missing from the cell ("1010" for LV-1010) where the row gives that country.
 // 6. A state or region column is a check on the place found by the rules above, never a part of their searches. A place in
 //    the state given is kept. Otherwise the town is looked up with its state, and where the state can't be matched the
-//    place stays, marked, or the row stays refused (c272).
+//    place stays, marked, or the row stays refused. A street that the service files in no such state is still kept where
+//    it names the town and the town's name alone means the town in the state (c272).
 import { getJson, sleep } from "./http.js";
 import { LIMITS } from "./config.js";
 
@@ -354,6 +355,8 @@ function townInState(answers, a, towns) {
   }
   return null;
 }
+// Whether two answers hold one match: the same name in full at the same point
+const sameMatch = (p, q) => p.display_name === q.display_name && p.lat === q.lat && p.lon === q.lon;
 // nearTown, and near any one of the places where the town in the state fits several
 const nearInState = (r, T) => (T.ambiguous ? T.offered.some((p) => nearTown(r, { r: p, members: [p] })) : nearTown(r, T));
 
@@ -431,6 +434,16 @@ async function inGivenState(a, B, { F, empty, alone, cc, ask, towns }) {
     return [ok.filter((m) => namesIt(m, names)), ok].map((set) => choosePlace(set)).find((p) => p?.r);
   };
   let found = best(F);
+  // The service can give a county for a town and not for its streets. So before the address is searched with the state,
+  // the place found without it is kept, with no mark, where it names the town, is near the town in the state, and the
+  // town searched alone is that same town (not a twin elsewhere). A match of the first answer that is in the state and
+  // names the town comes before it.
+  if (!(found && namesIt(found.r, names)) && place && !T.ambiguous && namesIt(place, names) && nearInState(place, T)) {
+    const answer = townAlone || await ask(searchText({ city: town, country: a.country }, !cc), cc, towns);
+    if (!Array.isArray(answer)) return { problem: NO_ANSWER };
+    const one = choosePlace(answer)?.r;
+    if (one && T.members.some((m) => sameMatch(m, one))) return B;
+  }
   if (!found && !empty) {
     const more = await ask(searchText(a, !cc, a.state), cc);
     if (!Array.isArray(more)) return { problem: NO_ANSWER };

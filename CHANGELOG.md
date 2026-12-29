@@ -17,6 +17,9 @@ tool definition changes, and a row with coordinates is placed by them as before.
   looked for in and near it, or else the town's centre is used, marked "address not found". An address just over the state
   border that does not name the town is kept, marked. With no town column the town is read from the last part of the
   address. A row that is still not located, and was asked for its state, is now asked to check the address and the state.
+- **A street with no county of its own.** The address service can give a county for a town and not for its streets. A
+  street that was found is then kept, with no mark, where it names the town and the town's name alone means the town in
+  the county given (`High Street`, Nottingham, `Nottinghamshire`; `Church Street` and `Iron Gate`, Derby, `Derbyshire`).
 - **The upload box** says what the column does, says that two letters under Country are read as a country, and gives the
   longer waiting time ("about one to five seconds each").
 - **Searches:** up to three an address, or four where a state is given.
@@ -26,7 +29,7 @@ tool definition changes, and a row with coordinates is placed by them as before.
 1. The state is wrong, and the service has a town of that name there, or a city or town with a longer form of it: the row
    goes there, with no mark if the town is all it gives. A county that the service does not give for the town counts as a
    wrong state: an old county, and also one that is right today where the town has its own council. York with
-   `North Yorkshire`, Nottingham with `Nottinghamshire` and Bolton with `Lancashire` stay, marked. But `Long Street`,
+   `North Yorkshire` and Bolton with `Lancashire` stay, marked. But `Long Street`,
    Middleton, `Lancashire`, found in the town in Greater Manchester, now goes 68.7 km to a village of that name near
    Lancaster, marked "address not found" although the street was found. Middleton alone, which was not located, goes to
    that village. Sutton with `Kent` goes to a hamlet near Dover.
@@ -41,9 +44,13 @@ tool definition changes, and a row with coordinates is placed by them as before.
    located is placed at the one match in the state, whatever its town, with no mark. A row that was located is not
    replaced in this way.
 6. A match near the town in another state is kept, marked, even if the state has a street of that name in the town.
+7. A street found rightly, whose own labels do not give the state, can be replaced by another one found with the state, or
+   the row refused, where the town's name alone means a town in another state or no one place, or where two places of the
+   name in the state fit about equally well.
 
 A column of sales regions costs one more search for each town and marks every row that a search places. So does a state in
 another language (`Bayern`), an old county, an old short form such as `Mass.`, or a cell that only repeats the country.
+A region that is by chance the name of a state, county or city can match it, and can move a row.
 
 **Limits:**
 
@@ -52,9 +59,12 @@ another language (`Bayern`), an old county, an old short form such as `Mass.`, o
   is less than 30 km from it, or where the town's name is not in the town labels of the match in the state (`31st Street,
   Astoria` with `NY` stays in Oregon).
 - With no country column, a short code can be another country's province: `Milan` with `MI` stays in Italy with no mark.
+- Twin towns: a street found only on the other side of a state line (in Kansas City, Kansas, for a row that says
+  Missouri) is kept with no mark, where the town's name alone means the town in the state given.
 
 - Tests: `test/unit/c272-state-column.test.mjs`. The `c175` test follows the longer precision (cut to 80 characters, not
   40), and the two lines of the `c231` test saying that the three columns are not read are gone.
+
 ### Fixed: a postal code written without its country's letters was not matched (c284)
 
 **Rows without coordinates in nine countries can move, so their figures can change.** No score, band, curve, constant or
