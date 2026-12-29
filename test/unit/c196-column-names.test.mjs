@@ -5,7 +5,6 @@
 import { readFileSync } from "node:fs";
 import { mapHeaders, cleanAssets, ALIASES, OED_ALIASES, LATE_TYPES } from "../../src/input.js";
 import { assetClass } from "../../src/impacts.js";
-import { locateAll, NOMINATIM } from "../../src/geocode.js";
 import { screenPortfolio } from "../../src/screen.js";
 import { unreadSums, unreadNote, readSum, moneyMarks, mixedCurrencies, mixedNote } from "../../src/sums.js";
 import cardHtml from "../../src/app.generated.js";
@@ -39,7 +38,8 @@ const expect = (header, rows, want, what) => {
   return got;
 };
 
-// ---------------- 1: the worked example headed with each name, and the address headers that stay unread
+// ---------------- 1: the worked example headed with each name
+// The address headers c196 left unread are read since c231: test/unit/c231-postal-code.test.mjs.
 const HOUSTON = ["Houston plant", "29.7355", "-95.2700", "140000000", "Manufacturing"];
 const TYPE_HEADERS = ["Occupancy type", "Activity", "Building type", "Line of business", "Occupancy", "building_type", "Line-of-business"];
 for (const h of TYPE_HEADERS) {
@@ -52,32 +52,6 @@ for (const h of TYPE_HEADERS) {
 }
 const houston = load(["Name", "Latitude", "Longitude", "Value", "Activity"], [HOUSTON]);
 eq((await screenPortfolio(cleanAssets(houston.upload.rows).assets, fakeEnv(), {})).assets[0].ctx.cls.key, "industrial", "c196: the worked example is screened as industrial");
-
-// the search the server sends, with OpenStreetMap stubbed
-const realFetch = globalThis.fetch, gap = NOMINATIM.gapMs, searched = [];
-globalThis.fetch = async (url) => {
-  const u = new URL(String(url));
-  searched.push([u.searchParams.get("q"), u.searchParams.get("countrycodes")]);
-  const london = { lat: "51.5074", lon: "-0.1278", addresstype: "city", type: "city", category: "place", place_rank: 16, importance: 0.9, name: "London",
-    display_name: "London, England, United Kingdom", address: { city: "London", country_code: "gb" }, boundingbox: ["51.28", "51.69", "-0.51", "0.33"] };
-  return new Response(JSON.stringify([london]), { headers: { "content-type": "application/json" } });
-};
-NOMINATIM.gapMs = 0;
-try {
-  for (const [h, cell] of [["Postal code", "E14 5AB"], ["Post code", "E14 5AB"], ["Street 1", "1 Canada Square"], ["Street1", "1 Canada Square"]]) {
-    const header = ["Name", "City", "Country", h], row = ["Canary Wharf office", "London", "United Kingdom", cell];
-    expect(header, [row], { name: 0, city: 1, country: 2 }, `address header ${h}`);
-    const { upload, page } = load(header, [row]);
-    const a = cleanAssets(upload.rows).assets[0];
-    searched.length = 0;
-    await locateAll([{ ...a }]);
-    eq([a.address, searched, upload.notRead], [null, [["London", "gb"]], `Columns not read: ${h}.`], `c196: ${h} is not read, the search is the town, and the column is named`);
-    ok(page.includes(`Columns not read: ${h}.</p>`), `c196 card: the upload box names ${h}`);
-  }
-} finally {
-  globalThis.fetch = realFetch;
-  NOMINATIM.gapMs = gap;
-}
 
 // ---------------- 2: the two copies hold the same lists, order included
 const literal = (name) => new Function(`return ${(html.match(new RegExp(`var ${name} = ([\\[{][^]*?[\\]}]);$`, "m")) || [])[1]};`)();

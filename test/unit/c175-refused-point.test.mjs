@@ -241,7 +241,7 @@ const exported = async (assets, fmt = "csv") => download(await (await post({ for
 const text = (bytes) => new TextDecoder().decode(bytes);
 {
   const four = [P01, { name: "North Sea", city: "Rotterdam", latitude: 56, longitude: 3, value: 22000000 }, { name: "B", city: "Manila", latitude: 121.0244, longitude: 14.5547, value: 14000000 },
-    { name: "Unfound", address: "12 Nowhere Street", city: "Manila", value: 30000000 }];
+    { name: "Unfound", address: "12 Nowhere Street", value: 30000000 }];   // no town, so it stays a row that is not found (c231)
   const { full } = await screen(four, ["Manila|"]);
   const sent = await cardSends(full);
   eq(sent.map((a) => [a.location?.precision ?? null, a.refused_point ?? null, "refused_point" in a]), [
