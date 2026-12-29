@@ -20,7 +20,8 @@ for (const s of ["assumes no raised floor", "hold to their standard", "methodolo
   ok(limit.includes(s), `c095: the generic curves limit says "${s}"`);
 }
 ok(limit.includes(`${Math.round(100 * (1 - DAMAGEABLE))}% of the value never damaged`), "c095: the limit's share never damaged agrees with DAMAGEABLE");
-ok(limit.length <= 360 && !limit.includes(EM_DASH), `c095: the limit is at most 360 characters (two lines of the PDFs) with no em dash (${limit.length})`);
+// 420 since c280, which added a clause; c280-small-points.test.mjs measures that the limit still takes two printed lines
+ok(limit.length <= 420 && !limit.includes(EM_DASH), `c095: the limit is at most 420 characters with no em dash (${limit.length})`);
 eq(METHOD.limits.length, LIMIT_HAZARDS.length, "c095: every limits item still has its hazard tag");
 
 const { res } = await sample();

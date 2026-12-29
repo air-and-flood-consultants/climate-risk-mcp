@@ -20,11 +20,11 @@ const dense = (popd) => `The square averages ${Math.floor(popd + 1e-9)} people p
 // 1. The print rule: every stored ratio prints as itself, and reads 1.5 or more exactly when it is 1.5 or more.
 {
   const bad = [];
-  for (let i = 0; i <= 400; i++) {
+  for (let i = 0; i <= 500; i++) {      // to 5.00: the largest stored ratio is 4.86 (c280)
     const q = i / 100;
     if (fireRatio(q) !== q || (fireRatio(q) >= 1.5) !== (q >= 1.5)) bad.push(q);
   }
-  eq(bad, [], "c144: every ratio from 0.00 to 4.00 in steps of 0.01 prints as stored");
+  eq(bad, [], "c144: every ratio from 0.00 to 5.00 in steps of 0.01 prints as stored");
   eq(fireRatio(1.4999), 1.49, "c144: a ratio just under 1.5 does not print as 1.5");
 }
 

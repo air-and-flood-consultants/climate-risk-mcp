@@ -776,10 +776,11 @@ console.log("ok   HTTP API: screen, export csv/xlsx/pdf, download, refusals");
     const titles = (await stringsOf(pdf)).map((s) => s[1]);
     ok(PORTFOLIO_PAGES.includes(titles.length), `v2 PDF of the 12 sample assets: ${PORTFOLIO_PAGES.join(" or ")} pages (${titles.length})`);
     eq(titles.slice(0, 5), [REPORT.title, "Charts: scenarios, losses and change", "Charts: hazards and RCP scenarios", "Assets and scores", "Method, sources and limits"], "v2 PDF: the titles of pages 1 to 5");
-    ok(titles.slice(5).every((t) => /^(Method, sources and limits|Physical climate risk screening) \(continued\)$/.test(t)), "v2 PDF: the pages from 6 on are continuations");
+    const methodCont = "Method, sources and limits (continued)";
+    ok(titles.slice(5).every((t) => t === methodCont), `v2 PDF: every page from 6 on is headed "${methodCont}" (${JSON.stringify(titles.slice(5))})`);
     const longer = { ...full, method: { ...full.method, scale: "word ".repeat(3000) } };
     const cont = (await stringsOf(await buildPdf({ result: longer, image: null, reportId: "TESTTESTTESTTEST", info: REPORT, footerUrl: "https://example" }))).map((s) => s[1]);
-    ok(cont.includes(`${REPORT.title} (continued)`), `v2 PDF: a paragraph that runs on continues under "<info.title> (continued)" (${JSON.stringify(cont.slice(4, 7))})`);
+    ok(cont.length > 5 && cont.slice(5).every((t) => t === methodCont) && !cont.includes(`${REPORT.title} (continued)`), `v2 PDF: a method paragraph that runs on continues under "${methodCont}", not under the document's title (${JSON.stringify(cont.slice(4, 7))})`);
   }
 
   // 2. Views and limits
