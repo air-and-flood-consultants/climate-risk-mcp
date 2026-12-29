@@ -16,6 +16,27 @@ figures were added together with no warning.
 - The hint in the upload box says more plainly that the currency column counts where it and a format disagree.
 - Tests: `test/unit/c267-excel-formats.test.mjs`.
 
+### Added: a note where river flooding reads lower than Today (c039)
+
+Today's river flood map and the future maps come from different model runs, and in 25 of the 37 IPCC land regions counted
+under RCP8.5 (28 under RCP4.5) the average flood is shallower in the 2030 map than in the 1980 one. The cause is not known.
+A future view that reads lower than Today in depth, score or damage (to 3 decimals of a percent) now says that the runs
+differ and that the fall is not to be read as less risk from the climate. The river flood limits and the methodology say
+the same. The limit on small rivers also says that global river flood maps often disagree on where floods reach, and to
+check the national or local flood map. The hazard PDF's star footnote is reworded to cover the note. No depth, score,
+damage or downtime has changed.
+
+### Changed: the limits say that the heat figure counts people's lost time, not equipment (c253)
+
+No figure, score, band or field changes.
+
+- A new limit, printed with the others and in the extreme heat PDF: working days lost to heat leave out equipment that
+  stops or runs below its rating in heat, and power output lost to warm cooling water or low water. The limit names
+  power stations, data centres, substations and process plant: for them the figure is not a measure of the heat risk to
+  the equipment. METHODOLOGY sections 5 and 7 explain it.
+- Removed an unused setting, `cooling`, from the data centre class in `src/impacts.js`. Nothing read it, so there is no
+  effect.
+- Tests: the pinned number of limits goes from 14 to 15.
 ### Changed: postal code and `Street 1` columns are read, and an address not found can go to a district's centre (c231)
 
 **A file without coordinates can now place some assets elsewhere, so their figures change, and can leave some unplaced

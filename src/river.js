@@ -100,6 +100,10 @@ const MAP_REASON = {
   unavailable: "the 90 m tiles could not be read",
 };
 export const NO_CHANGE_NOTE = "River flood: no 1 km change available here; today's 90 m depths are shown for every future";
+// The note on a future river view that reads lower than Today (c039): Today's river map and the future ones are different
+// model runs. screen.js's noteBelowToday writes it. It does not open with "River flood:", which begins the notes on the map
+// read, and report.js's borrowedNote tells it apart as a whole.
+export const BELOW_TODAY_NOTE = "River flooding: lower than Today in depth, score or damage, but the two come from different model runs, so the fall is not to be read as less risk from the climate";
 // Why the 1 km map is used, or null where there is nothing to say (no binding).
 export const mapNote = (reason) => (MAP_REASON[reason] ? `River flood: the 1 km Aqueduct map is used here (${MAP_REASON[reason]})` : null);
 
