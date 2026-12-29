@@ -342,7 +342,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl, st
   // ---------- method
   newPage("Method, sources and limits");
   d.cont = "Method, sources and limits (continued)";   // the title of a page a paragraph runs on to, from here on (c280)
-  const set =(t, o) => para(t, { ...o, gap: METHOD_GAP });
+  const set = (t, o) => para(t, { ...o, gap: METHOD_GAP });
   set(r.method.scale); d.y -= 4; set(SCORE_NOTE); d.y -= 4;
   set(r.method.scenarios.replace("the card flags these", "page 1 stars them; see Flags")); d.y -= 4;
   // The flags of the seven views of page 1 (c036), as the hazard PDF writes them, each with the number of assets it applies to.
