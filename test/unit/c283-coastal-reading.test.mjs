@@ -1,7 +1,7 @@
 // c283: the coastal reading at a point, made from the squares round it. Spec: Climate/specs/c283 (Test plan, parts 2 to 7).
 // Where the asset's own square is wet at 1 in 100, the reading is the mean of the wet squares among the nine. Made-up
 // squares and the 12 sample assets only.
-import { Reader, GRIDS, coastReading, floodPlace, floodWindowGeometry } from "../../src/grids.js";
+import { Reader, GRIDS, coastReading, floodWindowGeometry } from "../../src/grids.js";
 import { floodWindowReply } from "../../src/window.js";
 import { ok, eq, sample } from "./check.mjs";
 
@@ -88,6 +88,59 @@ const every = (c) => Object.fromEntries(g.layers.map((name) => [name, c]));
   eq([both.hist[I100], both["45_2030"][I100], both["85_2030"][I100]], [0.7, 0.7, 0.7], "c283 4: today's squares serve both pathways");
 }
 
+// ---------------------------------------------------------------- 8: the words for a coast, and the river's as they were
+{
+  const { readFileSync } = await import("node:fs");
+  const { hazardMapDraw } = await import("../../src/maprender.js");
+  const { METHOD } = await import("../../src/screen.js");
+  const { HAZARDS } = await import("../../src/hazards.js");
+  const { RIVER_MAP } = await import("../../src/river.js");
+  const DRY = "No flood depth is read at this asset in this view", NONE = "This asset's square is sea or has no data in this view";
+  const DRAWN = "The asset's square is drawn at the depth the score read. ", READ = "a depth read from the asset's square and those touching it";
+
+  // the maps of the PDF and the ZIP: every square of a made-up window holds 2.0 m, and the reading at the point is `depth`
+  const drawn = async (depth, hazard, view) => {
+    const size = g.layers.length * N * N, curves = every(Array(g.rps.length).fill(depth));
+    const made = {
+      env: {},
+      async floodWindow(lat, lon, half) { return { ...floodWindowGeometry(lat, lon, half), layers: g.layers.slice(), river: new Uint8Array(size).fill(20), coastal: new Uint8Array(size).fill(20) }; },
+      async floodPoint() { return { r: curves, c: curves }; },
+    };
+    const at = [10.0042, 20.0042], win = { ...(await floodWindowReply(made, ...at, { jrc: false })), missing: [] };
+    const [caption, own] = hazardMapDraw(win, { coast: [], border: [], drawn: true }, { lat: at[0], lon: at[1], hazard, view, name: "Made-up site", riverMap: RIVER_MAP.aqueduct1km }).note;
+    return { caption, own };
+  };
+  for (const [hazard, view] of [["coastal_flood", "today"], ["sea_level_rise", "ssp585_2050"]]) {
+    const wet = await drawn(0.7, hazard, view), dry = await drawn(0, hazard, view), none = await drawn(null, hazard, view);
+    ok(wet.own.startsWith("Depth read at this asset: ") && wet.own.includes("0.7 m"), `c283 8: the ${hazard} map gives the depth read, not the square's own 2 m: ${wet.own}`);
+    eq([dry.own, none.own, wet.caption.includes(DRAWN)], [DRY, NONE, true], `c283 8: the ${hazard} map's lines for no depth and no data, and its caption`);
+    eq(wet.caption.includes(READ), hazard === "coastal_flood", `c283 8: the ${hazard} map's caption on how the score reads a depth`);
+  }
+  const river = await drawn(0.7, "river_flood", "today");
+  ok(river.own.startsWith("This asset's square: ") && river.caption.includes("The score uses the square the asset is in and the squares within about 1 km. ") && !river.caption.includes(DRAWN), `c283 8: the river map's words are as they were: ${river.own}`);
+
+  // the card: its own functions, cut from the source, on a made-up one-square reply
+  const src = readFileSync(new URL("../../src/app.html", import.meta.url), "utf8");
+  const fnSrc = (name) => (src.match(new RegExp(`^  function ${name}\\([^]*?^  \\}$`, "m")) || [""])[0];
+  const card = (layer) => new Function("lay", "layKind", "layFam", "viewLayer", "floodSquareTip", "waterWords", "link", "floodJumps",
+    `${fnSrc("ownLine")}\n${fnSrc("captionHtml")}\nreturn { ownLine, captionHtml };`)(
+    { id: layer }, () => (layer === "sea_level_rise" ? "sea" : "flood"), () => (layer === "river_flood" ? "river" : "coastal"),
+    () => "hist", (r, v) => `${v / 10} m`, () => "", (url, text) => text, () => false);
+  const reply = (v) => ({ n: 1, layers: ["hist"], river: [v], coastal: [v] });
+  const lines = (layer) => [7, 0, 255].flatMap((v) => [card(layer).ownLine(reply(v), "ssp585_2050"), card(layer).ownLine(reply(v), "ssp585_2050", "On the right, this asset's square")]);
+  const coastLines = ["Depth read at this asset: 0.7 m", "On the right, depth read at this asset: 0.7 m", DRY, `On the right, no${DRY.slice(2)}`, NONE, `On the right, this${NONE.slice(4)}`];
+  eq([lines("coastal_flood"), lines("sea_level_rise")], [coastLines, coastLines], "c283 8: the card's lines on a coast, both sides of Compare");
+  eq(lines("river_flood").slice(0, 4), ["This asset's square: 0.7 m", "On the right, this asset's square: 0.7 m", "This asset's square is dry in this view", "On the right, this asset's square is dry in this view"], "c283 8: the card's river lines are as they were");
+  const caption = (layer) => card(layer).captionHtml(reply(7)).replaceAll("’", "'");
+  eq(["coastal_flood", "sea_level_rise", "river_flood"].map((l) => [caption(l).includes(READ), caption(l).includes(DRAWN)]), [[true, true], [false, true], [false, false]], "c283 8: the card's captions");
+
+  // the measure, the limit and the README
+  const measure = (id) => HAZARDS.find((z) => z.id === id).measure;
+  eq([measure("coastal_flood").endsWith(", read from the asset's square and those touching it"), measure("river_flood").includes("touching")], [true, false], "c283 8: the coastal measure says how the depth is read, the river's is as it was");
+  ok(METHOD.limits[4].includes("Where the asset's square is wet in the 1-in-100-year map, the depth read at the asset is the mean of the wet squares among it and the eight touching it."), "c283 8: the coastal limit says how the depth is read");
+  ok(readFileSync(new URL("../../README.md", import.meta.url), "utf8").includes("(about 1 km grid), read from the asset's square and those touching it"), "c283 8: README's coastal row");
+}
+
 // ---------------------------------------------------------------- 7: the map follows floodPoint, not the raw square
 {
   // a made-up reader: every square of the window is dry, and the reading at the point is 1.2 m, with no value in one layer
@@ -103,7 +156,7 @@ const every = (c) => Object.fromEntries(g.layers.map((name) => [name, c]));
   eq([win.coastal.filter((v, k) => v !== 0 && k % (N * N) !== OWN).length, win.river.filter((v) => v !== 0).length], [0, 0], "c283 7: no other coastal byte and no river byte changes");
 }
 
-// ---------------------------------------------------------------- 5: which squares floodPoint reads, and the point's place
+// ---------------------------------------------------------------- 5: which squares floodPoint reads
 // A made-up point a quarter of a square below its square's north edge and three quarters east of its west edge.
 const pointIn = (r, c) => [g.lat0 - (r + 0.25) * g.res, g.lon0 + (c + 0.75) * g.res];
 const asked = async (lat, lon, depthAt = () => 0.1) => {
@@ -127,8 +180,4 @@ const block = (rows, cols) => rows.flatMap((row) => cols.map((col) => [row, col]
   eq([top.got.c, top.coast], [block([0, 1], [1999, 2000, 2001]), 0.5], "c283 5: in the top row no row past the pole is asked for");
   const bottom = await asked(...pointIn(g.rows - 1, 2000), (row) => (row === g.rows - 1 ? 0.2 : 0.8));
   eq([bottom.got.c, bottom.coast], [block([g.rows - 2, g.rows - 1], [1999, 2000, 2001]), 0.5], "c283 5: nor in the bottom row");
-  for (const [r, c] of [[1000, 2000], [0, 0], [g.rows - 1, g.cols - 1]]) {
-    const p = floodPlace(...pointIn(r, c));
-    ok(p.r === r && p.c === c && Math.abs(p.fy - 0.25) < 1e-6 && Math.abs(p.fx - 0.75) < 1e-6, `c283 5: floodPlace in square (${r}, ${c}): got (${p.r}, ${p.c}) at ${p.fy}, ${p.fx}`);
-  }
 }

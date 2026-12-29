@@ -66,7 +66,7 @@ function fromByte(win, hazard, view) {
   const bad = [];
   for (const h of HORIZONS) {
     const draw = hazardMapDraw(win, lines, { ...who, hazard: "coastal_flood", view: h.id });
-    const good = squares(draw, win).every((c) => c === WHITE) && draw.meta.own === 0 && draw.note.includes("This asset's square is dry in this view") && A.P05.scores.coastal_flood[h.id].score === 1;
+    const good = squares(draw, win).every((c) => c === WHITE) && draw.meta.own === 0 && draw.note.includes("No flood depth is read at this asset in this view") && A.P05.scores.coastal_flood[h.id].score === 1;   // c283's words for a dry coast
     if (!good) bad.push(h.id);
   }
   eq([HORIZONS.length, lines.drawn, bad], [19, true, []], "c182 P05 coastal: in all 19 views every square is white, the asset's square is dry, the line says so and the score is 1");

@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Changed: a coastal depth at a wet square is the mean of the wet squares round it (c283)
+
+**Warning: coastal depths can move, up or down, for any asset whose own 1 km square is wet in the 1-in-100-year coastal
+map.** Coastal flood score, damage, downtime, value at risk, the 1-in-100 and 1-in-200 event damage and the sea level rise
+bands 4 and 5 can move with them. An asset on a dry square does not change. River flooding and every other hazard do not
+change.
+
+- **What changed.** The depth is now the mean of the wet squares among nine: the asset's own and the eight touching it.
+  The squares are chosen once for a pathway and kept for the later years (METHODOLOGY section 4). Before, it was the own
+  square's value.
+- **At the 12 sample sites only Jakarta changes.** Today the 1-in-100-year coastal depth falls from 1.3 to 0.9 m, expected
+  annual coastal damage from 0.35% to 0.28% of value, downtime from 6.7 to 4.9 days a year and the 1-in-200 event damage
+  from 35% to 27%. In the six 2030 views its coastal flood score and overall score fall from 5 to 4. Its 2050 and 2100
+  depths are 0.3 to 0.4 m lower and the score stays 5.
+- **On AFC's public coastal benchmark** 29 of 54 checks pass, against 27. The depth moved at 13 sites, by between 0.4 m
+  shallower and 1.1 m deeper. One check that passed now fails, by 0.1 m.
+- **The words** say how the depth is read: the coastal measure, the line about the asset's square and the caption on the
+  coastal and sea level maps and in the card, the coastal limit, README and METHODOLOGY (sections 2, 4, 5 and 7). The
+  asset's own square on those maps is drawn at the depth the score read.
+- METHODOLOGY section 7 gives the case against the rule.
+- Tests: `test/unit/c283-coastal-reading.test.mjs`. Pinned figures for Jakarta move in the c085 and c243 tests.
+
 ### Documented: what the cyclone wind, the coastal maps and the heat figure do not show (c294)
 
 No score, band, depth, wind, damage, downtime or money figure changes.

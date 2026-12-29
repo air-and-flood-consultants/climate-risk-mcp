@@ -163,11 +163,11 @@ export class Reader {
   // from the nine squares round it (c283). Rows past a pole are not asked for; columns wrap at the antimeridian.
   async floodPoint(lat, lon) {
     const g = GRIDS.flood;
-    const place = floodPlace(lat, lon), { r, c } = place;
+    const { r, c } = Reader.cell(g, lat, lon);
     const nine = [-1, 0, 1].flatMap((dr) => [-1, 0, 1].map((dc) =>
       r + dr < 0 || r + dr >= g.rows ? null : this.floodAt("c", r + dr, (c + dc + g.cols) % g.cols)));
     const [riv, coast] = await Promise.all([this.floodAt("r", r, c), Promise.all(nine)]);
-    return { r: riv, c: coastReading(coast, place) };
+    return { r: riv, c: coastReading(coast) };
   }
 
   // Highest 1-in-100-year depth of each layer within `radius` cells (radius 1 = 3 x 3 cells, about 2.5 km across),
@@ -340,18 +340,8 @@ export class Reader {
   }
 }
 
-// Where (lat, lon) sits in the flood grid: its square (r, c), as Reader.cell gives it, and the point's place in that square,
-// fy from the north edge and fx from the west edge, each as a share of the square (c283). Pure.
-export function floodPlace(lat, lon) {
-  const g = GRIDS.flood;
-  const { r, c } = Reader.cell(g, lat, lon);
-  const x = (((((lon + 180) % 360) + 360) % 360) - 180 - g.lon0) / g.res;
-  return { r, c, lat, fy: (g.lat0 - lat) / g.res - r, fx: x - Math.floor(x) };
-}
-
 // The coastal curves read at a point, from the squares round it (c283). nine: floodAt's reading of each square of the 3 x 3,
-// row by row from the north-west, so nine[4] is the asset's own; null for a row past a pole. place: floodPlace of the point.
-// Pure.
+// row by row from the north-west, so nine[4] is the asset's own; null for a row past a pole. Pure.
 //
 // Where the asset's own square is wet at 1 in 100, the depth is the mean of the squares of the nine that are wet at 1 in 100.
 // The squares are picked once for a pathway (today, then 2030, 2050 and 2080 of one RCP), on the first of those maps where
@@ -359,7 +349,7 @@ export function floodPlace(lat, lon) {
 // changed. On the maps before it, and where the own square is never wet, the reading is the own square's. A mean is rounded
 // to 0.1 m, as the tiles are. A square with no value at a return period counts as 0 there, and where the own square has no
 // value a mean of 0 stays no value.
-export function coastReading(nine, place) {
+export function coastReading(nine) {
   const g = GRIDS.flood, i100 = g.rps.indexOf(100), own = nine[4];
   const wet = (square, name) => square != null && square[name][i100] > 0;     // no value (null) is not wet
   const mean = (squares, name) => own[name].map((mine, i) => {
