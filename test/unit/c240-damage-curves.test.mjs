@@ -64,6 +64,8 @@ function reader(F) {
     if (!c && place === r.somaliland_place) c = r.somaliland_code;
     if (r.mayotte_box_codes.includes(c || null) && lat >= box.latitude[0] && lat <= box.latitude[1]
       && lon >= box.longitude[0] && lon <= box.longitude[1]) c = r.mayotte_code;
+    const within = ({ latitude, longitude }) => lat >= latitude[0] && lat <= latitude[1] && lon >= longitude[0] && lon <= longitude[1];
+    if (r.oceania_box_codes.includes(c || null) && lat != null && lon != null && r.oceania_boxes.some(within)) return "OC";
     const listed = F.rows.find((x) => x.id.startsWith("wind-damage-") && x.id !== "wind-damage-NA1" && Array.isArray(x.countries) && x.countries.includes(c));
     if (listed) return listed.id.slice("wind-damage-".length);
     if (r.na1_subregions.some((x) => String(subregion || "").includes(x)) || r.na1_codes.includes(c)) return "NA1";
@@ -210,6 +212,13 @@ function byCompleteness(F, hazards) {
     const points = [...[-14.01, -14, -13.99, -12.01, -12, -11.99].map((lat) => [lat, 45]), ...[43.99, 44, 44.01, 45.99, 46, 46.01].map((lon) => [-13, lon])];
     for (const code of ["FR", null]) for (const [lat, lon] of points) both([code, undefined, { lat, lon }], `${code} at ${lat}, ${lon}`);
     both(["US", undefined, { lat: -13, lon: 45 }], "US inside Mayotte's box");
+    // the Oceania boxes (c292): each of the 16 edges, on it and 0.01 degree either side, where the point outside is in no other box
+    const near = (x) => [x - 0.01, x, x + 0.01];
+    const edges = [[2, 135], [12, 135], [-56, 145], [12, 145], [-56, 160], [15, 160], [-56, -150], [5, -150]]     // south and north edges
+      .flatMap(([lat, lon]) => near(lat).map((y) => [y, lon]))
+      .concat([[7, 130], [7, 180], [-30, 141], [-30, 180], [13.5, 150], [13.5, 180], [-30, -180], [-30, -124]]       // west and east edges
+        .flatMap(([lat, lon]) => near(lon).map((x) => [lat, x])));
+    for (const code of ["", "FR", "GB", "US", "ID"]) for (const [lat, lon] of edges) both([code, undefined, { lat, lon }], `${code || "no code"} at ${lat}, ${lon}`);
   }
   if (hazards.includes("flood")) {
     const places = ["Africa", "Antarctica", "Asia", "Europe", "North America", "Oceania", "South America", "Atlantis"].map((c) => [c, undefined])
@@ -278,7 +287,7 @@ function classLists(F) {
   ok(fails(...changed("wind-damage-NI", (r) => drop(r.countries, "IN"))), "c240: a code taken out of countries is noticed");
   ok(fails(...changed("wind-damage-NA1", (r) => { delete r.left_out.AR; })), "c240: a code taken out of left_out is noticed");
   ok(fails(...changed("wind-region-rule", (r) => drop(r.values.na1_codes, "MX"))), "c240: a code taken out of na1_codes is noticed");
-  ok(wordsAndLists(changed("wind-damage-OC", (r) => r.changes.pop())[0]).length > 0, "c240: one of OC's two changes taken out is noticed");
+  ok(wordsAndLists(changed("wind-damage-NA1", (r) => r.changes.pop())[0]).length > 0, "c240: NA1's change taken out is noticed");   // OC has none since c292
 }
 
 // ---------------------------------------------------------------- 4. the rows are whole

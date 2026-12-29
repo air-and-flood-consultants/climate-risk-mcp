@@ -18,7 +18,7 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
 ## 2. How a screening runs
 
 1. **Locate.** Coordinates win. Otherwise the address is looked up on OpenStreetMap Nominatim (at most 25 addresses a
-   screening, up to three searches each, one search a second, cached 24 hours). The search is limited to the country
+   screening, up to three searches each, or four where a state is given, one search a second, cached 24 hours). The search is limited to the country
    given where the service files places under that country's code. It files Hong Kong's under China and Puerto Rico's
    under the United States, so there the country is searched as a word. Results coarser than a town are refused. The
    rules are AFC's own (code from December 2026).
@@ -45,6 +45,25 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      given (Belfast, given as Ireland). A postal code with no town and no country is located only if it has a letter and
      a digit and the service finds that code in one country only (SW1A 1AA is; 75008, a code in France and Estonia, is
      not).
+   - **State or region** (from 29 December 2026). A state, province or region column is a check on the place found. What is
+     compared with the state given is what the address service says of that place itself (its address, its full name and
+     its ISO 3166-2 codes), which for a street can differ from what it says of the town. A place in the state given is
+     kept. Where the place is in another state, or none was found, the town is looked up with its state. A city, town,
+     village or district of exactly that name in the state is used or, if there is none, a city or town with a longer name
+     (Newcastle-under-Lyme for Newcastle in Staffordshire). "St.", "Ft." and "Mt." are read as Saint, Fort and Mount. An
+     address over the state border is kept if it is within 30 km of the box of the town in the state and does not itself
+     name the town (Dulles Airport, in Virginia, for Washington, DC). Otherwise the address is looked for in and near that
+     town, in the state: first among the matches already found, then by a search with the state. The service can give a
+     county for a town and not for its streets (High Street in Nottingham, with "Nottinghamshire"). So before that search,
+     where no match already found is both in the state and names the town, the place first found is kept, with no mark, if
+     it names the town, is within 30 km of the box of the town in the state, and the town's name alone gives that same
+     town. Where the address is not found, the town's centre is used and the result says "address not found". Where two
+     places of the name in the state fit about equally well, the asset is not located. Where the state can't be matched,
+     the place is the one that would be used without it, and the result says "state or region not matched": check it. A
+     state that only repeats the town's name is not used. Where there is no town column, the town is read from the last
+     part of the address ("100 Main Street, Portland"). A place found in another state is then replaced only by one that is
+     in that town, in the state given and 30 km or more away. Where an address of one part, such as a street or a postal
+     code alone, gives no one place, only the state is checked, not the town.
    - **Not caught.** The check is for a match in another part of the country. It does not catch one in a neighbouring
      town, or in another place with the same name or a longer form of it (in another country, where the address is not
      found in the one given), and a match that is itself a city, town or village is not checked. The centre used is that
@@ -54,8 +73,30 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      Venice, given as `CA`, goes to a hamlet in Alberta. The country column is read as a country. Two letters that are a
      country's code are searched in that country, even where they are also a state's (`CA` is Canada, `IN` is India).
      A state's letters that are also a country's code do the same where the address is not found: Atlanta, given as `GA`
-     (Gabon), is then not located. The town is read from its own column or field only, not from the address text. So
-     read the place found.
+     (Gabon), is then not located. The town is read from its own column or field only, not from the address text, except
+     to check a state (above). So read the place found.
+
+     A wrong state is followed if the town's name exists there. A county counts as wrong for a town if the address service
+     does not give it for the town. That is so for an old county (Bolton with the state "Lancashire"), and for a county
+     that is right today where the town has its own council (York with "North Yorkshire"). Such a row stays where it is,
+     marked, but where the county has another place of exactly the town's name, however small, that place is used with no mark
+     about the state. `Long Street`, Middleton, with "Lancashire" is found without the state in the town in Greater
+     Manchester, and with it goes 68.7 km to a village of that name near Lancaster. Where the row has a street, as there,
+     the result can say "address not found" although the street was found in the other place. Middleton alone, which was
+     not located, goes to that village. And a city or district with the state's name counts as the state (Georgetown with
+     the state "Washington" can be the one in Washington, D.C.).
+
+     Two limits are left where a street's labels differ from its town's. A street that was found rightly can still be
+     replaced by another one found with the state, or the row refused, where the town's name alone means a town in another
+     state or no one place, or where two places of the name in the state fit about equally well. And a street that the
+     service files in another state is kept, with no mark, where it names the town, is within 30 km of the town in the
+     state, the town's name alone means that town, and the first search gave no match in the state that names the town
+     (a street found only in Kansas City, Kansas, in a row that says Missouri).
+
+     With no town column a wrong place also stays, marked, where the address has no comma before its town, where the right
+     place is less than 30 km from it, or where the town's name is not in the town labels of the match in the state
+     (`31st Street, Astoria` with `NY` stays in Astoria, Oregon). With no country column, a short code can be another
+     country's province: `Milan` with `MI` stays in Italy, where MI is the code of its province, with no mark.
 
    Points at sea are reported, not scored. A point
    counts as at sea where there is no climate tile, or where its 0.25 degree cell holds none of three signs of land:
@@ -331,7 +372,13 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   one of them. The damage curve, the card, the hazard PDFs and the Excel workbook use the 1-minute wind, which is the
   10-minute wind divided by 0.88, the factor STORM's authors used to go the other way (Bloemendaal et al. 2020b). The
   Excel workbook has shown the 1-minute wind since 23 December 2026 (c036); before, it showed the 10-minute wind with no
-  averaging time.
+  averaging time. The wind takes no account of the shape or roughness of the ground, on the coast or inland. After
+  landfall the storms weaken, by a rule drawn from storms in the United States, but the wind model behind STORM's return
+  periods does not include the influence of land (Bloemendaal et al. 2020b, pp. 6 and 7). So the wind can read higher
+  than a building code's wind, or a study's, for open land at the same place, return period, height and averaging time.
+  AFC has not measured how much of any such difference comes from the ground. The damage curves were fitted on winds that
+  also leave out variations in topography and surface roughness (Eberenz et al. 2021, p. 405), so AFC does not lower the
+  wind before using them.
 - **Wildfire.** The burnt share of the land within about 25 km is damped where people live densely
   (x 1 / (1 + people per km2 / 300)) and
   scaled in future by the change in fire weather days (capped at 3 times). That damping is for the damage only: the score
@@ -712,39 +759,61 @@ keeps its values equal to the code.
 - **Wind: one curve for each region, for every type of building.** The curves were fitted to damage reported by country, on
   a 10 km grid of asset value that does not resolve single buildings (Eberenz et al. 2021, sections 2.2.2 to 2.2.4). Roof,
   height and construction are not read. Only the downtime differs by type.
-- **Which region a site is in (changed 26 December 2026, c250).** Eberenz et al. (2021) fit nine regions and list the
-  countries of each (Table A1, p. 409). The half-damage speeds are Table A2's, column (c), for 1-minute wind. The engine
-  follows the list in six of the nine. The full result gives each asset's `wind_region` and `v_half`.
+- **Which region a site is in (changed 26 December 2026, c250, and 29 December 2026, c292).** Eberenz et al. (2021) fit
+  nine regions and list the countries of each (Table A1, p. 409). The half-damage speeds are Table A2's, column (c), for
+  1-minute wind. The engine follows the list in eight of the nine. The full result gives each asset's `wind_region` and
+  `v_half`.
   - *As the paper lists them:* NA2 (United States and Canada, 89.2 m/s); NI (North Indian Ocean, with the Middle East,
     Central Asia and the Horn of Africa, Somalia and Djibouti among them (Somaliland, which the map draws without a
     country code, counts as Somalia), 70.8); SI (South Indian Ocean, 52.4: Madagascar, Mozambique, Mauritius, Comoros,
     South Africa, Tanzania, Malawi, Zimbabwe, Eswatini, DR Congo and Mali); WP2 (Philippines, 188.4); WP3 (mainland
     China, 112.8); WP4 (Hong Kong, Japan, South Korea, Macao and Taiwan, 190.5). WP1 holds the paper's six countries
-    (Cambodia, Indonesia, Laos, Malaysia, Thailand and Vietnam, 66.4) and two more, below. One exception is AFC's choice:
-    Mayotte, which the table does not list, takes SI (next point), also where the country given or found is France, by a
-    latitude and longitude box. A place the table does not list, such as Brazil, Kenya, North Korea, Singapore, Brunei,
-    Reunion or Seychelles, takes the paper's global fit, 110.1 (`ROW`).
+    (Cambodia, Indonesia, Laos, Malaysia, Thailand and Vietnam, 66.4). OC holds the paper's 26 places of Oceania (64.1),
+    Australia, New Zealand, Papua New Guinea and Timor-Leste among them. One exception is AFC's choice: Mayotte, which the
+    table does not list, takes SI (next point), also where the country given or found is France, by a latitude and
+    longitude box. A place the table does not list, such as Brazil, Kenya, North Korea, Singapore, Brunei, Reunion or
+    Seychelles, takes the paper's global fit, 110.1 (`ROW`).
   - *Not yet as the paper lists them.* (1) Seventeen places of NA1 (66.3) take the global fit: Argentina, Bolivia, Cabo
     Verde, Chile, Colombia, Ecuador, the Falkland Islands, French Guiana, Guadeloupe, Guyana, Martinique, Paraguay, Peru,
     Saint Helena, Suriname, Uruguay and Venezuela. Where the wind is above the damage threshold, damage there is lower
-    than the paper's region would give, by up to 9.0 times. (2) Of OC (Oceania, 64.1), Nauru, Norfolk Island, Pitcairn
-    and Tokelau take the global fit (lower by up to 10.7 times), and Papua New Guinea and Timor-Leste take WP1 (South East
-    Asia, 66.4; lower by up to 1.2 times). (3) A site in a listed United States, French or Dutch territory takes the
-    parent's curve or the global fit where the country given or found is the parent. Damage is then lower by up to 3.9
-    times in Puerto Rico and the US Virgin Islands, 4.6 in Guam, the Northern Marianas and American Samoa, 9.0 in
-    Guadeloupe, Martinique, French Guiana, Aruba and Sint Maarten, and 10.7 in New Caledonia, French Polynesia, and Wallis
-    and Futuna. (4) A British territory given as United Kingdom takes the global fit. A Hong Kong or Macao site given or
-    found as China takes mainland China's curve, which can make damage up to 6.8 times higher. (5) Curacao, Saint-Martin
-    and Saint-Barthelemy are not in the table and take NA1 when given or found as themselves.
+    than the paper's region would give, by up to 9.0 times. (2) A site in a listed United States territory, wherever it
+    is, or in a listed French or Dutch territory outside the Oceania boxes below, takes the parent's curve or the global
+    fit where the country given or found is the parent. Damage is then lower by up to 3.9 times in Puerto Rico and the US
+    Virgin Islands, 4.6 in Guam, the Northern Marianas and American Samoa, and 9.0 in Guadeloupe, Martinique, French
+    Guiana, Aruba and Sint Maarten. (3) A British territory given as United Kingdom takes the global fit, except
+    Pitcairn. A Hong Kong or Macao site given or found as China takes mainland China's curve, which can make damage up to
+    6.8 times higher. (4) Curacao, Saint-Martin and Saint-Barthelemy are not in the table and take NA1 when given or found
+    as themselves.
   - *Sites given by coordinates only* take the country of their 0.25 degree map square. On a small island that can be a
-    neighbour's, or none, and with none the site takes the global fit, except in Somaliland and in Mayotte's box. Hagatna,
-    Mata-Utu, Funafuti and Willemstad all take the global fit this way.
-  - *Why NA1 and OC wait.* AFC measured both curves on 26 December 2026 (engine at commit `49d916f587`), in expected
-    annual damage today. They already give 1.38% of value a year at San Juan and 1.35% at Charlotte Amalie (NA1), and
-    0.31% at Noumea and 0.685% at Pago Pago (OC), for sites given by coordinates. That is above the limits AFC had set
-    itself, 1% in NA1 and 0.2% in OC. Extending the curves would put more islands there, 3.0% at Hagatna among them. AFC
-    has not yet compared these figures with a recorded loss on such an island, so it does not know whether the curves or
-    the limits are wrong.
+    neighbour's, or none. **In the Pacific** a site with no country, or given or found as France or the United Kingdom,
+    takes OC inside four latitude and longitude boxes that are AFC's: 2 to 12 north, 130 to 180 east; 56 south to 12
+    north, 141 to 180 east; 56 south to 15 north, 150 to 180 east; and 56 south to 5 north, 180 to 124 west. So a site in
+    Tonga, say, has one figure whether its country is given or not. The boxes leave out Guam and the Northern Marianas.
+    **Elsewhere** a site with no country takes the global fit, except in Somaliland and in Mayotte's box. AFC found this
+    at Hagatna, Saipan, Bridgetown, St George's, Basseterre, George Town, Cockburn Town and Hamilton. At Roseau, Brades
+    and Willemstad the square holds a neighbour's country, with the same result. Give the country's two-letter code for
+    sites on small islands: a name written in full is not always recognised.
+  - *Guam, the Northern Marianas and American Samoa* still have more than one figure, by how the country is given. An
+    office at Hagatna reads 0.33% of value a year by coordinates, 0.76% as United States and 3.0% with its own country
+    code. At Saipan it reads 0.42%, 0.96% and 3.8%. Most of the higher figure comes from winds expected every 10 to 50
+    years. For Guam and the Northern Marianas the one published loss estimate AFC has found is for Guam, and it is too
+    weak to judge the figures by, so AFC has left them as they are. At Pago Pago in American Samoa an office reads 0.18%
+    given or found as United States and 0.68% by coordinates or with its own country code. AFC set those two figures
+    beside the only published estimates it has near the town, one for its district and one for neighbouring Samoa.
+    Neither is a firm level for the town, and both are nearer the lower figure, so the figure for a site given as United
+    States is left as it is.
+  - *Why NA1 waits, and what was compared for OC.* Until this change this section said that these figures were above
+    limits AFC had set itself, 1% of value a year in NA1 and 0.2% in OC. AFC has withdrawn those limits. They were round
+    numbers set before the comparison below was made. In their place AFC applied two tests to this change: every listed
+    place that moves goes to the curve the paper lists for it, and no figure moves away from a published estimate where
+    AFC has one for the place, except in the parts of American Samoa whose map square has no country (eastern Tutuila and
+    the Manu'a Islands among them), where a site given by coordinates now takes the paper's curve, as one given by its own
+    code already did. On 29 December 2026 AFC set its figures at island towns beside published loss estimates. These are
+    model results for whole countries or, at two towns, for a county, not recorded losses, and those for the Pacific also
+    count storm surge, rain, infrastructure and crops, so the comparison is loose. On NA1's curve the engine read above
+    the estimate at all eight towns compared. On OC's curve it read above at three and below at two, and at the two of
+    them where a site given by coordinates took the global fit, that figure was far below the estimate. So OC now follows
+    the paper and NA1 waits. AFC has not compared either curve with a recorded loss on these islands.
 - **Why Mayotte and Reunion differ (AFC's check, one event for each island).** Cyclones Chido (Mayotte, 14 December 2024)
   and Garance (Reunion, 28 February 2025) brought gusts of 226 and 213 km/h to the two airports (Meteo Paris;
   Meteo-France). At a 10-minute wind of 43 m/s the SI curve gives a loss of about 40% of value and the global fit about 2%.
@@ -1158,6 +1227,14 @@ STORM winds, not from these layers.
   AFC tested its own rise at 18 of these gauges (2100, SSP2-4.5): calling a gauge yearly (the 1-in-100-year level of 1995-2014 reached at least
   once a year) where the rise is at least some height did no better, at any height, than calling every gauge yearly, which is wrong at 7 of the
   18. The gauges were picked by hand, not drawn at random, and the test could show little.
+
+  AFC also read from the coastal maps how often today's 1-in-100-year flood depth returns by 2050 (SSP2-4.5), at 59 other
+  gauges of the same IPCC data, the first in the file by name (text table `facts_esl_af_allow_ssp245_2050.txt` of the
+  same repository); at 37 of them the maps show no such flood today in the gauge's 1 km square or the eight round it (some
+  of those squares are sea). At the other 22, the return period from the maps fell in the same class as the IPCC's (100
+  years divided by its factor; the classes are 2 years or less, over 2 to 10, over 10 to 50, and over 50) at 7, and
+  classes dealt out at random would match at 6.6 on average. So a return period of this kind should not be read from the
+  maps; the test does not show which of the two is wrong, and it says nothing of the depths or the damage.
 - **Drying and drought: a high score in dry land does not mean less rain (25 December 2026).** By AFC's count on the
   engine's own layers (main `4d1a066`, the land and weights of the drought check in section 6), 14.4% of land is in the
   top drought band in 2050 (2040-2059) under SSP2-4.5; 79% of that land gets under 250 mm of rain a year in 1995-2014
@@ -1326,6 +1403,11 @@ STORM winds, not from these layers.
   "address not found" (`Walgrove Avenue`, Venice, `CA` was placed in Los Angeles and now goes to a hamlet in Alberta).
   A state's letters that are also a country's code count as the country: Atlanta, given as `GA` (Gabon), with an
   address that is not found, was at the city's centre and is now not located.
+- **State or region columns, from 29 December 2026.** The upload box reads `State`, `Province` or `Region`, the first of
+  these that has a filled cell. A short code such as `KY` is matched only from `State` or `Province`, because `NE` or
+  `SE` in a `Region` column is often a compass point. Before this change the column was named as not read, and a town of
+  a shared name was placed at the best known one or refused. Some rows now move to another state, and some are refused
+  because two places in the state share the name (c272).
 
 ### Coastal checks (26 December 2026)
 

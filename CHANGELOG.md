@@ -2,6 +2,107 @@
 
 ## Unreleased
 
+### Documented: what the cyclone wind, the coastal maps and the heat figure do not show (c294)
+
+No score, band, depth, wind, damage, downtime or money figure changes.
+
+- **The text report gains one sentence.** Working days lost to heat count people's lost time only. For power stations,
+  data centres, substations and process plant they are not a measure of the heat risk to the equipment.
+- METHODOLOGY section 4: the cyclone wind takes no account of the shape or roughness of the ground, so it can read higher
+  than a building code's wind for open land.
+- METHODOLOGY section 7: the coastal maps should not be read for how often today's 1-in-100-year flood depth returns. The
+  check behind this is given.
+- Tests: `test/unit/c294-what-is-not-shown.test.mjs`. One line of c209's test follows the new sentence.
+
+### Fixed: a site on a Pacific island has one cyclone damage figure, however its country is given (c292)
+
+**Warning: a site in Tonga, the Cook Islands, Niue, Tuvalu, Palau, Micronesia or Wallis and Futuna that is given by
+coordinates now reads about ten times more cyclone damage than before, the same as when its country code is given. A site
+on Norfolk Island or Pitcairn reads about ten times more by coordinates and by code.** Other places change too, by the
+amounts below. Value at risk and the 1-in-100 and 1-in-200 event damage rise as well. Scores and winds do not change.
+Figures are expected annual damage today, in % of value, for an office. No damage figure rises more than 10.7 times.
+
+**Downtime can rise by far more than damage, because it starts near zero.** By coordinates at Nuku'alofa, an office goes
+from 0.035 to 0.42 days a year, a hotel or home from 0.0012 to 1.4, and an industrial site from 0.063 to 3.0. The loss of
+revenue rises with it.
+
+- **By coordinates, or with the country's name in full:** Tonga (Nuku'alofa 0.043 to 0.41), the Cook Islands (Avarua
+  0.016 to 0.16), Niue (Alofi 0.059 to 0.56), Tuvalu (Funafuti 0.0049 to 0.048), Palau (Koror 0.0024 to 0.025),
+  Micronesia (Palikir 0.00085 to 0.0088), and Wallis and Futuna (Mata-Utu 0.076 to 0.64). The same holds on other islands
+  of the region whose map square has no country. In American Samoa these include eastern Tutuila (Tula 0.076 to 0.66)
+  and the Manu'a Islands (0.073 to 0.63).
+- **Where the country given or found is France:** New Caledonia (Noumea 0.032 to 0.31), French Polynesia (Papeete 0.019
+  to 0.18) and Wallis and Futuna.
+- **Six places take the curve the paper gives them:** Norfolk Island (0.0044 to 0.046) and Pitcairn (0.0018 to 0.019), by
+  up to 10.7 times; Papua New Guinea (Port Moresby 0.028 to 0.032) and Timor-Leste, by up to 1.2 times; Nauru (no
+  modelled cyclone wind there, so still 0); and Tokelau, where sites are refused as at sea, before and after.
+- **Not changed:** Guam, the Northern Marianas, American Samoa given or found as United States (an office at Pago Pago
+  reads 0.18 that way and 0.68 by coordinates or with its own code), and the Caribbean, where a site can still have more
+  than one figure. METHODOLOGY section 5 says where and why.
+- Tests: `test/unit/c292-oceania-region.test.mjs`.
+### Added: a State, Province or Region column is read, and a town can be placed in the state given (c272)
+
+**A file with such a column and no coordinates can now place some assets elsewhere, so their figures change.** Newport
+with the state `KY` was placed in Rhode Island and is now placed in Kentucky. Columbus with `GA` was not located and now
+is. Where the state can't be matched, the result says "state or region not matched". No score, band, curve, constant or
+tool definition changes, and a row with coordinates is placed by them as before. These rules are AFC's own
+(`docs/METHODOLOGY.md`, section 2).
+
+- **The column.** The first of `State`, `Province` and `Region` that has a filled cell is read. A short code such as `KY`
+  is matched only from `State` or `Province`.
+- **The rule.** A place found in the state given is kept, with no added search. Otherwise the town is looked up with its
+  state: a city, town, village or district of that name there, or else a city or town with a longer name. The address is
+  looked for in and near it, or else the town's centre is used, marked "address not found". An address just over the state
+  border that does not name the town is kept, marked. With no town column the town is read from the last part of the
+  address. A row that is still not located, and was asked for its state, is now asked to check the address and the state.
+- **A street with no county of its own.** The address service can give a county for a town and not for its streets. A
+  street that was found is then kept, with no mark, where it names the town and the town's name alone means the town in
+  the county given (`High Street`, Nottingham, `Nottinghamshire`; `Church Street` and `Iron Gate`, Derby, `Derbyshire`).
+- **The upload box** says what the column does, says that two letters under Country are read as a country, and gives the
+  longer waiting time ("about one to five seconds each").
+- **Searches:** up to three an address, or four where a state is given.
+
+**What is lost:**
+
+1. The state is wrong, and the service has a town of that name there, or a city or town with a longer form of it: the row
+   goes there, with no mark if the town is all it gives. A county that the service does not give for the town counts as a
+   wrong state: an old county, and also one that is right today where the town has its own council. York with
+   `North Yorkshire` and Bolton with `Lancashire` stay, marked. But `Long Street`,
+   Middleton, `Lancashire`, found in the town in Greater Manchester, now goes 68.7 km to a village of that name near
+   Lancaster, marked "address not found" although the street was found. Middleton alone, which was not located, goes to
+   that village. Sutton with `Kent` goes to a hamlet near Dover.
+2. Two places of the name in the state fit about equally well: not located, where a place in another state may have been
+   given before (Newport with `VA`).
+3. The site is over the border and more than 30 km from its town's box, or its own address names a town of the same name:
+   it goes to a match in or near the town in the state, or to the town's centre, marked "address not found".
+   `100 Main Street`, Kansas City, with the state `KS`, goes from a house found in Kansas City, Missouri, to the centre of
+   Kansas City, Kansas, marked "address not found".
+4. An added search fails: "didn't respond", where a place was given before.
+5. With no town column and an address of one part (a street alone), or with a postal code column, a row that was not
+   located is placed at the one match in the state, whatever its town, with no mark. A row that was located is not
+   replaced in this way.
+6. A match near the town in another state is kept, marked, even if the state has a street of that name in the town.
+7. A street found rightly, whose own labels do not give the state, can be replaced by another one found with the state, or
+   the row refused, where the town's name alone means a town in another state or no one place, or where two places of the
+   name in the state fit about equally well.
+
+A column of sales regions costs one more search for each town and marks every row that a search places. So does a state in
+another language (`Bayern`), an old county, an old short form such as `Mass.`, or a cell that only repeats the country.
+A region that is by chance the name of a state, county or city can match it, and can move a row.
+
+**Limits:**
+
+- A village or district written in a shorter form is not found in its state. "Ste." is not read as "Sainte".
+- With no town column, a wrong place stays, marked, where the address has no comma before its town, where the right place
+  is less than 30 km from it, or where the town's name is not in the town labels of the match in the state (`31st Street,
+  Astoria` with `NY` stays in Oregon).
+- With no country column, a short code can be another country's province: `Milan` with `MI` stays in Italy with no mark.
+- Twin towns: a street found only on the other side of a state line (in Kansas City, Kansas, for a row that says
+  Missouri) is kept with no mark, where the town's name alone means the town in the state given.
+
+- Tests: `test/unit/c272-state-column.test.mjs`. The `c175` test follows the longer precision (cut to 80 characters, not
+  40), and the two lines of the `c231` test saying that the three columns are not read are gone.
+
 ### Fixed: a postal code written without its country's letters was not matched (c284)
 
 **Rows without coordinates in nine countries can move, so their figures can change.** No score, band, curve, constant or
@@ -19,6 +120,7 @@ tool definition changes.
   The Valley, Kingstown and Road Town: such a row stays at the town's centre, marked.
 - A postal code column with no town and no country, where no code is found, now says "No postal code was found".
 - Tests: `test/unit/c284-postal-code-letters.test.mjs`. Four expected messages in the `c231` test follow the new one.
+
 ### Fixed: a currency shown by one of Excel's built-in formats was not seen (c279)
 
 **If your workbook shows one currency through a built-in currency or accounting format and another currency on other
@@ -54,6 +156,7 @@ No figure, score, band or field changes.
 - Removed an unused setting, `cooling`, from the data centre class in `src/impacts.js`. Nothing read it, so there is no
   effect.
 - Tests: the pinned number of limits goes from 14 to 15.
+
 ### Changed: postal code and `Street 1` columns are read, and an address not found can go to a district's centre (c231)
 
 **A file without coordinates can now place some assets elsewhere, so their figures change, and can leave some unplaced
@@ -261,7 +364,8 @@ office. Downtime can rise by more: at Mamoudzou given as France it goes from 0.0
   Djibouti, Mali and Bhutan the 1-in-1000-year wind is close to the threshold, so a future view may show a very small
   figure.
 - **Not changed:** the Caribbean, the Americas and Oceania, where the engine still differs from the paper for 23 places
-  and for some territories. METHODOLOGY section 5 names them and says why.
+  and for some territories. METHODOLOGY section 5 names them and says why. Oceania has changed since: see c292. 17 places
+  are left.
 
 ### Changed: the method text says what the screening leaves out (c106)
 
