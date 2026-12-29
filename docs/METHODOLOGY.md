@@ -1198,12 +1198,14 @@ STORM winds, not from these layers.
   `Currency`, `Currency code` or `LocCurrency` (OED) column, is kept with the figure. The column is used for a figure with
   no mark, or with a mark that several currencies share; otherwise the mark beside the figure counts. Write a code or a
   sign in the column, such as GBP or £: a name such as "British pounds" is not read. In an Excel file, the upload box
-  also reads the currency sign or code that a custom number format names (from 28 December 2026, c267), for a value or
-  revenue held as a number. Where the format and the currency column share a currency, the one that could mean fewer
-  currencies counts; where they share none, the column does. Three things are not read, so such a file needs a `Currency`
-  column: Excel's built-in formats (format numbers below 164), among them the currency and accounting formats 5 to 8, 42
-  and 44, whose sign can follow the settings of the computer that opens the file; a format with a condition in it; and a
-  sign that AFC's table does not hold. The language tag in a format is not used, so `[$$-409]` is $, not US dollars.
+  also reads the currency sign or code that a cell's number format names, for a value or revenue held as a number (from
+  28 December 2026, c267; Excel's built-in formats from 28 December 2026, c279). It reads the format's text as the file
+  carries it. For a built-in format the sign is therefore the one written when the file was saved, and another computer
+  may show another sign. Where the format and the currency column share a currency, the one that could mean fewer
+  currencies counts; where they share none, the column does. Four things are not read, so such a file needs a `Currency`
+  column: a built-in format (a number below 164, such as the accounting format 44) whose text the file does not carry; a
+  format with a condition in it; a sign or code written in one piece with other words, such as `0.0,," £m"`; and a sign
+  that AFC's table does not hold. The language tag in a format is not used, so `[$$-409]` is $, not US dollars.
   Where no single currency fits all the values and revenues of the located assets, no money total, value-weighted share
   or largest event loss is given, and the answer and the downloads say so. Each asset keeps its own figures, except that
   one with a value and a revenue that no single currency fits has no annual loss or present value in money. A mark that

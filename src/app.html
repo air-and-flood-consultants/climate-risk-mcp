@@ -349,7 +349,7 @@ window.__AFC__ = __CONFIG__;
       if (m.value != null && normH(u.headers[m.value]) === "buildingtiv") h.push('<p class="hint">Value is the building sum insured (BuildingTIV). OtherTIV, ContentsTIV and BITIV are not used, so money figures leave out contents and business interruption. A location on more than one row is counted once for each row.' + (m.revenue == null ? ' To put downtime in money, add a revenue column.' : '') + '</p>');
       if (m.oed_occupancy != null) h.push('<p class="hint">Type comes from OccupancyCode. A code with no matching class is screened as an office and marked \'type not recognised\'.</p>');
       if (m.currency != null) h.push('<p class="hint" style="overflow-wrap:anywhere">Currency comes from <em>' + esc(u.headers[m.currency].slice(0, 40)) + '</em>. It is used for a figure with no currency mark of its own, or with a mark that several currencies share. Write a code or a sign, such as GBP or £. Nothing is converted.</p>');
-      if (u.formats) h.push('<p class="hint">In an Excel file, the currency sign or code in the number format of a value or revenue is read too. Where the two cannot be the same currency, the column counts. Some of Excel\'s own formats are not read: if your sheet shows more than one currency and no line here says so, give the currency of each row in a Currency column.</p>');
+      if (u.formats) h.push('<p class="hint">In an Excel file, the currency sign or code in the number format of a value or revenue is read too. Where it and the currency column cannot be the same currency, the column counts. Some of Excel\'s own formats are not read: if your sheet shows more than one currency and no line here says so, give the currency of each row in a Currency column.</p>');
       if (m.postcode != null && n > withCoords) h.push('<p class="hint">Rows without coordinates are placed by postal code, because no address column was read. Where a code is not found, the centre of the row\'s town or district is used, if it has one.</p>');
       // What was not read, and what that means for the type (c196)
       if (u.notRead) h.push('<p class="hint" style="overflow-wrap:anywhere">' + esc(u.notRead) + '</p>');
@@ -1372,8 +1372,8 @@ window.__AFC__ = __CONFIG__;
         }
       }
       // markOf(s): the currency that the number format of cell style s names, or null (c267). The style is the xf at place s
-      // inside cellXfs, and its format a numFmt inside numFmts. Only the file's own formats, numbers 164 and above, are read:
-      // Excel's built-in ones can follow the settings of the computer that opens the file.
+      // inside cellXfs, and its format a numFmt inside numFmts. The format's text is read only where the file carries it,
+      // for any number, built-in ones too (c279).
       var markOf = null;
       try {
         var st = x[3] && P.parseFromString(x[3], "application/xml");
@@ -1381,11 +1381,13 @@ window.__AFC__ = __CONFIG__;
           var cellXfs = st.getElementsByTagName("cellXfs")[0], numFmts = st.getElementsByTagName("numFmts")[0];
           var xfs = cellXfs ? cellXfs.getElementsByTagName("xf") : [], fmts = numFmts ? numFmts.getElementsByTagName("numFmt") : [];
           var codes = {}, marks = {};
-          for (var f = 0; f < fmts.length; f++) codes[Number(fmts[f].getAttribute("numFmtId"))] = fmts[f].getAttribute("formatCode");
+          // the number of an xf or a numFmt, or null where it has none or an empty one: Number() would make either one 0
+          var idOf = function (el) { var a = el && el.getAttribute("numFmtId"); return a ? Number(a) : null; };
+          for (var f = 0; f < fmts.length; f++) if (idOf(fmts[f]) !== null) codes[idOf(fmts[f])] = fmts[f].getAttribute("formatCode");
           markOf = function (s) {
             if (!(s in marks)) {
-              var id = xfs[s] ? Number(xfs[s].getAttribute("numFmtId")) : 0;
-              marks[s] = id >= 164 && codes[id] ? formatMark(codes[id]) : null;
+              var id = idOf(xfs[s]);
+              marks[s] = id !== null && codes[id] ? formatMark(codes[id]) : null;
             }
             return marks[s];
           };
