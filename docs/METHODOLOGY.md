@@ -27,7 +27,10 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      upon Thames for Kingston), or it lies inside the town's box on OpenStreetMap or within 30 km of the box. If the
      town is known only as a region, as Tokyo is, the match must be in that region or within 30 km of its point. A
      postal code column is used only where no address column was read, and only through a match that the service itself
-     calls a postal code.
+     calls a postal code. In nine countries the service writes the country's two letters in front of the code (`LV-1010`
+     in Latvia); a code written without them is matched where the row gives that country, as its two-letter code or by
+     the English name the service uses. A shorter code that stands in the cell is used too (02108 for 02108-1234), and
+     the place found then names the shorter code.
    - **Placed at the centre of the town or district.** Otherwise the town alone is looked up, in the country the row
      gives. Where it is a city, town or village, or a district that the service calls a suburb, neighbourhood, quarter,
      subdivision or city district (Buckhead in Atlanta), its centre is used and the result says "address not found": the
@@ -1226,12 +1229,14 @@ STORM winds, not from these layers.
   `Currency`, `Currency code` or `LocCurrency` (OED) column, is kept with the figure. The column is used for a figure with
   no mark, or with a mark that several currencies share; otherwise the mark beside the figure counts. Write a code or a
   sign in the column, such as GBP or £: a name such as "British pounds" is not read. In an Excel file, the upload box
-  also reads the currency sign or code that a custom number format names (from 28 December 2026, c267), for a value or
-  revenue held as a number. Where the format and the currency column share a currency, the one that could mean fewer
-  currencies counts; where they share none, the column does. Three things are not read, so such a file needs a `Currency`
-  column: Excel's built-in formats (format numbers below 164), among them the currency and accounting formats 5 to 8, 42
-  and 44, whose sign can follow the settings of the computer that opens the file; a format with a condition in it; and a
-  sign that AFC's table does not hold. The language tag in a format is not used, so `[$$-409]` is $, not US dollars.
+  also reads the currency sign or code that a cell's number format names, for a value or revenue held as a number (from
+  28 December 2026, c267; Excel's built-in formats from 28 December 2026, c279). It reads the format's text as the file
+  carries it. For a built-in format the sign is therefore the one written when the file was saved, and another computer
+  may show another sign. Where the format and the currency column share a currency, the one that could mean fewer
+  currencies counts; where they share none, the column does. Four things are not read, so such a file needs a `Currency`
+  column: a built-in format (a number below 164, such as the accounting format 44) whose text the file does not carry; a
+  format with a condition in it; a sign or code written in one piece with other words, such as `0.0,," £m"`; and a sign
+  that AFC's table does not hold. The language tag in a format is not used, so `[$$-409]` is $, not US dollars.
   Where no single currency fits all the values and revenues of the located assets, no money total, value-weighted share
   or largest event loss is given, and the answer and the downloads say so. Each asset keeps its own figures, except that
   one with a value and a revenue that no single currency fits has no annual loss or present value in money. A mark that
@@ -1337,12 +1342,13 @@ STORM winds, not from these layers.
 - **Address and postal code columns, from 28 December 2026.** Where no other column gives the address, the upload box
   reads `Street 1`, `Street1`, `Postal code`, `Post code`, `Zip code`, `Zipcode` or `PostalCode` (OED), in that order.
   A column with no filled cell is not taken, but one filled cell is enough, so a `Street 1` column that is nearly empty
-  is read before a full `Postal code` column, and its empty rows go to the town's centre. Where a file has both an
-  address and a postal code column, only the first of them is read, and the other is named as not read. Before this
-  change such a file was placed at the centre of its towns. Some of its rows are now not located: those whose address
-  or code is not found and whose town is a county, a road, an airport, a station or a building, or is found only
-  outside the country given; and those whose street fits several places of the town's name. A street found only in
-  another place of the town's name moves the row there, even to another country (c231).
+  is read before a full `Postal code` column, and its empty rows go to the town's centre. An address column is read
+  before any of these seven names; between `Address` and `Postcode` or `Zip`, the one that stands first is read. The
+  other is named as not read. Before this change such a file was placed at the centre of its towns. Some of its rows
+  are now not located: those whose address or code is not found and whose town is a county, a road, an airport, a
+  station or a building, or is found only outside the country given; and those whose street fits several places of the
+  town's name. A street found only in another place of the town's name moves the row there, even to another country
+  (c231).
   In any file, with these columns or not: where the town is not in the country given and that country has another place
   of the town's name, a row whose address is not found, or whose match does not name the town, is put there, marked
   "address not found" (`Walgrove Avenue`, Venice, `CA` was placed in Los Angeles and now goes to a hamlet in Alberta).

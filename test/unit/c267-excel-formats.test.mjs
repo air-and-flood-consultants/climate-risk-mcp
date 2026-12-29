@@ -1,6 +1,7 @@
-// c267: a currency shown only by an Excel cell's number format. The upload box reads the sign or code that a custom format
-// (number 164 and above) names, for the value and revenue cells only, and hands it to c257's rule as that figure's currency.
+// c267: a currency shown only by an Excel cell's number format. The upload box reads the sign or code that a number format
+// whose text the file carries names, for the value and revenue cells only, and hands it to c257's rule as that figure's currency.
 // Spec: Climate/specs/c267 (Formula A to D, Test plan 1 to 12). The wants are written out by hand.
+// c279: the same for a built-in number (below 164) whose text the file carries (Climate/specs/c279, Test plan 1 to 7).
 import { readFileSync } from "node:fs";
 import { PDFDocument, PDFArray, decodePDFRawStream } from "pdf-lib";
 import { readSum, sumCurrency, moneyMarks, mixedCurrencies, mixedNote, unreadSums, unreadNote } from "../../src/sums.js";
@@ -12,6 +13,7 @@ import { reportText } from "../../src/text.js";
 import { REPORT, LINKS } from "../../src/config.js";
 import { fakeEnv } from "../env.mjs";
 import { ok, eq } from "./check.mjs";
+import cardHtml from "../../src/app.generated.js";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const times = (hay, needle) => hay.split(needle).length - 1;
@@ -150,17 +152,42 @@ eq([bare.summary.total_value, "mixed" in bare.summary], [101000000, false], "c26
 eq(dollars.summary, bare.summary, "c267 one currency by format: the summary is the bare workbook's");
 eq(dollars.assets.map((a) => a.value_currency), ["$", "$"], "c267 one currency by format: each asset carries it");
 
-// ---------------- 4: a built-in format is not read, with or without a text for it in the file. The text of number 44 is
-// XlsxWriter's (PAGES.xlsxwriter, its table of built-in formats).
+// ---------------- 4 (c279): a built-in number (below 164) is read where the file carries its text, and only there. Each row
+// is a value of 1,000,000 at the number and text given, beside 100,000,000 at number 164, [$€]. The texts are those of the
+// pages named.
+const BUILTIN_PAGES = {
+  gridcraft: "https://github.com/storytold/gridcraft/issues/2401",
+  xlsxwriter: PAGES.xlsxwriter,
+  poi: "https://github.com/apache/poi/blob/trunk/poi/src/test/java/org/apache/poi/ss/usermodel/BaseTestDataFormat.java",
+  excelDart: "https://github.com/justkawal/excel/issues/458",
+};
+const D44 = String.raw`_("$"* #,##0.00_);_("$"* \(#,##0.00\);_("$"* "-"??_);_(@_)`;
 const F44 = '_($* #,##0.00_);_($* (#,##0.00);_($* "-"??_);_(@_)';
-for (const [what, fmts] of [["with its text", [[44, F44], [164, "[$€]#,##0.00"]]], ["with no text", [[164, "[$€]#,##0.00"]]]]) {
-  const styles = `<styleSheet>${numFmts(fmts)}<cellXfs count="3">${xf(0)}${xf(44)}${xf(164)}</cellXfs></styleSheet>`;
+const WIDE = "\uFFE5";                                    // the wide yen or yuan sign, which AFC's table reads as ¥
+const BUILTIN = [
+  [44, D44, "$", "gridcraft"],
+  [44, F44, "$", "xlsxwriter"],
+  [6, String.raw`"£"#,##0;[Red]\-"£"#,##0`, "£", "poi"],
+  [42, String.raw`_ "${WIDE}"* #,##0_ ;_ "${WIDE}"* \-#,##0_ ;_ "${WIDE}"* "-"_ ;_ @_ `, "¥", "excelDart"],
+  [41, String.raw`_ * #,##0_ ;_ * \-#,##0_ ;_ * "-"_ ;_ @_ `, null, "excelDart"],
+  [44, null, null, null],                                 // no text in the file
+];
+for (const [id, code, mark, page] of BUILTIN) {
+  const what = `c279 number ${id}${code === null ? " with no text" : ` (${page})`}`;
+  ok(page === null || page in BUILTIN_PAGES, `${what}: the row names a page`);
+  const fmts = [...(code === null ? [] : [[id, code]]), [164, "[$€]#,##0.00"]];
+  const styles = `<styleSheet>${numFmts(fmts)}<cellXfs count="3">${xf(0)}${xf(id)}${xf(164)}</cellXfs></styleSheet>`;
   const up = await box(await bytesOf(two(["value"], [num("D2", MILLION, 1)], [num("D3", HUNDRED, 2)]), styles));
-  eq(marks(up.rows), [NONE, ["EUR", undefined]], `c267 format 44 ${what}: no mark`);
-  const { structured } = await post(up.rows);
-  eq(["mixed" in structured.summary, structured.summary.total_value], [false, 101000000], `c267 format 44 ${what}: not mixed, with main's total`);
+  eq(marks(up.rows), [mark === null ? NONE : [mark, undefined], ["EUR", undefined]], `${what}: the mark`);
+  const { structured, text } = await post(up.rows);
+  if (mark === null) {
+    eq(["mixed" in structured.summary, structured.summary.total_value], [false, 101000000], `${what}: not mixed, with the total`);
+    continue;
+  }
+  const mixed = { currencies: [mark, "EUR"], assets: 0 };
+  eq([structured.summary.mixed, structured.summary.total_value], [mixed, null], `${what}: mixed, with no total`);
+  eq([times(card.uploadHtml(), esc(mixedNote(mixed))), times(text, mixedNote(mixed))], [1, 1], `${what}: the line once in the box and once in the answer`);
 }
-eq(card.formatMark(F44), "$", "c267: the text of number 44 would name $, so it is the number that leaves it out");
 
 // ---------------- 5: a currency column beside a format (Formula C)
 const BY = [
@@ -282,7 +309,7 @@ ok(names.size > 150 && walked > 20000, `c267 walk: every two names that share no
 eq(failed.slice(0, 10), [], `c267 walk: the text stored for two marks reads back as itself (${failed.length} pairs fail)`);
 
 // ---------------- 11: the hint
-const HINT = "In an Excel file, the currency sign or code in the number format of a value or revenue is read too. Where the two cannot be the same currency, the column counts. " +
+const HINT = "In an Excel file, the currency sign or code in the number format of a value or revenue is read too. Where it and the currency column cannot be the same currency, the column counts. " +
   "Some of Excel's own formats are not read: if your sheet shows more than one currency and no line here says so, give the currency of each row in a Currency column.";
 const hints = () => times(card.uploadHtml(), `<p class="hint">${HINT}</p>`);
 await box(await bytesOf(BOOK1, STYLES));
@@ -311,3 +338,34 @@ const named = `<styleSheet>${numFmts([[164, "[$€]#,##0.00"]])}<cellStyleXfs>${
 eq(marks((await box(await bytesOf(two(["value"], [num("D2", MILLION, 1)], [num("D3", HUNDRED, 1)]), named))).rows), [NONE, NONE], "c267: the named style's format is not the cell's");
 const onlyDxf = `<styleSheet>${numFmts([[164, "[$€]#,##0.00"]])}<cellXfs>${xf(0)}${xf(170)}</cellXfs><dxfs><dxf><numFmt numFmtId="170" formatCode="[$€]#,##0.00"/></dxf></dxfs></styleSheet>`;
 eq(marks((await box(await bytesOf(two(["value"], [num("D2", MILLION, 1)], [num("D3", HUNDRED, 1)]), onlyDxf))).rows), [NONE, NONE], "c267: a numFmt inside dxfs is not a number format of the file");
+
+// ---------------- c279, one currency through number 44: every figure of the summary is that of bare numbers
+const only44 = `<styleSheet>${numFmts([[44, D44]])}<cellXfs count="2">${xf(0)}${xf(44)}</cellXfs></styleSheet>`;
+const dollars44 = (await post((await box(await bytesOf(two(["value"], [num("D2", MILLION, 1)], [num("D3", HUNDRED, 1)]), only44))).rows)).structured;
+eq(dollars44.summary, bare.summary, "c279 one currency through number 44: the summary is the bare workbook's");
+eq(dollars44.assets.map((a) => a.value_currency), ["$", "$"], "c279 one currency through number 44: each asset carries it");
+
+// ---------------- c279, a currency column beside number 44 (c267's Formula C)
+for (const column of ["GBP", "CAD"]) {
+  const up = await box(await bytesOf(two(["value", "currency"], [num("D2", MILLION, 1), txt("E2", column)], [num("D3", HUNDRED, 1), txt("E3", column)]), only44));
+  eq(up.rows.map((r) => [r.value_currency, moneyMarks(r).value_currency]), [[column, column], [column, column]], `c279 column "${column}" beside number 44`);
+}
+
+// ---------------- c279, a broken styles part gives no mark: a missing record or a missing or empty number is not number 0
+const euroAt = (ids, records) => `<styleSheet><numFmts>${ids.map((id) => `<numFmt${id} formatCode="[$€]#,##0.00"/>`).join("")}</numFmts><cellXfs>${records}</cellXfs></styleSheet>`;
+const zeroBook = (s) => two(["value"], [num("D2", MILLION, s)], [num("D3", HUNDRED, s)]);
+for (const [what, rows, styles] of [
+  ["a style outside the list, beside a text for number 0", zeroBook(99), euroAt([' numFmtId="0"'], xf(0))],
+  ["an xf with no numFmtId, beside a text for number 0", zeroBook(1), euroAt([' numFmtId="0"'], `${xf(0)}<xf/>`)],
+  ["a plain cell, beside a numFmt with no numFmtId", zeroBook(), euroAt([""], xf(0))],
+  ["an xf with an empty numFmtId", zeroBook(1), euroAt([' numFmtId="0"'], `${xf(0)}${xf("")}`)],
+  ["a plain cell, beside a numFmt with an empty numFmtId", zeroBook(), euroAt([' numFmtId=""'], xf(0))],
+]) eq(marks((await box(await bytesOf(rows, styles))).rows), [NONE, NONE], `c279 ${what}: no mark`);
+// number 0 has no rule of its own: a text that the file carries for it is read like any other
+eq(marks((await box(await bytesOf(zeroBook(), euroAt([' numFmtId="0"'], xf(0))))).rows), [["EUR", undefined], ["EUR", undefined]], "c279: a text for number 0 is read");
+
+// ---------------- c279, the built card holds the two functions as app.html has them
+for (const name of ["readXlsx", "formatMark"]) {
+  const cut = fnSrc(name);
+  ok(cut.length > 100 && cardHtml.includes(cut), `c279: src/app.generated.js holds ${name} as app.html has it (run build:widget)`);
+}

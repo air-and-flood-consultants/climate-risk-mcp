@@ -55,6 +55,36 @@ another language (`Bayern`), an old county, an old short form such as `Mass.`, o
 
 - Tests: `test/unit/c272-state-column.test.mjs`. The `c175` test follows the longer precision (cut to 80 characters, not
   40), and the two lines of the `c231` test saying that the three columns are not read are gone.
+### Fixed: a postal code written without its country's letters was not matched (c284)
+
+**Rows without coordinates in nine countries can move, so their figures can change.** No score, band, curve, constant or
+tool definition changes.
+
+- In Andorra, Anguilla, Barbados, the British Virgin Islands, the Cayman Islands, Latvia, Moldova, Saint Lucia, and
+  Saint Vincent and the Grenadines the address service writes the country's two letters in front of a postal code:
+  `LV-1010` for `1010`. Between the change to postal code columns (c231) and this one, a code written without them was
+  not matched: the row was not located, or was put at its town's centre, marked "address not found". It is now matched,
+  where the row gives the country as its two-letter code or by the English name the service uses ("St" is read as
+  "Saint").
+- Still not matched: `500` with the country given as `Andorra` (as `AD` it is); a code that lost its first zero in a
+  spreadsheet (`100` for `0100`); and some codes written in full with a hyphen, as the service gives no postal code for
+  `LV-1010` or `MD-2001`. With the town given too, the service can leave the code out, as it does for Andorra la Vella,
+  The Valley, Kingstown and Road Town: such a row stays at the town's centre, marked.
+- A postal code column with no town and no country, where no code is found, now says "No postal code was found".
+- Tests: `test/unit/c284-postal-code-letters.test.mjs`. Four expected messages in the `c231` test follow the new one.
+### Fixed: a currency shown by one of Excel's built-in formats was not seen (c279)
+
+**If your workbook shows one currency through a built-in currency or accounting format and another currency on other
+rows, the money totals are now gone and one line says why, where the file carries that format's text.** Before, the
+figures were added together with no warning.
+
+- Not every file carries that text. Where a built-in format (a number below 164, such as the accounting format 44) has
+  none in the file, it is not read, as before, and the file needs a `Currency` column.
+- The sign read is the one written when the file was saved. If your computer shows another sign, a `Currency` column puts
+  it right.
+- A file in one currency has the same figures as before. No score, damage rate or downtime changes.
+- The hint in the upload box says more plainly that the currency column counts where it and a format disagree.
+- Tests: `test/unit/c267-excel-formats.test.mjs`.
 
 ### Added: a note where river flooding reads lower than Today (c039)
 
@@ -85,8 +115,9 @@ that were placed before.** No score, band, curve, constant or tool definition ch
 
 - **The names.** Where no other column gives the address, the upload box reads `Street 1`, `Street1`, `Postal code`,
   `Post code`, `Zip code`, `Zipcode` or `PostalCode` (OED), in that order. A column with no filled cell is not taken, but
-  one filled cell is enough. Where a file has both an address and a postal code column, only the first is read. This
-  replaces the line under c196 below that `Postal code`, `Post code`, `Street 1` and `Street1` "are still not read".
+  one filled cell is enough. An address column is read before any of these seven names; between `Address` and `Postcode`
+  or `Zip`, the one that stands first is read. This replaces the line under c196 below that `Postal code`, `Post code`,
+  `Street 1` and `Street1` "are still not read".
 - **Postal codes,** from one of these columns or from a `Zip` or `Postcode` column, are used only through a match that
   the service itself calls a postal code. `1012 AB` under `Postcode` was placed at a house in Alberta and is now not
   located.
@@ -113,7 +144,9 @@ more than 30 km:
    district, and the address or code is not found: not located. `Athens` given as `EL` is one of these: it was placed at
    a shop.
 2. A street that fits several places about equally well, none in or near the town: not located, where a file whose
-   address column was not read got the town's centre (`Jefferson Avenue` in Newport).
+   address column was not read got the town's centre (`Jefferson Avenue` in Newport). The same now holds, in any file,
+   where the matches name the town in another language: an `Address` row in `München` with two far-apart matches that
+   both say Munich was put at the town's centre, marked, and is now not located.
 3. A street found only in another place of the town's name, or of a longer form of it: the row goes there, which can be
    in another country (a street of Richmond, California, for Richmond, `CA`). A match that is itself a city, town or
    village is not checked.
@@ -132,6 +165,7 @@ more than 30 km:
   not found, goes to a parish in Devon, marked.
 - Tests: `test/unit/c231-postal-code.test.mjs`. Expected values in the `c175`, `c196`, `c216` and `c230` tests follow the
   new rules.
+
 ### Fixed: the fire weather ratio prints as stored, and five wildfire texts are clearer (c144)
 
 **A fire weather ratio just under 1.5 no longer prints as "x1.5", the figure that raises a wildfire score.** The note
@@ -157,6 +191,7 @@ Words only. No score, band, damage, downtime or money figure changes, and no fie
 level rise gains a sentence: the metres do not show how much more often an extreme sea level will be reached.
 METHODOLOGY section 7 gives a published example, Galveston and Cape Town (Hermans et al. 2023,
 doi:10.5285/6b33327d0d0d4bcca872b431279086db), and says that a low factor is not a low risk.
+
 ### Changed: the method pages of the portfolio PDF are set a little closer (c270)
 
 **The pages of the portfolio PDF on method, sources and limits now have slightly less space between their lines.** No
@@ -167,12 +202,14 @@ word, score, figure, page title or type size changes, and every line breaks at t
 - The PDF of the 12 sample assets keeps 8 pages, with room for 14 more one-line limits on page 8 (3 before). With all 12
   assets flagged by the 90 m river map's note, it goes from 9 pages to 8, with room for 9 more.
 - Tests: `test/unit/c270-method-page-room.test.mjs`. c220's page check reads the usual 7 or 8 pages again.
+
 ### Added: the damage curves as one open file (c240)
 
 - `docs/damage-curves.json` lists every curve and constant used for damage, downtime and working days lost, with source,
   licence and AFC's changes. No result changes.
 - A test keeps its values equal to the code. METHODOLOGY no longer says that the care home wind multipliers are unread, and
   DATA-LICENCES gains two methods already in use.
+
 ### Fixed: a currency shown only by an Excel cell's number format was not seen (c267)
 
 **If the upload box can see two currencies in your workbook's cell formats, such as € on one row and $ on another, the
@@ -180,9 +217,9 @@ money totals are now gone and one line says why.** Before, the cells arrived as 
 
 - What is read: the currency sign or code that a custom number format names, for a value or revenue held as a number.
   Only the upload box reads it, from an .xlsx file, and it passes on a sign or code, never the format's text.
-- What is not read, so such a file needs a `Currency` column: Excel's built-in formats (format numbers below 164), among
-  them the currency and accounting formats 5 to 8, 42 and 44, whose sign can follow the settings of the computer that
-  opens the file; a format with a condition in it; and a sign that AFC's table does not hold.
+- What is not read, so such a file needs a `Currency` column: a format with a condition in it; a sign or code written in
+  one piece with other words, such as `0.0,," £m"` or `#,##0" USD per year"`; and a sign that AFC's table does not hold.
+  Excel's built-in formats (format numbers below 164) were not read at first; see c279.
 - Where the format and the currency column cannot be the same currency, the column counts. Where they share one, as with
   `$` in the column and `CAD` in the format, the narrower of the two counts.
 - A file in one currency has the same figures as before.
