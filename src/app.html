@@ -335,14 +335,14 @@ window.__AFC__ = __CONFIG__;
     var u = S.upload, h = [];
     h.push('<label class="drop" id="drop"><input type="file" id="file" accept=".csv,.xlsx,.txt,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">' +
       '<strong>Drop a CSV or Excel file here</strong><span class="hint">or click to choose one. One asset per row, with a header row: a name, and an address or latitude and longitude. Up to ' + CFG.maxAssets + ' assets.</span></label>');
-    h.push('<p class="hint" style="margin-top:8px"><button class="link" data-action="template">Download a template CSV</button> · Columns like <em>name, address, city, country, latitude, longitude, type, value, revenue</em> are recognised. Open Exposure Data (OED) location files are read too. Type sets the damage curves; value and annual revenue turn damage and downtime into money. Money damage is a share of the whole value you give: a building-only value leaves out equipment and contents, and a value that includes land counts damage to the land too. The closest match to the flood and wind curves is buildings with their equipment and contents, without land. Use the same kind of value for every asset.</p>');
+    h.push('<p class="hint" style="margin-top:8px"><button class="link" data-action="template">Download a template CSV</button> · Columns like <em>name, address, city, state, country, latitude, longitude, type, value, revenue</em> are recognised. Open Exposure Data (OED) location files are read too. Type sets the damage curves; value and annual revenue turn damage and downtime into money. Money damage is a share of the whole value you give: a building-only value leaves out equipment and contents, and a value that includes land counts damage to the land too. The closest match to the flood and wind curves is buildings with their equipment and contents, without land. Use the same kind of value for every asset.</p>');
     h.push('<details' + (u.pasteOpen ? ' open' : '') + ' id="pastebox"><summary class="hint">Or paste rows from a spreadsheet</summary>' +
       '<textarea class="paste" id="paste" placeholder="name,address,latitude,longitude&#10;Head office,1 Canada Square London UK,,&#10;Rotterdam DC,,51.95,4.05"></textarea>' +
       '<div class="row" style="margin-top:6px"><button class="btn ghost small" data-action="paste">Read these rows</button></div></details>');
     if (u.error) h.push('<p class="status error">' + esc(u.error) + '</p>');
     if (u.rows) {
       var m = u.map, used = [];
-      ["name", "address", "postcode", "city", "country", "latitude", "longitude", "type", "oed_occupancy", "value", "revenue", "currency", "ref"].forEach(function (k) { if (m[k] != null) used.push('<span class="maptag">' + (k === "oed_occupancy" ? "type" : k) + ' ← ' + esc(u.headers[m[k]]) + '</span>'); });
+      ["name", "address", "postcode", "city", "state", "region", "country", "latitude", "longitude", "type", "oed_occupancy", "value", "revenue", "currency", "ref"].forEach(function (k) { if (m[k] != null) used.push('<span class="maptag">' + (k === "oed_occupancy" ? "type" : k) + ' ← ' + esc(u.headers[m[k]]) + '</span>'); });
       var n = u.rows.length, withCoords = u.rows.filter(function (r) { return r.latitude !== "" && r.latitude != null && r.longitude !== "" && r.longitude != null; }).length;
       h.push('<div class="panelbox"><h3>' + esc(u.file || "Pasted rows") + ': ' + n + ' asset' + (n === 1 ? '' : 's') + '</h3>');
       h.push('<p class="hint">Columns used: ' + (used.join(" ") || "none recognised") + '</p>');
@@ -351,6 +351,11 @@ window.__AFC__ = __CONFIG__;
       if (m.currency != null) h.push('<p class="hint" style="overflow-wrap:anywhere">Currency comes from <em>' + esc(u.headers[m.currency].slice(0, 40)) + '</em>. It is used for a figure with no currency mark of its own, or with a mark that several currencies share. Write a code or a sign, such as GBP or £. Nothing is converted.</p>');
       if (u.formats) h.push('<p class="hint">In an Excel file, the currency sign or code in the number format of a value or revenue is read too. Where it and the currency column cannot be the same currency, the column counts. Some of Excel\'s own formats are not read: if your sheet shows more than one currency and no line here says so, give the currency of each row in a Currency column.</p>');
       if (m.postcode != null && n > withCoords) h.push('<p class="hint">Rows without coordinates are placed by postal code, because no address column was read. Where a code is not found, the centre of the row\'s town or district is used, if it has one.</p>');
+      // What a state or region column does, and where a state written as the country would be read as one (c272)
+      var hasState = m.state != null || m.region != null;
+      var unplaced = u.rows.filter(function (r) { return r.latitude === "" || r.latitude == null || r.longitude === "" || r.longitude == null; });
+      if (hasState && unplaced.length) h.push('<p class="hint">The state or region is used to tell towns of the same name apart. Where it can\'t be matched, the result says so. A town is placed in the state or region given where a place of its name is found there, so an old county can send it to another place of that name.' + (m.region != null ? ' A region is matched by its name, not by a short code.' : '') + '</p>');
+      if (!hasState && m.country != null && unplaced.some(function (r) { return /^(AL|AR|AZ|CA|CO|DE|GA|ID|IL|IN|KY|LA|MA|MD|ME|MN|MS|MT|NE|PA|SC|SD|TN|VA)$/i.test(r.country); })) h.push('<p class="hint">Two letters in the country column are read as a country: CA is Canada, not California. If yours are states, head that column State.</p>');
       // What was not read, and what that means for the type (c196)
       if (u.notRead) h.push('<p class="hint" style="overflow-wrap:anywhere">' + esc(u.notRead) + '</p>');
       if (m.type == null && m.oed_occupancy == null) {
@@ -367,7 +372,7 @@ window.__AFC__ = __CONFIG__;
       if (m.name == null && m.address == null && m.postcode == null && m.latitude == null) h.push('<p class="status error">No name, address or latitude column found. Check the header row.</p>');
       var needGeo = n - withCoords;
       if (needGeo > CFG.maxGeocode) h.push('<p class="hint"><strong>' + needGeo + ' rows have no coordinates.</strong> Only the first ' + CFG.maxGeocode + ' addresses are looked up in one go; add latitude and longitude for the rest.</p>');
-      else if (needGeo) h.push('<p class="hint">' + needGeo + ' address' + (needGeo === 1 ? '' : 'es') + ' will be looked up (about one to four seconds each).</p>');
+      else if (needGeo) h.push('<p class="hint">' + needGeo + ' address' + (needGeo === 1 ? '' : 'es') + ' will be looked up (about one to ' + (hasState ? 'five' : 'four') + ' seconds each).</p>');
       if (n > CFG.maxAssets) h.push('<p class="status error">Only the first ' + CFG.maxAssets + ' rows will be screened.</p>');
       h.push('<div style="overflow-x:auto"><table class="preview"><tr><th>Name</th><th>Address</th><th>Country</th><th>Lat</th><th>Lon</th></tr>');
       u.rows.slice(0, 5).forEach(function (r) { h.push('<tr><td>' + esc(r.name) + '</td><td>' + esc(r.address || r.postcode) + '</td><td>' + esc(r.country) + '</td><td>' + esc(r.latitude) + '</td><td>' + esc(r.longitude) + '</td></tr>'); });
@@ -1461,6 +1466,8 @@ window.__AFC__ = __CONFIG__;
     // as src/input.js.
     var LATE_ADDRESS = ["street 1", "street1", "postal code", "post code", "zip code", "zipcode", "postalcode"];
     var POSTCODES = ["postcode", "zip", "postal code", "post code", "zip code", "zipcode", "postalcode"];
+    // The names of a state or region column, tried in this order (c272). The same list and rule as src/input.js.
+    var LATE_STATES = ["state", "province", "region"];
     var SHARE = /%|\d\s*pc(?!\p{L})|(?:^|[^\p{L}])(?:per ?cent|pct)(?!\p{L})/iu;
     // Whether more than half of the filled cells of column i are words. A column that holds something else goes into `passed`.
     function holdsWords(i) {
@@ -1494,6 +1501,12 @@ window.__AFC__ = __CONFIG__;
       });
     });
     if (map.address != null && POSTCODES.indexOf(normH(headers[map.address])) >= 0) { map.postcode = map.address; delete map.address; }
+    // A state or province column, or else a region column, only one with a filled cell (c272)
+    LATE_STATES.forEach(function (name) {
+      headers.forEach(function (h, i) {
+        if (map.state == null && map.region == null && normH(h) === name && (rows || []).some(function (r) { return String(r[i] == null ? "" : r[i]).trim() !== ""; })) map[name === "region" ? "region" : "state"] = i;
+      });
+    });
     // The occupancy code is read only when the file has no type column at all; the server turns it into a type
     if (map.type == null) headers.forEach(function (h, i) { if (map.oed_occupancy == null && normH(h) === "occupancycode") map.oed_occupancy = i; });
     // Last: a type only where no other column gave one (c196)
@@ -1558,8 +1571,9 @@ window.__AFC__ = __CONFIG__;
     if (!u.rows || u.busy) return;
     var rows = u.rows.slice(0, CFG.maxAssets);
     var geo = rows.filter(function (r) { return !(r.latitude && r.longitude); }).length;
-    var looked = Math.min(geo, CFG.maxGeocode);   // each takes one to three searches, a little over a second apart
-    u.busy = true; u.note = geo ? "Looking up " + looked + " address" + (geo === 1 ? "" : "es") + " takes about " + looked + " to " + Math.ceil(looked * 33 / 10) + " seconds." : "";
+    var looked = Math.min(geo, CFG.maxGeocode);   // each takes one to three searches, or four with a state, a little over a second apart
+    var most = u.map.state != null || u.map.region != null ? 44 : 33;   // tenths of a second an address can take (c272)
+    u.busy = true; u.note = geo ? "Looking up " + looked + " address" + (geo === 1 ? "" : "es") + " takes about " + looked + " to " + Math.ceil(looked * most / 10) + " seconds." : "";
     render();
     var notRead = u.notRead; // taken with the list it belongs to: another file can be dropped while this one is screened (c196)
     api("/api/screen", { assets: rows }).then(function (res) {

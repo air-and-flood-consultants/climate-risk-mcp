@@ -18,6 +18,10 @@
 // 5. A postal code from a postal code column is used only through a match that the service itself calls a postal code. A
 //    postal code with no town and no country is located only if it has a letter and a digit and is found in one country.
 //    The country's letters may be missing from the cell ("1010" for LV-1010) where the row gives that country.
+// 6. A state or region column is a check on the place found by the rules above, never a part of their searches. A place in
+//    the state given is kept. Otherwise the town is looked up with its state, and where the state can't be matched the
+//    place stays, marked, or the row stays refused. A street that the service files in no such state is still kept where
+//    it names the town and the town's name alone means the town in the state (c272).
 import { getJson, sleep } from "./http.js";
 import { LIMITS } from "./config.js";
 
@@ -134,11 +138,11 @@ export function choosePlace(results) {
 }
 
 // The text to search for: address, city and country, each once ("Manila" and "Manila" is not "Manila, Manila",
-// which finds a hamlet in California).
+// which finds a hamlet in California). `state` is given only by the state's own searches, never by the first ones.
 const norm = (s) => String(s).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-export function searchText(a, withCountry = true) {
+export function searchText(a, withCountry = true, state = null) {
   const parts = [], seen = new Set();
-  for (const v of [a.address, a.city, withCountry ? a.country : null]) {
+  for (const v of [a.address, a.city, state, withCountry ? a.country : null]) {
     const s = v == null ? "" : String(v).trim();
     const n = s && norm(s);
     if (!n || seen.has(n)) continue;
@@ -293,6 +297,163 @@ async function inTown(a, res, pick, searched, filter, towns) {
   return { problem: NOT_FOUND };
 }
 
+// ---------------------------------------------------------------- is the match in the row's state? (c272)
+// The words dropped from a name, the short forms, the kinds of match, and the order of the steps are AFC's own choices.
+const NOT_IN_STATE = " (state or region not matched)"; // added to the precision of a place that the row's state does not fit
+const STATE_FIELDS = ["region", "state", "province", "state_district", "county"];
+// A state's name without the words around it ("Co. Kerry", "Aichi Prefecture"). A last word "county" stays: Nevada County
+// is in California.
+const core = (s) => bare(s).replace(/^(state of|county of|county|co) /, "").replace(/ (prefecture|province|state|oblast|voivodeship)$/, "");
+const codeText = (s) => String(s).toUpperCase().replace(/[.\s]+/g, "");
+
+// Whether a match is in the row's state: by name, in its address or its display name, or by its ISO 3166-2 code, whole
+// ("US-KY") or without the country ("KY"). A region column's short code is not read (a.state_name_only): "NE" there is
+// often a compass point.
+function inState(m, a) {
+  const ad = m.address || {}, want = core(a.state);
+  // where the row gives a country, the match's country is not read as its state ("México"); the first part is its own name
+  const country = String(a.country ?? "").trim() ? norm(ad.country || "") : "";
+  const shown = String(m.display_name || "").split(",").slice(1).filter((p) => !country || norm(p) !== country);
+  const names = [...STATE_FIELDS.map((f) => ad[f]), ...shown].filter(Boolean).flatMap((v) => String(v).split("/"));
+  if (want && names.some((v) => core(v) === want)) return true;
+  const code = codeText(a.state);
+  return Object.keys(ad).some((k) => {
+    if (!/^ISO3166-2-lvl\d+$/.test(k)) return false;
+    const whole = codeText(ad[k]);
+    return whole === code || (!a.state_name_only && whole.slice(whole.indexOf("-") + 1) === code);
+  });
+}
+
+// "St.", "Ft." and "Mt." are Saint, Fort and Mount. Only the state's checks read names this way.
+const SHORT = new Map([["st", "saint"], ["ft", "fort"], ["mt", "mount"]]);
+const words = (s) => norm(s).split(" ").map((w) => SHORT.get(w) || w).join(" ");
+// A match's name as it is, and without the words that say what kind of place it is ("Village of Newport", "Chelsea District")
+const forms = (name) => {
+  const w = words(name);
+  return [w, w.replace(/^(greater|city of|town of|village of|township of|borough of|london borough of|royal borough of) /, "").replace(/ district$/, "")];
+};
+// Whether a name is one of the town's names, or a longer form of one; `towns` are the row's names, through words()
+const isName = (name, towns) => forms(name).some((x) => towns.includes(x));
+const isLonger = (name, towns) => forms(name).some((x) => towns.some((t) => x.startsWith(`${t} `)));
+const isPlace = (m) => m.category === "place" || m.category === "boundary";
+// Whether a match's address labels name the town, and whether the match names it at all, by its own name too
+const labelled = (m, towns) => TOWN_FIELDS.some((f) => { const v = m.address?.[f]; return !!v && (isName(v, towns) || isLonger(v, towns)); });
+const namesIt = (m, towns) => labelled(m, towns) || (isPlace(m) && !!m.name && (isName(m.name, towns) || isLonger(m.name, towns)));
+// The match is the town: a city, town, village or district of exactly its name; or a city or town with a longer form of it
+// (a hamlet that begins with the same word is not what the user wrote)
+const exact = (m, towns) => isPlace(m) && (!!settlementOf(m) || DISTRICT.has(m.addresstype)) && isName(m.name || "", towns);
+const longer = (m, towns) => isPlace(m) && ["city", "town"].includes(settlementOf(m)) && isLonger(m.name || "", towns);
+
+// The town in the state, as choosePlace reads it: exact names before longer ones, each in the answers in the order given.
+// null where no answer has one.
+function townInState(answers, a, towns) {
+  for (const is of [exact, longer]) {
+    for (const answer of answers) {
+      const matches = answer.filter((m) => inState(m, a) && is(m, towns));
+      if (matches.length) { const T = choosePlace(matches); return T.region ? null : T; }
+    }
+  }
+  return null;
+}
+// Whether two answers hold one match: the same name in full at the same point
+const sameMatch = (p, q) => p.display_name === q.display_name && p.lat === q.lat && p.lon === q.lon;
+// nearTown, and near any one of the places where the town in the state fits several
+const nearInState = (r, T) => (T.ambiguous ? T.offered.some((p) => nearTown(r, { r: p, members: [p] })) : nearTown(r, T));
+
+// The town an address names, for a row with no town column: the last part between commas, without its words that hold a
+// digit, passing over a part that is then empty, says the state or is read as a country (any two letters are).
+function townPart(a) {
+  const parts = String(a.address).split(",").map((s) => s.split(/\s+/).filter((w) => w && !/\p{Nd}/u.test(w)).join(" "));
+  return parts.reverse().find((s) => norm(s) && core(s) !== core(a.state) && !countryCode(s)) || null;
+}
+
+// Two places of one name in one state would read the same without their county
+function stateLabel(r) {
+  const ad = r.address || {};
+  const parts = [r.name || String(r.display_name || "").split(",")[0], ad.county || ad.state_district, ad.state];
+  return parts.filter((p, i) => p && parts.indexOf(p) === i).join(", ");
+}
+
+// The step after the rules above, for a row with a state. `B` is what they give with the state ignored, { pick } or
+// { problem }, and the answer is one of the two. `F` is the row's first answer (for a postal code column, only the
+// postal code's matches), `empty` whether the first try was empty, `alone` the answer for the town alone where the row has
+// it, `ask` a search that is not made twice for the row, and `towns` this screening's answers for towns.
+async function inGivenState(a, B, { F, empty, alone, cc, ask, towns }) {
+  const field = townNames(a.city), place = B.pick?.r;
+  // a state that only repeats the town's name says nothing about which one is meant
+  const repeats = (field.length ? field : townNames(a.address)).some((n) => core(n) === core(a.state));
+  if (repeats || B.problem === NO_ANSWER) return B;
+  if (place && inState(place, a)) return B;
+
+  // the state is not matched: the place stays, marked, and a request for the state asks for it to be checked
+  const notMatched = () => (place
+    ? { pick: { r: place, precision: B.pick.precision + NOT_IN_STATE } }
+    : { problem: B.problem.replace(/Add the state or region, or coordinates\.$/, () => `Check the address and the state or region "${a.state}", or add coordinates.`) });
+  const codes = (answer) => (a.postcode ? answer.filter((m) => isCodeOf(m, a, cc)) : answer);
+
+  let town = a.city, names = field.map(words), inAnswer = null, townAlone = alone;
+  if (!field.length) {
+    const answer = empty ? [] : await ask(searchText(a, !cc, a.state), cc);
+    if (!Array.isArray(answer)) return { problem: NO_ANSWER };
+    const whole = words(a.address);
+    if ([...F, ...answer].some((m) => exact(m, [whole]))) {
+      // the whole address is a town's name: it is read as that town
+      town = a.address; names = [whole]; inAnswer = answer; townAlone = F;
+    } else {
+      const c = choosePlace(codes(answer).filter((m) => inState(m, a)));
+      if (!c?.r) return notMatched();
+      const severalParts = !a.postcode && String(a.address).split(",").filter((s) => norm(s)).length > 1;
+      if (place || severalParts) {
+        // the match must be in the town that the address names, 30 km or more from the place found without the state, and
+        // that town must itself be in the state
+        const p = townPart(a);
+        if (!p || !labelled(c.r, [words(p)])) return notMatched();
+        if (place && km(pointOf(c.r), pointOf(place)) < SAME_PLACE_KM) return notMatched();
+        const pAnswer = await ask(searchText({ city: p, country: a.country }, !cc, a.state), cc, towns);
+        if (!Array.isArray(pAnswer)) return { problem: NO_ANSWER };
+        const T = townInState([pAnswer], a, [words(p)]);
+        if (!T || !nearInState(c.r, T)) return notMatched();
+      }
+      return { pick: c };
+    }
+  }
+
+  const text = searchText({ city: town, country: a.country }, !cc, a.state);
+  if (!inAnswer) inAnswer = await ask(text, cc, towns);
+  if (!Array.isArray(inAnswer)) return { problem: NO_ANSWER };
+  const T = townInState([inAnswer, townAlone || []], a, names);
+  if (!T) return notMatched();
+  const address = norm(a.address || "");
+  // an address just over the state border that does not itself name the town is kept (an airport, a site at the edge)
+  if (address && place && !namesIt(place, names) && nearInState(place, T)) return notMatched();
+  const several = () => ({ problem: `"${text}" matches more than one place (${T.offered.map(stateLabel).join("; ")}). Add an address in the right one, or coordinates.` });
+  if (!address || townNames(town).includes(address)) return T.ambiguous ? several() : { pick: { r: T.r, precision: T.precision } };
+  // a match finer than a town, in the state and near the town there: those that name the town first
+  const best = (matches) => {
+    const ok = matches.filter((m) => inState(m, a) && !settlementOf(m) && Number(m.place_rank) >= 13 && nearInState(m, T));
+    return [ok.filter((m) => namesIt(m, names)), ok].map((set) => choosePlace(set)).find((p) => p?.r);
+  };
+  let found = best(F);
+  // The service can give a county for a town and not for its streets. So before the address is searched with the state,
+  // the place found without it is kept, with no mark, where it names the town, is near the town in the state, and the
+  // town searched alone is that same town (not a twin elsewhere). A match of the first answer that is in the state and
+  // names the town comes before it.
+  if (!(found && namesIt(found.r, names)) && place && !T.ambiguous && namesIt(place, names) && nearInState(place, T)) {
+    const answer = townAlone || await ask(searchText({ city: town, country: a.country }, !cc), cc, towns);
+    if (!Array.isArray(answer)) return { problem: NO_ANSWER };
+    const one = choosePlace(answer)?.r;
+    if (one && T.members.some((m) => sameMatch(m, one))) return B;
+  }
+  if (!found && !empty) {
+    const more = await ask(searchText(a, !cc, a.state), cc);
+    if (!Array.isArray(more)) return { problem: NO_ANSWER };
+    found = best(codes(more));
+  }
+  if (found) return { pick: found };
+  if (T.ambiguous) return several();
+  return { pick: { r: T.r, precision: settlementOf(T.r) ? T.precision + NOT_THERE : `district centre${NOT_THERE}` } };
+}
+
 // Locates every asset in place. Adds { location: {latitude, longitude, precision, found_as, country_code} } or
 // { problem: "..." }, the latter with refused_point: { latitude, longitude, precision: null } when two numbers were given
 // that cannot be a point. `search` false makes no address search (the downloads).
@@ -319,23 +480,40 @@ export async function locateAll(assets, { search = true } = {}) {
     const query = cc ? searchText(a, false) || q : q;
     let searched = query;
     let answer = await nominatim(query, cc);
-    if (Array.isArray(answer) && !answer.length && cc) { searched = q; answer = await nominatim(q, null); }
+    const emptyFirst = Array.isArray(answer) && !answer.length;
+    const made = new Map([[`${query}|${cc || ""}`, answer]]);   // this row's searches, so that none is made twice (c272)
+    if (emptyFirst && cc) { searched = q; answer = await nominatim(q, null); made.set(`${q}|`, answer); }
     if (answer === "RATE" || answer === "ERROR") { a.problem = NO_ANSWER; continue; }
     const raw = Array.isArray(answer) ? answer : [];
     // for a postal code column, only the matches that are that postal code, unless the text searched was the town alone
     const res = a.postcode && !townOnly(a, searched) ? raw.filter((r) => isCodeOf(r, a, cc)) : raw;
     const first = choosePlace(res);
     const lone = loneCode(a, raw, res, first);
-    if (lone && !lone.pick) {
-      a.problem = a.postcode && !res.length ? `No postal code was found for "${query}". Check it, or add the country, the town or coordinates.`
-        : `"${query}" is a postal code, and another country can have the same one. Add the country or the town, or coordinates.`;
-      continue;
+    let alone = townOnly(a, searched) ? raw : null;   // the answer for the town alone, where this row has asked for it
+    const store = {
+      get: (key) => { const v = towns.get(key); if (v) alone = v; return v; },
+      set: (key, v) => { towns.set(key, v); alone = v; },
+    };
+    // the town is searched in the country given, whichever try gave the answer; a lone code that is not located still goes
+    // on to the state's check, as a state can settle it
+    const checked = lone && !lone.pick
+      ? { problem: a.postcode && !res.length ? `No postal code was found for "${query}". Check it, or add the country, the town or coordinates.`
+        : `"${query}" is a postal code, and another country can have the same one. Add the country or the town, or coordinates.` }
+      : lone || await inTown(a, res, first, searched, cc, store);
+    const without = checked.problem || noPlace(checked.pick, query);
+    let result = without ? { problem: without } : checked;
+    if (a.state) {
+      // a search for this row that was made already is not made again; a failed one is not kept
+      const ask = async (text, filter, shared) => {
+        const key = `${text}|${filter || ""}`;
+        const got = made.get(key) || shared?.get(key) || await nominatim(text, filter);
+        if (Array.isArray(got)) { made.set(key, got); shared?.set(key, got); }
+        return got;
+      };
+      result = await inGivenState(a, result, { F: res, empty: emptyFirst, alone, cc, ask, towns });
     }
-    // the town is searched in the country given, whichever try gave the answer
-    const checked = lone || await inTown(a, res, first, searched, cc, towns);
-    const problem = checked.problem || noPlace(checked.pick, query);
-    if (problem) { a.problem = problem; continue; }
-    const { r, precision } = checked.pick;
+    if (result.problem) { a.problem = result.problem; continue; }
+    const { r, precision } = result.pick;
     delete a.refused_point;   // placed by the address: the numbers passed over are not a refusal
     a.location = {
       latitude: round6(Number(r.lat)), longitude: round6(Number(r.lon)), precision,
@@ -360,9 +538,10 @@ export function problemText(a) {
 // was not found there, so the reader knows which place was used and that coastal and river flooding can differ a lot
 // across a city. "" when there are none.
 export function centreNote(assets) {
-  const by = (assets || []).filter((a) => a.overall && (a.location?.precision || "").replace(NOT_THERE, "").endsWith(" centre"));
+  const by = (assets || []).filter((a) => a.overall && (a.location?.precision || "").replace(NOT_IN_STATE, "").replace(NOT_THERE, "").endsWith(" centre"));
   if (!by.length) return "";
-  const why = (a) => (a.location.precision.endsWith(NOT_THERE) ? "; its address was not found there" : "");
+  const why = (a) => (a.location.precision.includes(NOT_THERE) ? "; its address was not found there" : "") +
+    (a.location.precision.includes(NOT_IN_STATE) ? "; the state or region given was not matched" : "");
   const list = by.slice(0, 8).map((a) => `${a.name} (${a.location.found_as}${why(a)})`).join("; ") + (by.length > 8 ? `; and ${by.length - 8} more` : "");
   const places = by.some((a) => a.location.precision.startsWith("district centre")) ? "town, city or district" : "town or city";
   return `Located from a place name only, at the centre of the ${places}: ${list}. Scores are for that point; flooding in particular can differ a lot across a city, so give a street address or coordinates for each site.`;

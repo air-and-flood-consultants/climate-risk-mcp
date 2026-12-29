@@ -77,13 +77,13 @@ async function rescore(list, env, origin) {
   run.assets.forEach((a, i) => {
     const src = assets[i];
     a.address = src._given || null;
-    if (a.location) { if (src._precision) a.location.precision = String(src._precision).slice(0, 40); a.location.found_as = src._found ? String(src._found).slice(0, 300) : null; }
+    if (a.location) { if (src._precision) a.location.precision = String(src._precision).slice(0, 80); a.location.found_as = src._found ? String(src._found).slice(0, 300) : null; }
     else {
       a.problem = src._problem || a.problem;
       // the point was read back as coordinates: how it was first found is the text that was sent, on its refused_point or, for an
       // asset sent as located and refused now, on its location
       const how = src._read ?? src._precision;
-      if (a.refused_point && a.refused_point.precision != null && typeof how === "string" && how) a.refused_point.precision = how.slice(0, 40);
+      if (a.refused_point && a.refused_point.precision != null && typeof how === "string" && how) a.refused_point.precision = how.slice(0, 80);
     }
   });
   return { out: buildResult(run, today()).full };
