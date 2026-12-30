@@ -98,7 +98,7 @@ claude mcp add climate-risk -- npx -y github:air-and-flood-consultants/climate-r
 
 Air & Flood Consultants publishes this engine as the **Climate Risk Screener** app for ChatGPT, with an interactive
 result card: a world map coloured by risk, a sortable table, charts, CSV or Excel upload of up to 250 assets, and
-downloads. It is in the ChatGPT app directory:
+downloads. It is in the ChatGPT plugin directory:
 [Climate Risk Screener](https://chatgpt.com/plugins/plugin_asdk_app_6b12da079ec08191b78168de14289c40). ChatGPT users with
 developer mode turned on can also add the hosted endpoint as a custom connector.
 
