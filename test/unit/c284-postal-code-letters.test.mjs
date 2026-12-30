@@ -82,15 +82,19 @@ await check(row("2001", "Chisinau", "MD"), [47.016026, 28.84531, STREET, "MD-200
 await check(row("11000", "Bridgetown", "BB"), [13.089252, -59.609043, STREET, "BB11000, Bridgetown, Saint Michael, Barbados"], ["11000, Bridgetown|bb"], "11000, Bridgetown, BB");
 await check(row("1-1201", "George Town", "KY"), [19.334087, -81.37954, STREET, "KY1-1201, George Town, Cayman Islands"], ["1-1201, George Town|ky"], "1-1201, George Town, KY");
 
-// ---- still not matched, as the CHANGELOG says: four capitals where the answer is the town alone, and a code written in full
+// ---- still not matched, as the CHANGELOG says: four capitals where the answer is the town alone
 for (const [code, town, cc, lat, lon, found] of [
   ["500", "Andorra la Vella", "AD", 42.506939, 1.521247, "Andorra la Vella, AD500, Andorra"],
   ["2640", "The Valley", "AI", 18.214586, -63.051776, "The Valley, AI-2640, Anguilla"],
   ["0100", "Kingstown", "VC", 13.156186, -61.227962, "Kingstown, Saint George, VC0100, Saint Vincent and the Grenadines"],
   ["1110", "Road Town", "VG", 18.425766, -64.623091, "Road Town, Tortola, VG1110, British Virgin Islands"],
 ]) await check(row(code, town, cc), [lat, lon, `town centre${MARK}`, found], [`${code}, ${town}|${cc.toLowerCase()}`, `${town}|${cc.toLowerCase()}`], `${code}, ${town}, ${cc}: the town's centre`);
-await check(row("LV-1010", "", "LV"), NOT_FOUND, ["LV-1010|lv"], "LV-1010 written in full: the service gives no postal code");
-await check(row("MD-2001", "", "MD"), NOT_FOUND, ["MD-2001|md"], "MD-2001 written in full: the service gives no postal code");
+
+// ---- a code written in full is searched with its letters joined on (c308), with the answers recorded for those searches
+const joined = fixture("nominatim-c308.json");
+await check(row("LV-1010", "", "LV"), [56.958306, 24.112163, STREET, RIGA_CODE], ["LV1010|lv"], "LV-1010 written in full", { "LV1010|lv": joined["LV1010|lv"] });
+await check(row("MD-2001", "", "MD"), [47.016026, 28.845315, STREET, "MD-2001, Historical centre, Chișinău Municipality, Moldova"], ["MD2001|md"], "MD-2001 written in full",
+  { "MD2001|md": joined["MD2001|md"] });
 
 // ---- still refused
 const wrong = codeMatch("LV-1011", "lv", "Latvia");
