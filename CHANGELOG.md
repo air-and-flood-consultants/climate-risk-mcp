@@ -6,8 +6,8 @@
 
 **Warning: coastal depths can move, up or down, for any asset whose own 1 km square is wet in the 1-in-100-year coastal
 map.** Coastal flood score, damage, downtime, value at risk, the 1-in-100 and 1-in-200 event damage and the sea level rise
-bands 4 and 5 can move with them. An asset on a dry square does not change. River flooding and every other hazard do not
-change.
+bands 4 and 5 can move with them. An asset whose own square is dry in every view does not change. River flooding and every
+other hazard do not change.
 
 - **What changed.** The depth is now the mean of the wet squares among nine: the asset's own and the eight touching it.
   The squares are chosen once for a pathway and kept for the later years (METHODOLOGY section 4). Before, it was the own
@@ -20,7 +20,9 @@ change.
   shallower and 1.1 m deeper. One check that passed now fails, by 0.1 m.
 - **The words** say how the depth is read: the coastal measure, the line about the asset's square and the caption on the
   coastal and sea level maps and in the card, the coastal limit, the ZIP's README, README and METHODOLOGY (sections 2, 4,
-  5 and 7). The asset's own square on those maps is drawn at the depth the score read.
+  5 and 7). The asset's own square on those maps is drawn at the depth the score read. The coastal limit no longer says
+  that a mapped depth stored as 0.1 m scores Medium. It says that a depth read as 0.1 m scores Medium, and that deeper water
+  in the squares touching the asset's can make the score higher.
 - **METHODOLOGY's Jakarta coast figures were read again** on 30 December 2026: the two rows of the flood assumptions
   table and the text under it (section 5), and the check against known history (section 6).
 - METHODOLOGY section 7 gives the case against the rule, including that the depth can jump where the rule first acts.
