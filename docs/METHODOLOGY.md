@@ -85,11 +85,18 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    - **A name given alone** (from 30 December 2026). This is for the country names that the search was not limited to
      before 29 December 2026, such as `Georgia` or `Luxembourg` (not `France` or `Ireland`, and not two letters). There
      the text can be a town alone (the town column, or an address of one part with no digit), and the country given can
-     hold a building or a street of that name and no city, town, village, district or region. The text is then also
-     searched with no limit. A city, town, village or district found there is used, one in the country given first, and
-     checked as above; a road or a building in the country given does not come before it. Where none is found, the first
-     match stays. So `Savannah` with `Georgia` is the American city, marked, and not a guest house in the country
-     Georgia.
+     hold only a building or a street of that name. The text is then also searched with no limit. This is not done where
+     the search in the country given finds a city, town or village, under a longer name or another spelling too
+     (Esch-sur-Alzette for `Esch`), or a district of exactly that name (the word "District" at its end does not count).
+     The name compared is the one the service gives in English, so a district typed by its local name can fail the test
+     (`Vecrīga` is Old Riga there). A district whose name only contains the word is not enough (a second change of 30
+     December 2026). Nor is a region found beside a building or a street; where only a region is found, the row is not
+     located. In the second answer a city, town or village is used, or a district of exactly that name, one in the
+     country given first, and it is checked as above; a road or a building in the country given does not come before it.
+     Where there is none, the first match stays. So `Savannah` with `Georgia` is the American city, marked, and not a
+     guest house in the country Georgia. `Riverside` with `Georgia` is not put in the neighbourhood Riverside Saguramo
+     there: it is not located, because two American places of that name fit about equally well. The message then says
+     that no town or district of that name is in the country given.
    - **Not caught.** The check is for a match in another part of the country. It does not catch one in a neighbouring
      town, or in another place with the same name or a longer form of it (in another country, marked "another country",
      where the address is not found in the one given), and a match that is itself a city, town or village is not checked
@@ -103,8 +110,14 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      own column or field only, not from the address text, except to check a state or a match in another country (above).
      Nor does it catch something in the country given that fits by chance. An American street address with no town,
      given as `Georgia`, that also fits a place in the country Georgia goes there, with no mark; so does a town given
-     alone whose name is also that of a city, town, village, district or region there. The same can happen with any
-     country name the search now reads. So read the place found.
+     alone for which the search finds a city, town or village there, under a longer name too, or a district of exactly
+     that name. A town there counts under any name the service holds for it, in any language: `Viru` with `Estonia` goes
+     to the town Võru, not to the village of that name. A name alone that is only a building, a street, a natural
+     feature or a district with another name there, with or without a region of that name, and for which no town is
+     found abroad, stays at that first match, with no mark: `Mount Lebanon` with `Lebanon` is a point in the mountain
+     range, not the governorate. The same can happen with any country name the search now reads. The other way round, a
+     building or a street typed alone in the address goes to a town of that name in another country, marked: `East
+     Point` with `Georgia`, a shopping mall in Tbilisi, goes to the American city. So read the place found.
 
      A wrong state is followed if the town's name exists there. A county counts as wrong for a town if the address service
      does not give it for the town. That is so for an old county (Bolton with the state "Lancashire"), and for a county
