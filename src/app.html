@@ -728,9 +728,10 @@ window.__AFC__ = __CONFIG__;
     if (Number(p.m) === 2) { var v = Number(p[viewLayer(r, view)]); return v >= 1 && v <= 254 ? JUMP_TIP : null; }   // a caught 90 m square: no depth
     return floodSquareTip(r, Number(p[viewLayer(r, view)]), view);
   }
-  // The asset's own square in words (c028) in `view`: the same figures as its popup. `who` opens the sentence.
+  // The asset's own square in words (c028) in `view`: the same figures as its popup. `who` opens the sentence, and is given for
+  // the right side of Compare only. On a coast the square holds the depth the score read (c283), so the words say that.
   function ownLine(r, view, who) {
-    var k = layKind(), t;
+    var k = layKind(), t, right = !!who;
     who = who || "This asset's square";
     if (k === "off" || !r) return "";
     if (view === "today" && k === "sea") return "This layer reads the future coastal flood maps. For today, use the coastal flooding layer";
@@ -741,6 +742,8 @@ window.__AFC__ = __CONFIG__;
     }
     var n = r.n, m = (n - 1) / 2, v = r[layFam()][r.layers.indexOf(viewLayer(r, view)) * n * n + m * n + m];
     var water = r.mask ? waterWords(r) : "";   // a 90 m asset on the river (rule 4)
+    if (layFam() === "coastal" && v === 0) return (right ? "On the right, no" : "No") + " flood depth is read at this asset in this view";
+    if (layFam() === "coastal" && v !== 255) return (right ? "On the right, depth" : "Depth") + " read at this asset: " + floodSquareTip(r, v, view);
     if (v === 0) return who + " is dry in this view" + water;
     if (v === 255) return who + " is sea or has no data in this view";
     return who + ": " + floodSquareTip(r, v, view) + water;
@@ -791,7 +794,9 @@ window.__AFC__ = __CONFIG__;
       'Depths today: Baugh et al. (2024), JRC, Copernicus Emergency Management Service, ' + by + ', modified. Change: WRI Aqueduct Floods v2, ' + by + '. ' +
       'Changed by AFC: 1-in-100-year depths in tenths of a metre.';
     return (k === "sea" ? 'Each square is about 1 km. Bands 4 and 5 are squares in the 1-in-100-year coastal flood area once sea level rise is added; the score also looks at the squares within about 1 km (band 3) and about 10 km (band 2). '
+      : layFam() === "coastal" ? 'Each square is about 1 km. The score uses a depth read from the asset’s square and those touching it, and the squares within about 1 km. '
       : 'Each square is about 1 km. The score uses the square the asset is in and the squares within about 1 km. ') +
+      (layFam() === "coastal" ? 'The asset’s square is drawn at the depth the score read. ' : '') +
       'Flood depths: WRI Aqueduct Floods v2, ' + link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0") + '. ' +
       'Changed by AFC: 1-in-100-year depths on a 30 arc-second grid, in tenths of a metre; future river maps are the median of five climate models; coastal maps are the 50th percentile, with land subsidence in the future maps.';
   }

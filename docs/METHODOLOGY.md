@@ -174,7 +174,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    Coast and borders (code from 23 December 2026) are Natural Earth 1:10m (public domain, version 5.1.2), cut into
    ten-degree tiles with coordinates rounded to 1/2000 degree (about 56 m). If a tile the map needs cannot be read, the
    map draws neither and says "Coast and borders not drawn". For river and coastal flooding, a map and the table agree
-   for bands 3 to 5, because both read the same squares and bands; bands 1 and 2 come from the squares round the
+   for bands 3 to 5: for rivers because both read the same square and bands, and for coasts because the asset's own
+   square is drawn at the depth the score read (code from 29 December 2026), which can differ from that square's own
+   value (section 4, "Flood depth near the asset"). Bands 1 and 2 come from the squares round the
    asset's, which the dashed outline marks. For sea level rise
    they agree for bands 4 and 5; band 3 comes from the squares within about 1 km (dashed) and bands 1 and 2 from those
    within about 10 km (dotted). For the six climate hazards they agree in every band. On the 1 km river, coastal and sea
@@ -336,6 +338,19 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   next item allows it; coasts use Aqueduct's 1 km maps. The protection standard is held at the same return period in
   every future view, which assumes defences are raised as the hazard grows; with defences kept at today's height
   (Tiggeloven et al. 2020's no-adaptation case) future damage would be higher where floods grow (c062).
+- **The coastal depth at the asset** (code from 29 December 2026) is read from nine squares of the 1 km map: the
+  asset's own and the eight touching it. Where the own square is wet in the 1-in-100-year map, the depth at each return
+  period is the mean of the squares of the nine that are wet in that map, rounded to 0.1 m. The squares are chosen once
+  for a pathway (today, then 2030, 2050 and 2080 under one RCP), on the first of those maps where the own square is wet,
+  and kept for the later ones, so that after that first map the depth does not change only because the squares changed. A
+  map before that one reads the own square, so where the own square first turns wet in a later year the depth can jump,
+  as the neighbours join the mean that year (section 7). Where the own square is never wet, the depth is its own: water next to a dry
+  asset is not moved onto it. A square with no value at a return period counts as 0 there, and where the own square has
+  no value, a mean of 0 stays no value. The reason: next-door squares differ little in sea level, so part of a large
+  step between them is likely to be terrain error, and averaging can reduce that part. It is AFC's own rule, no
+  published study that AFC has read tests it at single sites, and section 7 gives the case against. Coastal flooding's
+  score, damage and downtime and the sea level rise score read this depth. The river depth, the protection standard and
+  the squares within 1 and 10 km are unchanged.
 - **River flood at 90 m** (JRC/CEMS v2.1.2 today, Aqueduct for the change; applies from the release that binds the tiles
   to the Worker). The rules, in order:
   0. *Reading the source.* The builder writes a depth that is missing or not a number as 0. In v2.1.2 dry land and the sea
@@ -462,7 +477,9 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   count is the sample portfolio read on the maps that ship with the server, without the 90 m river maps, whose river
   flood scores can differ at a site. At a site with mapped water under 0.5 m deep the change can turn 4 High into 3
   Medium. This happens at 3 of the 47 public coastal benchmark sites, and at all three the map reads shallower than AFC's
-  checks give (section 7). The rise itself is still counted: the future coastal flood maps include it, and coastal
+  checks give (section 7). The counts in this paragraph were made on 26 December 2026. With the coastal depth rule of 29
+  December 2026 (section 4) the indicator also sets the score alone in six 2030 views at Jakarta, a sample site (5 Very
+  high if counted, 4 High as scored). The rise itself is still counted: the future coastal flood maps include it, and coastal
   flooding is scored on them. What leaves the overall score is the sign that the mapped flood area is within about 10 km,
   which coastal flooding does not use. A lower overall score is not a finding that the site is safer from the sea: the
   coastal flood map can miss low built-up coasts, a wet square can be too shallow, and a coastal city sinking faster than
@@ -942,14 +959,14 @@ Houston and Phoenix rows are on the 1 km river map; both sites are dry on the 90
 | | | 2050 | 0.030 | 0.24 | 0 | 1.67 | 57 |
 | Phoenix warehouse, river, 1 km | 1 in 500 | today | 0.071 | 0.86 | 0.68 | 1.67 | 4.99 |
 | | | 2050 | 0.100 | 0.96 | 0.91 | 1.67 | 13 |
-| Jakarta warehouse, coast, 1 km | 1 in 100 | today | 0.352 | 0.85 | 0.66 | 1.67 | 46 |
-| | | 2050 | 0.435 | 0.93 | 0.85 | 1.67 | 47 |
+| Jakarta warehouse, coast, 1 km | 1 in 100 | today | 0.278 | 0.74 | 0.43 | 1.67 | 44 |
+| | | 2050 | 0.394 | 0.89 | 0.76 | 1.67 | 47 |
 | Mumbai office, river, 90 m | 1 in 100 | today and 2050 | 0.425 | 0.92 | 0.81 | 1.67 | 3.11 |
 | Jakarta warehouse, river, 90 m | 1 in 100 | today and 2050 | 0.452 | 0.94 | 0.87 | 1.67 | 24 |
 
 - **What it shows.** Whether defences are there matters most. A raised floor matters most where the water is shallow. The
   largest effects of both are Houston's, where the 1 km map's water is shallowest. At Jakarta and Mumbai a floor 0.3 m up
-  takes off 6% to 15%. The two floor heights are Hazus's defaults for a slab (1 ft) and for fill (2 ft), which it credits to
+  takes off 6% to 26%. The two floor heights are Hazus's defaults for a slab (1 ft) and for fill (2 ft), which it credits to
   expert opinion (Table 3.11, p. 3-20), rounded.
 - **What it does not show.** It is not an error range: it says what the figure does when one assumption changes, not how
   likely the change is. No observed loss at these sites says which column is nearer the truth. The floor columns are not a
@@ -957,12 +974,14 @@ Houston and Phoenix rows are on the 1 km river map; both sites are dry on the 90
   measured curve by curve. The five floods are at four sites AFC chose; none is a home, a shop or a hospital. The other eight
   sample assets have no flood damage in these views, so there is nothing to compare. Houston and Phoenix are dry on the 90 m
   river map, so where that map is used their river damage is 0.
-- **Measured once,** in December 2026, in the build of this text; the tests do not repeat it. Two effects were sized
+- **Measured once,** in December 2026, in the build of this text; the tests do not repeat it. The two Jakarta coast rows,
+  and the figures in this list that rest on them, were measured again on 30 December 2026, after the change to how a
+  coastal depth is read (section 4). Two effects were sized
   elsewhere, with no observed loss to judge them either. (1) In a study of flood insurance claims for Florida homes, each
   extra storey goes with about 9 to 10 points of the building's value less damage, with depth measured from the building's
   floor (Avanzi et al. 2026, Table C.1; a preprint, not peer reviewed, which calls these coefficients illustrative). If the
   buildings at the Houston and Phoenix rivers and the Jakarta coast were homes, and the engine's curve stood for one
-  storey, taking 9 points off would cut the figures they would then have today, with defences, by 23% to 30%. It is not a
+  storey, taking 9 points off would cut the figures they would then have today, with defences, by 23% to 31%. It is not a
   cut to the figures in the table, which are not for homes. (2) Keeping JRC's North America damage at 0 m
   would not change Houston's or Phoenix's figure today, with defences.
 
@@ -1007,7 +1026,7 @@ Against known history:
 | Houston (Ship Channel) | 0.15 a year (7 storms): High | Alicia 1983 to Beryl 2024; Harvey 2017 correctly out (its hurricane-force winds stayed near Rockport) | Consistent |
 | Manila (Makati) | Hurricane-force 0.35 a year, major 0.11: Very high | 15 typhoons at 64 kt or more within 100 km 1980-2024, including Xangsane 2006, Rammasun 2014 and Goni 2020 | Consistent |
 | Phoenix | 141 days above 35 C today, 169 by 2050 (SSP5-8.5): Very high heat | Phoenix averages over 100 days a year at 100 F (37.8 C) or more | Consistent |
-| Jakarta (Tanjung Priok) | Coastal 1.3 m today, 2.0 m by 2050 (SSP5-8.5); damage 0.352% a year today and 0.435% in 2050 once protection applies (16% and 21% without) | Tidal flooding and subsidence of several cm a year are well documented. The damage rests on one 100-year standard in FLOPROS | Depth: fits the record of tidal flooding. Damage: not checked |
+| Jakarta (Tanjung Priok) | Coastal 0.9 m today, 1.6 m by 2050 (SSP5-8.5), each a mean of the wet squares round the site (section 4); damage 0.278% a year today and 0.394% in 2050 once protection applies (12% and 19% without) | Tidal flooding and subsidence of several cm a year are well documented. The damage rests on one 100-year standard in FLOPROS | Depth: wet, which fits the record of tidal flooding; this check holds no observed depth, so 0.9 m is not tested. Damage: not checked |
 | Santa Rosa (Fountaingrove) | 1% of the land burns a year: Medium | Tubbs fire 2017 and Glass fire 2020 burnt Fountaingrove | Consistent, arguably low |
 
 The test suite (`test/unit.mjs`) pins a few scores of the 12-asset sample portfolio on five continents (Europe, North
@@ -1071,6 +1090,21 @@ STORM winds, not from these layers.
   storm tide levels (COAST-RP, Dullaart et al. 2021). Two others named here before are out. A Low Elevation Coastal Zone, land under
   10 m, would flag Wilmington City Hall, which stands at 6.1 m. The AR6 sea level medians are already in the engine, and they hold
   no storm level and no terrain.
+- **The coastal depth at a wet square is a mean of its neighbourhood, and it can be wrong either way** (code from 29
+  December 2026; section 4). Averaging can reduce the part of a terrain error that differs from square to square, not the
+  part that neighbours share (MERIT reads 2.56 m too high on built-up land on average; Pronk et al. 2024, Table 6). It also
+  averages away real differences in the ground: on a real bank, bluff or raised quay the mean is wrong. Only wet squares
+  are averaged, so next to low ground it leans deep. The depth can also jump where the rule first acts. A site whose own
+  square is dry reads 0, and once that square is wet, even by 0.1 m, the site reads the mean of it and the wet squares
+  round it. So a small change in one square, between two years or between two sites next to each other, can bring a large
+  step in depth. AFC chose the rule from six fixed rules on the public coastal cases of its benchmark, the same cases that
+  score it, which flatters it. Two more of 54 cases pass (29 against 27): three newly
+  pass, and one, in England, newly fails at 0.5 m against at least 0.6 m. At the Norway check where the map reads wet
+  against the official level, it now reads deeper (0.7 m against 0.5 m). Every "expect no water" check that passes is on
+  a dry square, which the rule does not touch, so those checks cannot show that it reads too deep. A check on a lower
+  bound passes at any depth above it, so a gain shows that a site is no longer too dry, not that the depth is right. At
+  the sample sites only Jakarta changes: today's 1-in-100-year depth goes from 1.3 to 0.9 m. The tables in "Coastal
+  checks", at the end of this section, were read before this change.
 - **Today's hot days can read low.** The count of days above 35 C is the median of CMIP6 models for 1995-2014 on 0.25 degree
   squares (World Bank CCKP). It is not a station record, and it can be lower than a station in the square. Rasmussen (2026,
   Table 4) compares ERA5, a reanalysis of similar resolution, with the station at Mumbai airport: ERA5 gives no days above
@@ -1529,6 +1563,8 @@ STORM winds, not from these layers.
 
 ### Coastal checks (26 December 2026)
 
+The engine's depths in these two tables are the values of the site's own square, read on 26 December 2026. Since 29 December 2026 a site on a wet square reads the mean of the wet squares round it (section 4), so some of them differ.
+
 **Eight sites in England.** The Environment Agency's 1-in-100-year extreme sea level at a point on or near the coast (Environment Agency 2019), less the ground height from its 1 m lidar (Environment Agency 2022), beside the engine's 1-in-100-year depth today. "Level point" is the Agency's own number for the point, which lies 2 to 5 km from the site. Levels and ground were read on 24 December 2026, the engine on 26 December 2026.
 
 | Site | Lat, lon | Level point | Level, 1 in 100 (m above Ordnance Datum) | Ground (m above Ordnance Datum) | Depth from the Agency's level (m) | Engine, today (m) | Difference (m) |
@@ -1604,7 +1640,7 @@ Today uses each dataset's baseline (flood maps: JRC 90 m river maps (GloFAS v4 r
 | Hazard | Type | What is measured | 1 Very low | 2 Low | 3 Medium | 4 High | 5 Very high | Impact | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **River flooding** | acute | Depth of a 1-in-100-year (1% a year) river flood at the asset, 90 m grid (1 km where the 90 m map is not used) | Not in the mapped flood area and none within about 1 km (smaller rivers and streams are not mapped) | Flood area within about 1 km | Up to 0.5 m deep | 0.5 to 1.5 m deep | 1.5 m or deeper | Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the local flood protection standard (FLOPROS); downtime from FEMA Hazus restoration times | JRC/CEMS global river flood hazard maps v2.1.2 (90 m, present climate) where the 90 m map is used, else WRI Aqueduct Floods v2 (1980 baseline); change to 2030, 2050 and 2080 under RCP4.5 and RCP8.5 from WRI Aqueduct Floods v2, median of five climate models |
-| **Coastal flooding** | acute | Depth of a 1-in-100-year (1% a year) coastal flood at the asset, 1 km grid | Not in the mapped flood area and none within about 1 km (the 1 km map can miss low built-up coasts) | Flood area within about 1 km | Up to 0.5 m deep | 0.5 to 1.5 m deep | 1.5 m or deeper | Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the coastal protection standard where FLOPROS gives one (design or policy layers, for the area or within 0.75 degree; otherwise none); the figure without defences is in the card's asset detail, the Excel Impacts sheet and the coastal flood PDF; downtime from FEMA Hazus restoration times | WRI Aqueduct Floods v2: present-day sea level; 2030, 2050 and 2080 under RCP4.5 and RCP8.5 with median sea level rise and land subsidence |
+| **Coastal flooding** | acute | Depth of a 1-in-100-year (1% a year) coastal flood at the asset, 1 km grid, read from the asset's square and those touching it | Not in the mapped flood area and none within about 1 km (the 1 km map can miss low built-up coasts) | Flood area within about 1 km | Up to 0.5 m deep | 0.5 to 1.5 m deep | 1.5 m or deeper | Expected annual damage from depths at return periods of 2 to 1000 years (JRC depth-damage curves), after the coastal protection standard where FLOPROS gives one (design or policy layers, for the area or within 0.75 degree; otherwise none); the figure without defences is in the card's asset detail, the Excel Impacts sheet and the coastal flood PDF; downtime from FEMA Hazus restoration times | WRI Aqueduct Floods v2: present-day sea level; 2030, 2050 and 2080 under RCP4.5 and RCP8.5 with median sea level rise and land subsidence |
 | **Tropical cyclones** | acute | How often tropical cyclones passed within 100 km, 1980 to 2024 | Less than 1 tropical storm in 50 years | Tropical storms (34 kt+) at least once in 50 years | Hurricane-force (64 kt+) once in 33 years or more, or tropical storms every 5 years | Hurricane-force once in 10 years or more, or a major storm (96 kt+) once in 50 | Hurricane-force once in 4 years or more, or a major storm once in 20 | Expected annual damage from STORM wind speeds at return periods of 10 to 1000 years and the Emanuel wind damage curve with Eberenz et al. regional calibration; downtime from FEMA Hazus hurricane recovery times | NOAA IBTrACS v04r01 best tracks, 1980 to 2024 (score); STORM synthetic cyclone winds (damage), future winds scaled from STORM's high-emissions 2015-2050 run by global warming, up to STORM's own change and held there |
 | **Wildfire** | acute | Average share of the land within about 25 km (the 2 x 2 GFED5 0.25 degree cells round the square, about 0.5 degree) burnt each year by non-agricultural fires, 2001 to 2020 | Almost no fire recorded | 0.05% to 0.5% a year, or fires in 8 of 20 years | 0.5% to 1.5% a year | 1.5% to 5% a year | 5% a year or more | Expected annual damage = chance of burning a year x 11% loss given fire (an AFC screening assumption). The chance is the burnt share of the land within about 25 km, damped where people live densely (x 1 / (1 + people per km2 / 300)), and scaled in future by the change in fire weather days (capped at 3 times); downtime from the Hazus recovery curve | GFED5 burned area (Chen et al. 2023); fire weather days from the Canadian Fire Weather Index in 14-16 CMIP6 models (Quilcaille et al. 2023). Future scores go up one band where fire weather days rise by half or more |
 | **Extreme heat** | acute | Days a year above 35 C, or with a heat index of 39 C or more (humid heat), whichever is higher | Fewer than 2 days | 2 to 9 days | 10 to 29 days | 30 to 59 days | 60 days or more | Working days lost a year from the Foster et al. (2021) work capacity curve, which AFC uses for moderate work and shifts for light and heavy work, leaving out work in air-conditioned space | World Bank Climate Change Knowledge Portal, CMIP6 ensemble median (0.25 degree); CMIP5 days above 35 and 40 C from the IPCC AR6 Atlas for RCPs |
@@ -1627,7 +1663,7 @@ Value at risk: expected annual damage x asset value, plus operations lost x annu
 - Each asset is a single point. Flood maps are on a 90 m grid for rivers (1 km where it is not used) and a 1 km grid for coasts, and climate indicators on a 25 km grid, so local features (defences, drainage, ground levels, building design) are not represented.
 - River and coastal flood maps show depths without local defences, and the flood scores use those depths. FLOPROS protection standards lower only the flood damage, downtime, days affected and value at risk: for rivers, the recorded design or policy standard, else in most places one modelled from national income and flood risk; for coasts, the higher of the recorded design and policy standards, each at the top of its published range, else the highest among the nearest recorded areas within 0.75 degree (about 80 km), else none (which can mean no record rather than no defences). On coasts, taking the top of the range, the higher standard and the highest neighbour each lean towards lower damage. Surface water (pluvial) flooding and groundwater are not included, so an asset outside the mapped flood areas can still flood. In every future view the protection standard stays at today's return period, which assumes defences are raised as floods grow; where floods grow, defences kept at today's height would give higher future damage than shown. Damage counts nothing up to the protection standard and the full mapped depth beyond it, so an overtopped defence that still holds back water is counted as absent. A preprint finds that, against a hydraulic model, this overstates flooding, most just above the design level (Lasch et al. 2026: mainly flooded urban area, not damage). For rivers in Europe FLOPROS can be optimistic, which would make damage too low: it gives 100 years for England outside London, while the Environment Agency's own standards for England average 30 by dike length (Paprotny et al. 2025). That study's model gives damaging flooding somewhere in a region about once every 22 years on average, against 186 in FLOPROS; this is not a design standard or the chance at one site, its skill is moderate and it covers Europe only. Neither effect has been sized.
 - Small rivers and streams are not in the river flood maps. The 90 m map (JRC) models only rivers that drain more than 500 km2, and the 1 km map (WRI Aqueduct), used where the 90 m map is not, floods land only from rivers above a size threshold, so a Very low river flood score can mean the nearby river is not modelled, not that it cannot flood. For scale, a finer global model (SFINCS, 30 m terrain) found on average 42% of the observed flooded pixels in basins with an upstream area under 50 km2, against 62% at 1,000 km2 or more (Sadana et al. 2026). It includes many of these rivers and the engine's maps do not, so they are likely to find less; their own figure has not been measured. Google's Earth Engine data catalogue advises that the 1 km maps are not suitable for property-level flood mapping, for flat lowland rivers (the simplified method leaves out backwater) or for assessing the effect of bridges, levees and weirs. Where the 1 km river map has no value at a point (on water or at the shore) and no flood is mapped within about 1 km, the river score is Very low by default and its text says there is no river flood data. Today's river map and the future river maps come from different model runs, so a change from Today to a future view mixes the change of run with the change in climate, and a fall is not to be read as less risk from the climate. Where a future view reads lower in depth, score or damage (to 3 decimals of a percent), the asset's detail in the card, the CSV and Excel files and the hazard PDFs say so. Global river flood maps often disagree on where floods reach, so another map may differ here: check the national or local flood map.
-- Coastal flood maps use modelled extreme sea levels on a global 1 km terrain model and leave out waves. Today's coastal map includes no land subsidence; the 2030, 2050 and 2080 maps add subsidence modelled from groundwater extraction, not measured, so a coastal city sinking faster than modelled can flood sooner and deeper than shown. A Very low coastal flood score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km, or has no value there, as over water. It does not mean that the site cannot flood. The map is dry at points in Miami, Galveston, Annapolis and Norfolk that FEMA's flood map puts in the 1% a year flood area (Zone AE). A wet square can also be too shallow: at some places on the English coast it reads about 2 m or more below the depth that the Environment Agency's 1-in-100-year sea level gives at the same ground height. A mapped depth of more than 1 cm and under 15 cm is stored as 0.1 m and scores Medium. Section 7 of AFC's methodology lists the points checked. The cause is not known. The sea level rise score reads the same map. Check the national or local flood map.
+- Coastal flood maps use modelled extreme sea levels on a global 1 km terrain model and leave out waves. Today's coastal map includes no land subsidence; the 2030, 2050 and 2080 maps add subsidence modelled from groundwater extraction, not measured, so a coastal city sinking faster than modelled can flood sooner and deeper than shown. A Very low coastal flood score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km, or has no value there, as over water. It does not mean that the site cannot flood. The map is dry at points in Miami, Galveston, Annapolis and Norfolk that FEMA's flood map puts in the 1% a year flood area (Zone AE). A wet square can also be too shallow: at some places on the English coast it reads about 2 m or more below the depth that the Environment Agency's 1-in-100-year sea level gives at the same ground height. A mapped depth of more than 1 cm and under 15 cm is stored as 0.1 m. A depth read as 0.1 m scores Medium, but deeper water in the squares touching the asset's can make the score higher. Section 7 of AFC's methodology lists the points checked. The cause is not known. The sea level rise score reads the same map. Where the asset's square is wet in the 1-in-100-year map, the depth read at the asset is the mean of the wet squares among it and the eight touching it. Check the national or local flood map.
 - The local sea level rise figure is the median of the IPCC AR6 projections. It includes long-term land motion as one constant rate at each place, estimated from tide gauges, so fast local sinking, for example where groundwater is pumped, can be missing and the rise there can be greater than shown. The sea level rise score does not use this figure: it comes from the coastal flood maps, whose subsidence is modelled separately. The figure is a smoothed value from a 1 degree grid, so it need not equal the IPCC's value at the nearest tide gauge. The coastal flood maps were made with an earlier sea level projection, as their method paper describes, so the mapped depth does not follow from this figure. The metres do not show how much more often an extreme sea level will be reached; how much high waters vary there matters too.
 - Wind covers tropical cyclones only. Extratropical windstorms, such as the European winter storms that are a major cause of insurance losses, are not modelled, so a Very low tropical cyclone score says nothing about wind risk in Europe or at other high latitudes.
 - Climate projections are the median of the model ensemble; individual models and years vary widely around it.

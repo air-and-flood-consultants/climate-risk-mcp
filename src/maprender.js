@@ -545,6 +545,7 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
   if (grid === "clim" && !win.views?.[view]) throw new TypeError(`The window was not scored for view "${view}"`);
   const f = mapFrame(win), n = win.n, half = (n - 1) / 2, rowH = BOX / n, colW = f.wbox / n;
   const sea = hazard === "sea_level_rise", fine = hazard === "river_flood" && !!win.mask;   // fine: the 90 m river window (c053)
+  const coast = grid !== "clim" && hazard !== "river_flood";   // a coast: the asset's square holds the depth the score read (c283)
   const X = (lon_) => BOX / 2 + (lon_ - f.lonC) * f.kx, Y = (lat_) => (f.north - lat_) * f.k;
   const rows = grid === "clim" ? win.rows : GRIDS[fine ? "flood-jrc" : "flood"].rows;
   const rowOk = (i) => win.r0 + i >= 0 && win.r0 + i < rows;                         // rows outside the grid are left out
@@ -643,20 +644,22 @@ export function hazardMapDraw(win, lines, { lat, lon, hazard, view, name, riverM
       `Depths today: Baugh et al. (2024), JRC, Copernicus Emergency Management Service, CC BY 4.0 (${CC_BY}), modified. Change: WRI Aqueduct Floods v2, CC BY 4.0. ` +
       "Changed by AFC: 1-in-100-year depths in tenths of a metre."
     : (sea ?"Each square is about 1 km. Bands 4 and 5 are squares in the 1-in-100-year coastal flood area once sea level rise is added; the score also looks at the squares within about 1 km (band 3) and about 10 km (band 2). "
+      : coast ? "Each square is about 1 km. The score uses a depth read from the asset's square and those touching it, and the squares within about 1 km. "
       : "Each square is about 1 km. The score uses the square the asset is in and the squares within about 1 km. ") +
+      (coast ? "The asset's square is drawn at the depth the score read. " : "") +
       `Flood depths: WRI Aqueduct Floods v2, CC BY 4.0 (${CC_BY}). Changed by AFC: 1-in-100-year depths on a 30 arc-second grid, in tenths of a metre; future river maps are the median of five climate models; coastal maps are the 50th percentile, with land subsidence in the future maps.`;
   const water = fine ? waterWords(win) : "";                                          // a 90 m asset on the river (rule 4)
   let ownLine;
   if (grid === "clim") {
     const tip = cellTip(win, half * n + half, view, { bands: BAND_NAMES, view: h.label });
     ownLine = tip ? `This asset's square: ${tip}` : "This asset's square has no score in this view";
-  } else if (own === 0) ownLine = `This asset's square is dry in this view${water}`;
+  } else if (own === 0) ownLine = coast ? "No flood depth is read at this asset in this view" : `This asset's square is dry in this view${water}`;
   else if (own === 255) ownLine = "This asset's square is sea or has no data in this view";
   else {
     const what = hazard === "river_flood" ? "river" : "coastal";
     let tip = floodTip(own, what, h.label, fine ? river90Label(win, view, h.year) : floodMapLabel(win.views[view].layer, what, h.year));
     if (sea) { const b = own >= win.slr_bands_dm[1] ? 5 : 4; tip = `${BANDS[b].label} (${hz.bands[b - 1]}): ${tip}`; }
-    ownLine = `This asset's square: ${tip}${water}`;
+    ownLine = `${coast ? "Depth read at this asset" : "This asset's square"}: ${tip}${water}`;
   }
   const viewNotes = (grid === "clim" ? win.notes[view] : win.views[view].notes) || [];
   const note = [caption, ownLine];

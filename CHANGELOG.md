@@ -37,6 +37,31 @@ Damage from wind and fire does not change.
   Before, every asset in such a file was screened as an office, "no type given". Its figures can now go up or down, as its
   class does. Operations lost after wind or fire rise by up to 50 times where the type is a home.
 - Tests: `test/unit/c306-type-names.test.mjs`. The pinned list of column names in the `c196` test gains two.
+### Changed: a coastal depth at a wet square is the mean of the wet squares round it (c283)
+
+**Warning: coastal depths can move, up or down, for any asset whose own 1 km square is wet in the 1-in-100-year coastal
+map.** Coastal flood score, damage, downtime, value at risk, the 1-in-100 and 1-in-200 event damage and the sea level rise
+bands 4 and 5 can move with them. An asset whose own square is dry in every view does not change. River flooding and every
+other hazard do not change.
+
+- **What changed.** The depth is now the mean of the wet squares among nine: the asset's own and the eight touching it.
+  The squares are chosen once for a pathway and kept for the later years (METHODOLOGY section 4). Before, it was the own
+  square's value.
+- **At the 12 sample sites only Jakarta changes.** Today the 1-in-100-year coastal depth falls from 1.3 to 0.9 m, expected
+  annual coastal damage from 0.35% to 0.28% of value, downtime from 6.7 to 4.9 days a year and the 1-in-200 event damage
+  from 35% to 27%. In the six 2030 views its coastal flood score and overall score fall from 5 to 4. Its 2050 and 2100
+  depths are 0.3 to 0.4 m lower and the score stays 5.
+- **On AFC's public coastal benchmark** 29 of 54 checks pass, against 27. The depth moved at 13 sites, by between 0.4 m
+  shallower and 1.1 m deeper. One check that passed now fails, by 0.1 m.
+- **The words** say how the depth is read: the coastal measure, the line about the asset's square and the caption on the
+  coastal and sea level maps and in the card, the coastal limit, the ZIP's README, README and METHODOLOGY (sections 2, 4,
+  5 and 7). The asset's own square on those maps is drawn at the depth the score read. The coastal limit no longer says
+  that a mapped depth stored as 0.1 m scores Medium. It says that a depth read as 0.1 m scores Medium, and that deeper water
+  in the squares touching the asset's can make the score higher.
+- **METHODOLOGY's Jakarta coast figures were read again** on 30 December 2026: the two rows of the flood assumptions
+  table and the text under it (section 5), and the check against known history (section 6).
+- METHODOLOGY section 7 gives the case against the rule, including that the depth can jump where the rule first acts.
+- Tests: `test/unit/c283-coastal-reading.test.mjs`. Pinned figures for Jakarta move in the c085 and c243 tests.
 
 ### Documented: how the yearly cyclone damage is summed, and which of two published fits it uses (c301)
 
