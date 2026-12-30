@@ -630,7 +630,10 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   environmental constraints" (p. 169), and its survey asked how long it was until operations resumed without any (Table
   A1, p. 182), so a company can be open and still restricted. The median reported was over 100 days for companies of up
   to 49 people (p. 171). The study's model puts the median at about 210 days where the water was over 2 m deep and the
-  company had taken no precautions (p. 176). At 2 m the engine gives an office 562 days and a shop or warehouse 669,
+  company had taken no precautions (p. 176). By the survey's question the restriction time seems to be counted from the
+  flood, so the restriction and the interruption should not be added (Table A1, p. 182). Medium-sized companies (50 to
+  249 people) reported much shorter restrictions: their median was well below that of the smaller companies, and most
+  answers were under 100 days (p. 171). At 2 m the engine gives an office 562 days and a shop or warehouse 669,
   short of a total loss; after recapture, 56 and 87 of those days count as lost. From 2.4 m it gives all three its
   24-month cap, 730 days. In the Netherlands, households with flood damage put the repair of their home at a median of
   nine months, some of it still a forecast (Endendijk et al. 2023, section 3.4, p. 14). The engine gives a home 380 days
@@ -722,6 +725,13 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
      the whole curves, which differ in shape: against the published heavy curve the engine's loses more at WBGT 32.8 C
      (61% against 53%) and less at 37.9 C (80% against 90%). At WBGT 32.8 C the engine's share lost is 37% for light
      work, 46% for moderate and 61% for heavy.
+
+     The choice of curve matters. With the HOTHAPS curves, another published family (as printed in Romanovska et al.
+     2026, p. 13, a preprint), in place of the engine's at AFC's 12 sample assets, at least half of the heat losses in
+     the result (working days and share of hours, today and in every future view) were about 75% lower or more (December
+     2026). Where most hot days are above 40 C, or above 35 C for heavy work, the HOTHAPS loss can be the higher. This
+     compares two sets of curves with each other, not with measured output. No benchmark case scores lost work, so AFC
+     does not know which is nearer the truth.
 
      The share lost is capped at 90%, a limit AFC took from earlier studies (L. A. Parsons et al. 2021 describe it);
      no WBGT the two chains produce reaches it.
@@ -858,10 +868,10 @@ keeps its values equal to the code.
   1-minute wind; column (b) is the paper's other fit ("The paper's two fits", below). The engine follows the list in
   eight of the nine. The full result gives each asset's `wind_region` and `v_half`.
   - *As the paper lists them:* NA2 (United States and Canada, 89.2 m/s); NI (North Indian Ocean, with the Middle East,
-    Central Asia and the Horn of Africa, Somalia and Djibouti among them (Somaliland, which the map draws without a
-    country code, counts as Somalia), 70.8); SI (South Indian Ocean, 52.4: Madagascar, Mozambique, Mauritius, Comoros,
-    South Africa, Tanzania, Malawi, Zimbabwe, Eswatini, DR Congo and Mali); WP2 (Philippines, 188.4); WP3 (mainland
-    China, 112.8); WP4 (Hong Kong, Japan, South Korea, Macao and Taiwan, 190.5). WP1 holds the paper's six countries
+    Central Asia and the Horn of Africa, Somalia and Djibouti among them, 70.8); SI (South Indian Ocean, 52.4:
+    Madagascar, Mozambique, Mauritius, Comoros, South Africa, Tanzania, Malawi, Zimbabwe, Eswatini, DR Congo and Mali);
+    WP2 (Philippines, 188.4); WP3 (mainland China, 112.8); WP4 (Hong Kong, Japan, South Korea, Macao and Taiwan, 190.5).
+    Somaliland, which the map draws without a country code, counts as Somalia. WP1 holds the paper's six countries
     (Cambodia, Indonesia, Laos, Malaysia, Thailand and Vietnam, 66.4). OC holds the paper's 26 places of Oceania (64.1),
     Australia, New Zealand, Papua New Guinea and Timor-Leste among them. One exception is AFC's choice: Mayotte, which the
     table does not list, takes SI (next point), also where the country given or found is France, by a latitude and
@@ -912,12 +922,12 @@ keeps its values equal to the code.
 - **Why Mayotte and Reunion differ (AFC's check, one event for each island).** Cyclones Chido (Mayotte, 14 December 2024)
   and Garance (Reunion, 28 February 2025) brought gusts of 226 and 213 km/h to the two airports (Meteo Paris;
   Meteo-France). At a 10-minute wind of 43 m/s the SI curve gives a loss of about 40% of value and the global fit about 2%.
-  The reported cost was about 90% of a year's GDP on Mayotte (about EUR 3.5 billion, the overseas minister, 3 February
-  2025) and about 4% on Reunion (EUR 905 million for every place the storm hit, Aon as cited by Wikipedia), against
-  Insee's provisional GDP for 2024. If buildings and equipment are worth one to four times GDP, which is AFC's assumption,
-  the loss was about 20 to 90% of value on Mayotte, where the SI curve is the closer, and 1 to 4% on Reunion, where the
-  global fit is. The winds are not measured alike: Reunion's is an estimate for the storm, Mayotte's a station reading,
-  and estimates for the storm at Mayotte are higher.
+  The reported cost was about 90% of a year's GDP on Mayotte (about EUR 3.5 billion, the overseas minister, as reported
+  by RCI, 3 February 2025) and about 4% on Reunion (EUR 905 million for every place the storm hit, Aon as cited by
+  Wikipedia), against Insee's provisional GDP for 2024. If buildings and equipment are worth one to four times GDP,
+  which is AFC's assumption, the loss was about 20 to 90% of value on Mayotte, where the SI curve is the closer, and 1 to
+  4% on Reunion, where the global fit is. The winds are not measured alike: Reunion's is an estimate for the storm,
+  Mayotte's a station reading, and estimates for the storm at Mayotte are higher.
 - **How firm the regional fits are.** Some rest on few events: SI on 2 countries and 19 events, NI on 6 countries and 31
   (Table A2). The paper assigns the other countries by ocean basin. None of the 33 countries added to NI and SI on 26
   December 2026 gave an event to the fit. Inland, STORM's winds may be too high, as its authors say (Bloemendaal et al.
@@ -1093,7 +1103,7 @@ STORM winds, not from these layers.
   the United States only Jakarta is wet at its own square, and Exchange Square in Hong Kong and Marina Bay in Singapore are on dry
   squares. Two reviewed checks outside the United States, in Norway and Italy, show no flood where official levels put water
   (24 December 2026). A wet square can also be too shallow, as at several of the eight English sites in "Coastal checks", at the
-  end of this section. That section also lists 25 United States points from AFC's benchmark (26 December 2026). The map can err
+  end of this section. That section also lists 25 United States points from AFC's coastal flood benchmark (26 December 2026). The map can err
   the other way too: at one reviewed check in Norway it reads wet where the official level is below the ground (25 December 2026).
   The sea level rise score reads the same map, so it can be Very low for the same reason.
   A finer grid alone is not the cure. The Deltares Global Flood Maps, named here before as a candidate fix, were read on 23
@@ -1119,7 +1129,11 @@ STORM winds, not from these layers.
   the sample sites only Jakarta changes: today's 1-in-100-year depth goes from 1.3 to 0.9 m. The tables in "Coastal
   checks", at the end of this section, were read before this change.
 - **Today's hot days can read low.** The count of days above 35 C is the median of CMIP6 models for 1995-2014 on 0.25 degree
-  squares (World Bank CCKP). It is not a station record, and it can be lower than a station in the square. Rasmussen (2026,
+  squares (World Bank CCKP). It is not a station record, and it can be lower than a station in the square. A square of
+  that size cannot show how much warmer a built-up centre is than the rest of it, so at a dense city site the count can be
+  lower than the site's own; AFC has not measured by how much. Urbanisation affects the annual mean minimum temperature
+  more than the maximum, and this count rests on the daily maximum (Doblas-Reyes et al. 2021, Box 10.3, p. 1455).
+  Rasmussen (2026,
   Table 4) compares ERA5, a reanalysis of similar resolution, with the station at Mumbai airport: ERA5 gives no days above
   35 C, and the station does record them. The engine's square there is the one the Mumbai sample asset reads, and it also
   holds 0. That square is mostly sea: it runs from 72.625 to 72.875 E, and the city's west shore is near 72.82 E. So Mumbai
@@ -1165,15 +1179,20 @@ STORM winds, not from these layers.
   the burnt share round each 0.25 degree square (GFED5, 2001 to 2020, the mean of four cells) x 11% x the homes in
   the square, damped for population density as in section 4. Homes are people divided by 2.5, AFC's assumption. In
   the Midwest, Northeast and Southeast together the formula gives about 31 times the record
-  (the value of 12,876 homes a year against 417 structures destroyed). In the Southwest and Northwest it gives about
+  (the value of 12,876 homes a year against 417 structures destroyed a year). In the Southwest and Northwest it gives about
   1.6 times (6,058 against 3,795). In the Southern Great Plains (Kansas, Oklahoma and Texas) it gives about 13 times
   (6,307 against 493), and in the Northern Great Plains about 1.6 times (200 against 126). With 2 or 3 people a home
   the east is 39 or 26 times, the Southern Great Plains 16 or 11, and the west 2.0 or 1.3. The reports miss some small
   fires, leave out structures that were damaged but not destroyed, and count structures of every kind, not only homes.
   Planned burning, which the satellite record counts and the incident reports leave out unless it escapes, is a likely
   reason for the eastern figure; AFC has not shown that it is the reason, and has not looked for the reason in the
-  Great Plains. These are sums over regions. They say nothing about the figure at any one site, and they are not a
-  factor to divide by.
+  Great Plains. Planned fires can be left out by using the United States record of unplanned fires alone (FPA FOD, third
+  edition, fires of 2001 to 2013; Short 2015). By AFC's count, the formula then gives about 7.6 times the recorded losses
+  in the Midwest, Northeast and Southeast (3,177 homes a year against 417; 9.5 or 6.4 times with 2 or 3 people a home),
+  so about three quarters of the excess there goes. The burnt area that drops out also holds farm-edge fires, unplanned
+  fires missing from that record, and errors in the satellite layer. The years differ too (the recorded losses are of
+  1999 to 2020), so this is a rough figure. These are sums over regions. They say nothing about the figure at any one
+  site, and they are not a factor to divide by.
 
   The score has a related limit. It rests on how much of the land round the site burns in a year, not on how often
   buildings burn. Fire round a site is still a hazard to a building there, but the engine does not know how often it
@@ -1578,9 +1597,9 @@ The depth from the Agency's level leans high: it carries the level inland with n
 
 Sea levels: © Environment Agency copyright and/or database right 2019. All rights reserved. Copyright Associated British Ports 2010-2014. Ground: © Environment Agency copyright and/or database right 2022. All rights reserved. Both under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 
-**25 United States coastal points from AFC's benchmark, 26 December 2026.** The engine today, beside FEMA's flood zone at the point (FEMA 2022).
+**25 United States points from AFC's coastal flood benchmark, 26 December 2026.** The engine today, beside FEMA's flood zone at the point (FEMA 2022).
 
-| Point | Lat, lon | Depth at 2, 5, 10, 25, 100 and 1,000 years (m) | Score | Nearest square wet at 1 in 100 | FEMA zone |
+| Point | Lat, lon | Depth at 2, 5, 10, 25, 100 and 1,000 years (m) | Score | Nearest square wet at 1 in 100 (from the point to the square's centre) | FEMA zone |
 | --- | --- | --- | --- | --- | --- |
 | Annapolis, City Dock | 38.9779, -76.4872 | 0 at all six | 1 | 12.95 km | AE |
 | Charleston | 32.7767, -79.9308 | 0 at all six | 1 | 4.75 km | X, 0.2% a year |
@@ -1695,6 +1714,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Coffel, E. D. and Mankin, J. S. (2021) Thermal power generation is disadvantaged in a warming world. *Environmental Research Letters* 16, 024043. doi:10.1088/1748-9326/abd4a8.
 - Cunningham, C. X. et al. (2025) Climate-linked escalation of societally disastrous wildfires. *Science*. doi:10.1126/science.adr5127.
 - Dijkstra, L. et al. (2021) Applying the Degree of Urbanisation to the globe: A new harmonised definition reveals a different picture of global urbanisation. *Journal of Urban Economics* 125, 103312. doi:10.1016/j.jue.2020.103312.
+- Doblas-Reyes, F. J. et al. (2021) Linking Global to Regional Climate Change. In: *Climate Change 2021: The Physical Science Basis* (IPCC AR6 WG1), Chapter 10, 1363-1512. Cambridge University Press. doi:10.1017/9781009157896.012.
 - Dottori, F., Salamon, P., Bianchi, A., Alfieri, L., Hirpa, F. A. and Feyen, L. (2016) Development and evaluation of a framework for global flood hazard mapping. *Advances in Water Resources* 94, 87-102. doi:10.1016/j.advwatres.2016.05.002. The method paper of version 1 of the JRC maps; version 2 is not yet published (its paper is "under preparation", README R01).
 - Dullaart, J. C. M. et al. (2021) Accounting for tropical cyclones more than doubles the global population exposed to low-probability coastal flooding. *Communications Earth & Environment* 2, 135. doi:10.1038/s43247-021-00204-9.
 - Eberenz, S., Stocker, D., Röösli, T. and Bresch, D. N. (2020) Asset exposure data for global physical risk assessment. *Earth System Science Data* 12, 817-833. doi:10.5194/essd-12-817-2020.
@@ -1719,8 +1739,10 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - HM Treasury (2026) Green Book Discount Rate Review: HM Treasury response, Box 1.A (updated 28 October 2026). https://www.gov.uk/government/publications/green-book-discount-rate-review-2026/green-book-discount-rate-review-hm-treasury-response. Crown copyright, Open Government Licence v3.0.
 - HM Treasury (2026) Green Book supplementary guidance: discounting. HM Treasury, October 2026, ISBN 978-1-918417-98-2. https://www.gov.uk/government/publications/green-book-supplementary-guidance-discounting. Chapter 3 (paragraphs 3.8, 3.9 and 3.12) and Annex A (Discount factors), the factors for years 0 to 125. Crown copyright, Open Government Licence v3.0.
 - Huizinga, J., de Moel, H. and Szewczyk, W. (2017) Global flood depth-damage functions. JRC Technical Report, European Commission. doi:10.2760/16510.
+- Insee (2026) Coup de frein en 2024 pour l'économie de Mayotte, avec une croissance du PIB de 5,8 %. *Insee Flash Mayotte* 218, November 2026 (GDP of 2024, provisional; read 28 December 2026). https://www.insee.fr/fr/statistiques/9125264.
+- Insee (2026) L'essentiel sur… La Réunion, 20 October 2026 (GDP of 2024, provisional; read 28 December 2026). https://www.insee.fr/fr/statistiques/4482473.
 - JRC (2017) Global flood depth-damage functions: database, `copy_of_global_flood_depth-damage_functions__30102017.xlsx`. JRC Publications Repository, record JRC105688. https://publications.jrc.ec.europa.eu/repository/bitstream/JRC105688/copy_of_global_flood_depth-damage_functions__30102017.xlsx. The source of the flood curve points; read by AFC in December 2026 and checked against the CLIMADA Petals and OS-Climate physrisk copies (section 5).
-- Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629.
+- Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629. doi:10.1038/s41597-022-01739-y.
 - ISO/IEC 29500-1, sections 18.8.30 and 18.8.31, on the text of a spreadsheet's number formats, as printed in Microsoft's Open XML SDK pages (first edition, 2008; read 27 December 2026). https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformat and https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformats?view=openxml-3.0.1.
 - Iturbide, M. et al. (2020) An update of IPCC climate reference regions for subcontinental analysis of climate model data: definition and aggregated datasets. *Earth System Science Data* 12, 2959-2970. doi:10.5194/essd-12-2959-2020.
 - Kahana, R. et al. (2024) Future precipitation projections for Brazil and tropical South America from a convection-permitting climate simulation. *Frontiers in Climate* 6, 1419704. doi:10.3389/fclim.2024.1419704.
@@ -1737,6 +1759,8 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Lopes, F. M., Dutra, E. and Boussetta, S. (2024) Evaluation of Daily Temperature Extremes in the ECMWF Operational Weather Forecasts and ERA5 Reanalysis. *Atmosphere* 15, 93. doi:10.3390/atmos15010093.
 - McCall, J., Macknick, J. and Hillman, D. (2016) Water-Related Power Plant Curtailments: An Overview of Incidents and Contributing Factors. National Renewable Energy Laboratory, NREL/TP-6A20-67084. doi:10.2172/1338176.
 - McConnell, K. et al. (2026) Urban areas in the United States experience substantial wildfire impacts. *Communications Earth & Environment* 7, 352. doi:10.1038/s43247-026-03336-y.
+- Meteo-France (2025) Le cyclone Garance a frappé La Réunion, 7 March 2025, updated 29 July 2026 (read 28 December 2026). https://meteofrance.com/actualites/le-cyclone-garance-a-frappe-la-reunion.
+- Meteo Paris (2024) Chido : le pire cyclone connu à Mayotte depuis un siècle, updated 14 December 2024 (read 28 December 2026). https://www.meteo-paris.com/actualites/chido-le-pire-cyclone-connu-a-mayotte-depuis-un-siecle.
 - NOAA National Centers for Environmental Information (2021) U.S. Annual/Seasonal Climate Normals (1991-2020). doi:10.25921/4ek7-fk11.
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
 - Parsons, K. (2013) Occupational health impacts of climate change: current and future ISO standards for the assessment of heat stress. *Industrial Health* 51, 86-100. doi:10.2486/indhealth.2012-0165.
@@ -1745,10 +1769,13 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Quilcaille, Y. et al. (2023) Fire weather index data under historical and shared socioeconomic pathway projections in CMIP6 from 1850 to 2100. *Earth System Science Data* 15, 2153-2177. doi:10.5194/essd-15-2153-2023. Data: doi:10.3929/ethz-b-000583391.
 - Rasmussen, D. J. (2026) Multivariate bias correction of ERA5 using in-situ observations for planning and engineering. *Environmental Research: Climate* 5, 025026. doi:10.1088/2752-5295/ae63ee.
 - Rasmussen, D. J. et al. (2022) Popular extreme sea level metrics can better communicate impacts. *Climatic Change* 170, 30. doi:10.1007/s10584-021-03288-6.
+- RCI (2025) Mayotte : le Sénat se saisit du projet de loi d'urgence pour la reconstruction, 3 February 2025 (read 28 December 2026). https://rci.fm/deuxiles/infos/Politique/Mayotte-le-Senat-se-saisit-du-projet-de-loi-durgence-pour-la-reconstruction.
+- Romanovska, P. et al. (2026) End-to-end attribution: From national emissions to heat-related work hours lost. *Research Square* preprint, not peer reviewed. doi:10.21203/rs.3.rs-12046368/v1. Cited for comparison in section 5; not used by the engine.
 - Sadana, T. et al. (2026) Validation of the open-source hydrodynamic model SFINCS on historical river floods at the global scale. *Hydrology and Earth System Sciences* 30, 5491-5519. doi:10.5194/hess-30-5491-2026.
 - Scott, J. H. et al. (2024) Wildfire Risk to Communities: Spatial datasets of landscape-wide wildfire risk components for the United States, 2nd edition. Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2. Cited for comparison in section 5; not used by the engine.
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.
 - Seneviratne, S. I. et al. (2021) Weather and Climate Extreme Events in a Changing Climate. In: *Climate Change 2021: The Physical Science Basis* (IPCC AR6 WG1), Chapter 11, 1513-1766. Cambridge University Press. doi:10.1017/9781009157896.013.
+- Short, K. C. (2015) Spatial wildfire occurrence data for the United States, 1992-2013 (FPA_FOD_20150523), 3rd edition. Forest Service Research Data Archive. doi:10.2737/RDS-2013-0009.3. Used for one comparison in section 7; not used by the engine.
 - SIX Group (2026) ISO 4217 list one, published 17 September 2026 (read 26 December 2026). https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml.
 - Tiggeloven, T. et al. (2020) Global-scale benefit-cost analysis of coastal flood adaptation to different flood risk drivers using structural measures. *Natural Hazards and Earth System Sciences* 20, 1025-1044. doi:10.5194/nhess-20-1025-2020.
 - Trigg, M. A. et al. (2016) The credibility challenge for global fluvial flood risk analysis. *Environmental Research Letters* 11, 094014. doi:10.1088/1748-9326/11/9/094014.
@@ -1760,6 +1787,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Ward, P. J. et al. (2013) Assessing flood risk at the global scale: model setup, results, and sensitivity. *Environmental Research Letters* 8, 044019. doi:10.1088/1748-9326/8/4/044019.
 - Ward, P. J. et al. (2020) Aqueduct Floods Methodology. World Resources Institute technical note. https://www.wri.org/research/aqueduct-floods-methodology.
 - Wikipedia, "Currency symbol" (read 26 and 27 December 2026). https://en.wikipedia.org/wiki/Currency_symbol. "Dollar sign" (read 27 December 2026). https://en.wikipedia.org/wiki/Dollar_sign. "Surinamese dollar" (read 27 December 2026). https://en.wikipedia.org/wiki/Surinamese_dollar.
+- Wikipedia, "Cyclone Garance" (read 28 December 2026). https://en.wikipedia.org/wiki/Cyclone_Garance.
 - Wikipedia, "List of alternative country names" (read 28 December 2026). https://en.wikipedia.org/wiki/List_of_alternative_country_names. Names of countries that the address search reads (section 2).
 - Wing, O. E. J., Pinter, N., Bates, P. D. and Kousky, C. (2020) New insights into US flood vulnerability revealed from flood insurance big data. Nature Communications 11, 1444. doi:10.1038/s41467-020-15264-2.
 - Winsemius, H. C. et al. (2013) A framework for global river flood risk assessments. *Hydrology and Earth System Sciences* 17, 1871-1892. doi:10.5194/hess-17-1871-2013.
