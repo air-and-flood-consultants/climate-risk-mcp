@@ -64,7 +64,7 @@ eq([views, wrong, noValue], [12 * 19, [], []], "c242 samples, 19 views: a Very l
 const [, , protect, , limCoast, limSea] = METHOD.limits;
 ok(limCoast.startsWith("Coastal flood maps use modelled extreme sea levels on a global 1 km terrain model and leave out waves. Today's coastal map includes no land subsidence; the 2030, 2050 and 2080 maps add subsidence modelled from groundwater extraction, not measured, so a coastal city sinking faster than modelled can flood sooner and deeper than shown. A Very low coastal flood score means only that the 1 km map shows no 1-in-100-year flood at the point or within about 1 km, or has no value there, as over water. It does not mean that the site cannot flood. "),
   "c242 coastal limit: the text up to \"cannot flood\" is kept word for word");
-eq(missing(limCoast, ["can also be too shallow", "about 2 m or more", "under 15 cm is stored as 0.1 m and scores Medium", "is not known", "Zone AE", "The sea level rise score reads the same map", "Check the national or local flood map."]), [], "c242 coastal limit: what it says");
+eq(missing(limCoast, ["can also be too shallow", "about 2 m or more", "under 15 cm is stored as 0.1 m. A depth read as 0.1 m scores Medium, but deeper water in the squares touching the asset's can make the score higher.", "is not known", "Zone AE", "The sea level rise score reads the same map", "Check the national or local flood map."]), [], "c242 coastal limit: what it says");
 ok(!limCoast.includes("all ten") && !/\b(two|three|four|five|six|seven|eight|nine|ten|\d+) (of them|points|sites|places)\b/i.test(limCoast), "c242 coastal limit: it holds no count of sites");
 eq(missing(protect, ["the top of its published range", "the highest among the nearest recorded areas within 0.75 degree", "lean towards lower damage"]), [], "c242 protection limit: how the coastal standard is chosen");
 eq(present(protect, ["the highest one recorded", "can only lower"]), [], "c242 protection limit: it claims neither the highest within the distance nor a certain fall");
@@ -97,7 +97,7 @@ eq(missing(checks, ["areas of minimal flood hazard", "does not mean that the poi
 eq(missing(all, ["- Environment Agency (2019) Coastal Design Sea Levels", "- Environment Agency (2022) LIDAR Composite Digital Terrain Model", "10.5194/nhess-25-2075-2025",
   "(zones read between 18 and 26 December 2026)", "(`build_flopros.py`), else none.", "source grid 1 degree, interpolated to 0.25 degree", "from a projection earlier than AR6: Tiggeloven et al. 2020, p. 1028"]), [], "c242 METHODOLOGY: the references and data rows");
 const jakarta = md.split("\n").find((l) => l.startsWith("| Jakarta (Tanjung Priok) |")) || "";
-ok(missing(jakarta, ["0.352%", "0.435%", "Damage: not checked"]).length === 0 && !jakarta.includes("Consistent"), "c242 METHODOLOGY: Jakarta's damage is given as not checked");
+ok(missing(jakarta, ["0.278%", "0.394%", "Damage: not checked"]).length === 0 && !jakarta.includes("Consistent"), "c242 METHODOLOGY: Jakarta's damage is given as not checked");
 
 // ---------------------------------------------------------------- 6. no em dash
 const entry = (read("CHANGELOG.md").split("four lines are corrected (c242)")[1] || "").split("\n### ")[0];
