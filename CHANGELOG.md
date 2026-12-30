@@ -27,6 +27,36 @@ other hazard do not change.
   table and the text under it (section 5), and the check against known history (section 6).
 - METHODOLOGY section 7 gives the case against the rule, including that the depth can jump where the rule first acts.
 - Tests: `test/unit/c283-coastal-reading.test.mjs`. Pinned figures for Jakarta move in the c085 and c243 tests.
+### Fixed: a country's name the engine did not know was only a word in the address search (c287)
+
+**Rows without coordinates can move, be placed or stop being placed, so their figures can change.** No score, band,
+curve, constant or tool definition changes.
+
+- The address search knew 63 country names. Any other was one more word to look for: the postal code `L-2983` with the
+  country `Luxembourg` was placed near Grenoble in France, with no mark. The names of the engine's country table and 60
+  more spellings now limit the search to the country. `Congo` alone stays a word.
+- **A name given alone,** with one of the countries now known: a town with no address, or an address of one part with no
+  digit. Where the country given holds only a building or a street of that name, the text is also searched with no limit,
+  and a town or district found there is used. So `Savannah` with `Georgia` stays the American city, now marked, and does
+  not go to a guest house in the country Georgia.
+- **What is not caught.** Limited to a country, the search can find something there by chance. An American street address
+  with no town, given as `Georgia`, that also fits a place in the country Georgia goes there, with no mark; so does a town
+  given alone whose name is also that of a town or district there. The same can happen with any country name now known.
+- **For every country the search can be limited to,** a match found only in another country is no longer used without a
+  mark. Where the row's town, address or state names the place, or the country column holds `Georgia`, `Ireland` or the
+  letters of an American state and the place is there, it is used and the result says "(another country)".
+- **What is lost.** Otherwise a row with a town goes to its town's centre in the country given, as before, if the town is
+  there. A row with no town, or whose match is itself a city, town or village, is not located, and the message names
+  what was found. `Rue de l'Institut Molitor` with the country `Luxembourg` and no town was placed in the Belgian
+  province of Luxembourg and is now not located. That includes a right address whose country is wrong in the file. A row
+  in one of the countries now known whose address is not found, and whose town is not in the country given, is not
+  located either: `1 Nosuch Street`, Atlanta, `Georgia` was put at the centre of Atlanta.
+- Hong Kong, Puerto Rico and other places that the address service files under another country, and names still not
+  known, are searched as a word, with no such check, as before.
+- Rows in the countries now known can need up to three searches where they needed one or two; with a state the most is
+  still four.
+- Tests: `test/unit/c287-country-names.test.mjs`. Four rows of the `c231` test now expect "(another country)". In the
+  `c284` test, `Latvia`, `Saint Lucia` and `Estonia` are now searched as countries, and `500` in `Andorra` is found.
 
 ### Documented: what the cyclone wind, the coastal maps and the heat figure do not show (c294)
 
@@ -82,8 +112,9 @@ tool definition changes, and a row with coordinates is placed by them as before.
   border that does not name the town is kept, marked. With no town column the town is read from the last part of the
   address. A row that is still not located, and was asked for its state, is now asked to check the address and the state.
 - **A street with no county of its own.** The address service can give a county for a town and not for its streets. A
-  street that was found is then kept, with no mark, where it names the town and the town's name alone means the town in
-  the county given (`High Street`, Nottingham, `Nottinghamshire`; `Church Street` and `Iron Gate`, Derby, `Derbyshire`).
+  street that was found is then kept, with no mark, where it names the town, is within 30 km of it, the town's name alone
+  means the town in the county given, and no match already found is both in the county and names the town (`High Street`,
+  Nottingham, `Nottinghamshire`; `Church Street` and `Iron Gate`, Derby, `Derbyshire`).
 - **The upload box** says what the column does, says that two letters under Country are read as a country, and gives the
   longer waiting time ("about one to five seconds each").
 - **Searches:** up to three an address, or four where a state is given.
@@ -107,10 +138,14 @@ tool definition changes, and a row with coordinates is placed by them as before.
 5. With no town column and an address of one part (a street alone), or with a postal code column, a row that was not
    located is placed at the one match in the state, whatever its town, with no mark. A row that was located is not
    replaced in this way.
-6. A match near the town in another state is kept, marked, even if the state has a street of that name in the town.
-7. A street found rightly, whose own labels do not give the state, can be replaced by another one found with the state, or
-   the row refused, where the town's name alone means a town in another state or no one place, or where two places of the
-   name in the state fit about equally well.
+6. A match near the town in another state is kept, marked, even if the state has a street of that name in the town:
+   `1 Main Street`, Nottingham, `Nottinghamshire`, keeps a cafe in Leicestershire, marked.
+7. A street found rightly, whose own labels do not give the state, can be replaced, with no mark, by another one found
+   with the state, or the row refused, where the town's name alone means a town in another state or no one place, or
+   where two places of the name in the state fit about equally well.
+8. A place found can be replaced, with no mark, by another match of the same first answer that is in the state and names
+   the town, even where the town's name alone means that town: `Premier Inn`, Nottingham, `Nottinghamshire`, moves from
+   Castle Bridge Road to a hotel in Nuthall.
 
 A column of sales regions costs one more search for each town and marks every row that a search places. So does a state in
 another language (`Bayern`), an old county, an old short form such as `Mass.`, or a cell that only repeats the country.
@@ -140,10 +175,10 @@ tool definition changes.
   not matched: the row was not located, or was put at its town's centre, marked "address not found". It is now matched,
   where the row gives the country as its two-letter code or by the English name the service uses ("St" is read as
   "Saint").
-- Still not matched: `500` with the country given as `Andorra` (as `AD` it is); a code that lost its first zero in a
-  spreadsheet (`100` for `0100`); and some codes written in full with a hyphen, as the service gives no postal code for
-  `LV-1010` or `MD-2001`. With the town given too, the service can leave the code out, as it does for Andorra la Vella,
-  The Valley, Kingstown and Road Town: such a row stays at the town's centre, marked.
+- Still not matched: a code that lost its first zero in a spreadsheet (`100` for `0100`); and some codes written in full
+  with a hyphen, as the service gives no postal code for `LV-1010` or `MD-2001`. With the town given too, the service
+  can leave the code out, as it does for Andorra la Vella, The Valley, Kingstown and Road Town: such a row stays at the
+  town's centre, marked.
 - A postal code column with no town and no country, where no code is found, now says "No postal code was found".
 - Tests: `test/unit/c284-postal-code-letters.test.mjs`. Four expected messages in the `c231` test follow the new one.
 

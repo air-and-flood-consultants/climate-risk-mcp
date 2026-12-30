@@ -20,8 +20,11 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
 1. **Locate.** Coordinates win. Otherwise the address is looked up on OpenStreetMap Nominatim (at most 25 addresses a
    screening, up to three searches each, or four where a state is given, one search a second, cached 24 hours). The search is limited to the country
    given where the service files places under that country's code. It files Hong Kong's under China and Puerto Rico's
-   under the United States, so there the country is searched as a word. Results coarser than a town are refused. The
-   rules are AFC's own (code from December 2026).
+   under the United States, so there the country is searched as a word. The country given is read from its two-letter
+   code or its English name: the names of the engine's own country table, 60 more spellings (Czech Republic, Ivory
+   Coast, Russian Federation) and the few it already knew, such as England and UAE. `Congo` alone fits two countries
+   and is searched as a word. Results coarser than a town are refused. The rules are AFC's own (code from December
+   2026).
    - **Used.** A town or city name is placed at its centre and the report says so. Where the row names a town, a street,
      house or postal code match is used only if its own address names that town, in full or in a longer form (Kingston
      upon Thames for Kingston), or it lies inside the town's box on OpenStreetMap or within 30 km of the box. If the
@@ -64,17 +67,44 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      part of the address ("100 Main Street, Portland"). A place found in another state is then replaced only by one that is
      in that town, in the state given and 30 km or more away. Where an address of one part, such as a street or a postal
      code alone, gives no one place, only the state is checked, not the town.
+   - **Found only in another country** (from 29 December 2026). Where the search is limited to a country and finds
+     nothing there, the text is searched again with no limit. A match in the country given is then taken first. A match
+     elsewhere is used, and the result says "another country", only where something else in the row speaks for it: it
+     lies in or near the row's town; its own address names the town, or a part of the row's address between commas; it
+     is in the state or region given; or the country column holds a name or letters that are also those of a part of
+     another country. Those read so are `Georgia` (the American state), `Ireland` (Northern Ireland, which the service
+     files under the United Kingdom) and the two letters of an American state. So a street that is not found in Ireland
+     and is found in Northern Ireland is used, marked, and so is one given as `DE` that is found only in Delaware. A part
+     of the address that names the country given, or has fewer than three letters, does not count. Nor does a state that
+     only repeats the country, or one given by two letters alone.
+     Otherwise a row with a town is treated as one whose address is not found: it goes to the town's centre in the
+     country given, or is not located where the town is not there. A row with no town, or whose match is itself a city,
+     town or village, is not located, and the message names the place that was found. The country of a match is the one
+     the address service files it under; the mark says only that this is not the country given, and nothing about the
+     status of any territory.
+   - **A name given alone** (from 30 December 2026). This is for the country names that the search was not limited to
+     before 29 December 2026, such as `Georgia` or `Luxembourg` (not `France` or `Ireland`, and not two letters). There
+     the text can be a town alone (the town column, or an address of one part with no digit), and the country given can
+     hold a building or a street of that name and no city, town, village, district or region. The text is then also
+     searched with no limit. A city, town, village or district found there is used, one in the country given first, and
+     checked as above; a road or a building in the country given does not come before it. Where none is found, the first
+     match stays. So `Savannah` with `Georgia` is the American city, marked, and not a guest house in the country
+     Georgia.
    - **Not caught.** The check is for a match in another part of the country. It does not catch one in a neighbouring
-     town, or in another place with the same name or a longer form of it (in another country, where the address is not
-     found in the one given), and a match that is itself a city, town or village is not checked. The centre used is that
-     of the place the town's name alone gives, which can be another place of that name. Where the town is not in the
-     country given, a row whose address is not found, or whose match does not name the town, is not located or, where
-     that country has another place of the town's name, is put there, marked "address not found": `Walgrove Avenue` in
-     Venice, given as `CA`, goes to a hamlet in Alberta. The country column is read as a country. Two letters that are a
-     country's code are searched in that country, even where they are also a state's (`CA` is Canada, `IN` is India).
-     A state's letters that are also a country's code do the same where the address is not found: Atlanta, given as `GA`
-     (Gabon), is then not located. The town is read from its own column or field only, not from the address text, except
-     to check a state (above). So read the place found.
+     town, or in another place with the same name or a longer form of it (in another country, marked "another country",
+     where the address is not found in the one given), and a match that is itself a city, town or village is not checked
+     unless it is in another country. The centre used is that of the place the town's name alone gives, which can be
+     another place of that name. Where the town is not in the country given, a row whose address is not found, or whose
+     match does not name the town, is not located or, where that country has another place of the town's name, is put
+     there, marked "address not found": `Walgrove Avenue` in Venice, given as `CA`, goes to a hamlet in Alberta. The
+     country column is read as a country. Two letters that are a country's code are searched in that country, even where
+     they are also a state's (`CA` is Canada, `IN` is India). A state's letters that are also a country's code do the
+     same where the address is not found: Atlanta, given as `GA` (Gabon), is then not located. The town is read from its
+     own column or field only, not from the address text, except to check a state or a match in another country (above).
+     Nor does it catch something in the country given that fits by chance. An American street address with no town,
+     given as `Georgia`, that also fits a place in the country Georgia goes there, with no mark; so does a town given
+     alone whose name is also that of a city, town, village, district or region there. The same can happen with any
+     country name the search now reads. So read the place found.
 
      A wrong state is followed if the town's name exists there. A county counts as wrong for a town if the address service
      does not give it for the town. That is so for an old county (Bolton with the state "Lancashire"), and for a county
@@ -86,12 +116,14 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      not located, goes to that village. And a city or district with the state's name counts as the state (Georgetown with
      the state "Washington" can be the one in Washington, D.C.).
 
-     Two limits are left where a street's labels differ from its town's. A street that was found rightly can still be
-     replaced by another one found with the state, or the row refused, where the town's name alone means a town in another
-     state or no one place, or where two places of the name in the state fit about equally well. And a street that the
-     service files in another state is kept, with no mark, where it names the town, is within 30 km of the town in the
-     state, the town's name alone means that town, and the first search gave no match in the state that names the town
-     (a street found only in Kansas City, Kansas, in a row that says Missouri).
+     Three limits are left where a street's labels differ from its town's. A street that was found rightly can still be
+     replaced, with no mark, by another one found with the state, or the row refused, where the town's name alone means a
+     town in another state or no one place, or where two places of the name in the state fit about equally well. A place
+     found can be replaced, with no mark, by another match of the same first answer that is in the state and names the
+     town, even where the town's name alone means that town. And a street that the service files in another state is
+     kept, with no mark, where it names the town, is within 30 km of the town in the state, the town's name alone means
+     that town, and the first search gave no match in the state that names the town (a street found only in Kansas City,
+     Kansas, in a row that says Missouri).
 
      With no town column a wrong place also stays, marked, where the address has no comma before its town, where the right
      place is less than 30 km from it, or where the town's name is not in the town labels of the match in the state
@@ -1427,11 +1459,11 @@ STORM winds, not from these layers.
   A column with no filled cell is not taken, but one filled cell is enough, so a `Street 1` column that is nearly empty
   is read before a full `Postal code` column, and its empty rows go to the town's centre. An address column is read
   before any of these seven names; between `Address` and `Postcode` or `Zip`, the one that stands first is read. The
-  other is named as not read. Before this change such a file was placed at the centre of its towns. Some of its rows
-  are now not located: those whose address or code is not found and whose town is a county, a road, an airport, a
-  station or a building, or is found only outside the country given; and those whose street fits several places of the
-  town's name. A street found only in another place of the town's name moves the row there, even to another country
-  (c231).
+  other is named as not read. Before this change a file whose address was only in one of these seven columns was placed
+  at the centre of its towns. Some of its rows are now not located: those whose address or code is not found and whose
+  town is a county, a road, an airport, a station or a building, or is found only outside the country given; and those
+  whose street fits several places of the town's name. A street found only in another place of the town's name moves the
+  row there, even to another country (c231), where it is now marked "another country" (c287).
   In any file, with these columns or not: where the town is not in the country given and that country has another place
   of the town's name, a row whose address is not found, or whose match does not name the town, is put there, marked
   "address not found" (`Walgrove Avenue`, Venice, `CA` was placed in Los Angeles and now goes to a hamlet in Alberta).
@@ -1637,11 +1669,13 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Tiggeloven, T. et al. (2020) Global-scale benefit-cost analysis of coastal flood adaptation to different flood risk drivers using structural measures. *Natural Hazards and Earth System Sciences* 20, 1025-1044. doi:10.5194/nhess-20-1025-2020.
 - Trigg, M. A. et al. (2016) The credibility challenge for global fluvial flood risk analysis. *Environmental Research Letters* 11, 094014. doi:10.1088/1748-9326/11/9/094014.
 - Unicode CLDR, English currency symbols: repository unicode-org/cldr-json, file `cldr-json/cldr-numbers-full/main/en/currencies.json` (read 26 December 2026). https://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-numbers-full/main/en/currencies.json.
+- United Nations Statistics Division, Standard country or area codes for statistical use (M49) (read 28 December 2026). https://unstats.un.org/unsd/methodology/m49/. Names of countries that the address search reads (section 2).
 - van Maanen, N. et al. (2025) Brief communication: Bridging the data gap: a call to enhance the representation of global coastal flood protection. *Natural Hazards and Earth System Sciences* 25, 2075-2080. doi:10.5194/nhess-25-2075-2025.
 - Vanos, J. K. et al. (2020) Simplicity lacks robustness when projecting heat-health outcomes in a changing climate. *Nature Communications* 11, 6079. doi:10.1038/s41467-020-19994-1.
 - van Vuuren, D. P. et al. (2026) The Scenario Model Intercomparison Project for CMIP7 (ScenarioMIP-CMIP7). *Geoscientific Model Development* 19, 2627-2656. doi:10.5194/gmd-19-2627-2026.
 - Ward, P. J. et al. (2020) Aqueduct Floods Methodology. World Resources Institute technical note. https://www.wri.org/research/aqueduct-floods-methodology.
 - Wikipedia, "Currency symbol" (read 26 and 27 December 2026). https://en.wikipedia.org/wiki/Currency_symbol. "Dollar sign" (read 27 December 2026). https://en.wikipedia.org/wiki/Dollar_sign. "Surinamese dollar" (read 27 December 2026). https://en.wikipedia.org/wiki/Surinamese_dollar.
+- Wikipedia, "List of alternative country names" (read 28 December 2026). https://en.wikipedia.org/wiki/List_of_alternative_country_names. Names of countries that the address search reads (section 2).
 - Wing, O. E. J., Pinter, N., Bates, P. D. and Kousky, C. (2020) New insights into US flood vulnerability revealed from flood insurance big data. Nature Communications 11, 1444. doi:10.1038/s41467-020-15264-2.
 - Winsemius, H. C. et al. (2013) A framework for global river flood risk assessments. *Hydrology and Earth System Sciences* 17, 1871-1892. doi:10.5194/hess-17-1871-2013.
 - World Bank Group, Climate Change Knowledge Portal: CMIP6 0.25 degree downscaled data, https://climateknowledgeportal.worldbank.org.

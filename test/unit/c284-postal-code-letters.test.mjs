@@ -53,8 +53,9 @@ for (const header of ["Postcode", "Postal code"]) {
   await check(row("1010", "", "LV", header), [56.958317, 24.112186, STREET, RIGA_CODE], ["1010|lv"], `1010, LV, under ${header} (worked example 1)`);
 }
 await check(row("1010", "Riga", "LV"), [56.958306, 24.112163, STREET, RIGA_CODE], ["1010, Riga|lv"], "1010, Riga, LV (worked example 2)");
-await check(row("1010", "", "Latvia"), [56.958306, 24.112163, STREET, RIGA_CODE], ["1010, Latvia|"], "1010, Latvia (worked example 3)");
-await check(row("1010", "Riga", "Latvia"), [56.958306, 24.112163, STREET, RIGA_CODE], ["1010, Riga, Latvia|"], "1010, Riga, Latvia");
+// from c287 the search knows the name Latvia, as it knows the other names of these nine countries, and is limited to the country
+await check(row("1010", "", "Latvia"), [56.958317, 24.112186, STREET, RIGA_CODE], ["1010|lv"], "1010, Latvia (worked example 3)");
+await check(row("1010", "Riga", "Latvia"), [56.958306, 24.112163, STREET, RIGA_CODE], ["1010, Riga|lv"], "1010, Riga, Latvia");
 
 // ---- the other eight countries, by their code and with no town
 for (const [code, cc, lat, lon, found] of [
@@ -67,12 +68,15 @@ for (const [code, cc, lat, lon, found] of [
   ["0100", "VC", 13.152862, -61.22409, "VC0100, Saint George, Saint Vincent and the Grenadines"],
   ["1110", "VG", 18.431729, -64.601575, "VG1110, Tortola, British Virgin Islands"],
 ]) await check(row(code, "", cc), [lat, lon, STREET, found], [`${code}|${cc.toLowerCase()}`], `${code}, ${cc}`);
+await check(row("500", "", "Andorra"), [42.496765, 1.507335, STREET, "AD500, Andorra la Vella, Andorra"], ["500|ad"], "500, Andorra (c287's worked example 4)");
+for (const country of ["St Vincent and the Grenadines", "St. Vincent and the Grenadines"]) {
+  await check(row("0100", "", country), [13.152862, -61.22409, STREET, "VC0100, Saint George, Saint Vincent and the Grenadines"], ["0100|vc"], `0100, ${country}`);
+}
 
 // ---- with a town
 const CASTRIES = [14.008265, -60.987687, STREET, "LC04 101, Castries, Saint Lucia"];
 await check(row("04 101", "Castries", "LC"), CASTRIES, ["04 101, Castries|lc", "Castries|lc"], "04 101, Castries, LC (worked example 4)");
-await check(row("04 101", "Castries", "St. Lucia"), CASTRIES, ["04 101, Castries, St. Lucia|", "Castries, St. Lucia|"], "04 101, Castries, St. Lucia",
-  { "Castries, St. Lucia|": recorded["Castries|lc"] });
+await check(row("04 101", "Castries", "St. Lucia"), CASTRIES, ["04 101, Castries|lc", "Castries|lc"], "04 101, Castries, St. Lucia");
 await check(row("2001", "Chisinau", "MD"), [47.016026, 28.84531, STREET, "MD-2001, Historical centre, Chișinău Municipality, Moldova"], ["2001, Chisinau|md"],
   "2001, Chisinau, MD: a longer form of the town");
 await check(row("11000", "Bridgetown", "BB"), [13.089252, -59.609043, STREET, "BB11000, Bridgetown, Saint Michael, Barbados"], ["11000, Bridgetown|bb"], "11000, Bridgetown, BB");
@@ -93,12 +97,11 @@ const wrong = codeMatch("LV-1011", "lv", "Latvia");
 await check(row("1010", "", "LV"), NOT_FOUND, ["1010|lv"], "other digits, no town", { "1010|lv": [wrong] });
 await check(row("1010", "Riga", "LV"), RIGA_CENTRE, ["1010, Riga|lv", "Riga|lv"], "other digits, with the town", { "1010, Riga|lv": [wrong, recorded["Riga|lv"][0]] });
 await check(row("1010", "", "EE"), NOT_FOUND, ["1010|ee", "1010, EE|"], "a match that is not in the country whose code is given", { "1010, EE|": recorded["1010|lv"] });
-await check(row("1010", "", "Estonia"), NOT_FOUND, ["1010, Estonia|"], "a match that is not in the country whose name is given", { "1010, Estonia|": recorded["1010|lv"] });
+await check(row("1010", "", "Estonia"), NOT_FOUND, ["1010|ee", "1010, Estonia|"], "a match that is not in the country whose name is given", { "1010, Estonia|": recorded["1010|lv"] });
 await check(row("1010", "", ""), noCode("1010"), ["1010|"], "no country, no town", { "1010|": recorded["1010|lv"] });
 await check(row("1010", "Riga", ""), RIGA_CENTRE, ["1010, Riga|", "Riga|"], "no country, with the town",
   { "1010, Riga|": [recorded["1010|lv"][0], recorded["Riga|lv"][0]], "Riga|": recorded["Riga|lv"] });
 await check(row("14", "", "GB"), NOT_FOUND, ["14|gb"], "letters that are not the country's: E14 for 14", { "14|gb": [codeMatch("E14", "gb", "United Kingdom")] });
-await check(row("500", "", "Andorra"), NOT_FOUND, ["500, Andorra|"], "500, Andorra: no postal code among the matches (worked example 5)");
 
 // ---- a shorter code that stands in the cell (02108 for 02108-1234 is held by c231's test): the place found names it
 await check(row("V6X 3K9", "Richmond", "CA"), [49.18, -123.13, STREET, "V6X, Canada (made)"], ["V6X 3K9, Richmond|ca"], "V6X for V6X 3K9",

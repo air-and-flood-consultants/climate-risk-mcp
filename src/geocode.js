@@ -22,8 +22,13 @@
 //    the state given is kept. Otherwise the town is looked up with its state, and where the state can't be matched the
 //    place stays, marked, or the row stays refused. A street that the service files in no such state is still kept where
 //    it names the town and the town's name alone means the town in the state (c272).
-import { getJson, sleep } from "./http.js";
+// 7. Where the country given holds no match and another country does, the place is used only if the row's town, address or
+//    state speaks for it, or for the few country cells that are also a part of another country (PART_OF), and it is marked.
+//    This is the last step, after the state (c287). A name given alone, with a country that only searchCode reads, is also
+//    searched with no limit where the country given holds no town, district or region of that name.
+import{ getJson, sleep } from "./http.js";
 import { LIMITS } from "./config.js";
+import { GRIDS } from "./grids.js";
 
 const num = (v) => {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
@@ -93,6 +98,7 @@ const NOT_THERE = " (address not found)"; // added to a town centre's precision 
 // The labels (addresstype) under which the town alone is a district of a town or city, whose centre is used like a town's
 // (Buckhead in Atlanta). "district" is left out: the service ranks such a place with counties.
 const DISTRICT = new Set(["suburb", "neighbourhood", "quarter", "subdivision", "city_district"]);
+const townOrDistrict = (r) => !!settlementOf(r) || DISTRICT.has(r.addresstype);
 
 const km = (a, b) => {
   const R = 6371, rad = Math.PI / 180;
@@ -154,7 +160,7 @@ export function searchText(a, withCountry = true, state = null) {
 }
 
 // Two-letter code from a country name or code the user gave (a short list covers most portfolios; anything
-// else is added to the search text instead).
+// else is added to the search text instead). The address search alone reads more names: searchCode, below HELD (c287).
 const CC = {
   uk: "gb", "united kingdom": "gb", "great britain": "gb", england: "gb", scotland: "gb", wales: "gb", "northern ireland": "gb",
   usa: "us", "united states": "us", "united states of america": "us", us: "us", america: "us",
@@ -182,6 +188,32 @@ export const HELD = new Set(("ad ae af ag ai al am ao ar at au az ba bb bd be bf
   "ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mg mh mk ml mm mn mr ms mt mu mv mw mx my mz na ne ng ni nl no np nr nu nz om " +
   "pa pe pg ph pk pl pn ps pt pw py qa ro rs ru rw sa sb sc sd se sg sh si sk sl sm sn so sr ss st sv sy sz tc td tg th tj tk tl tm tn to tr tt tv tw tz " +
   "ua ug us uy uz va vc ve vg vn vu ws xk ye za zm zw").split(" "));
+
+// The country's code for the address search (c287): as countryCode reads it, or by a name of the engine's own country table
+// (Natural Earth) or of MORE. countryCode is left as it is, so a row with coordinates has the country it had.
+// 60 more spellings, for 49 codes: the table's abbreviations written out, names of the United Nations' M49 list, and names
+// of Wikipedia's list of alternative country names (the sources are in METHODOLOGY's references).
+const MORE = {
+  ag: ["Antigua and Barbuda"], ba: ["Bosnia and Herzegovina", "Bosnia"], bn: ["Brunei Darussalam"], bo: ["Bolivia (Plurinational State of)"],
+  cd: ["DR Congo", "Democratic Republic of the Congo", "DRC", "Congo-Kinshasa"], cf: ["Central African Republic"], cg: ["Republic of the Congo", "Congo-Brazzaville"],
+  ci: ["Ivory Coast"], ck: ["Cook Islands"], cv: ["Cape Verde"], cz: ["Czech Republic"], do: ["Dominican Republic"], eh: ["Western Sahara"],
+  fk: ["Falkland Islands", "Falkland Islands (Malvinas)"], fm: ["Micronesia (Federated States of)", "Federated States of Micronesia"], fo: ["Faroe Islands"],
+  gb: ["United Kingdom of Great Britain and Northern Ireland"], gi: ["Gibraltar"], gq: ["Equatorial Guinea"], ie: ["Republic of Ireland"], ir: ["Iran (Islamic Republic of)"],
+  kg: ["Kyrgyz Republic"], kn: ["Saint Kitts and Nevis"], kp: ["Democratic People's Republic of Korea"], kr: ["Republic of Korea"], ky: ["Cayman Islands"],
+  la: ["Lao People's Democratic Republic"], md: ["Republic of Moldova"], mh: ["Marshall Islands"], mk: ["Macedonia"], mm: ["Burma"], nl: ["Netherlands (Kingdom of the)", "Holland"],
+  pn: ["Pitcairn Islands", "Pitcairn"], ps: ["State of Palestine"], ru: ["Russian Federation"], sb: ["Solomon Islands"], sk: ["Slovak Republic"], ss: ["South Sudan"],
+  sy: ["Syrian Arab Republic"], sz: ["Swaziland"], tc: ["Turks and Caicos Islands"], tk: ["Tokelau"], tl: ["East Timor"], tr: ["Türkiye"], tz: ["United Republic of Tanzania"],
+  va: ["Holy See", "Vatican City"], vc: ["Saint Vincent and the Grenadines", "Saint Vincent"], ve: ["Venezuela (Bolivarian Republic of)"], vg: ["British Virgin Islands"],
+};
+// A country's name as the two lists and the row's cell are compared: "The Gambia", "St. Lucia", "Trinidad & Tobago"
+const nameKey = (s) => norm(s).replace(/^the /, "").replace(/^st /, "saint ").replace(/ and /g, " ");
+// The table's abbreviations ("St. Vin. and Gren.") are not typed. "Congo" alone fits two countries and stays a word.
+const NAMES = new Map([
+  ...(GRIDS.clim.countries || []).filter(([code, name]) => HELD.has(code.toLowerCase()) && !name.includes(".") && name !== "Congo")
+    .map(([code, name]) => [nameKey(name), code.toLowerCase()]),
+  ...Object.entries(MORE).flatMap(([code, names]) => names.map((name) => [nameKey(name), code])),
+]);
+export const searchCode = (c) => countryCode(c) || NAMES.get(nameKey(c ?? "")) || null;
 
 // The reason for two numbers that cannot be a point, where there is nothing to search for.
 const BAD_COORDS = "Check the coordinates (swapped, or in metres?): latitude runs from -90 to 90 and longitude from -180 to 360, and 0, 0 is taken as blank.";
@@ -235,6 +267,9 @@ function nearTown(r, T) {
 
 // Whether the text searched was the town alone, with or without the country.
 const townOnly = (a, searched) => [false, true].some((withCountry) => norm(searched) === norm(searchText({ city: a.city, country: a.country }, withCountry)));
+// Whether the text searched is a place name and nothing else: the town column's, or an address of one part with no digit
+const nameAlone = (a, searched) => (townNames(a.city).length ? townOnly(a, searched)
+  : String(a.address ?? "").split(",").filter((s) => norm(s)).length === 1 && !/\p{Nd}/u.test(a.address));
 
 // Postal codes compared without their spaces and punctuation ("E145AB" is "E14 5AB").
 const squash = (s) => norm(s).replace(/ /g, "");
@@ -282,12 +317,12 @@ async function inTown(a, res, pick, searched, filter, towns) {
   towns.set(key, answer);
   const T = choosePlace(answer);
   if (T?.ambiguous) return { problem: noPlace(T, text) };
-  if (found?.r && T && nearTown(found.r, T)) return { pick };
+  if (found?.r && T && nearTown(found.r, T)) return { pick, near: true };   // near: the last step reads it (c287)
   if (!T || T.region) return { problem: noPlace(T, text) };
   // other matches of the first answer, finer than a town, that name this town and are near it
   const known = [...names, bare(T.r.name || "")].filter(Boolean);
   const others = choosePlace(res.filter((r) => Number(r.place_rank) >= 13 && !settlementOf(r) && namesTown(r, known) && nearTown(r, T)));
-  if (others) return { pick: others };
+  if (others) return { pick: others, near: true };
   // none, and every place the first answer offered (at most three are offered, and only those are read) names the town, as
   // the row spells it or as the town's own match does: another place of that name, still not guessed
   if (found?.offered?.every((r) => namesTown(r, known))) return { pick };
@@ -360,11 +395,13 @@ const sameMatch = (p, q) => p.display_name === q.display_name && p.lat === q.lat
 // nearTown, and near any one of the places where the town in the state fits several
 const nearInState = (r, T) => (T.ambiguous ? T.offered.some((p) => nearTown(r, { r: p, members: [p] })) : nearTown(r, T));
 
+// An address's parts between commas, each without its words that hold a digit
+const addressParts = (address) => String(address ?? "").split(",").map((s) => s.split(/\s+/).filter((w) => w && !/\p{Nd}/u.test(w)).join(" "));
+
 // The town an address names, for a row with no town column: the last part between commas, without its words that hold a
 // digit, passing over a part that is then empty, says the state or is read as a country (any two letters are).
 function townPart(a) {
-  const parts = String(a.address).split(",").map((s) => s.split(/\s+/).filter((w) => w && !/\p{Nd}/u.test(w)).join(" "));
-  return parts.reverse().find((s) => norm(s) && core(s) !== core(a.state) && !countryCode(s)) || null;
+  return addressParts(a.address).reverse().find((s) => norm(s) && core(s) !== core(a.state) && !countryCode(s)) || null;
 }
 
 // Two places of one name in one state would read the same without their county
@@ -387,7 +424,7 @@ async function inGivenState(a, B, { F, empty, alone, cc, ask, towns }) {
 
   // the state is not matched: the place stays, marked, and a request for the state asks for it to be checked
   const notMatched = () => (place
-    ? { pick: { r: place, precision: B.pick.precision + NOT_IN_STATE } }
+    ? { pick: { r: place, precision: B.pick.precision + NOT_IN_STATE }, near: B.near }
     : { problem: B.problem.replace(/Add the state or region, or coordinates\.$/, () => `Check the address and the state or region "${a.state}", or add coordinates.`) });
   const codes = (answer) => (a.postcode ? answer.filter((m) => isCodeOf(m, a, cc)) : answer);
 
@@ -449,10 +486,33 @@ async function inGivenState(a, B, { F, empty, alone, cc, ask, towns }) {
     if (!Array.isArray(more)) return { problem: NO_ANSWER };
     found = best(codes(more));
   }
-  if (found) return { pick: found };
+  if (found) return { pick: found, near: true };   // best() asked for nearInState
   if (T.ambiguous) return several();
   return { pick: { r: T.r, precision: settlementOf(T.r) ? T.precision + NOT_THERE : `district centre${NOT_THERE}` } };
 }
+
+// ---------------------------------------------------------------- is a place in another country what the row means? (c287)
+// The cases that speak for one, the list, and the three letters are AFC's own choices.
+const ABROAD = " (another country)"; // added to the precision of a place used though it is not in the country given
+// Country cells that are also the name of a part of another country, with that part's ISO 3166-2 code. Two letters are read
+// as an American state's too.
+const PART_OF = new Map([["georgia", "US-GA"], ["ireland", "GB-NIR"]]);
+
+// Whether something in the row speaks for a match `r` that is not in `cc`, the country given
+function speaksFor(r, a, cc) {
+  // the town, or a part of the address, is named by the match's own address. A part that names the country given says
+  // nothing about where in it, and one of one or two letters ("L 2983") could begin many towns' names.
+  const parts = addressParts(a.address).filter((s) => (s.match(/\p{L}/gu) || []).length >= 3 && searchCode(s) !== cc).map(norm);
+  if (namesTown(r, [...townNames(a.city), ...parts])) return true;
+  const cell = String(a.country).trim();
+  const part = PART_OF.get(norm(cell)) || (/^[a-z]{2}$/i.test(cell) ? `US-${cell.toUpperCase()}` : null);
+  if (Object.entries(r.address || {}).some(([k, v]) => /^ISO3166-2-lvl\d+$/.test(k) && String(v).toUpperCase() === part)) return true;
+  // the state given, by its name or its whole code (two letters can be another country's province), unless it only repeats
+  // the country
+  return !!a.state && core(a.state) !== core(a.country) && inState(r, { ...a, state_name_only: true });
+}
+const elsewhere = (a, labels) =>
+  `Not found in the country given (${String(a.country).trim()}), only in another country (${labels}). Check the address and the country, or add ${townNames(a.city).length ? "" : "the town or "}coordinates.`;
 
 // Locates every asset in place. Adds { location: {latitude, longitude, precision, found_as, country_code} } or
 // { problem: "..." }, the latter with refused_point: { latitude, longitude, precision: null } when two numbers were given
@@ -475,7 +535,7 @@ export async function locateAll(assets, { search = true } = {}) {
       continue;
     }
     looked++;
-    const given = countryCode(a.country);
+    const given = searchCode(a.country);
     const cc = given && HELD.has(given) ? given : null;
     const query = cc ? searchText(a, false) || q : q;
     let searched = query;
@@ -484,7 +544,25 @@ export async function locateAll(assets, { search = true } = {}) {
     const made = new Map([[`${query}|${cc || ""}`, answer]]);   // this row's searches, so that none is made twice (c272)
     if (emptyFirst && cc) { searched = q; answer = await nominatim(q, null); made.set(`${q}|`, answer); }
     if (answer === "RATE" || answer === "ERROR") { a.problem = NO_ANSWER; continue; }
-    const raw = Array.isArray(answer) ? answer : [];
+    let raw = Array.isArray(answer) ? answer : [];
+    let unfiltered = emptyFirst && !!cc;   // whether `raw` is from the search with no filter
+    // A country that only searchCode reads was once a word of the search. Limited to the country, a name given alone can
+    // find a building or a street of that name ("Savannah" in Georgia). So where it finds no town, district or region, the
+    // second try is made too: a town or district there is used, and with none the first answer stays (c287).
+    if (!emptyFirst && raw.length && cc && !countryCode(a.country) && nameAlone(a, query) && !raw.some((r) => townOrDistrict(r) || PRECISION(r) === "region")) {
+      const more = await nominatim(q, null);
+      if (!Array.isArray(more)) { a.problem = NO_ANSWER; continue; }
+      made.set(`${q}|`, more);
+      const places = more.filter(townOrDistrict);
+      if (places.length) { raw = places; searched = q; unfiltered = true; }
+    }
+    // Where the search with no filter is used, the matches in the country given come first. With none, every match is away,
+    // and the last step judges the one that is used (c287).
+    const away = new Set();
+    if (unfiltered) {
+      const home = raw.filter((r) => r.address?.country_code === cc);
+      if (home.length) raw = home; else raw.forEach((r) => away.add(r));
+    }
     // for a postal code column, only the matches that are that postal code, unless the text searched was the town alone
     const res = a.postcode && !townOnly(a, searched) ? raw.filter((r) => isCodeOf(r, a, cc)) : raw;
     const first = choosePlace(res);
@@ -500,7 +578,8 @@ export async function locateAll(assets, { search = true } = {}) {
       ? { problem: a.postcode && !res.length ? `No postal code was found for "${query}". Check it, or add the country, the town or coordinates.`
         : `"${query}" is a postal code, and another country can have the same one. Add the country or the town, or coordinates.` }
       : lone || await inTown(a, res, first, searched, cc, store);
-    const without = checked.problem || noPlace(checked.pick, query);
+    // several places away that fit about equally well: which country they are in matters more than which of them (c287)
+    const without = checked.problem || (away.size && checked.pick?.offered ? elsewhere(a, checked.pick.ambiguous.join("; ")) : noPlace(checked.pick, query));
     let result = without ? { problem: without } : checked;
     if (a.state) {
       // a search for this row that was made already is not made again; a failed one is not kept
@@ -511,6 +590,12 @@ export async function locateAll(assets, { search = true } = {}) {
         return got;
       };
       result = await inGivenState(a, result, { F: res, empty: emptyFirst, alone, cc, ask, towns });
+    }
+    // The last step (c287): a place that is not in the country given is used, and marked, only where the row speaks for it.
+    // `near`: the match was accepted as near the row's town.
+    if (result.pick && away.has(result.pick.r)) {
+      const { r, precision } = result.pick;
+      result = result.near || speaksFor(r, a, cc) ? { pick: { r, precision: precision + ABROAD } } : { problem: elsewhere(a, placeLabel(r)) };
     }
     if (result.problem) { a.problem = result.problem; continue; }
     const { r, precision } = result.pick;
@@ -538,10 +623,11 @@ export function problemText(a) {
 // was not found there, so the reader knows which place was used and that coastal and river flooding can differ a lot
 // across a city. "" when there are none.
 export function centreNote(assets) {
-  const by = (assets || []).filter((a) => a.overall && (a.location?.precision || "").replace(NOT_IN_STATE, "").replace(NOT_THERE, "").endsWith(" centre"));
+  const by = (assets || []).filter((a) => a.overall && (a.location?.precision || "").replace(ABROAD, "").replace(NOT_IN_STATE, "").replace(NOT_THERE, "").endsWith(" centre"));
   if (!by.length) return "";
   const why = (a) => (a.location.precision.includes(NOT_THERE) ? "; its address was not found there" : "") +
-    (a.location.precision.includes(NOT_IN_STATE) ? "; the state or region given was not matched" : "");
+    (a.location.precision.includes(NOT_IN_STATE) ? "; the state or region given was not matched" : "") +
+    (a.location.precision.includes(ABROAD) ? "; it is not in the country given" : "");
   const list = by.slice(0, 8).map((a) => `${a.name} (${a.location.found_as}${why(a)})`).join("; ") + (by.length > 8 ? `; and ${by.length - 8} more` : "");
   const places = by.some((a) => a.location.precision.startsWith("district centre")) ? "town, city or district" : "town or city";
   return `Located from a place name only, at the centre of the ${places}: ${list}. Scores are for that point; flooding in particular can differ a lot across a city, so give a street address or coordinates for each site.`;
