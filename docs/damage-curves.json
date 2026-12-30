@@ -275,7 +275,7 @@
       "units": "depth in metres, read by the engine as above the ground; factor, 0 to 1",
       "sources": [{ "key": "jrc", "where": "database, tab Damage functions (three decimals); report Table 3-12, p. 29 (two decimals)" }],
       "licences": ["CC BY 4.0, under the European Commission's reuse policy (the database itself states no licence; see DATA-LICENCES.md)"],
-      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 24). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). AFC also sets the share at 0 m to 0, where the database gives 0.026; the other points are the database's. Table 3-12 is lower by up to 0.031 at 0.5 to 4 m; the engine follows the database. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
+      "afc_change": "JRC scales its curves to end at 1, the maximum damage value it gives for the use, contents included (report, pp. 9 and 24). AFC applies the factor to the whole value the user gives, and multiplies it by 0.6 (row flood-damage-rule), following JRC's advice that about 40% of the value cannot be damaged in urban settings (report, p. 62). AFC also sets the share at 0 m to 0, where the database gives 0.026; the other points are the database's. Table 3-12 is lower by up to 0.031 at 0 to 4 m; from 0.5 m up the engine follows the database. JRC's industry values are for an industrial area as a whole, not for one plant (report, p. 24); AFC applies the curve to single assets.",
       "changes": [
         { "what": "top of the curve (JRC: share of its maximum damage value; engine: share of the value the user gives)", "source_value": 1, "engine_value": 0.6 },
         { "what": "share at 0 m", "source_value": 0.026, "engine_value": 0 }
@@ -780,18 +780,15 @@
       "asset_class": "any",
       "region": "OC: Oceania",
       "values": { "v_half_m_s": 64.1 },
-      "countries": ["AS", "AU", "CK", "FJ", "FM", "GU", "KI", "MH", "MP", "NC", "NU", "NZ", "PF", "PW", "SB", "TO", "TV", "VU", "WF", "WS"],
+      "countries": ["AS", "AU", "CK", "FJ", "FM", "GU", "KI", "MH", "MP", "NC", "NF", "NR", "NU", "NZ", "PF", "PG", "PN", "PW", "SB", "TK", "TL", "TO", "TV", "VU", "WF", "WS"],
       "source_countries": ["AS", "AU", "CK", "FJ", "FM", "GU", "KI", "MH", "MP", "NC", "NF", "NR", "NU", "NZ", "PF", "PG", "PN", "PW", "SB", "TK", "TL", "TO", "TV", "VU", "WF", "WS"],
       "added": [],
-      "left_out": { "NF": "ROW", "NR": "ROW", "PG": "WP1", "PN": "ROW", "TK": "ROW", "TL": "WP1" },
+      "left_out": {},
       "units": "m/s, 1-minute sustained wind",
       "sources": [{ "key": "eberenz", "where": "Table A2, column (c), p. 410; countries Table A1, p. 409" }],
       "licences": ["CC BY 4.0"],
-      "afc_change": "The speed is the paper's. The paper lists six more places here; the engine gives Norfolk Island, Nauru, Pitcairn and Tokelau the global fit, and Papua New Guinea and Timor-Leste the region WP1. Papua New Guinea carries the paper's asterisk: it is one of the countries the curve was fitted on. METHODOLOGY section 5, 'Which region a site is in', says why this waits.",
-      "changes": [
-        { "what": "v_half for NF, NR, PN and TK, m/s", "source_value": 64.1, "engine_value": 110.1 },
-        { "what": "v_half for PG and TL, m/s", "source_value": 64.1, "engine_value": 66.4 }
-      ]
+      "afc_change": "None",
+      "changes": []
     },
     {
       "id": "wind-damage-SI",
@@ -817,14 +814,14 @@
       "asset_class": "any",
       "region": "WP1: South East Asia",
       "values": { "v_half_m_s": 66.4 },
-      "countries": ["ID", "KH", "LA", "MY", "PG", "TH", "TL", "VN"],
+      "countries": ["ID", "KH", "LA", "MY", "TH", "VN"],
       "source_countries": ["ID", "KH", "LA", "MY", "TH", "VN"],
-      "added": ["PG", "TL"],
+      "added": [],
       "left_out": {},
       "units": "m/s, 1-minute sustained wind",
       "sources": [{ "key": "eberenz", "where": "Table A2, column (c), p. 410; countries Table A1, p. 409" }],
       "licences": ["CC BY 4.0"],
-      "afc_change": "The speed is the paper's. AFC placed Papua New Guinea and Timor-Leste here; the paper lists them under OC.",
+      "afc_change": "None",
       "changes": []
     },
     {
@@ -907,6 +904,13 @@
         "mayotte_box": { "latitude": [-14, -12], "longitude": [44, 46] },
         "mayotte_box_codes": ["FR", null],
         "mayotte_code": "YT",
+        "oceania_boxes": [
+          { "latitude": [2, 12], "longitude": [130, 180] },
+          { "latitude": [-56, 12], "longitude": [141, 180] },
+          { "latitude": [-56, 15], "longitude": [150, 180] },
+          { "latitude": [-56, 5], "longitude": [-180, -124] }
+        ],
+        "oceania_box_codes": [null, "FR", "GB"],
         "na1_subregions": ["Caribbean", "Central America"],
         "na1_codes": ["MX", "BZ", "GT", "HN", "SV", "NI", "CR", "PA", "BS", "BM"],
         "otherwise": "ROW"
@@ -917,7 +921,7 @@
         { "key": "afc", "where": "METHODOLOGY section 5, Which region a site is in" }
       ],
       "licences": ["CC BY 4.0", "Apache License 2.0"],
-      "afc_change": "The order, the box and the Somaliland rule are AFC's. The engine takes these steps in turn: a map square named Somaliland with no country code counts as Somalia; a site in Mayotte's box given as France or with no country counts as Mayotte (a country with its own code keeps it); then the countries of the other wind-damage rows; then NA1 by subregion or by na1_codes; then ROW. A site given by coordinates takes the country of its 0.25 degree map square, so an overseas territory given or found as its parent country takes the parent's region, except Mayotte. Guadeloupe, Martinique and French Guiana are not in the engine's country table, so a site given by one of their codes takes the subregion of its map square, which can be a neighbour's and give NA1.",
+      "afc_change": "The order, the boxes and the Somaliland rule are AFC's. The engine takes these steps in turn: a map square named Somaliland with no country code counts as Somalia; a site in Mayotte's box given as France or with no country counts as Mayotte (a country with its own code keeps it); a site in one of the four Oceania boxes with no country, or given or found as France or the United Kingdom, takes OC (United States territories are not among them); then the countries of the other wind-damage rows; then NA1 by subregion or by na1_codes; then ROW. A site given by coordinates takes the country of its 0.25 degree map square. An overseas territory given or found as its parent country takes the parent's region, except in Mayotte's box and, for a French or British territory, in the Oceania boxes; a United States territory given or found as United States always takes the United States region. Guadeloupe, Martinique and French Guiana are not in the engine's country table, so a site given by one of their codes takes the subregion of its map square, which can be a neighbour's and give NA1.",
       "changes": []
     },
     {

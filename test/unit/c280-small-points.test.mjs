@@ -19,7 +19,8 @@ const times = (t, s) => t.split(s).length - 1;
   const { res } = await sample();
   const d = await makeDoc({ result: res.full, reportId: "TESTTESTTESTTEST", info: REPORT });
   const W = 841.89 - 2 * 36, lines = d.wrap(`- ${held[0] || ""}`, d.font, 8.2, W);
-  eq(lines.length, 2, `c280: that limit takes two printed lines (the last is ${d.font.widthOfTextAtSize(lines.at(-1), 8.2).toFixed(2)} of ${W.toFixed(2)} points)`);}
+  eq(lines.length, 2, `c280: that limit takes two printed lines (the last is ${d.font.widthOfTextAtSize(lines.at(-1), 8.2).toFixed(2)} of ${W.toFixed(2)} points)`);
+}
 
 const method = read("docs/METHODOLOGY.md"), words = flat(method);
 

@@ -1184,17 +1184,18 @@ console.log("ok   demo page: sample portfolio in the card");
   const wins = {};
   for (const a of res.full.assets) wins[a.ref] = await windowOf(a.location.latitude, a.location.longitude);
 
-  // 1. P02 Rotterdam: the worked example's geometry, and the centre bytes are the depths the score reads
+  // 1. P02 Rotterdam: the worked example's geometry, and the raw window's centre bytes are the depths of the asset's own square
+  // (for the river, the depths the score reads; a coastal depth is floodPoint's reading of the squares round it, c283)
   const w1 = await reader.floodWindow(51.952, 4.045, 20);
   eq([w1.r0, w1.c0, w1.n, w1.river.length, w1.coastal.length], [4545, 22065, 41, 11767, 11767], "flood window P02: first row, first column, width and bytes per family");
   ok(Math.abs(w1.north - 52.125) < 1e-9 && Math.abs(w1.west - 3.875) < 1e-9, `flood window P02: north-west corner ${w1.north}, ${w1.west}`);
-  const pt = await reader.floodPoint(51.952, 4.045);
+  const pt = { r: (await reader.floodPoint(51.952, 4.045)).r, c: await reader.floodAt("c", w1.r, w1.c) };
   let bad = 0;
   for (const [fam, , k] of FAM) w1.layers.forEach((name, li) => {
     const d = pt[k][name][I100];
     if (w1[fam][li * PER + MID * N + MID] !== (d == null ? 255 : Math.round(d * 10))) bad++;
   });
-  eq(bad, 0, "flood window P02: centre byte of all 7 layers, both families, equals the depth floodPoint reads");
+  eq(bad, 0, "flood window P02: centre byte of all 7 layers equals the depth floodPoint reads (river) and floodAt reads (coastal)");
   for (const [fam, id] of FAM) {
     console.log(`     P02 ${fam} centre bytes (dm): ` + w1.layers.map((name, li) => `${name}=${w1[fam][li * PER + MID * N + MID]}`).join(" "));
     console.log(`     P02 ${id} scores: ` + ["today", "ssp245_2030", "ssp245_2050", "ssp245_2100", "ssp585_2030", "ssp585_2050", "ssp585_2100"]
@@ -1203,12 +1204,17 @@ console.log("ok   demo page: sample portfolio in the card");
 
   // 2. The map and the score agree: 12 assets x 19 horizons x 2 families
   let agree = 0, total = 0;
-  for (const a of res.full.assets) for (const [fam, id] of FAM) for (const h of HORIZONS) {
-    const win = wins[a.ref], s = a.scores[id][h.id], li = win.layers.indexOf(win.views[h.id].layer), at = (i, j) => win[fam][li * PER + i * N + j];
-    const ring = [-1, 0, 1].some((di) => [-1, 0, 1].some((dj) => at(MID + di, MID + dj) >= 1 && at(MID + di, MID + dj) <= 254));
-    const centre = bandOfByte(at(MID, MID), win.bands_dm);
-    const good = s.score >= 3 ? centre === s.score : s.score === 2 ? centre === 0 && ring : !ring;
-    total++; if (good) agree++; else console.log(`     disagree: ${a.ref} ${id} ${h.id} score ${s.score}, centre band ${centre}, ring wet ${ring}`);
+  for (const a of res.full.assets) {
+    // the ring is floodAround's, of the raw squares: the route's middle coastal square is the depth the score read (c283)
+    const raw = await reader.floodWindow(a.location.latitude, a.location.longitude, 20);
+    for (const [fam, id] of FAM) for (const h of HORIZONS) {
+      const win = wins[a.ref], s = a.scores[id][h.id], li = win.layers.indexOf(win.views[h.id].layer), at = (i, j) => win[fam][li * PER + i * N + j];
+      const near = (i, j) => raw[fam][li * PER + i * N + j];
+      const ring = [-1, 0, 1].some((di) => [-1, 0, 1].some((dj) => near(MID + di, MID + dj) >= 1 && near(MID + di, MID + dj) <= 254));
+      const centre = bandOfByte(at(MID, MID), win.bands_dm);
+      const good = s.score >= 3 ? centre === s.score : s.score === 2 ? centre === 0 && ring : !ring;
+      total++; if (good) agree++; else console.log(`     disagree: ${a.ref} ${id} ${h.id} score ${s.score}, centre band ${centre}, ring wet ${ring}`);
+    }
   }
   eq([agree, total], [456, 456], "flood window: the centre byte and the 3 x 3 ring give the scored band for every asset, view and family");
 
@@ -1246,23 +1252,25 @@ console.log("ok   demo page: sample portfolio in the card");
   }
   ok(edge, "flood window near 180 degrees: a cell with water was found to test the wrap with");
   if (edge) wins.EDGE = await windowOf(edge[0], edge[1]);
-  // Every byte of a window is what floodAt reads at that cell (rows past the poles are 255; columns wrap)
-  const crossCheck = async (win) => {
+  // Every byte of a window is what floodAt reads at that cell (rows past the poles are 255; columns wrap). In a window the route
+  // sent, for the point `sent` ([lat, lon]), the middle coastal byte is instead the depth floodPoint reads there (c283).
+  const crossCheck = async (win, sent) => {
+    const read = sent && await reader.floodPoint(...sent);
     let good = 0;
     for (const [fam, , k] of FAM) for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
       const rr = win.r0 + i, cc = (((win.c0 + j) % 43200) + 43200) % 43200;
-      const at = rr < 0 || rr >= 21600 ? null : await reader.floodAt(k, rr, cc);
+      const at = read && k === "c" && i === MID && j === MID ? read.c : rr < 0 || rr >= 21600 ? null : await reader.floodAt(k, rr, cc);
       win.layers.forEach((name, li) => { const d = at ? at[name][I100] : null; if (win[fam][li * PER + i * N + j] === (d == null ? 255 : Math.round(d * 10))) good++; });
     }
     return good;
   };
-  eq([await crossCheck(wins.P02), await crossCheck(am), await crossCheck(north)], [2 * 7 * PER, 2 * 7 * PER, 2 * 7 * PER],
-    "flood window: every byte at P02, at 179.99 and at 89.95 equals what floodAt reads at the same cell");
+  eq([await crossCheck(wins.P02, [A.P02.location.latitude, A.P02.location.longitude]), await crossCheck(am), await crossCheck(north)], [2 * 7 * PER, 2 * 7 * PER, 2 * 7 * PER],
+    "flood window: every byte at P02, at 179.99 and at 89.95 equals what floodAt reads at the same cell (the route's middle coastal byte: floodPoint)");
   if (edge) {
     const wetBytes = [wins.EDGE.river, wins.EDGE.coastal].reduce((t, b) => t + b.filter((v) => v >= 1 && v <= 254).length, 0);
     ok(wetBytes > 0, `flood window near 180 degrees (${edge[0].toFixed(4)}, ${edge[1].toFixed(4)}): holds ${wetBytes} depth bytes`);
     console.log(`     flood window near 180 degrees: centre ${edge[0].toFixed(4)}, ${edge[1].toFixed(4)}, ${wetBytes} depth bytes (1 to 254) in the 2 x 7 x 1,681`);
-    eq(await crossCheck(wins.EDGE), 2 * 7 * PER, "flood window near 180 degrees: every byte equals what floodAt reads at the same cell");
+    eq(await crossCheck(wins.EDGE, edge), 2 * 7 * PER, "flood window near 180 degrees: every byte equals what floodAt reads at the same cell (the middle coastal byte: floodPoint)");
   }
   const none = await reader.floodWindow(30, -40, 20);
   ok(none.river.every((b) => b === 0) && none.coastal.every((b) => b === 0), "flood window with no tile (mid-Atlantic): all zeros, no error");
@@ -1970,7 +1978,13 @@ const shaRound = (x) => createHash("sha256").update(JSON.stringify(x, (k, v) => 
   let same = 0;
   for (const ref of ["P02", "P03", "P11"]) {
     const { latitude: lat, longitude: lon } = A[ref].location;
-    const got = { flood: shaRound(await (await post("/api/flood-window", { lat, lon })).json()) };
+    // c283: the middle coastal square is the depth the score read. The hashes were taken with the asset's own square there, so
+    // its raw bytes go back before hashing (they stay right whatever the reading is)
+    const flood = await (await post("/api/flood-window", { lat, lon })).json();
+    const raw = await new Reader(env).floodWindow(lat, lon, 20), coastal = Buffer.from(flood.coastal, "base64");
+    for (let li = 0; li < raw.layers.length; li++) { const own = li * 41 * 41 + 20 * 41 + 20; coastal[own] = raw.coastal[own]; }
+    flood.coastal = coastal.toString("base64");
+    const got = { flood: shaRound(flood) };
     for (const id of CLIMATE_IDS) got[id] = shaRound(await (await post("/api/hazard-window", { lat, lon, hazard: id })).json());
     for (const [k, v] of Object.entries(BASE_SHA[ref])) { if (got[k] === v) same++; else console.log(`     reply differs from the base commit: ${ref} ${k}`); }
   }

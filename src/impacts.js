@@ -257,8 +257,9 @@ export function jrcRiverDepths(J, Ah, As) {
 
 // ---------------------------------------------------------------- tropical cyclone wind
 // Eberenz et al. (2021): v_half (m/s, 1-minute wind) is Table A2, column (c), p. 410; v_thresh 25.7 m/s.
-// Countries: NA2, NI, SI, WP2, WP3 and WP4 are Table A1's lists (p. 409), and a place it does not list is ROW, the paper's global fit. AFC's
-// exceptions: Mayotte (YT, and the box below) is SI. Not yet as Table A1: NA1, OC, and PG and TL in WP1 (c255; METHODOLOGY section 5).
+// Countries: NA2, NI, SI, OC, WP1, WP2, WP3 and WP4 are Table A1's lists (p. 409), and a place it does not list is ROW, the paper's global fit.
+// AFC's exceptions: Mayotte (YT, and the box below) is SI; in the Oceania boxes below a site with no country, or France or the United Kingdom,
+// is OC. Not yet as Table A1: NA1 (c255; METHODOLOGY section 5).
 const TC_REGION = [
   ["NA2", ["US", "CA"], 89.2],
   ["NI", ["AF", "AM", "AZ", "BH", "BD", "BT", "DJ", "ER", "ET", "GE", "IN", "IR", "IQ", "IL", "JO", "KZ", "KW", "KG", "LB", "MV", "MN", "MM", "NP", "OM",
@@ -266,10 +267,14 @@ const TC_REGION = [
   ["WP2", ["PH"], 188.4],
   ["WP3", ["CN"], 112.8],
   ["WP4", ["HK", "JP", "MO", "KR", "TW"], 190.5],
-  ["WP1", ["VN", "TH", "MY", "ID", "KH", "LA", "TL", "PG"], 66.4],
+  ["WP1", ["VN", "TH", "MY", "ID", "KH", "LA"], 66.4],
   ["SI", ["KM", "CD", "SZ", "MG", "MW", "ML", "MU", "MZ", "ZA", "TZ", "ZW", "YT"], 52.4],
-  ["OC", ["AU", "NZ", "FJ", "VU", "NC", "SB", "TO", "WS", "PF", "CK", "NU", "TV", "KI", "FM", "MH", "PW", "GU", "MP", "AS", "WF"], 64.1],
+  ["OC", ["AU", "NZ", "FJ", "VU", "NC", "SB", "TO", "WS", "PF", "CK", "NU", "TV", "KI", "FM", "MH", "PW", "GU", "MP", "AS", "WF", "NF", "NR", "PG", "PN", "TK", "TL"], 64.1],
 ];
+// Oceania (AFC's boxes, edges included): [south, north, west, east]. They overlap on purpose. They leave out Guam and the Northern Marianas.
+const OC_BOXES = [[2, 12, 130, 180], [-56, 12, 141, 180], [-56, 15, 150, 180], [-56, 5, -180, -124]];
+const OC_BOX_CODES = ["", "FR", "GB"];          // no country, France or the United Kingdom; a United States territory keeps its own region
+const [OC_NAME, , OC_V_HALF] = TC_REGION.find(([name]) => name === "OC");
 // The region of one asset: iso its country code, subregion its map subregion, place the name the map gives its square, lat and lon the point.
 export function tcRegion(iso, subregion, { place, lat, lon } = {}) {
   let c = String(iso || "").toUpperCase();
@@ -277,6 +282,10 @@ export function tcRegion(iso, subregion, { place, lat, lon } = {}) {
   if (!c && place === "Somaliland") c = "SO";
   // Mayotte also where the country is France or there is none (AFC's box, edges included: the only French land in it)
   if ((!c || c === "FR") && lat >= -14 && lat <= -12 && lon >= 44 && lon <= 46) c = "YT";
+  // the Oceania boxes; a point with either coordinate missing is in none of them (null reads as 0 in a comparison)
+  if (OC_BOX_CODES.includes(c) && lat != null && lon != null && OC_BOXES.some(([s, n, w, e]) => lat >= s && lat <= n && lon >= w && lon <= e)) {
+    return { name: OC_NAME, v_half: OC_V_HALF };
+  }
   for (const [name, list, vh] of TC_REGION) if (list.includes(c)) return { name, v_half: vh };
   if (/Caribbean|Central America/.test(String(subregion || "")) || ["MX", "BZ", "GT", "HN", "SV", "NI", "CR", "PA", "BS", "BM"].includes(c)) return { name: "NA1", v_half: 66.3 };
   return { name: "ROW", v_half: 110.1 };

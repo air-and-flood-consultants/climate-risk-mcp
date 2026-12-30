@@ -16,6 +16,122 @@ damage, downtime or money figure changes, and no PDF gains a page.
 - `docs/damage-curves.json`: two notes are more exact. No value changes, so its version stays.
 - The entries for c144 and c270 below are each corrected in one place.
 - Tests: `test/unit/c280-small-points.test.mjs`; two title checks in `test/unit.mjs`; c095's, c144's and c240's tests.
+
+### Changed: a coastal depth at a wet square is the mean of the wet squares round it (c283)
+
+**Warning: coastal depths can move, up or down, for any asset whose own 1 km square is wet in the 1-in-100-year coastal
+map.** Coastal flood score, damage, downtime, value at risk, the 1-in-100 and 1-in-200 event damage and the sea level rise
+bands 4 and 5 can move with them. An asset whose own square is dry in every view does not change. River flooding and every
+other hazard do not change.
+
+- **What changed.** The depth is now the mean of the wet squares among nine: the asset's own and the eight touching it.
+  The squares are chosen once for a pathway and kept for the later years (METHODOLOGY section 4). Before, it was the own
+  square's value.
+- **At the 12 sample sites only Jakarta changes.** Today the 1-in-100-year coastal depth falls from 1.3 to 0.9 m, expected
+  annual coastal damage from 0.35% to 0.28% of value, downtime from 6.7 to 4.9 days a year and the 1-in-200 event damage
+  from 35% to 27%. In the six 2030 views its coastal flood score and overall score fall from 5 to 4. Its 2050 and 2100
+  depths are 0.3 to 0.4 m lower and the score stays 5.
+- **On AFC's public coastal benchmark** 29 of 54 checks pass, against 27. The depth moved at 13 sites, by between 0.4 m
+  shallower and 1.1 m deeper. One check that passed now fails, by 0.1 m.
+- **The words** say how the depth is read: the coastal measure, the line about the asset's square and the caption on the
+  coastal and sea level maps and in the card, the coastal limit, the ZIP's README, README and METHODOLOGY (sections 2, 4,
+  5 and 7). The asset's own square on those maps is drawn at the depth the score read. The coastal limit no longer says
+  that a mapped depth stored as 0.1 m scores Medium. It says that a depth read as 0.1 m scores Medium, and that deeper water
+  in the squares touching the asset's can make the score higher.
+- **METHODOLOGY's Jakarta coast figures were read again** on 30 December 2026: the two rows of the flood assumptions
+  table and the text under it (section 5), and the check against known history (section 6).
+- METHODOLOGY section 7 gives the case against the rule, including that the depth can jump where the rule first acts.
+- Tests: `test/unit/c283-coastal-reading.test.mjs`. Pinned figures for Jakarta move in the c085 and c243 tests.
+
+### Documented: how the yearly cyclone damage is summed, and which of two published fits it uses (c301)
+
+No score, band, depth, wind, damage, downtime or money figure changes, and no text that the tool returns.
+
+- **METHODOLOGY section 5: the yearly cyclone sum.** Storms between 2 and 10 years count for a fifth of the 10-year
+  damage, because the sum is tied to no damage at a 1-in-2-year chance. That is AFC's assumption, and no published source
+  for it was found for cyclone wind. Two published studies that use the same wind maps do otherwise: one counts nothing
+  more frequent than 10 years, the other extends the winds to 1 year. The text gives the assumption's share of the figure
+  at island towns.
+- **METHODOLOGY section 5: the two fits.** The paper behind the damage curve gives two half-damage speeds for each
+  region. The engine uses the one fitted to total reported damage. The other gives more damage, by 1.2 to 20 times at a
+  50 m/s wind, and its total is above the reported total in every region.
+- METHODOLOGY sections 4 and 7: a published method of the same kind as the 90 m river map's future rule is cited (Kimura
+  et al. 2023).
+- Clearer words in the cyclone and coastal passages, in the entries for c270, c292 and c294 below, and in one note of
+  `docs/damage-curves.json`, whose values and version stay.
+- Tests: `test/unit/c301-cyclone-sum-and-fits.test.mjs`. The `c039` test compares damage as the note's own rule does.
+
+### Fixed: a country's name the engine did not know was only a word in the address search (c287)
+
+**Rows without coordinates can move, be placed or stop being placed, so their figures can change.** No score, band,
+curve, constant or tool definition changes.
+
+- The address search knew 63 country names. Any other was one more word to look for: the postal code `L-2983` with the
+  country `Luxembourg` was placed near Grenoble in France, with no mark. The names of the engine's country table and 60
+  more spellings now limit the search to the country. `Congo` alone stays a word.
+- **A name given alone,** with one of the countries now known: a town with no address, or an address of one part with no
+  digit. Where the country given holds only a building or a street of that name, the text is also searched with no limit,
+  and a town or district found there is used. So `Savannah` with `Georgia` stays the American city, now marked, and does
+  not go to a guest house in the country Georgia.
+- **What is not caught.** Limited to a country, the search can find something there by chance. An American street address
+  with no town, given as `Georgia`, that also fits a place in the country Georgia goes there, with no mark; so does a town
+  given alone whose name is also that of a town or district there. The same can happen with any country name now known.
+- **For every country the search can be limited to,** a match found only in another country is no longer used without a
+  mark. Where the row's town, address or state names the place, or the country column holds `Georgia`, `Ireland` or the
+  letters of an American state and the place is there, it is used and the result says "(another country)".
+- **What is lost.** Otherwise a row with a town goes to its town's centre in the country given, as before, if the town is
+  there. A row with no town, or whose match is itself a city, town or village, is not located, and the message names
+  what was found. `Rue de l'Institut Molitor` with the country `Luxembourg` and no town was placed in the Belgian
+  province of Luxembourg and is now not located. That includes a right address whose country is wrong in the file. A row
+  in one of the countries now known whose address is not found, and whose town is not in the country given, is not
+  located either: `1 Nosuch Street`, Atlanta, `Georgia` was put at the centre of Atlanta.
+- Hong Kong, Puerto Rico and other places that the address service files under another country, and names still not
+  known, are searched as a word, with no such check, as before.
+- Rows in the countries now known can need up to three searches where they needed one or two; with a state the most is
+  still four.
+- Tests: `test/unit/c287-country-names.test.mjs`. Four rows of the `c231` test now expect "(another country)". In the
+  `c284` test, `Latvia`, `Saint Lucia` and `Estonia` are now searched as countries, and `500` in `Andorra` is found.
+
+### Documented: what the cyclone wind, the coastal maps and the heat figure do not show (c294)
+
+No score, band, depth, wind, damage, downtime or money figure changes.
+
+- **The text report gains one sentence.** Working days lost to heat count people's lost time only. For power stations,
+  data centres, substations and process plant they are not a measure of the heat risk to the equipment.
+- METHODOLOGY section 4: the cyclone wind takes no account of the shape or roughness of the ground, so it can read higher
+  than a building code's wind for open land at the same height and averaging time.
+- METHODOLOGY section 7: the coastal maps should not be read for how often today's 1-in-100-year flood depth returns. The
+  check behind this is given.
+- Tests: `test/unit/c294-what-is-not-shown.test.mjs`. One line of c209's test follows the new sentence.
+
+### Fixed: a site on a Pacific island has one cyclone damage figure, however its country is given (c292)
+
+**Warning: a site in Tonga, the Cook Islands, Niue, Tuvalu, Palau, Micronesia or Wallis and Futuna, or in the parts of
+American Samoa named below, that is given by coordinates now reads about ten times more cyclone damage than before, the
+same as when its country code is given. A site on Norfolk Island or Pitcairn reads about ten times more by coordinates
+and by code.** Other places change too, by the amounts below. Value at risk and the 1-in-100 and 1-in-200 event damage
+rise as well. Scores and winds do not change. Figures are expected annual damage today, in % of value, for an office. No
+damage figure rises more than 10.7 times.
+
+**Downtime can rise by far more than damage, because it starts near zero.** By coordinates at Nuku'alofa, an office goes
+from 0.035 to 0.42 days a year, a hotel or home from 0.0012 to 1.4, and an industrial site from 0.063 to 3.0. The loss of
+revenue rises with it.
+
+- **By coordinates, or with the country's name in full:** Tonga (Nuku'alofa 0.043 to 0.41), the Cook Islands (Avarua
+  0.016 to 0.16), Niue (Alofi 0.059 to 0.56), Tuvalu (Funafuti 0.0049 to 0.048), Palau (Koror 0.0024 to 0.025),
+  Micronesia (Palikir 0.00085 to 0.0088), and Wallis and Futuna (Mata-Utu 0.076 to 0.64). The same holds on other islands
+  of the region whose map square has no country. In American Samoa these include eastern Tutuila (Tula 0.076 to 0.66)
+  and the Manu'a Islands (0.073 to 0.63).
+- **Where the country given or found is France:** New Caledonia (Noumea 0.032 to 0.31), French Polynesia (Papeete 0.019
+  to 0.18) and Wallis and Futuna.
+- **Six places take the curve the paper gives them:** Norfolk Island (0.0044 to 0.046) and Pitcairn (0.0018 to 0.019), by
+  up to 10.7 times; Papua New Guinea (Port Moresby 0.028 to 0.032) and Timor-Leste, by up to 1.2 times; Nauru (no
+  modelled cyclone wind there, so still 0); and Tokelau, where sites are refused as at sea, before and after.
+- **Not changed:** Guam, the Northern Marianas, American Samoa given or found as United States (an office at Pago Pago
+  reads 0.18 that way and 0.68 by coordinates or with its own code), and the Caribbean, where a site can still have more
+  than one figure. METHODOLOGY section 5 says where and why.
+- Tests: `test/unit/c292-oceania-region.test.mjs`.
+
 ### Added: a State, Province or Region column is read, and a town can be placed in the state given (c272)
 
 **A file with such a column and no coordinates can now place some assets elsewhere, so their figures change.** Newport
@@ -32,8 +148,9 @@ tool definition changes, and a row with coordinates is placed by them as before.
   border that does not name the town is kept, marked. With no town column the town is read from the last part of the
   address. A row that is still not located, and was asked for its state, is now asked to check the address and the state.
 - **A street with no county of its own.** The address service can give a county for a town and not for its streets. A
-  street that was found is then kept, with no mark, where it names the town and the town's name alone means the town in
-  the county given (`High Street`, Nottingham, `Nottinghamshire`; `Church Street` and `Iron Gate`, Derby, `Derbyshire`).
+  street that was found is then kept, with no mark, where it names the town, is within 30 km of it, the town's name alone
+  means the town in the county given, and no match already found is both in the county and names the town (`High Street`,
+  Nottingham, `Nottinghamshire`; `Church Street` and `Iron Gate`, Derby, `Derbyshire`).
 - **The upload box** says what the column does, says that two letters under Country are read as a country, and gives the
   longer waiting time ("about one to five seconds each").
 - **Searches:** up to three an address, or four where a state is given.
@@ -57,10 +174,14 @@ tool definition changes, and a row with coordinates is placed by them as before.
 5. With no town column and an address of one part (a street alone), or with a postal code column, a row that was not
    located is placed at the one match in the state, whatever its town, with no mark. A row that was located is not
    replaced in this way.
-6. A match near the town in another state is kept, marked, even if the state has a street of that name in the town.
-7. A street found rightly, whose own labels do not give the state, can be replaced by another one found with the state, or
-   the row refused, where the town's name alone means a town in another state or no one place, or where two places of the
-   name in the state fit about equally well.
+6. A match near the town in another state is kept, marked, even if the state has a street of that name in the town:
+   `1 Main Street`, Nottingham, `Nottinghamshire`, keeps a cafe in Leicestershire, marked.
+7. A street found rightly, whose own labels do not give the state, can be replaced, with no mark, by another one found
+   with the state, or the row refused, where the town's name alone means a town in another state or no one place, or
+   where two places of the name in the state fit about equally well.
+8. A place found can be replaced, with no mark, by another match of the same first answer that is in the state and names
+   the town, even where the town's name alone means that town: `Premier Inn`, Nottingham, `Nottinghamshire`, moves from
+   Castle Bridge Road to a hotel in Nuthall.
 
 A column of sales regions costs one more search for each town and marks every row that a search places. So does a state in
 another language (`Bayern`), an old county, an old short form such as `Mass.`, or a cell that only repeats the country.
@@ -90,10 +211,10 @@ tool definition changes.
   not matched: the row was not located, or was put at its town's centre, marked "address not found". It is now matched,
   where the row gives the country as its two-letter code or by the English name the service uses ("St" is read as
   "Saint").
-- Still not matched: `500` with the country given as `Andorra` (as `AD` it is); a code that lost its first zero in a
-  spreadsheet (`100` for `0100`); and some codes written in full with a hyphen, as the service gives no postal code for
-  `LV-1010` or `MD-2001`. With the town given too, the service can leave the code out, as it does for Andorra la Vella,
-  The Valley, Kingstown and Road Town: such a row stays at the town's centre, marked.
+- Still not matched: a code that lost its first zero in a spreadsheet (`100` for `0100`); and some codes written in full
+  with a hyphen, as the service gives no postal code for `LV-1010` or `MD-2001`. With the town given too, the service
+  can leave the code out, as it does for Andorra la Vella, The Valley, Kingstown and Road Town: such a row stays at the
+  town's centre, marked.
 - A postal code column with no town and no country, where no code is found, now says "No postal code was found".
 - Tests: `test/unit/c284-postal-code-letters.test.mjs`. Four expected messages in the `c231` test follow the new one.
 
@@ -225,9 +346,9 @@ word, score, figure, page title or type size changes, and every line breaks at t
 
 - The space added to the type size from line to line goes from 3 points to 2.2, on those pages only. The pages before
   them and the hazard PDFs are as they were.
-- The PDF of the 12 sample assets keeps 8 pages, with room for 14 more one-line limits on page 8 (3 before). With all 12
-  assets flagged by the 90 m river map's note, it goes from 9 pages (since the wildfire limit was added, also
-  unreleased) to 8, with room for 9 more.
+- The PDF of the 12 sample assets keeps 8 pages, with room at the time for 14 more one-line limits on page 8 (3 before).
+  With all 12 assets flagged by the 90 m river map's note, it goes from 9 pages (since the wildfire limit was added, also
+  unreleased) to 8, with room at the time for 9 more.
 - Tests: `test/unit/c270-method-page-room.test.mjs`. c220's page check reads the usual 7 or 8 pages again.
 
 ### Added: the damage curves as one open file (c240)
@@ -341,7 +462,8 @@ office. Downtime can rise by more: at Mamoudzou given as France it goes from 0.0
   Djibouti, Mali and Bhutan the 1-in-1000-year wind is close to the threshold, so a future view may show a very small
   figure.
 - **Not changed:** the Caribbean, the Americas and Oceania, where the engine still differs from the paper for 23 places
-  and for some territories. METHODOLOGY section 5 names them and says why.
+  and for some territories. METHODOLOGY section 5 names them and says why. Oceania has changed since: see c292. 17 places
+  are left.
 
 ### Changed: the method text says what the screening leaves out (c106)
 
