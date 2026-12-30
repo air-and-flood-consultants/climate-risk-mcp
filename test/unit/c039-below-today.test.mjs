@@ -24,6 +24,7 @@ const FOOTNOTE = "* see Flags: borrowed data, the map used, or a figure lower th
 const FUTURES = HORIZONS.filter((h) => h.family);
 const has = (s) => !!s?.notes?.includes(BELOW_TODAY_NOTE);
 const said = (a) => HORIZONS.filter((h) => has(a.scores.river_flood[h.id])).map((h) => h.id);
+const thousandths = (s) => Math.round(100 * (s.impact?.ead ?? 0) * 1000);   // damage as the note compares it: % to 3 decimals
 
 eq(BELOW_TODAY_NOTE, NOTE, "c039: the note's words");
 
@@ -35,7 +36,7 @@ eq(BELOW_TODAY_NOTE, NOTE, "c039: the note's words");
   // a second route: the rule worked again from the run before its figures are rounded for the result
   const wrong = [];
   for (const a of run.assets) {
-    const by = a.scores.river_flood, t = by.today, thousandths = (s) => Math.round(100 * (s.impact?.ead ?? 0) * 1000);
+    const by = a.scores.river_flood, t = by.today;
     for (const h of FUTURES) {
       const s = by[h.id], lower = s.value < t.value || s.score < t.score || thousandths(s) < thousandths(t);
       if (lower !== has(s)) wrong.push(`${a.ref} ${h.id}`);
@@ -106,7 +107,7 @@ const screenAt = async (ref) => {
   const h = await screenAt("P04"), by = h.scores.river_flood, t = by.today;
   eq([h.ctx.riverMap, t.value, t.score], ["jrc90", 0.9, 4], "c039 90 m: Houston reads the made 90 m cell today");
   ok(by.ssp585_2050.value < t.value && has(by.ssp585_2050), `c039 90 m: Aqueduct falls, so the 90 m depth for 2050 SSP5-8.5 does too (${by.ssp585_2050.value} m), with the note`);
-  eq(said(h), FUTURES.filter((x) => by[x.id].value < t.value || by[x.id].score < t.score || by[x.id].impact.ead * 100 < t.impact.ead * 100 - 0.0005).map((x) => x.id), "c039 90 m: the note is on the lower views and no others");
+  eq(said(h), FUTURES.filter((x) => by[x.id].value < t.value || by[x.id].score < t.score || thousandths(by[x.id]) < thousandths(t)).map((x) => x.id), "c039 90 m: the note is on the lower views and no others");
   const flat = await screenAt("P02"), fby = flat.scores.river_flood;
   eq([flat.ctx.riverMap, flat.ctx.riverFlat, FUTURES.every((x) => fby[x.id].notes?.includes(NO_CHANGE_NOTE)), said(flat)], ["jrc90", true, true, []], "c039 90 m: with no Aqueduct change to carry, the no change note and never this one");
 
