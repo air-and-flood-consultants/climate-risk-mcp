@@ -78,7 +78,8 @@ for (const h of ["temperature_rise", "precipitation_change", "drought"]) clim(h,
 // Flood hazards: a written 41 x 41 window of 1 km squares, each holding `byte`.
 const oneKm = async (byte) => {
   const size = GRIDS.flood.layers.length * 41 * 41;
-  const reader = { env: {}, async floodWindow(lat, lon, half) { return { ...floodWindowGeometry(lat, lon, half), layers: GRIDS.flood.layers.slice(), river: new Uint8Array(size).fill(byte), coastal: new Uint8Array(size).fill(byte) }; } };
+  const reader = { env: {}, async floodWindow(lat, lon, half) { return { ...floodWindowGeometry(lat, lon, half), layers: GRIDS.flood.layers.slice(), river: new Uint8Array(size).fill(byte), coastal: new Uint8Array(size).fill(byte) }; },
+    async floodPoint() { const d = depths(byte === 255 ? null : byte / 10); return { r: d, c: d }; } };   // the written byte as a depth (c283)
   return floodWindowReply(reader, ...MIA, { jrc: false });
 };
 const depths = (v) => Object.fromEntries(GRIDS.flood.layers.map((k) => [k, Array(GRIDS.flood.rps.length).fill(v)]));
