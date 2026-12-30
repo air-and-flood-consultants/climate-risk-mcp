@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { PDFDocument, PDFArray, decodePDFRawStream } from "pdf-lib";
 import { cleanAssets, mapHeaders, ALIASES } from "../../src/input.js";
-import { readSum, sumCurrency, moneyMarks, mixedCurrencies, mixedNote, splitAsset, unreadSums, unreadNote } from "../../src/sums.js";
+import { readSum, sumCurrency, moneyMarks, mixedCurrencies, mixedNote, splitAsset, unreadSums, unreadNote, valuesFit } from "../../src/sums.js";
 import { screenPortfolio, buildResult } from "../../src/screen.js";
 import { toCsv, toXlsx, xlsxSheets, csvCell } from "../../src/exports.js";
 import { buildPdf, makeDoc } from "../../src/report.js";
@@ -196,12 +196,28 @@ const andNone = await screen([...two({ value: "£1000" }, { value: "¥1000" }), 
 eq(andNone.full.summary.mixed, { currencies: ["£", "¥"], assets: 0 }, "c257: a mixed list with one more asset with no value is still mixed");
 counted(andNone.full, "with an asset with no value");
 
-// ---------------- 7: the revenues differ, the values are all GBP
+// ---------------- 7: the revenues differ, the values are all GBP: the value totals stay (c265), the revenue ones are gone
+const VALUE_VIEW = ["high_value_share", "eal", "ead_pct_of_value", "tail_largest"], VALUE_PV = ["pct_2050", "pct_2100"];
+function revenueTotalsGone(mixed, bare, what) {
+  const [m, b] = [mixed.summary, bare.summary];
+  ok(b.total_value > 0, `c257 ${what}: the bare list has a total`);
+  eq([m.total_value, m.total_revenue, m.assets, m.located], [b.total_value, null, b.assets, b.located], `c257 ${what}: total_value stays, total_revenue goes`);
+  eq(Object.keys(m.by_horizon).length, 19, `c257 ${what}: 19 views`);
+  for (const [h, view] of Object.entries(m.by_horizon)) {
+    eq(view.annual_loss, null, `c257 ${what} ${h}: annual_loss`);
+    eq([...VALUE_VIEW, ...VIEW_KEPT].map((k) => view[k]), [...VALUE_VIEW, ...VIEW_KEPT].map((k) => b.by_horizon[h][k]), `c257 ${what} ${h}: the value figures and the kept fields are the bare list's`);
+  }
+  eq(Object.keys(m.pv).length, 6, `c257 ${what}: 6 scenarios`);
+  for (const [k, p] of Object.entries(m.pv)) {
+    eq(PV_GONE.filter((f) => !VALUE_PV.includes(f)).map((f) => p[f]), Array(6).fill(null), `c257 ${what} ${k}: every present value in money`);
+    eq(VALUE_PV.map((f) => p[f]), VALUE_PV.map((f) => b.pv[k][f]), `c257 ${what} ${k}: the two shares of value`);
+  }
+}
 const revs = two({ value: "GBP 1,000,000", revenue: "GBP 100,000" }, { value: "GBP 2,000,000", revenue: "JPY 200,000" });
 const revMixed = (await screen(revs)).full;
 const revBare = (await screen(two({ value: 1000000, revenue: 100000 }, { value: 2000000, revenue: 200000 }))).full;
 eq(revMixed.summary.mixed, { currencies: ["GBP", "JPY"], assets: 1 }, "c257: revenues in two currencies");
-totalsGone(revMixed, revBare, "revenues only");
+revenueTotalsGone(revMixed, revBare, "revenues only");
 counted(revMixed, "revenues only");
 for (const [i, a] of revMixed.assets.entries()) eq(Object.values(a.risk.per).map((k) => k.eal), Object.values(revBare.assets[i].risk.per).map((k) => k.eal), `c257 revenues only: ${a.name}'s eal is as before`);
 
@@ -233,20 +249,26 @@ for (const [value, revenue, v, r, kept, isMixed] of FIVE) {
 const split = (name, point) => at(name, point, { value: "£1,000,000", revenue: "€500,000" });
 eq((await screen(two({ value: "£1,000,000" }, { value: "¥100,000,000" }))).text.split("\n")[1], line("£ and ¥", 0), "c257: the line, no asset split");
 eq((await screen([split("A", "houston")])).full.summary.mixed, { currencies: ["£", "EUR"], assets: 1 }, "c257: one asset split");
-eq((await screen([split("A", "houston")])).text.split("\n")[1], line("£ and EUR", 1), "c257: the line, one asset split");
+// the values of these are all in pounds, so the line is c265's; with values that differ it is c257's, for 1 and 3 such assets
+const KEPT_MIDDLE = "). Totals and shares of value and damage are given, as one currency fits all the values. Totals that add the revenues (annual loss, present value in money) are not, as the revenues do not all fit that currency. ";
+const keptLine = (list, n) => line(list, n).replace(MIDDLE, KEPT_MIDDLE).replace(". For totals,", ". For all totals,");
+eq((await screen([split("A", "houston")])).text.split("\n")[1], keptLine("£ and EUR", 1), "c257: the line, one asset split");
 const threeSplit = await screen([split("A", "houston"), split("B", "london"), split("C", "miami")]);
-eq(threeSplit.text.split("\n")[1], line("£ and EUR", 3), "c257: the line, three assets split");
+eq(threeSplit.text.split("\n")[1], keptLine("£ and EUR", 3), "c257: the line, three assets split");
 counted(threeSplit.full, "three split");
+const yen = at("D", "rotterdam", { value: "¥1,000,000" });
+eq((await screen([split("A", "houston"), yen])).text.split("\n")[1], line("£, EUR and ¥", 1), "c257: the line, one asset split, values that differ");
+eq((await screen([split("A", "houston"), split("B", "london"), at("C", "miami", { value: "¥1,000,000", revenue: "€500,000" })])).text.split("\n")[1], line("£, EUR and ¥", 3), "c257: the line, three assets split, values that differ");
 
 // ---------------- 9: the column, in both copies of the mapper
 const app = read("src/app.html");
 const fnSrc = (name) => (app.match(new RegExp(`^  function ${name}\\(.*\\}$`, "m")) || app.match(new RegExp(`^  function ${name}\\([^]*?^  \\}$`, "m")) || [""])[0];
 const piece = (app.match(/^  var ALIASES = [^]*?^  function takeRows\([^]*?^  \}$/m) || [""])[0];
 const S = { upload: {} };
-const card = new Function("S", "render", "esc", "CFG", "unreadSums", "unreadNote", "readSum", "moneyMarks", "mixedCurrencies", "mixedNote",
+const card = new Function("S", "render", "esc", "CFG", "unreadSums", "unreadNote", "readSum", "moneyMarks", "mixedCurrencies", "mixedNote", "valuesFit",
   `${piece}\n${fnSrc("uploadHtml")}\nreturn { mapHeaders: mapHeaders, takeRows: takeRows, uploadHtml: uploadHtml, ALIASES: ALIASES };`)(
   S, () => {}, (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"),
-  { maxAssets: 250, maxGeocode: 25 }, unreadSums, unreadNote, readSum, moneyMarks, mixedCurrencies, mixedNote);
+  { maxAssets: 250, maxGeocode: 25 }, unreadSums, unreadNote, readSum, moneyMarks, mixedCurrencies, mixedNote, valuesFit);
 eq(card.ALIASES.currency, ALIASES.currency, "c257: the two copies hold the same names");
 for (const h of ["Currency", "Currency code", "LocCurrency", "currency_code", "CURRENCY"]) {
   eq([mapHeaders(["name", "value", h]).currency, card.mapHeaders(["name", "value", h]).currency], [2, 2], `c257: "${h}" is the currency column in both copies`);
@@ -270,7 +292,7 @@ const mixed = await screen(mixedList);
 const oneList = [at("A", "london", { ref: "A", value: 1000000, revenue: 500000 }), at("B", "houston", { ref: "B", value: 100000000 })];
 const bare = await screen(oneList);
 eq([mixed.full.assets.map((a) => [a.value_currency, a.revenue_currency]), mixed.full.summary.mixed], [[["£", "EUR"], ["¥", undefined]], { currencies: ["£", "EUR", "¥"], assets: 1 }], "c257: the list the outputs are read on");
-const noteOf = (full) => (full.summary.mixed ? mixedNote(full.summary.mixed) : "(no line)");   // so that a missing mix fails, and the rest is still run
+const noteOf = (full) => (full.summary.mixed ? mixedNote(full.summary.mixed, full.summary.total_value != null) : "(no line)");   // so that a missing mix fails, and the rest is still run
 const NOTE = noteOf(mixed.full);
 eq(NOTE, line("£, EUR and ¥", 1), "c257: its line");
 
@@ -416,8 +438,11 @@ ok(report.includes("1-in-100 event damage today") && report.includes("| Annual l
 const SOME = "of 2 located assets have a value: for the others, any annual loss is disruption only and includes no damage.";
 const NONE = "No located asset has a value: any annual loss here is disruption only and includes no damage.";
 const someText = async (a, b) => reportText((await screen(two(a, b))).full);
-// a revenue-only asset in pounds beside a yen value: mixed, one of two with a value
-eq(times(await someText({ value: "¥1,000" }, { revenue: "£500" }), `1 ${SOME}`), 1, "c257 text report: the short sentence where some have a value");
+// a revenue-only asset in pounds beside a yen value: mixed, one of two with a value, and the value totals stay (c265)
+eq(times(await someText({ value: "¥1,000" }, { revenue: "£500" }), "1 of 2 located assets have a value: in the table below, value at High or above, expected annual damage and damage % of value cover those only. For the others, any annual loss is disruption only and includes no damage."), 1,
+  "c257 text report: c265's sentence where some have a value and the value totals stay");
+// and beside a yen revenue, a pound value and a value of the two: no value totals, c257's short sentence
+eq(times(await someText({ value: "£1,200 USD" }, { revenue: "£500" }), `1 ${SOME}`), 1, "c257 text report: the short sentence where some have a value");
 eq(times(await someText({ revenue: "¥1,000" }, { revenue: "£500" }), NONE), 1, "c257 text report: and where none has one");
 eq(times(await someText({ value: "£1,000" }, { revenue: "£500" }), "1 of 2 located assets have a value: in the table below, value at High or above"), 1, "c257 text report: main's sentence for a file that is not mixed");
 eq(times(await someText({ revenue: "£1,000" }, { revenue: "£500" }), "No located asset has a value: the money figures here"), 1, "c257 text report: main's other sentence");

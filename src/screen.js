@@ -6,7 +6,7 @@ import { HORIZONS, BANDS, SCENARIOS, FAMILIES, YEARS, KEY_HORIZONS, LINKS, ATTRI
 import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LABEL } from "./impacts.js";
 import { jrcPick, riverReading, cellDepth, mapNote, jumpLine, jumpNames, LEFT_NOTE, NO_CHANGE_NOTE, BELOW_TODAY_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
 import { cleanAssets } from "./input.js";
-import { unreadNote, mixedCurrencies, mixedNote, splitAsset } from "./sums.js";
+import { unreadNote, mixedCurrencies, mixedNote, splitAsset, valuesFit } from "./sums.js";
 import { locateAll, countryCode, centreNote, problemText } from "./geocode.js";
 import { BASIS_NOTE } from "./exports.js";
 import { DOWNTIME_NOTE } from "./charts.js";
@@ -360,13 +360,16 @@ export function summarise(assets) {
   }
   const summary = { assets: assets.length, located: located.length, by_horizon: by, total_value: totalValue || null,
     total_revenue: located.reduce((t, a) => t + (a.revenue || 0), 0) || null, pv };
-  // More than one currency among the located assets (c257): no money total, value-weighted share or largest event loss is
-  // given. Counts, percentages that are not weighted by value, and each asset's own figures stay.
+  // More than one currency among the located assets (c257): no total that adds a revenue is given. The figures that rest on
+  // the values alone (total value, share at High or above, damage, largest event loss, present value of damage as a share of
+  // value) stay only where every value has a mark and one currency fits them all (c265). Counts, percentages that are not
+  // weighted by value, and each asset's own figures stay.
   const mixed = mixedCurrencies(located);
   if (mixed) {
-    for (const b of Object.values(by)) Object.assign(b, { high_value_share: null, eal: null, annual_loss: null, ead_pct_of_value: null, tail_largest: null });
-    for (const p of Object.values(pv)) for (const key of Object.keys(p)) p[key] = null;
-    Object.assign(summary, { total_value: null, total_revenue: null, mixed });
+    const fit = valuesFit(located);
+    for (const b of Object.values(by)) Object.assign(b, { annual_loss: null }, fit ? {} : { high_value_share: null, eal: null, ead_pct_of_value: null, tail_largest: null });
+    for (const p of Object.values(pv)) for (const key of Object.keys(p)) if (!(fit && key.startsWith("pct_"))) p[key] = null;
+    Object.assign(summary, { total_revenue: null, mixed }, fit ? {} : { total_value: null });
   }
   return summary;
 }
@@ -477,7 +480,7 @@ export function buildResult(run, today) {
       annual_loss: a.value || a.revenue ? Object.fromEntries(key.map((k) => [k, money(a.risk.per[k].annual_loss)])) : undefined,
     } : { name: a.name, not_located: a.problem }),
     note: "Indicative screening. The card shows every hazard, scenario family (SSP or RCP), scenario and horizon, impacts and value at risk, a map, and CSV, Excel and PDF downloads. Temperature rise and sea level rise are shown in the card but not counted in the overall score or in high_hazards_2050_ssp585." +
-      (summary.mixed ? ` ${mixedNote(summary.mixed)}` : ""),
+      (summary.mixed ? ` ${mixedNote(summary.mixed, summary.total_value != null)}` : ""),
   };
   return { full, compact, text: modelText(full) };
 }
@@ -488,7 +491,7 @@ function modelText(r) {
   const fmt = (v) => (v == null ? null : Math.round(v).toLocaleString("en-GB"));
   const lines = [`Screened ${s.assets} asset${s.assets === 1 ? "" : "s"} for physical climate risk (${s.located} located).`];
   if (r.unread) lines.push(unreadNote(r.unread));
-  if (s.mixed) lines.push(mixedNote(s.mixed));
+  if (s.mixed) lines.push(mixedNote(s.mixed, s.total_value != null));
   if (s.located > 0) for (const k of KEY_HORIZONS) {   // with nothing located there is no count to print (c174)
     const h = r.horizons.find((x) => x.id === k);
     const c = s.by_horizon[k].counts;
