@@ -42,6 +42,12 @@ export const CLIMATE_CAPTION = {
 export async function floodWindowReply(reader, lat, lon, { jrc = true } = {}) {
   const win = await reader.floodWindow(lat, lon, FLOOD_WINDOW_HALF);
   const flood = GRIDS.flood;
+  // The asset's own square is drawn as the score reads it (c283): its coastal byte is the depth floodPoint gives, 255 for none.
+  const point = await reader.floodPoint(lat, lon), own = FLOOD_WINDOW_HALF * win.n + FLOOD_WINDOW_HALF, i100 = flood.rps.indexOf(100);
+  win.layers.forEach((name, li) => {
+    const d = point.c[name][i100];
+    win.coastal[li * win.n * win.n + own] = d == null ? flood.nodata : depthByte(d);
+  });
   const views = {};
   for (const h of HORIZONS) { const v = viewOf(h); views[h.id] = { layer: v.flood, notes: v.notes }; }
   const reply = {
