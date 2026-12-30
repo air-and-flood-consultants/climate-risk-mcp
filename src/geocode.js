@@ -24,8 +24,9 @@
 //    it names the town and the town's name alone means the town in the state (c272).
 // 7. Where the country given holds no match and another country does, the place is used only if the row's town, address or
 //    state speaks for it, or for the few country cells that are also a part of another country (PART_OF), and it is marked.
-//    This is the last step, after the state (c287).
-import { getJson, sleep } from "./http.js";
+//    This is the last step, after the state (c287). A name given alone, with a country that only searchCode reads, is also
+//    searched with no limit where the country given holds no town, district or region of that name.
+import{ getJson, sleep } from "./http.js";
 import { LIMITS } from "./config.js";
 import { GRIDS } from "./grids.js";
 
@@ -97,6 +98,7 @@ const NOT_THERE = " (address not found)"; // added to a town centre's precision 
 // The labels (addresstype) under which the town alone is a district of a town or city, whose centre is used like a town's
 // (Buckhead in Atlanta). "district" is left out: the service ranks such a place with counties.
 const DISTRICT = new Set(["suburb", "neighbourhood", "quarter", "subdivision", "city_district"]);
+const townOrDistrict = (r) => !!settlementOf(r) || DISTRICT.has(r.addresstype);
 
 const km = (a, b) => {
   const R = 6371, rad = Math.PI / 180;
@@ -265,6 +267,9 @@ function nearTown(r, T) {
 
 // Whether the text searched was the town alone, with or without the country.
 const townOnly = (a, searched) => [false, true].some((withCountry) => norm(searched) === norm(searchText({ city: a.city, country: a.country }, withCountry)));
+// Whether the text searched is a place name and nothing else: the town column's, or an address of one part with no digit
+const nameAlone = (a, searched) => (townNames(a.city).length ? townOnly(a, searched)
+  : String(a.address ?? "").split(",").filter((s) => norm(s)).length === 1 && !/\p{Nd}/u.test(a.address));
 
 // Postal codes compared without their spaces and punctuation ("E145AB" is "E14 5AB").
 const squash = (s) => norm(s).replace(/ /g, "");
@@ -507,7 +512,7 @@ function speaksFor(r, a, cc) {
   return !!a.state && core(a.state) !== core(a.country) && inState(r, { ...a, state_name_only: true });
 }
 const elsewhere = (a, labels) =>
-  `Not found in the country given (${String(a.country).trim()}), only in another country (${labels}). Check the address and the country, or add the town or coordinates.`;
+  `Not found in the country given (${String(a.country).trim()}), only in another country (${labels}). Check the address and the country, or add ${townNames(a.city).length ? "" : "the town or "}coordinates.`;
 
 // Locates every asset in place. Adds { location: {latitude, longitude, precision, found_as, country_code} } or
 // { problem: "..." }, the latter with refused_point: { latitude, longitude, precision: null } when two numbers were given
@@ -540,10 +545,21 @@ export async function locateAll(assets, { search = true } = {}) {
     if (emptyFirst && cc) { searched = q; answer = await nominatim(q, null); made.set(`${q}|`, answer); }
     if (answer === "RATE" || answer === "ERROR") { a.problem = NO_ANSWER; continue; }
     let raw = Array.isArray(answer) ? answer : [];
-    // Where the second try, with no filter, was needed, the matches in the country given come first. With none, every match
-    // is away, and the last step judges the one that is used (c287).
+    let unfiltered = emptyFirst && !!cc;   // whether `raw` is from the search with no filter
+    // A country that only searchCode reads was once a word of the search. Limited to the country, a name given alone can
+    // find a building or a street of that name ("Savannah" in Georgia). So where it finds no town, district or region, the
+    // second try is made too: a town or district there is used, and with none the first answer stays (c287).
+    if (!emptyFirst && raw.length && cc && !countryCode(a.country) && nameAlone(a, query) && !raw.some((r) => townOrDistrict(r) || PRECISION(r) === "region")) {
+      const more = await nominatim(q, null);
+      if (!Array.isArray(more)) { a.problem = NO_ANSWER; continue; }
+      made.set(`${q}|`, more);
+      const places = more.filter(townOrDistrict);
+      if (places.length) { raw = places; searched = q; unfiltered = true; }
+    }
+    // Where the search with no filter is used, the matches in the country given come first. With none, every match is away,
+    // and the last step judges the one that is used (c287).
     const away = new Set();
-    if (emptyFirst && cc) {
+    if (unfiltered) {
       const home = raw.filter((r) => r.address?.country_code === cc);
       if (home.length) raw = home; else raw.forEach((r) => away.add(r));
     }

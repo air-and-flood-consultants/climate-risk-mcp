@@ -54,7 +54,7 @@ const check = async (what, asset, want, searches, made) => {
 };
 
 const NOT_FOUND = "Address not found. Check it, or add latitude and longitude.";
-const elsewhere = (country, labels) => `Not found in the country given (${country}), only in another country (${labels}). Check the address and the country, or add the town or coordinates.`;
+const elsewhere = (country, labels, add = "the town or coordinates") => `Not found in the country given (${country}), only in another country (${labels}). Check the address and the country, or add ${add}.`;
 const AWAY = " (another country)";
 const MARK = " (state or region not matched)";
 const GONE = " (address not found)";
@@ -97,19 +97,21 @@ const L2983 = elsewhere("Luxembourg", "Le Luxembourg, Auvergne-Rhône-Alpes, Fra
 for (const [address, country, want, searches] of [
   ["Bonaventura Armengol 10", "Andorra", [42.507968, 1.528826, "address"], both("Bonaventura Armengol 10", "ad", "Andorra")],
   ["Cosley Drive", "Anguilla", NOT_FOUND, both("Cosley Drive", "ai", "Anguilla")],
-  ["Spry Street", "Barbados", [13.098208, -59.613207, "address"], ["Spry Street|bb"]],
+  // a street name with no digit, found in the country given, also makes the second search (a name alone, below); its answer
+  // holds no town or district, so the first one stays
+  ["Spry Street", "Barbados", [13.098208, -59.613207, "address"], both("Spry Street", "bb", "Barbados")],
   ["205 Elgin Avenue", "Cayman Islands", [19.292139, -81.376903, "address"], ["205 Elgin Avenue|ky"]],                       // worked example 7
   ["Pointe Seraphine", "Saint Lucia", [14.014701, -60.995104, STREET], ["Pointe Seraphine|lc"]],
   ["K. Valdemāra iela 2A", "Latvia", NOT_FOUND, both("K. Valdemāra iela 2A", "lv", "Latvia")],
   ["1 Grigore Vieru Avenue", "Moldova", NOT_FOUND, both("1 Grigore Vieru Avenue", "md", "Moldova")],
-  ["Upper Bay Street", "Saint Vincent and the Grenadines", [13.153827, -61.225194, "address"], ["Upper Bay Street|vc"]],
+  ["Upper Bay Street", "Saint Vincent and the Grenadines", [13.153827, -61.225194, "address"], both("Upper Bay Street", "vc", "Saint Vincent and the Grenadines")],
   ["8 Pasea Estate Road", "British Virgin Islands", [18.430173, -64.612177, "address"], ["8 Pasea Estate Road|vg"]],       // worked example 5
   ["1 Zviad Gamsakhurdia Embankment", "Georgia", [41.69909, 44.806622, "address"], ["1 Zviad Gamsakhurdia Embankment|ge"]],
   ["60 King Hussein Street", "Jordan", [32.04817, 35.838199, "address"], ["60 King Hussein Street|jo"]],
-  ["Avenue Charles de Gaulle", "Chad", [12.107559, 15.072648, "address"], ["Avenue Charles de Gaulle|td"]],
+  ["Avenue Charles de Gaulle", "Chad", [12.107559, 15.072648, "address"], both("Avenue Charles de Gaulle", "td", "Chad")],
   ["11-15 Seaton Place", "Jersey", [49.185837, -2.111736, "address"], ["11-15 Seaton Place|je"]],
   ["Masraf Lubnan Street", "Lebanon", NOT_FOUND, both("Masraf Lubnan Street", "lb", "Lebanon")],
-  ["Kennedy Avenue", "Dominica", [15.298843, -61.387955, "address"], ["Kennedy Avenue|dm"]],
+  ["Kennedy Avenue", "Dominica", [15.298843, -61.387955, "address"], both("Kennedy Avenue", "dm", "Dominica")],
   ["12 Boulevard du Commerce", "Guinea", NOT_FOUND, both("12 Boulevard du Commerce", "gn", "Guinea")],
   ["Rue de l'Uranium", "Niger", NOT_FOUND, both("Rue de l'Uranium", "ne", "Niger")],
   ["2 boulevard Royal", "Luxembourg", [49.614753, 6.129486, "address"], ["2 boulevard Royal|lu"]],
@@ -186,7 +188,7 @@ await only("refused: L 2983 with a space, against a town whose name begins with 
   const centre = city("Madeville", "lu", "Luxembourg", 49.6, 6.1);
   await check("a town the match neither names nor is near: its centre in the country given", row("1 Made Street", "Madeville", "Luxembourg"), [49.6, 6.1, "city centre" + GONE],
     [first, second, "Madeville|lu"], { [second]: [house("be", "Belgium", { village: "Elsewhere" })], "Madeville|lu": [centre] });
-  await check("the match is itself a city elsewhere: refused", row("1 Made Street", "Madeville", "Luxembourg"), elsewhere("Luxembourg", "Othertown, Belgium"),
+  await check("the match is itself a city elsewhere: refused, and no town is asked for", row("1 Made Street", "Madeville", "Luxembourg"), elsewhere("Luxembourg", "Othertown, Belgium", "coordinates"),
     [first, second], { [second]: [city("Othertown", "be", "Belgium", 10, 10)], "Madeville|lu": [centre] });
   await check("only a region away: the message there was", row("1 Made Street", "", "Luxembourg"), "Only found as a region (Madestate, Belgium (made)). Add a fuller address or coordinates.",
     ["1 Made Street|lu", "1 Made Street, Luxembourg|"], { "1 Made Street, Luxembourg|": [{ ...city("Madestate", "be", "Belgium", 10, 10), addresstype: "state", place_rank: 8 }] });
@@ -209,6 +211,52 @@ await only("used: a street in Delaware, given as DE", row("1 Made Road", "", "DE
     ["1 Made Road, Madeville|lu", "1 Made Road, Madeville, Luxembourg|", "Madeville|lu"],
     { "1 Made Road, Madeville, Luxembourg|": [{ ...house("be", "Belgium", {}, 10, 10), importance: 0.5 }, house("be", "Belgium", { village: "Madeville" }, 49.6, 5.8)],
       "Madeville|lu": [city("Madeville", "lu", "Luxembourg", 49.6, 5.9)] });
+}
+
+// ---------------------------------------------------------------- a name given alone (code review of 30 December 2026)
+// Made from that review's table of live answers (its names and points), not recorded: the search limited to the country
+// finds only a building or a street of the town's name, and the search with no limit finds the town abroad.
+{
+  const spot = (name, cc, country, lat, lon, more = {}, category = "highway", type = "residential", place_rank = 26) =>
+    ({ lat: String(lat), lon: String(lon), category, type, addresstype: category === "highway" ? "road" : type, place_rank, importance: 0.05, name,
+      display_name: `${name}, ${country} (made)`, address: { road: name, ...more, country, country_code: cc } });
+  const guesthouse = spot("Guesthouse Savannah", "ge", "Georgia", 41.463889, 46.095278, { town: "Dedoplistskaro" }, "tourism", "guest_house", 30);
+  const romeStreet = spot("Rome Street", "ge", "Georgia", 41.704663, 44.803143, { city: "Tbilisi" });
+  const autoroute = spot("Autoroute d'Arlon", "lu", "Luxembourg", 49.580318, 6.098262, { suburb: "Cessange", city: "Luxembourg" });
+  const savannah = city("Savannah", "us", "United States", 32.079007, -81.092134, { "ISO3166-2-lvl4": "US-GA" });
+  const rome = city("Rome", "us", "United States", 34.257038, -85.164673, { state: "Georgia", "ISO3166-2-lvl4": "US-GA" });
+  const arlon = { ...city("Arlon", "be", "Belgium", 49.68346, 5.816771), addresstype: "town", address: { town: "Arlon", country: "Belgium", country_code: "be" } };
+  for (const [name, cc, country, near, far, want] of [
+    ["Savannah", "ge", "Georgia", guesthouse, savannah, [32.079007, -81.092134, "city centre" + AWAY]],
+    ["Rome", "ge", "Georgia", romeStreet, rome, [34.257038, -85.164673, "city centre" + AWAY]],
+    ["Arlon", "lu", "Luxembourg", autoroute, arlon, [49.68346, 5.816771, "town centre" + AWAY]],
+  ]) {
+    const answers = { [`${name}|${cc}`]: [near], [`${name}, ${country}|`]: [near, far] };
+    await check(`a town alone: ${name}, ${country}`, row("", name, country), want, [`${name}|${cc}`, `${name}, ${country}|`], answers);
+    await check(`an address that is a name alone: ${name}, ${country}`, row(name, "", country), want, [`${name}|${cc}`, `${name}, ${country}|`], answers);
+  }
+  const answers = { "Savannah|ge": [guesthouse], "Savannah, Georgia|": [{ ...guesthouse, importance: 0.9 }, savannah] };
+  await check("a town alone: a building in the country given does not come before the town abroad", row("", "Savannah", "Georgia"), [32.079007, -81.092134, "city centre" + AWAY],
+    ["Savannah|ge", "Savannah, Georgia|"], answers);
+  const at = [41.463889, 46.095278, "address"];
+  await check("a town alone: no town anywhere, so the first answer stays", row("", "Savannah", "Georgia"), at, ["Savannah|ge", "Savannah, Georgia|"],
+    { "Savannah|ge": [guesthouse], "Savannah, Georgia|": [guesthouse, romeStreet] });
+  await check("a town alone: the second search fails", row("", "Savannah", "Georgia"), "The address search didn't respond. Try again, or add latitude and longitude.",
+    ["Savannah|ge", "Savannah, Georgia|"], { "Savannah|ge": [guesthouse], "Savannah, Georgia|": { error: "made" } });
+  await check("a town alone: a town in the country given is taken at once", row("", "Savannah", "Georgia"), [42, 45, "city centre"], ["Savannah|ge"],
+    { "Savannah|ge": [guesthouse, city("Savannah", "ge", "Georgia", 42, 45)] });
+  await check("a town alone: so is a district", row("", "Savannah", "Georgia"), [42, 45, STREET], ["Savannah|ge"],
+    { "Savannah|ge": [{ ...city("Savannah", "ge", "Georgia", 42, 45), addresstype: "suburb", category: "place", type: "suburb", place_rank: 19 }] });
+  await check("a town alone: and a region keeps its own message", row("", "Savannah", "Georgia"), "Only found as a region (Savannah, Georgia (made)). Add a fuller address or coordinates.",
+    ["Savannah|ge"], { "Savannah|ge": [{ ...city("Savannah", "ge", "Georgia", 42, 45), addresstype: "state", place_rank: 8 }] });
+  // the names countryCode reads, two letters among them, are searched as before; so is a name with a digit or a second part
+  await check("a town alone: GA is searched as before", row("", "Savannah", "GA"), at, ["Savannah|ga"], { "Savannah|ga": [guesthouse] });
+  await check("a town alone: Ireland is searched as before", row("", "Savannah", "Ireland"), at, ["Savannah|ie"], { "Savannah|ie": [guesthouse] });
+  for (const address of ["1 Savannah", "Savannah, Made Quarter"]) {
+    await check(`an address that is not a name alone: ${address}`, row(address, "", "Georgia"), at, [`${address}|ge`], { [`${address}|ge`]: [guesthouse] });
+  }
+  await check("a state column beside a town alone", row("", "Rome", "Georgia", "Georgia"), [34.257038, -85.164673, "city centre" + AWAY],
+    ["Rome|ge", "Rome, Georgia|"], { "Rome|ge": [romeStreet], "Rome, Georgia|": [rome] });
 }
 
 // ---------------------------------------------------------------- test 8: the matches in the country given come first

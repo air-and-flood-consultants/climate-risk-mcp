@@ -10,6 +10,13 @@ curve, constant or tool definition changes.
 - The address search knew 63 country names. Any other was one more word to look for: the postal code `L-2983` with the
   country `Luxembourg` was placed near Grenoble in France, with no mark. The names of the engine's country table and 60
   more spellings now limit the search to the country. `Congo` alone stays a word.
+- **A name given alone,** with one of the countries now known: a town with no address, or an address of one part with no
+  digit. Where the country given holds only a building or a street of that name, the text is also searched with no limit,
+  and a town or district found there is used. So `Savannah` with `Georgia` stays the American city, now marked, and does
+  not go to a guest house in the country Georgia.
+- **What is not caught.** Limited to a country, the search can find something there by chance. An American street address
+  with no town, given as `Georgia`, that also fits a place in the country Georgia goes there, with no mark; so does a town
+  given alone whose name is also that of a town or district there. The same can happen with any country name now known.
 - **For every country the search can be limited to,** a match found only in another country is no longer used without a
   mark. Where the row's town, address or state names the place, or the country column holds `Georgia`, `Ireland` or the
   letters of an American state and the place is there, it is used and the result says "(another country)".
@@ -25,6 +32,7 @@ curve, constant or tool definition changes.
   still four.
 - Tests: `test/unit/c287-country-names.test.mjs`. Four rows of the `c231` test now expect "(another country)". In the
   `c284` test, `Latvia`, `Saint Lucia` and `Estonia` are now searched as countries, and `500` in `Andorra` is found.
+
 ### Documented: what the cyclone wind, the coastal maps and the heat figure do not show (c294)
 
 No score, band, depth, wind, damage, downtime or money figure changes.

@@ -74,12 +74,22 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      is in the state or region given; or the country column holds a name or letters that are also those of a part of
      another country. Those read so are `Georgia` (the American state), `Ireland` (Northern Ireland, which the service
      files under the United Kingdom) and the two letters of an American state. So a street that is not found in Ireland
-     and is found in Northern Ireland is used, marked, and so is one given as `DE` that is found only in Delaware.
+     and is found in Northern Ireland is used, marked, and so is one given as `DE` that is found only in Delaware. A part
+     of the address that names the country given, or has fewer than three letters, does not count. Nor does a state that
+     only repeats the country, or one given by two letters alone.
      Otherwise a row with a town is treated as one whose address is not found: it goes to the town's centre in the
      country given, or is not located where the town is not there. A row with no town, or whose match is itself a city,
      town or village, is not located, and the message names the place that was found. The country of a match is the one
      the address service files it under; the mark says only that this is not the country given, and nothing about the
      status of any territory.
+   - **A name given alone** (from 30 December 2026). This is for the country names that the search was not limited to
+     before 29 December 2026, such as `Georgia` or `Luxembourg` (not `France` or `Ireland`, and not two letters). There
+     the text can be a town alone (the town column, or an address of one part with no digit), and the country given can
+     hold a building or a street of that name and no city, town, village, district or region. The text is then also
+     searched with no limit. A city, town, village or district found there is used, one in the country given first, and
+     checked as above; a road or a building in the country given does not come before it. Where none is found, the first
+     match stays. So `Savannah` with `Georgia` is the American city, marked, and not a guest house in the country
+     Georgia.
    - **Not caught.** The check is for a match in another part of the country. It does not catch one in a neighbouring
      town, or in another place with the same name or a longer form of it (in another country, marked "another country",
      where the address is not found in the one given), and a match that is itself a city, town or village is not checked
@@ -91,7 +101,10 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      they are also a state's (`CA` is Canada, `IN` is India). A state's letters that are also a country's code do the
      same where the address is not found: Atlanta, given as `GA` (Gabon), is then not located. The town is read from its
      own column or field only, not from the address text, except to check a state or a match in another country (above).
-     So read the place found.
+     Nor does it catch something in the country given that fits by chance. An American street address with no town,
+     given as `Georgia`, that also fits a place in the country Georgia goes there, with no mark; so does a town given
+     alone whose name is also that of a city, town, village, district or region there. The same can happen with any
+     country name the search now reads. So read the place found.
 
      A wrong state is followed if the town's name exists there. A county counts as wrong for a town if the address service
      does not give it for the town. That is so for an old county (Bolton with the state "Lancashire"), and for a county
