@@ -214,26 +214,27 @@ await only("used: a street in Delaware, given as DE", row("1 Made Road", "", "DE
 }
 
 // ---------------------------------------------------------------- a name given alone (code review of 30 December 2026)
-// Made from that review's table of live answers (its names and points), not recorded: the search limited to the country
-// finds only a building or a street of the town's name, and the search with no limit finds the town abroad.
+// The search limited to the country finds only a building or a street of the town's name, and the search with no limit
+// finds the town abroad. The first rows read recorded answers (test/fixtures/nominatim-c305.json); the answers built here
+// for the rows after them are made, not recorded.
 {
   const spot = (name, cc, country, lat, lon, more = {}, category = "highway", type = "residential", place_rank = 26) =>
     ({ lat: String(lat), lon: String(lon), category, type, addresstype: category === "highway" ? "road" : type, place_rank, importance: 0.05, name,
       display_name: `${name}, ${country} (made)`, address: { road: name, ...more, country, country_code: cc } });
   const guesthouse = spot("Guesthouse Savannah", "ge", "Georgia", 41.463889, 46.095278, { town: "Dedoplistskaro" }, "tourism", "guest_house", 30);
   const romeStreet = spot("Rome Street", "ge", "Georgia", 41.704663, 44.803143, { city: "Tbilisi" });
-  const autoroute = spot("Autoroute d'Arlon", "lu", "Luxembourg", 49.580318, 6.098262, { suburb: "Cessange", city: "Luxembourg" });
   const savannah = city("Savannah", "us", "United States", 32.079007, -81.092134, { "ISO3166-2-lvl4": "US-GA" });
   const rome = city("Rome", "us", "United States", 34.257038, -85.164673, { state: "Georgia", "ISO3166-2-lvl4": "US-GA" });
-  const arlon = { ...city("Arlon", "be", "Belgium", 49.68346, 5.816771), addresstype: "town", address: { town: "Arlon", country: "Belgium", country_code: "be" } };
-  for (const [name, cc, country, near, far, want] of [
-    ["Savannah", "ge", "Georgia", guesthouse, savannah, [32.079007, -81.092134, "city centre" + AWAY]],
-    ["Rome", "ge", "Georgia", romeStreet, rome, [34.257038, -85.164673, "city centre" + AWAY]],
-    ["Arlon", "lu", "Luxembourg", autoroute, arlon, [49.68346, 5.816771, "town centre" + AWAY]],
+  const live = fixture("nominatim-c305.json");
+  for (const [name, cc, country, want] of [
+    ["Savannah", "ge", "Georgia", [32.079007, -81.092133, "city centre" + AWAY]],   // the recorded longitude is -81.0921335
+    ["Rome", "ge", "Georgia", [34.257038, -85.164673, "city centre" + AWAY]],
+    ["Arlon", "lu", "Luxembourg", [49.68346, 5.816771, "town centre" + AWAY]],
   ]) {
-    const answers = { [`${name}|${cc}`]: [near], [`${name}, ${country}|`]: [near, far] };
-    await check(`a town alone: ${name}, ${country}`, row("", name, country), want, [`${name}|${cc}`, `${name}, ${country}|`], answers);
-    await check(`an address that is a name alone: ${name}, ${country}`, row(name, "", country), want, [`${name}|${cc}`, `${name}, ${country}|`], answers);
+    const keys = [`${name}|${cc}`, `${name}, ${country}|`];
+    const answers = Object.fromEntries(keys.map((key) => [key, live[key]]));
+    await check(`a town alone: ${name}, ${country}`, row("", name, country), want, keys, answers);
+    await check(`an address that is a name alone: ${name}, ${country}`, row(name, "", country), want, keys, answers);
   }
   const answers = { "Savannah|ge": [guesthouse], "Savannah, Georgia|": [{ ...guesthouse, importance: 0.9 }, savannah] };
   await check("a town alone: a building in the country given does not come before the town abroad", row("", "Savannah", "Georgia"), [32.079007, -81.092134, "city centre" + AWAY],
