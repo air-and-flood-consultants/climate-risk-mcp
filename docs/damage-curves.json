@@ -1,8 +1,8 @@
 {
   "title": "Damage, downtime and work-loss curves of the climate risk screener",
   "version": "1.0.0",
-  "updated": "2026-12-29",
-  "about": "Every curve and constant that src/impacts.js uses to turn a hazard value into damage, downtime or working days lost. The code is the master; test/unit/c240-damage-curves.test.mjs fails if a value in this file differs from it. In each list of changes, source_value is the figure the source itself gives (null where it gives none), never one AFC worked out, and engine_value is what the engine uses, before any cap given in a rule row. AFC has not calibrated these curves against observed losses. They are for screening, not design or insurance pricing. See METHODOLOGY.md section 5.",
+  "updated": "2026-12-30",
+  "about": "Every curve and constant that src/impacts.js uses to turn a hazard value into damage, downtime or working days lost. The code is the master; test/unit/c240-damage-curves.test.mjs fails if a value in this file differs from it. In each list of changes, source_value is the figure the source itself gives (null where it gives none), never one AFC worked out, and engine_value is what the engine uses, before any cap given in a rule row, except where an entry gives the cap. AFC has not calibrated these curves against observed losses. They are for screening, not design or insurance pricing. See METHODOLOGY.md section 5.",
   "licence": "This file is part of the climate-risk-mcp repository. AFC's selection, wording and own values are under the repository's Apache License 2.0. Values taken from a source keep that source's terms, given in each row: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/: credit the source and say that AFC changed the values where the row says so) or US Government work, public domain. The sources do not endorse AFC or this file.",
   "formulas": {
     "flood": [
@@ -951,7 +951,7 @@
       "units": "share of value lost; days",
       "sources": [{ "key": "hazus_hurricane", "where": "section 8.1.4.3, pp. 8-12 to 8-13" }],
       "licences": ["US Government work, public domain"],
-      "afc_change": "Hazus prints these days for single-family homes. AFC uses them for every class, times the class multiplier. For wildfire AFC reads them at the wildfire loss; Hazus gives them for hurricanes.",
+      "afc_change": "Hazus prints these days for single-family homes. AFC uses them for every class, times the class multiplier. Hazus's loss ratio is the building's. The engine reads the days at its own damage ratio, a share of the whole value the user gives. For wildfire AFC reads them at the wildfire loss; Hazus gives them for hurricanes.",
       "changes": []
     },
     {

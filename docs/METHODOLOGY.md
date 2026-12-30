@@ -263,7 +263,7 @@ A screening of 250 assets takes well under a second once the tiles are read.
 | Tropical cyclones (score) | NOAA NCEI IBTrACS v04r01 best tracks (Knapp et al. 2010), passages within 100 km; the since-1980 file of 13 December 2026, SHA-256 `5ac8e5fe...168e` (`DATA-LICENCES.md` gives it in full) | 0.25 degree | 1980-2024 | Public domain (NOAA) |
 | Tropical cyclones (damage) | STORM 10-minute wind speed return periods (Bloemendaal et al. 2020a, 2020b, 2022), present and the median of four future HighResMIP models | 0.1 degree (about 10 km), one pixel kept at each 0.25 degree grid point | present; future scaled by global warming (IPCC AR6 WG1 Table 4.5) up to STORM's own change (SSP5-8.5, 2015-2050) and held there | CC0 |
 | Wildfire | GFED5 burned area (Chen et al. 2023), non-crop fires | 0.25 degree cells, averaged 2 x 2 round each square (about 0.5 degree) | 2001-2020 | CC BY 4.0 |
-| Fire weather | Canadian Fire Weather Index extremes in 14 to 16 CMIP6 models (Quilcaille et al. 2023), as a ratio to 1995-2014, capped at 3 | 2.5 degree, interpolated | SSP1-2.6, SSP2-4.5, SSP5-8.5 | CC BY 4.0 |
+| Fire weather | Canadian Fire Weather Index extremes in 14 to 16 CMIP6 models (Quilcaille et al. 2023), as a ratio to 1995-2014, capped at 3 in the damage | 2.5 degree, interpolated | SSP1-2.6, SSP2-4.5, SSP5-8.5 | CC BY 4.0 |
 | Population density | GPW v4 rev 11 (CIESIN) via the World Bank CCKP, to damp the burnt share in dense urban areas and to say in the wildfire note where a square is dense | 0.25 degree | 1995-2014 | CC BY 4.0 |
 | Heat, temperature, rainfall, drought (SSP) | World Bank Climate Change Knowledge Portal, CMIP6 downscaled ensemble medians: tas, hd30, hd35, hd40, heat index days, tropical nights, pr, Rx5day, SPEI-12, longest dry spell | 0.25 degree | 1995-2014; SSP1-2.6, SSP2-4.5, SSP5-8.5 for 2020-2039, 2040-2059, 2080-2099 | CC BY 4.0 |
 | Same indicators (RCP) | IPCC AR6 Interactive Atlas CMIP5 dataset (Iturbide et al. 2022): median of 21 to 29 models' change on 1995-2014, added to the CCKP baseline | 2 degree, interpolated | RCP2.6, RCP4.5, RCP8.5, same windows | CC BY 4.0 |
@@ -300,14 +300,13 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   same coastal maps. Future cyclone damage scales STORM's one future run (SSP5-8.5, 2015-2050) by global warming, up to
   that run's own change and no further; RCP views use the matching SSP's warming ("Cyclone winds", below). Each such
   view carries a flag in the card, the CSV, the Excel workbook, the hazard PDFs, the ZIP index and the JSON. Page 1 of
-  the portfolio PDF stars the views that
-  use borrowed data, and its method pages list the flags of those seven views (changed 23 December 2026, c036). The text
-  report stars the views in its portfolio table and lists the flags of all 19 views (added 24 December 2026, c162). The
-  short summary for ChatGPT's model does not print flags; the card, or the full result that `POST /api/screen` returns
-  with it, carries them. It does print one line on 90 m depths AFC does not rely on (section 7, c220), and one on hazards
-  that score lower under a higher scenario (section 5, c178). One figure is filled in without a flag: local sea level in
-  2030 is interpolated between 2020 and 2050 of the same scenario. The cyclone score is the 1980 to 2024 storm count in
-  every view, as its text says.
+  the portfolio PDF stars the views that use borrowed data, and its method pages list the flags of those seven views
+  (changed 23 December 2026, c036). The text report stars the views in its portfolio table and lists the flags of all 19
+  views (added 24 December 2026, c162). The short summary for ChatGPT's model does not print flags; the card, or the
+  full result that `POST /api/screen` returns with it, carries them. It does print one line on 90 m depths AFC does not
+  rely on (section 7, c220), and one on hazards that score lower under a higher scenario (section 5, c178). One figure
+  is filled in without a flag: local sea level in 2030 is interpolated between 2020 and 2050 of the same scenario. The
+  cyclone score is the 1980 to 2024 storm count in every view, as its text says.
 - **Which way the stand-ins err (c018).** The flags give no direction. For coasts one can be argued. AR5's likely range
   for global sea level rise in 2081-2100 is 0.26 to 0.55 m under RCP2.6 and 0.32 to 0.63 m under RCP4.5, on 1986-2005
   (Lee et al. 2021, pages 575 and 576), so RCP4.5 maps lean high for a low-emissions view, though the ranges overlap.
@@ -447,16 +446,16 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   also leave out variations in topography and surface roughness (Eberenz et al. 2021, p. 405), so AFC does not lower the
   wind before using them (added 29 December 2026).
 - **Wildfire.** The burnt share of the land within about 25 km is damped where people live densely
-  (x 1 / (1 + people per km2 / 300)) and
-  scaled in future by the change in fire weather days (capped at 3 times). That damping is for the damage only: the score
-  bands the burned share as it is. The two figures are at two scales. The burned share is the mean of the four GFED5 0.25
-  degree cells round the square, a box about 55 km across (so "the land within about 25 km"); the population density is
-  the 0.25 degree square's own mean. From 23 December 2026 (c040) the map's popup gives the square's people per km2, and
-  where the square averages 1,500 people per km2 or more and the view's band is High or Very high, the asset's note says
-  that much of the burning may be outside the built-up area, that the damage is lowered for this and the score is not, and
-  that a site at the edge of the built-up area can face more. 1,500 per km2 is the urban centre density that the Degree of
-  Urbanisation sets for 1 km2 cells (Dijkstra et al. 2021); applying it to a 0.25 degree square mean is stricter than the
-  definition, and is AFC's own choice. No band, damage or downtime figure changes with this.
+  (x 1 / (1 + people per km2 / 300)) and scaled in future by the change in fire weather days (capped at 3 times).
+  That damping is for the damage only: the score bands the burnt share as it is. The two figures are at two scales. The
+  burnt share is the mean of the four GFED5 0.25 degree cells round the square, a box about 55 km across (so "the land
+  within about 25 km"); the population density is the 0.25 degree square's own mean. From 23 December 2026 (c040) the
+  map's popup gives the square's people per km2, and where the square averages 1,500 people per km2 or more and the
+  view's band is High or Very high, the asset's note says that much of the burning may be outside the built-up area,
+  that the damage is lowered for this and the score is not, and that a site at the edge of the built-up area can face
+  more. 1,500 per km2 is the urban centre density that the Degree of Urbanisation sets for 1 km2 cells (Dijkstra et al.
+  2021); applying it to a 0.25 degree square mean is stricter than the definition, and is AFC's own choice. No band,
+  damage or downtime figure changes with this.
 - **Rebuilding the tiles.** `scripts/grids/` has a builder per dataset with download and usage notes in each file:
   `build_flood_rp.py` (Aqueduct return periods), `build_flood_jrc.py` (the JRC/CEMS 90 m river tiles, with the
   JRC folder to download in its docstring), `build_clim.py` (the 0.25 degree grid), `build_cmip5.py` (AR6 Atlas
@@ -748,7 +747,7 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   Expected damage is the chance of burning a year x 11% of the asset's value. The 11% is AFC's screening assumption,
   one figure for every building type and country. Up to this correction the method credited it to the response
   function of the USDA Forest Service's Wildfire Risk to Communities. None of the function's values is 11%. It
-  rates the relative loss to a house, if one stood at a point and a fire burned there, in six flame-length classes:
+  rates the relative loss to a house, if one stood at a point and a fire burnt there, in six flame-length classes:
   25, 40, 55, 70, 85 and 100 (complete loss) in tree cover, 20 to 95 in shrub and 10 to 85 in grass (Scott et al.
   2024, metadata, process step 5). AFC's notes for version 2.0 reach 11% in two ways, and do not settle which one the
   code took. One is the function's 55 times 0.2 for built-up land, where the 0.2 is AFC's own and has no source. The
@@ -1321,6 +1320,8 @@ STORM winds, not from these layers.
 - **Beyond the protection standard: all or nothing.** `floodImpact` counts no damage at return periods up to the FLOPROS
   standard and the full mapped depth at every return period beyond it, with the depth at the standard as the point where
   defences are overtopped. A defence that is overtopped but still holds back some water is therefore counted as absent.
+  Defences are taken to hold in every flood up to their standard. A breach or failure in a smaller flood is not counted,
+  so a defended site can flood more often than the damage figure allows for.
   CLIMADA Petals' GloFAS river flood module applies the same rule (`apply_flopros` sets every return period at or below
   the FLOPROS value to no data and keeps the rest unchanged). Lasch et al. (2026, a preprint, under review in December
   2026) compare this kind of rule with a hydraulic model (SFINCS) for six adaptation strategies in the Ebro delta, with a
@@ -1384,7 +1385,7 @@ STORM winds, not from these layers.
   factor (Frederikse et al. 2020, "The impact of mean sea-level changes on extreme sea-level events").
 
   **A low factor is not a low risk.** Galveston's rise is the larger of the two, and a higher sea makes any coastal flood there deeper. The factor
-  is for still water, so it leaves out waves. It also leaves out sea defences, and who or what is exposed (Rasmussen et al. 2022, Introduction).
+  is for still water, so it leaves out waves. It also takes no account of sea defences. Nor does it say who or what is exposed (Rasmussen et al. 2022, Introduction).
   Galveston is on a tropical cyclone coast, where rare sea levels can follow a heavy-tailed distribution. For such a distribution Hall (2024,
   section 5) finds a height of rise above which the factor cannot be defined: about 0.5 to 0.8 m from typical values for the US Gulf and southeast
   coasts, but 1.18 m at one gauge, Charleston. Galveston's rise is above the typical range, and AFC has not worked out the height for its own
@@ -1682,7 +1683,7 @@ Value at risk: expected annual damage x asset value, plus operations lost x annu
 - The local sea level rise figure is the median of the IPCC AR6 projections. It includes long-term land motion as one constant rate at each place, estimated from tide gauges, so fast local sinking, for example where groundwater is pumped, can be missing and the rise there can be greater than shown. The sea level rise score does not use this figure: it comes from the coastal flood maps, whose subsidence is modelled separately. The figure is a smoothed value from a 1 degree grid, so it need not equal the IPCC's value at the nearest tide gauge. The coastal flood maps were made with an earlier sea level projection, as their method paper describes, so the mapped depth does not follow from this figure. The metres do not show how much more often an extreme sea level will be reached; how much high waters vary there matters too.
 - Wind covers tropical cyclones only. Extratropical windstorms, such as the European winter storms that are a major cause of insurance losses, are not modelled, so a Very low tropical cyclone score says nothing about wind risk in Europe or at other high latitudes.
 - Climate projections are the median of the model ensemble; individual models and years vary widely around it.
-- Damage and disruption use generic published curves by asset type (wildfire: an assumed loss rate), not the building's design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (methodology, section 5). Results are orders of magnitude for comparing assets, not loss estimates.
+- Damage and disruption use generic published curves by asset type (wildfire: an assumed loss rate), not the building's design, contents or insurance. Flood damage assumes no raised floor, 40% of the value never damaged, and defences that hold to their standard (methodology, section 5); a breach or failure in a smaller flood is not counted. Results are orders of magnitude for comparing assets, not loss estimates.
 - Temperature rise, rainfall change and drought are scored as changes from 1995-2014. Sea level rise is scored by where the site stands in the coastal flood map of that view, with the local rise beside it for information; it is not a score of the change, and it is not counted in the overall score, because coastal flooding already scores the same map. None of the four is converted into money, apart from their effect on flooding and heat.
 - The wildfire score rests on how much of the land round the site burns in a year, not on how often buildings burn. Summed over the eastern United States (the Midwest, Northeast and Southeast) and the Southern Great Plains (Kansas, Oklahoma and Texas), the wildfire damage figure is far above recorded building losses. Planned burning, which the figure counts, is a likely reason in the east (methodology, section 7).
 - Today's count of days above 35 C is the median of climate models on squares of about 25 km, not a weather station's record, and it can be lower than a station in the square records. ERA5, a global weather reanalysis on squares of similar size, counts no days above 35 C at Mumbai airport, where the weather station does record them (Rasmussen 2026); the engine's square there, which is mostly sea, also reads 0. At ten hot United States stations chosen as test sites, the engine's count lies between the station's days at or above 37.8 C and its days at or above 32.2 C, which is a wide allowance. AFC's checks at other stations are not published yet. Why a count reads low is not known, and not every count does. So a Very low or Low heat score does not show that days above 35 C are rare at the site: check the national weather service's station record.
