@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Documented: how the yearly cyclone damage is summed, and which of two published fits it uses (c301)
+
+No score, band, depth, wind, damage, downtime or money figure changes, and no text that the tool returns.
+
+- **METHODOLOGY section 5: the yearly cyclone sum.** Storms between 2 and 10 years count for a fifth of the 10-year
+  damage, because the sum is tied to no damage at a 1-in-2-year chance. That is AFC's assumption, and no published source
+  for it was found for cyclone wind. Two published studies that use the same wind maps do otherwise: one counts nothing
+  more frequent than 10 years, the other extends the winds to 1 year. The text gives the assumption's share of the figure
+  at island towns.
+- **METHODOLOGY section 5: the two fits.** The paper behind the damage curve gives two half-damage speeds for each
+  region. The engine uses the one fitted to total reported damage. The other gives more damage, by 1.2 to 20 times at a
+  50 m/s wind, and its total is above the reported total in every region.
+- METHODOLOGY sections 4 and 7: a published method of the same kind as the 90 m river map's future rule is cited (Kimura
+  et al. 2023).
+- Clearer words in the cyclone and coastal passages, in the entries for c270, c292 and c294 below, and in one note of
+  `docs/damage-curves.json`, whose values and version stay.
+- Tests: `test/unit/c301-cyclone-sum-and-fits.test.mjs`. The `c039` test compares damage as the note's own rule does.
 ### Fixed: a country's name the engine did not know was only a word in the address search (c287)
 
 **Rows without coordinates can move, be placed or stop being placed, so their figures can change.** No score, band,
@@ -40,18 +57,19 @@ No score, band, depth, wind, damage, downtime or money figure changes.
 - **The text report gains one sentence.** Working days lost to heat count people's lost time only. For power stations,
   data centres, substations and process plant they are not a measure of the heat risk to the equipment.
 - METHODOLOGY section 4: the cyclone wind takes no account of the shape or roughness of the ground, so it can read higher
-  than a building code's wind for open land.
+  than a building code's wind for open land at the same height and averaging time.
 - METHODOLOGY section 7: the coastal maps should not be read for how often today's 1-in-100-year flood depth returns. The
   check behind this is given.
 - Tests: `test/unit/c294-what-is-not-shown.test.mjs`. One line of c209's test follows the new sentence.
 
 ### Fixed: a site on a Pacific island has one cyclone damage figure, however its country is given (c292)
 
-**Warning: a site in Tonga, the Cook Islands, Niue, Tuvalu, Palau, Micronesia or Wallis and Futuna that is given by
-coordinates now reads about ten times more cyclone damage than before, the same as when its country code is given. A site
-on Norfolk Island or Pitcairn reads about ten times more by coordinates and by code.** Other places change too, by the
-amounts below. Value at risk and the 1-in-100 and 1-in-200 event damage rise as well. Scores and winds do not change.
-Figures are expected annual damage today, in % of value, for an office. No damage figure rises more than 10.7 times.
+**Warning: a site in Tonga, the Cook Islands, Niue, Tuvalu, Palau, Micronesia or Wallis and Futuna, or in the parts of
+American Samoa named below, that is given by coordinates now reads about ten times more cyclone damage than before, the
+same as when its country code is given. A site on Norfolk Island or Pitcairn reads about ten times more by coordinates
+and by code.** Other places change too, by the amounts below. Value at risk and the 1-in-100 and 1-in-200 event damage
+rise as well. Scores and winds do not change. Figures are expected annual damage today, in % of value, for an office. No
+damage figure rises more than 10.7 times.
 
 **Downtime can rise by far more than damage, because it starts near zero.** By coordinates at Nuku'alofa, an office goes
 from 0.035 to 0.42 days a year, a hotel or home from 0.0012 to 1.4, and an industrial site from 0.063 to 3.0. The loss of
@@ -285,8 +303,8 @@ word, score, figure, page title or type size changes, and every line breaks at t
 
 - The space added to the type size from line to line goes from 3 points to 2.2, on those pages only. The pages before
   them and the hazard PDFs are as they were.
-- The PDF of the 12 sample assets keeps 8 pages, with room for 14 more one-line limits on page 8 (3 before). With all 12
-  assets flagged by the 90 m river map's note, it goes from 9 pages to 8, with room for 9 more.
+- The PDF of the 12 sample assets keeps 8 pages, with room at the time for 14 more one-line limits on page 8 (3 before).
+  With all 12 assets flagged by the 90 m river map's note, it goes from 9 pages to 8, with room at the time for 9 more.
 - Tests: `test/unit/c270-method-page-room.test.mjs`. c220's page check reads the usual 7 or 8 pages again.
 
 ### Added: the damage curves as one open file (c240)
