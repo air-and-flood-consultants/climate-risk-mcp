@@ -310,8 +310,9 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   asset's own and the eight touching it. Where the own square is wet in the 1-in-100-year map, the depth at each return
   period is the mean of the squares of the nine that are wet in that map, rounded to 0.1 m. The squares are chosen once
   for a pathway (today, then 2030, 2050 and 2080 under one RCP), on the first of those maps where the own square is wet,
-  and kept for the later ones, so that a later year does not read differently only because the squares changed. A map
-  before that one reads the own square. Where the own square is never wet, the depth is its own: water next to a dry
+  and kept for the later ones, so that after that first map the depth does not change only because the squares changed. A
+  map before that one reads the own square, so where the own square first turns wet in a later year the depth can jump,
+  as the neighbours join the mean that year (section 7). Where the own square is never wet, the depth is its own: water next to a dry
   asset is not moved onto it. A square with no value at a return period counts as 0 there, and where the own square has
   no value, a mean of 0 stays no value. The reason: next-door squares differ little in sea level, so part of a large
   step between them is likely to be terrain error, and averaging can reduce that part. It is AFC's own rule, no
@@ -859,14 +860,14 @@ Houston and Phoenix rows are on the 1 km river map; both sites are dry on the 90
 | | | 2050 | 0.030 | 0.24 | 0 | 1.67 | 57 |
 | Phoenix warehouse, river, 1 km | 1 in 500 | today | 0.071 | 0.86 | 0.68 | 1.67 | 4.99 |
 | | | 2050 | 0.100 | 0.96 | 0.91 | 1.67 | 13 |
-| Jakarta warehouse, coast, 1 km | 1 in 100 | today | 0.352 | 0.85 | 0.66 | 1.67 | 46 |
-| | | 2050 | 0.435 | 0.93 | 0.85 | 1.67 | 47 |
+| Jakarta warehouse, coast, 1 km | 1 in 100 | today | 0.278 | 0.74 | 0.43 | 1.67 | 44 |
+| | | 2050 | 0.394 | 0.89 | 0.76 | 1.67 | 47 |
 | Mumbai office, river, 90 m | 1 in 100 | today and 2050 | 0.425 | 0.92 | 0.81 | 1.67 | 3.11 |
 | Jakarta warehouse, river, 90 m | 1 in 100 | today and 2050 | 0.452 | 0.94 | 0.87 | 1.67 | 24 |
 
 - **What it shows.** Whether defences are there matters most. A raised floor matters most where the water is shallow. The
   largest effects of both are Houston's, where the 1 km map's water is shallowest. At Jakarta and Mumbai a floor 0.3 m up
-  takes off 6% to 15%. The two floor heights are Hazus's defaults for a slab (1 ft) and for fill (2 ft), which it credits to
+  takes off 6% to 26%. The two floor heights are Hazus's defaults for a slab (1 ft) and for fill (2 ft), which it credits to
   expert opinion (Table 3.11, p. 3-20), rounded.
 - **What it does not show.** It is not an error range: it says what the figure does when one assumption changes, not how
   likely the change is. No observed loss at these sites says which column is nearer the truth. The floor columns are not a
@@ -874,12 +875,14 @@ Houston and Phoenix rows are on the 1 km river map; both sites are dry on the 90
   measured curve by curve. The five floods are at four sites AFC chose; none is a home, a shop or a hospital. The other eight
   sample assets have no flood damage in these views, so there is nothing to compare. Houston and Phoenix are dry on the 90 m
   river map, so where that map is used their river damage is 0.
-- **Measured once,** in December 2026, in the build of this text; the tests do not repeat it. Two effects were sized
+- **Measured once,** in December 2026, in the build of this text; the tests do not repeat it. The two Jakarta coast rows,
+  and the figures in this list that rest on them, were measured again on 30 December 2026, after the change to how a
+  coastal depth is read (section 4). Two effects were sized
   elsewhere, with no observed loss to judge them either. (1) In a study of flood insurance claims for Florida homes, each
   extra storey goes with about 9 to 10 points of the building's value less damage, with depth measured from the building's
   floor (Avanzi et al. 2026, Table C.1; a preprint, not peer reviewed, which calls these coefficients illustrative). If the
   buildings at the Houston and Phoenix rivers and the Jakarta coast were homes, and the engine's curve stood for one
-  storey, taking 9 points off would cut the figures they would then have today, with defences, by 23% to 30%. It is not a
+  storey, taking 9 points off would cut the figures they would then have today, with defences, by 23% to 31%. It is not a
   cut to the figures in the table, which are not for homes. (2) Keeping JRC's North America damage at 0 m
   would not change Houston's or Phoenix's figure today, with defences.
 
@@ -924,7 +927,7 @@ Against known history:
 | Houston (Ship Channel) | 0.15 a year (7 storms): High | Alicia 1983 to Beryl 2024; Harvey 2017 correctly out (its hurricane-force winds stayed near Rockport) | Consistent |
 | Manila (Makati) | Hurricane-force 0.35 a year, major 0.11: Very high | 15 typhoons at 64 kt or more within 100 km 1980-2024, including Xangsane 2006, Rammasun 2014 and Goni 2020 | Consistent |
 | Phoenix | 141 days above 35 C today, 169 by 2050 (SSP5-8.5): Very high heat | Phoenix averages over 100 days a year at 100 F (37.8 C) or more | Consistent |
-| Jakarta (Tanjung Priok) | Coastal 1.3 m today, 2.0 m by 2050 (SSP5-8.5); damage 0.352% a year today and 0.435% in 2050 once protection applies (16% and 21% without) | Tidal flooding and subsidence of several cm a year are well documented. The damage rests on one 100-year standard in FLOPROS | Depth: fits the record of tidal flooding. Damage: not checked |
+| Jakarta (Tanjung Priok) | Coastal 0.9 m today, 1.6 m by 2050 (SSP5-8.5), each a mean of the wet squares round the site (section 4); damage 0.278% a year today and 0.394% in 2050 once protection applies (12% and 19% without) | Tidal flooding and subsidence of several cm a year are well documented. The damage rests on one 100-year standard in FLOPROS | Depth: wet, which fits the record of tidal flooding; this check holds no observed depth, so 0.9 m is not tested. Damage: not checked |
 | Santa Rosa (Fountaingrove) | 1% of the land burns a year: Medium | Tubbs fire 2017 and Glass fire 2020 burnt Fountaingrove | Consistent, arguably low |
 
 The test suite (`test/unit.mjs`) pins a few scores of the 12-asset sample portfolio on five continents (Europe, North
@@ -992,8 +995,11 @@ STORM winds, not from these layers.
   December 2026; section 4). Averaging can reduce the part of a terrain error that differs from square to square, not the
   part that neighbours share (MERIT reads 2.56 m too high on built-up land on average; Pronk et al. 2024, Table 6). It also
   averages away real differences in the ground: on a real bank, bluff or raised quay the mean is wrong. Only wet squares
-  are averaged, so next to low ground it leans deep. AFC chose it from six fixed rules on the public coastal cases of its
-  benchmark, the same cases that score it, which flatters it. Two more of 54 cases pass (29 against 27): three newly
+  are averaged, so next to low ground it leans deep. The depth can also jump where the rule first acts. A site whose own
+  square is dry reads 0, and once that square is wet, even by 0.1 m, the site reads the mean of it and the wet squares
+  round it. So a small change in one square, between two years or between two sites next to each other, can bring a large
+  step in depth. AFC chose the rule from six fixed rules on the public coastal cases of its benchmark, the same cases that
+  score it, which flatters it. Two more of 54 cases pass (29 against 27): three newly
   pass, and one, in England, newly fails at 0.5 m against at least 0.6 m. At the Norway check where the map reads wet
   against the official level, it now reads deeper (0.7 m against 0.5 m). Every "expect no water" check that passes is on
   a dry square, which the rule does not touch, so those checks cannot show that it reads too deep. A check on a lower

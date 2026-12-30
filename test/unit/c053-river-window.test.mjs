@@ -75,7 +75,10 @@ const readmeOf = async (e, result) => {
   eq(draws, [], "c053 1: without the binding the river maps of the 12 sample assets in 19 views are main's (assets that differ)");
   const result = buildResult(await screenPortfolio([rows[1]], env, {}), "2026-12-03").full;
   const { readme } = await readmeOf(env, result);
-  eq(sha(readme.replace(result.attribution, "[attribution]").replace(csvClosing(result), "[closing]")), BASE_README, "c053 1: without the binding the ZIP's README is main's");
+  // c283 added what the own square holds on a coast to the index line (pinned word for word by c132): taken out, so the
+  // recorded hash still checks every other byte.
+  const before283 = readme.replace(" (on coastal flood and sea level maps, the depth the score read, which can differ from that square's value)", "");
+  eq(sha(before283.replace(result.attribution, "[attribution]").replace(csvClosing(result), "[closing]")), BASE_README, "c053 1: without the binding the ZIP's README is main's");
 }
 
 // ---------------------------------------------------------------- 3. depthByte (test 2 is c011's and c064's own tests, unedited)

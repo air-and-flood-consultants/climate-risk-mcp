@@ -139,6 +139,7 @@ const every = (c) => Object.fromEntries(g.layers.map((name) => [name, c]));
   eq([measure("coastal_flood").endsWith(", read from the asset's square and those touching it"), measure("river_flood").includes("touching")], [true, false], "c283 8: the coastal measure says how the depth is read, the river's is as it was");
   ok(METHOD.limits[4].includes("Where the asset's square is wet in the 1-in-100-year map, the depth read at the asset is the mean of the wet squares among it and the eight touching it."), "c283 8: the coastal limit says how the depth is read");
   ok(readFileSync(new URL("../../README.md", import.meta.url), "utf8").includes("(about 1 km grid), read from the asset's square and those touching it"), "c283 8: README's coastal row");
+  ok(readFileSync(new URL("../../src/zipexport.js", import.meta.url), "utf8").includes("the asset's own square (on coastal flood and sea level maps, the depth the score read, which can differ from that square's value)"), "c283 8: the ZIP's README says what own_square holds on a coast");
 }
 
 // ---------------------------------------------------------------- 7: the map follows floodPoint, not the raw square

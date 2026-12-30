@@ -97,7 +97,7 @@ eq(missing(checks, ["areas of minimal flood hazard", "does not mean that the poi
 eq(missing(all, ["- Environment Agency (2019) Coastal Design Sea Levels", "- Environment Agency (2022) LIDAR Composite Digital Terrain Model", "10.5194/nhess-25-2075-2025",
   "(zones read between 18 and 26 December 2026)", "(`build_flopros.py`), else none.", "source grid 1 degree, interpolated to 0.25 degree", "from a projection earlier than AR6: Tiggeloven et al. 2020, p. 1028"]), [], "c242 METHODOLOGY: the references and data rows");
 const jakarta = md.split("\n").find((l) => l.startsWith("| Jakarta (Tanjung Priok) |")) || "";
-ok(missing(jakarta, ["0.352%", "0.435%", "Damage: not checked"]).length === 0 && !jakarta.includes("Consistent"), "c242 METHODOLOGY: Jakarta's damage is given as not checked");
+ok(missing(jakarta, ["0.278%", "0.394%", "Damage: not checked"]).length === 0 && !jakarta.includes("Consistent"), "c242 METHODOLOGY: Jakarta's damage is given as not checked");
 
 // ---------------------------------------------------------------- 6. no em dash
 const entry = (read("CHANGELOG.md").split("four lines are corrected (c242)")[1] || "").split("\n### ")[0];

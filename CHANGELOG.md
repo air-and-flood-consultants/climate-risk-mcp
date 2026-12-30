@@ -19,9 +19,11 @@ change.
 - **On AFC's public coastal benchmark** 29 of 54 checks pass, against 27. The depth moved at 13 sites, by between 0.4 m
   shallower and 1.1 m deeper. One check that passed now fails, by 0.1 m.
 - **The words** say how the depth is read: the coastal measure, the line about the asset's square and the caption on the
-  coastal and sea level maps and in the card, the coastal limit, README and METHODOLOGY (sections 2, 4, 5 and 7). The
-  asset's own square on those maps is drawn at the depth the score read.
-- METHODOLOGY section 7 gives the case against the rule.
+  coastal and sea level maps and in the card, the coastal limit, the ZIP's README, README and METHODOLOGY (sections 2, 4,
+  5 and 7). The asset's own square on those maps is drawn at the depth the score read.
+- **METHODOLOGY's Jakarta coast figures were read again** on 30 December 2026: the two rows of the flood assumptions
+  table and the text under it (section 5), and the check against known history (section 6).
+- METHODOLOGY section 7 gives the case against the rule, including that the depth can jump where the rule first acts.
 - Tests: `test/unit/c283-coastal-reading.test.mjs`. Pinned figures for Jakarta move in the c085 and c243 tests.
 
 ### Documented: what the cyclone wind, the coastal maps and the heat figure do not show (c294)

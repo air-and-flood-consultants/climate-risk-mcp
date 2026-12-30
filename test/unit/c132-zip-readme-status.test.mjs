@@ -46,8 +46,9 @@ function parseCsv(text) {                                   // BOM and CRLF as t
 }
 
 const REPORT_ID = "TESTTESTTESTTEST";
-// The line the README gives the index, as the spec writes it (with the reviewer's "if it is in this ZIP").
-const LINE = "maps/index.csv   One row per map: asset, hazard, view, file, status, the grid, the asset's own square, its score and flags. "
+// The line the README gives the index, as the spec writes it (with the reviewer's "if it is in this ZIP"; c283 adds what the
+// own square holds on a coast).
+const LINE = "maps/index.csv   One row per map: asset, hazard, view, file, status, the grid, the asset's own square (on coastal flood and sea level maps, the depth the score read, which can differ from that square's value), its score and flags. "
   + "Status is drawn (the picture is in maps/), not drawn (no picture of this map in this ZIP; when the map was drawn but its picture could not be made, "
   + "the asset's hazard PDF, if it is in this ZIP, still shows it) or left out (to keep the ZIP under 24 MiB).";
 // Each status the index can hold, with the words the line uses to introduce it.
