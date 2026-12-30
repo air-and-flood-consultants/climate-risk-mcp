@@ -17,6 +17,25 @@ Documents and tests only: no score, figure or text that the tool returns changes
 - The entry for c306 below gives the size of more moves, and says more exactly where "Utilities" counts.
 - Tests: `test/unit/c312-documents.test.mjs`; two strings in the `c301` test follow the new words; comments in the
   `c095`, `c186` and `c280` tests say which reading of Jakarta they use.
+### Changed: the value totals stay where only the revenues are in different currencies (c265)
+
+**If every value in your file carries a currency mark and one currency fits them all, you now get the totals that rest on
+the values, even where the revenues are in other currencies.** These are the total value, the share of value at High or
+above, the damage a year and as a share of value, the largest event loss, and in the workbook the present value of damage
+as a share of value. Since c257 they were withheld with the rest.
+
+- Still not given in such a file: the annual loss with disruption and the present values in money, because they add
+  revenues in another currency. The line in the answer and the downloads says so.
+- A value with no mark counts as not known, so one unmarked value keeps the totals withheld. A mark beside the figure, an
+  Excel currency format or a `Currency` column gives it one.
+- Where the values are in more than one currency, nothing changes.
+- No key is new. `total_value` is a number beside `summary.mixed` where the value totals are given.
+- In a damaged workbook, a cell format's number that is not made of digits is no longer read as a number, so it gives no
+  currency.
+- No score, damage rate or downtime changes, and a file in one currency has the same figures as before.
+- Tests: `test/unit/c265-value-totals.test.mjs`. In the `c257` test, the file whose revenues alone differ now keeps its
+  value totals, lines and one text report sentence follow, and the upload box is passed its new helper, as in the `c267`
+  test, which gains two rows of damaged styles.
 
 ### Fixed: plant products under "agriculture" were screened as industrial, and "Utilities" and other names as an assumed office (c306)
 
@@ -508,8 +527,8 @@ No figure, score, band or field changes.
 why.** Where no single currency fits all the values and revenues of the located assets, there is no total value or revenue,
 no damage, loss or present value added across assets, no value-weighted share and no largest event loss. The line names the
 currencies found, in the answer and in the CSV, Excel, PDF and ZIP. Before, a value in pounds and one in yen were added as
-if they were the same money, and the yen figure then set every share. A file whose revenues alone differ loses its value
-totals too.
+if they were the same money, and the yen figure then set every share. A file whose revenues alone differ lost its value
+totals too at first; see c265.
 
 - Nothing is converted. Each asset keeps its own figures, except that one with a value and a revenue that no single
   currency fits has no annual loss or present value in money.

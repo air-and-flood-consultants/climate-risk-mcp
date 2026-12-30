@@ -67,17 +67,19 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   const above = [];
   if (starred.size) above.push("Views marked * use data borrowed from another scenario or year, here and in the rest of this report: see Flags.");
   const valued = located.filter((a) => a.value).length;
-  // In a mixed file (c257) there are no money totals to describe, so a short sentence about each asset's own annual loss stands
-  // in the place of each of the two.
+  // In a mixed file (c257) there is no annual loss or present value across assets, so a sentence about each asset's own annual
+  // loss stands in the place of each of the two. Where the value totals are given (c265), the first also says whom they cover.
   if (valued && valued < located.length) {
-    above.push(s.mixed ? `${valued} of ${located.length} located assets have a value: for the others, any annual loss is disruption only and includes no damage.`
-      : `${valued} of ${located.length} located assets have a value: in the table below, value at High or above, expected annual damage and damage % of value cover those only. ` +
-      "All other money figures here, such as annual loss and present values, leave out damage to the rest.");
+    const covered = "in the table below, value at High or above, expected annual damage and damage % of value cover those only. ";
+    above.push(`${valued} of ${located.length} located assets have a value: ` + (!s.mixed
+      ? `${covered}All other money figures here, such as annual loss and present values, leave out damage to the rest.`
+      : s.total_value == null ? "for the others, any annual loss is disruption only and includes no damage."
+        : `${covered}For the others, any annual loss is disruption only and includes no damage.`));
   } else if (!valued && located.some((a) => a.revenue)) {
     above.push(s.mixed ? "No located asset has a value: any annual loss here is disruption only and includes no damage."
       : "No located asset has a value: the money figures here, such as annual loss and present values, are disruption only and include no damage.");
   }
-  if (s.mixed) above.push(mixedNote(s.mixed));
+  if (s.mixed) above.push(mixedNote(s.mixed, s.total_value != null));
   if (full.unread) above.push(unreadNote(full.unread));
   if (above.length) out.push(`${above.join("\n")}\n`);
   const pHead = ["View", "Very high", "High", "Medium", "Low", "Very low"];
@@ -114,7 +116,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
     const head = ["#", "Asset", "Country", "Type", ...key.map((k) => `Overall ${H[k].short}`), "Main hazards " + H[late].short,
       "Expected damage % of value", "Downtime days", "Working days lost to heat"];
     if (hasMoney) head.push("Annual loss");
-    // by the assets' own values, not the total, which a mixed file does not have (c257)
+    // by the assets' own values, not the total, which a mixed file may not have (c257, c265)
     if (valued) head.push("1-in-100 event damage today (after flood protection)",
       "1-in-200 event damage today, % of value to two significant figures (one event at this asset, after flood protection)");
     out.push(table(head, located.map((a) => {
