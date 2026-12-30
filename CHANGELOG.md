@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Fixed: a town given alone could be placed at a district whose name only contains the word (c305)
+
+**A row with only a place name, and one of the country names the search learned in c287, can move, be placed or stop
+being placed.** No score, band, curve, constant or tool definition changes.
+
+- `Riverside` with the country `Georgia` was placed in a neighbourhood called "Riverside Saguramo" in the country
+  Georgia, with no mark. A district there now counts only if the name typed is its own name. Two American places of
+  that name fit about equally well, so the row is not located. A town known by a short form of its name stays where it
+  was: `Esch` with `Luxembourg` is Esch-sur-Alzette.
+- A region found beside a building or a street no longer stops the search for a town of that name in another country.
+- Where towns are found only in another country and such a row is not located, it is told "No town or district of that
+  name in the country given", not "Not found in the country given", since a building, a street or a district with a
+  longer name was found there.
+- **What this rule costs.** A building or a street typed alone in the address goes to a town of that name in another
+  country, marked: `East Point` with `Georgia`, a shopping mall in Tbilisi, goes to the American city. This has been so
+  since c287, whose entry below now says so.
+- A few of these rows need one more search. The most is still three, or four with a state.
+- Tests: `test/unit/c305-name-alone.test.mjs`. In the `c287` test, `Savannah`, `Rome` and `Arlon` now read recorded
+  answers, and the recorded longitude of Savannah differs from the one typed before in the sixth decimal.
+
 ### Changed: a coastal depth at a wet square is the mean of the wet squares round it (c283)
 
 **Warning: coastal depths can move, up or down, for any asset whose own 1 km square is wet in the 1-in-100-year coastal
@@ -56,10 +76,12 @@ curve, constant or tool definition changes.
 - **A name given alone,** with one of the countries now known: a town with no address, or an address of one part with no
   digit. Where the country given holds only a building or a street of that name, the text is also searched with no limit,
   and a town or district found there is used. So `Savannah` with `Georgia` stays the American city, now marked, and does
-  not go to a guest house in the country Georgia.
+  not go to a guest house in the country Georgia. A building or a street typed alone in the address can go to a town
+  abroad in the same way, marked.
 - **What is not caught.** Limited to a country, the search can find something there by chance. An American street address
   with no town, given as `Georgia`, that also fits a place in the country Georgia goes there, with no mark; so does a town
-  given alone whose name is also that of a town or district there. The same can happen with any country name now known.
+  given alone for which the search finds a city, town or village there, under a longer name too, or a district (from
+  c305, only one of exactly that name). The same can happen with any country name now known.
 - **For every country the search can be limited to,** a match found only in another country is no longer used without a
   mark. Where the row's town, address or state names the place, or the country column holds `Georgia`, `Ireland` or the
   letters of an American state and the place is there, it is used and the result says "(another country)".
