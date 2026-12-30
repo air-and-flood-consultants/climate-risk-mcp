@@ -341,8 +341,10 @@ the numbers cannot be a point.
 
 A `value` or `revenue` sent as text can carry a currency mark (`"GBP 1,000,000"`), and an asset can carry a `currency`,
 or a `value_currency` and a `revenue_currency`, which come first.
-The reply then has `value_currency` and `revenue_currency` on the asset. Where no single currency fits all the figures, the
-money totals in `summary` are null and `summary.mixed` gives the `currencies` found and the number of `assets` with a value
+The reply then has `value_currency` and `revenue_currency` on the asset. Where no single currency fits all the figures,
+`summary.mixed` is present, and `total_revenue`, every `annual_loss` and every present value in money in `summary` are null.
+The figures that rest on the values alone are null too, unless every value has a mark and one currency fits them all:
+`total_value` is then a number. `summary.mixed` gives the `currencies` found and the number of `assets` with a value
 and a revenue that no single currency fits. `currencies` names at most six; where there are more, the word `"others"`
 follows them and is not a currency. Nothing is converted.
 

@@ -4,7 +4,7 @@
 // c279: the same for a built-in number (below 164) whose text the file carries (Climate/specs/c279, Test plan 1 to 7).
 import { readFileSync } from "node:fs";
 import { PDFDocument, PDFArray, decodePDFRawStream } from "pdf-lib";
-import { readSum, sumCurrency, moneyMarks, mixedCurrencies, mixedNote, unreadSums, unreadNote } from "../../src/sums.js";
+import { readSum, sumCurrency, moneyMarks, mixedCurrencies, mixedNote, unreadSums, unreadNote, valuesFit } from "../../src/sums.js";
 import { handleApi } from "../../src/api.js";
 import { screenPortfolio, buildResult } from "../../src/screen.js";
 import { zip, toCsv, xlsxSheets } from "../../src/exports.js";
@@ -57,9 +57,9 @@ eq([new Parser().parseFromString("<a><b/></a>").getElementsByTagName("parsererro
 
 const S = { upload: {} };
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-const card = new Function("S", "render", "esc", "CFG", "unreadSums", "unreadNote", "readSum", "moneyMarks", "mixedCurrencies", "mixedNote", "sumCurrency", "DOMParser",
+const card = new Function("S", "render", "esc", "CFG", "unreadSums", "unreadNote", "readSum", "moneyMarks", "mixedCurrencies", "mixedNote", "sumCurrency", "DOMParser", "valuesFit",
   `${reader}\n${piece}\n${fnSrc("uploadHtml")}\nreturn { readXlsx: readXlsx, formatMark: formatMark, takeRows: takeRows, uploadHtml: uploadHtml };`)(
-  S, () => {}, esc, { maxAssets: 250, maxGeocode: 25 }, unreadSums, unreadNote, readSum, moneyMarks, mixedCurrencies, mixedNote, sumCurrency, Parser);
+  S, () => {}, esc, { maxAssets: 250, maxGeocode: 25 }, unreadSums, unreadNote, readSum, moneyMarks, mixedCurrencies, mixedNote, sumCurrency, Parser, valuesFit);
 
 // ---- workbooks, made by hand
 const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -360,6 +360,9 @@ for (const [what, rows, styles] of [
   ["a plain cell, beside a numFmt with no numFmtId", zeroBook(), euroAt([""], xf(0))],
   ["an xf with an empty numFmtId", zeroBook(1), euroAt([' numFmtId="0"'], `${xf(0)}${xf("")}`)],
   ["a plain cell, beside a numFmt with an empty numFmtId", zeroBook(), euroAt([' numFmtId=""'], xf(0))],
+  // c265: only digits are a number: Number() reads two spaces as 0, and gives NaN, one key, for any two words
+  ["a plain cell, beside a numFmt whose numFmtId is two spaces", zeroBook(), euroAt([' numFmtId="  "'], xf(0))],
+  ["an xf and a numFmt whose numFmtIds are two different words", zeroBook(1), euroAt([' numFmtId="x"'], `${xf(0)}${xf("y")}`)],
 ]) eq(marks((await box(await bytesOf(rows, styles))).rows), [NONE, NONE], `c279 ${what}: no mark`);
 // number 0 has no rule of its own: a text that the file carries for it is read like any other
 eq(marks((await box(await bytesOf(zeroBook(), euroAt([' numFmtId="0"'], xf(0))))).rows), [["EUR", undefined], ["EUR", undefined]], "c279: a text for number 0 is read");

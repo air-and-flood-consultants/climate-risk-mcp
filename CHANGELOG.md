@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Changed: the value totals stay where only the revenues are in different currencies (c265)
+
+**If every value in your file carries a currency mark and one currency fits them all, you now get the totals that rest on
+the values, even where the revenues are in other currencies.** These are the total value, the share of value at High or
+above, the damage a year and as a share of value, the largest event loss, and in the workbook the present value of damage
+as a share of value. Since c257 they were withheld with the rest.
+
+- Still not given in such a file: the annual loss with disruption and the present values in money, because they add
+  revenues in another currency. The line in the answer and the downloads says so.
+- A value with no mark counts as not known, so one unmarked value keeps the totals withheld. A mark beside the figure, an
+  Excel currency format or a `Currency` column gives it one.
+- Where the values are in more than one currency, nothing changes.
+- No key is new. `total_value` is a number beside `summary.mixed` where the value totals are given.
+- In a damaged workbook, a cell format's number that is not made of digits is no longer read as a number, so it gives no
+  currency.
+- No score, damage rate or downtime changes, and a file in one currency has the same figures as before.
+- Tests: `test/unit/c265-value-totals.test.mjs`. In the `c257` test, the file whose revenues alone differ now keeps its
+  value totals, lines and one text report sentence follow, and the upload box is passed its new helper, as in the `c267`
+  test, which gains two rows of damaged styles.
+
 ### Fixed: a town given alone could be placed at a district whose name only contains the word (c305)
 
 **A row with only a place name, and one of the country names the search learned in c287, can move, be placed or stop
@@ -65,6 +85,7 @@ No score, band, depth, wind, damage, downtime or money figure changes, and no te
 - Clearer words in the cyclone and coastal passages, in the entries for c270, c292 and c294 below, and in one note of
   `docs/damage-curves.json`, whose values and version stay.
 - Tests: `test/unit/c301-cyclone-sum-and-fits.test.mjs`. The `c039` test compares damage as the note's own rule does.
+
 ### Fixed: a country's name the engine did not know was only a word in the address search (c287)
 
 **Rows without coordinates can move, be placed or stop being placed, so their figures can change.** No score, band,
@@ -137,6 +158,7 @@ revenue rises with it.
   reads 0.18 that way and 0.68 by coordinates or with its own code), and the Caribbean, where a site can still have more
   than one figure. METHODOLOGY section 5 says where and why.
 - Tests: `test/unit/c292-oceania-region.test.mjs`.
+
 ### Added: a State, Province or Region column is read, and a town can be placed in the state given (c272)
 
 **A file with such a column and no coordinates can now place some assets elsewhere, so their figures change.** Newport
@@ -418,8 +440,8 @@ No figure, score, band or field changes.
 why.** Where no single currency fits all the values and revenues of the located assets, there is no total value or revenue,
 no damage, loss or present value added across assets, no value-weighted share and no largest event loss. The line names the
 currencies found, in the answer and in the CSV, Excel, PDF and ZIP. Before, a value in pounds and one in yen were added as
-if they were the same money, and the yen figure then set every share. A file whose revenues alone differ loses its value
-totals too.
+if they were the same money, and the yen figure then set every share. A file whose revenues alone differ lost its value
+totals too at first; see c265.
 
 - Nothing is converted. Each asset keeps its own figures, except that one with a value and a revenue that no single
   currency fits has no annual loss or present value in money.

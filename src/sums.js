@@ -148,17 +148,36 @@ function mixedCurrencies(assets) {
   const names = [...new Set(marks.filter((mark) => mark.codes.length === 1 || !mark.codes.some((c) => single.has(c))).map((mark) => mark.name))];
   return { currencies: names.length > 6 ? [...names.slice(0, 6), "others"] : names, assets: assets.filter(splitAsset).length };
 }
+// The currencies in every one of the marks; none where there is no mark.
+const sumCommon = (marks) => (marks.length ? marks.reduce((left, m) => left.filter((c) => m.codes.includes(c)), marks[0].codes) : []);
+// Whether the values of a mixed file may be added (c265): every value has a mark and one currency fits them all. This is
+// stricter than the rule for mixed, which lets a bare number agree with anything, because a total is here printed in a file
+// known to hold several currencies. A value's currencies are first narrowed to those its own revenue can be in, where the two
+// can be the same, so that "$" values beside revenues in CAD and USD are not added. AFC's own rule.
+const valuesFit = (assets) => {
+  let left = null;
+  for (const a of assets) if (a.value) {
+    const own = sumCell(a.value_currency), both = sumCommon([...own, ...(a.revenue ? sumCell(a.revenue_currency) : [])]);
+    const set = own.length && both.length ? both : sumCommon(own);
+    left = left ? left.filter((c) => set.includes(c)) : set;
+  }
+  return !!left && left.length > 0;
+};
 // The PDF's font cannot draw these three signs, so every output names their currencies in words.
 const SUM_UNDRAWN = { "₩": "KPW or KRW", "₡": "CRC or SVC", "₼": "AZN or TMT" };
-function mixedNote(m) {
+// The line for a mixed file. `valueTotals`: whether the totals that rest on the values alone are given (c265).
+function mixedNote(m, valueTotals) {
   const names = m.currencies.map((c) => SUM_UNDRAWN[c] || c);
   const list = `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   const one = m.assets === 1;
-  return `The figures are in more than one currency (${list}), so no money total, value-weighted share or largest event loss is given across the assets. ` +
+  return `The figures are in more than one currency (${list})` +
+    (valueTotals
+      ? ". Totals and shares of value and damage are given, as one currency fits all the values. Totals that add the revenues (annual loss, present value in money) are not, as the revenues do not all fit that currency. "
+      : ", so no money total, value-weighted share or largest event loss is given across the assets. ") +
     (m.assets
       ? `${m.assets} asset${one ? " has" : "s have"} a value and a revenue that no single currency fits, so ${one ? "it has" : "they have"} no annual loss or present value in money. All other money figures of each asset stay`
       : "Each asset's own money figures stay") +
-    ", in the currency given for them. For totals, give every figure in one currency.";
+    `, in the currency given for them. For ${valueTotals ? "all totals" : "totals"}, give every figure in one currency.`;
 }
 
-export { readSum, unreadSums, unreadNote, sumCurrency, moneyMarks, mixedCurrencies, mixedNote, splitAsset };
+export { readSum, unreadSums, unreadNote, sumCurrency, moneyMarks, mixedCurrencies, mixedNote, splitAsset, valuesFit };
