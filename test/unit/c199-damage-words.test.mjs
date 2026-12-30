@@ -19,6 +19,7 @@ import { REPORT, LINKS } from "../../src/config.js";
 const fails = [];
 const ok = (c, m) => { if (!c) fails.push(m); check.ok(c, m); };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: got ${JSON.stringify(a)?.slice(0, 400)}, want ${JSON.stringify(b)?.slice(0, 400)}`);
+process.setMaxListeners(process.getMaxListeners() + 1); // room for this file's exit listener, so Node prints no warning
 process.on("exit", () => { if (fails.length) console.log(`c199 FAILURES (${fails.length}):\n${fails.slice(0, 8).join("\n")}`); });
 
 const EM_DASH = String.fromCharCode(0x2014);
