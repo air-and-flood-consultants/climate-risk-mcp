@@ -1500,11 +1500,12 @@ STORM winds, not from these layers.
   "nursing facility" stay as they were; type "care home" for a care home (c034).
 - **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
   an unrecognised type separated 14 December 2026; short words and the order of some texts changed 19 December 2026;
-  more solar, wind and hyperscale texts read 23 December 2026; storage and power texts changed 24 December 2026).**
+  more solar, wind and hyperscale texts read 23 December 2026; storage and power texts changed 24 December 2026; plurals
+  and production names read 30 December 2026).**
   The class is the first one, in a fixed order, whose pattern matches the type text. An empty type is screened as an
-  office and labelled "Office (assumed: no type given)". A text that matches none is screened as the same office, with the
-  same figures, and labelled "Office (assumed: type not recognised)". Both have the class key `assumed_office`; only the
-  label differs (c074). This is AFC's own rule, not a published one. Until 13 December 2026 the data centre pattern, which
+  office and labelled "Office (assumed: no type given)". A text that matches none, in the patterns or in the second list
+  below, is screened as the same office, with the same figures, and labelled "Office (assumed: type not recognised)".
+  Both have the class key `assumed_office`; only the label differs (c074). This is AFC's own rule, not a published one. Until 13 December 2026 the data centre pattern, which
   comes before warehouse, industrial and office, also matched "DC" on its own (the usual short form of
   distribution centre) and "colo" or "server" inside longer words, so assets typed "Grocery DC", "Washington DC office",
   "Colorado office", "Cologne office", "Colombo port", "Colour works", "Ecology centre" or "Observer station" were screened
@@ -1545,7 +1546,22 @@ STORM winds, not from these layers.
   "agri", "agriPV" or "agrivoltaic" is agricultural. This is AFC's own placement: no constant was calibrated for storage
   sites, and the 98% output recapture may understate their lost income. Any other text that names two classes takes
   the first match in the order ("Farm shop" is agricultural, "Energy company office" industrial), so give the main use
-  and check the class label (c167, c205).
+  and check the class label (c167, c205). Since 30 December 2026, a type such as "Agriculture (plant production)" is
+  agricultural: "plant" is not an industrial word where it stands directly after "agriculture", with only spaces or marks
+  between, and is followed by "product", "products" or "production". In the storage, distribution and battery rules
+  above, "energies", "wineries" and "complexes" now read as "energy", "winery" and "complex" do. A second, short list of
+  words is tried only when no pattern matches. Industrial: "factories", "foundries", "energies", "minings" and "BESSs"
+  or "BESSes"; "utilities" as the first word, or straight after "water", "electric", "electricity", "gas" or "public" as
+  the first word; "production" directly after food, beverage, drink, paper, forest product, textile, apparel, luxury
+  good, automotive, electrical equipment, machinery, construction materials, oil or gas; and, as the whole text,
+  "construction material" or its plural, or "oil and gas", alone or with "consumable fuels" after it. Agricultural:
+  "wineries" and "aquaculture". Data centre: "DCs" with "data" or "hosting", and "hyperscales". Office: "HQs". The placing
+  is AFC's judgement, and no constant was calibrated for these sites. A type that says only "oil and gas", or the
+  production of paper and forest products, covers sites of several kinds. Industrial is only the nearest class for most
+  of them, so give the kind of site if you know it. A plural beside a word of another class can differ from its singular:
+  "Utility office" is industrial and "Utilities office" is an office. A name that says a sector and not a kind of
+  building, such as "Transport services" or "Construction", is still screened as an office and labelled "type not
+  recognised" (c306).
 - **Insurers' files (OED), from 24 December 2026.** The upload box reads the Open Exposure Data names `LocName`,
   `LocNumber`, `CountryCode` and `BuildingTIV`, where no other column gives that field. The asset value is the building sum
   insured. A location on more than one row is counted once for each row, so its value is added each time. Other
@@ -1556,12 +1572,13 @@ STORM winds, not from these layers.
   other code is screened as the assumed office. From 27 December 2026 the upload box also reads OED's `LocCurrency` as the
   currency column, where no `Currency` or `Currency code` column gives it (c257, "More than one currency" above).
 - **Other names for the type, from 26 December 2026.** Where no other column and no `OccupancyCode` gives the type, the
-  upload box reads `Activity`, `Occupancy type`, `Building type`, `Line of business` or `Occupancy`, in that order, if more
-  than half of the column's filled cells are words. Numbers and percentages are not, since occupancy can mean the share
-  let: a cell holding a percentage is not counted as words. The rule and the order are AFC's own. A column of words that
-  are not the building's use can give a wrong class; the upload box shows which column gave the type; rename the header or
-  add a `Type` column. The upload box and the result name the columns that were not read, such as `Street 2`; the
-  downloads do not (c196).
+  upload box reads `Activity`, `Site activity`, `Occupancy type`, `Building type`, `Line of business`, `Occupancy` or
+  `Industry`, in that order, if more than half of the column's filled cells are words. Numbers and percentages are not,
+  since occupancy can mean the share let: a cell holding a percentage is not counted as words. The rule and the order are
+  AFC's own. A column of words that are not the building's use can give a wrong class; the upload box shows which column
+  gave the type; rename the header or add a `Type` column. The upload box and the result name the columns that were not
+  read, such as `Street 2`; the downloads do not (c196). `Site activity` and `Industry` are read from 30 December 2026.
+  An `Industry` column can name the owner's business and not the site's use, so check the class label (c306).
 - **Address and postal code columns, from 28 December 2026.** Where no other column gives the address, the upload box
   reads `Street 1`, `Street1`, `Postal code`, `Post code`, `Zip code`, `Zipcode` or `PostalCode` (OED), in that order.
   A column with no filled cell is not taken, but one filled cell is enough, so a `Street 1` column that is nearly empty
