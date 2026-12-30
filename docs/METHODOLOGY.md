@@ -85,14 +85,15 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    - **A name given alone** (from 30 December 2026). This is for the country names that the search was not limited to
      before 29 December 2026, such as `Georgia` or `Luxembourg` (not `France` or `Ireland`, and not two letters). There
      the text can be a town alone (the town column, or an address of one part with no digit), and the country given can
-     hold only a building or a street of that name. The text is then also searched with no limit. This is not done where
-     the search in the country given finds a city, town or village, under a longer name or another spelling too
-     (Esch-sur-Alzette for `Esch`), or a district of exactly that name (the word "District" at its end does not count).
-     The name compared is the one the service gives in English, so a district typed by its local name can fail the test
-     (`Vecrīga` is Old Riga there). A district whose name only contains the word is not enough (a second change of 30
-     December 2026). Nor is a region found beside a building or a street; where only a region is found, the row is not
-     located. In the second answer a city, town or village is used, or a district of exactly that name, one in the
-     country given first, and it is checked as above; a road or a building in the country given does not come before it.
+     hold only a building, a street or another place that is not a town or district of that name. The text is then also
+     searched with no limit. This is not done where the search in the country given finds a city, town or village, under
+     a longer name or another spelling too (Esch-sur-Alzette for `Esch`), or a district of exactly that name (the word
+     "District" at the end of the service's name does not count). The name compared is the one the service gives in
+     English, so a district typed by its local name can fail the test (`Vecrīga` is Old Riga there). A district whose
+     name only contains the word is not enough (a second change of 30 December 2026). Nor is a region found beside a
+     building or a street; where only a region is found, the row is not located. In the second answer a city, town or
+     village is used, or a district of exactly that name, one in the country given first, and it is checked as above; a
+     road or a building in the country given does not come before it.
      Where there is none, the first match stays. So `Savannah` with `Georgia` is the American city, marked, and not a
      guest house in the country Georgia. `Riverside` with `Georgia` is not put in the neighbourhood Riverside Saguramo
      there: it is not located, because two American places of that name fit about equally well. The message then says
@@ -436,15 +437,14 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   one of them. The damage curve, the card, the hazard PDFs and the Excel workbook use the 1-minute wind, which is the
   10-minute wind divided by 0.88, the factor STORM's authors used to go the other way (Bloemendaal et al. 2020b).
   Section 5 says how the damages at the return periods are summed to a yearly figure ("Cyclone damage: storms more
-  frequent than 1 in 10 years"). The
-  Excel workbook has shown the 1-minute wind since 23 December 2026 (c036); before, it showed the 10-minute wind with no
-  averaging time. The wind takes no account of the shape or roughness of the ground, on the coast or inland. After
-  landfall the storms weaken, by a rule drawn from storms in the United States, but the wind model behind STORM's return
-  periods does not include the influence of land (Bloemendaal et al. 2020b, pp. 6 and 7). So the wind can read higher
-  than a building code's wind, or a study's, for open land at the same place, return period, height and averaging time.
-  AFC has not measured how much of any such difference comes from the ground. The damage curves were fitted on winds that
-  also leave out variations in topography and surface roughness (Eberenz et al. 2021, p. 405), so AFC does not lower the
-  wind before using them (added 29 December 2026).
+  frequent than 1 in 10 years"). The Excel workbook has shown the 1-minute wind since 23 December 2026 (c036); before, it
+  showed the 10-minute wind with no averaging time. The wind takes no account of the shape or roughness of the ground, on
+  the coast or inland. After landfall the storms weaken, by a rule drawn from storms in the United States, but the wind
+  model behind STORM's return periods does not include the influence of land (Bloemendaal et al. 2020b, pp. 6 and 7). So
+  the wind can read higher than a building code's wind, or a study's, for open land at the same place, return period,
+  height and averaging time. AFC has not measured how much of any such difference comes from the ground. The damage
+  curves were fitted on winds that also leave out variations in topography and surface roughness (Eberenz et al. 2021,
+  p. 405), so AFC does not lower the wind before using them (added 29 December 2026).
 - **Wildfire.** The burnt share of the land within about 25 km is damped where people live densely
   (x 1 / (1 + people per km2 / 300)) and scaled in future by the change in fire weather days (capped at 3 times).
   That damping is for the damage only: the score bands the burnt share as it is. The two figures are at two scales. The
@@ -465,10 +465,10 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
 
 ## 5. Choices, and how they compare with published practice
 
-Twelve disclosures and methodologies were read before the bands were set: the TCFD 2017 report and 2021 guidance,
+The disclosures and methodologies read before the bands were set include: the TCFD 2017 report and 2021 guidance,
 IFRS S2, British Land and Landsec (2026), NatWest (2025), the ECB's climate indicators technical annex, NGFS (2025),
-S&P Sustainable1, Moody's (Four Twenty Seven), MSCI Climate VaR for real estate, Munich Re Location Risk Intelligence,
-Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
+S&P Sustainable1, Moody's (Four Twenty Seven), Munich Re Location Risk Intelligence, Jupiter ClimateScore and the GFDRR
+ThinkHazard! classification.
 
 - **Five bands, Very low to Very high**, set from physical thresholds wherever a recognised one exists. Most providers
   publish three or four classes; five keep a class at each end.
@@ -531,7 +531,7 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   so.
 - **Thresholds.** Flooding uses the 1% annual chance (1-in-100-year) map, the line used by British Land, Moody's and
   SASB; cyclones use Saffir-Simpson hurricane force (64 kt) and major hurricane (96 kt) one-minute winds; heat uses days
-  above 35 C (as MSCI and Jupiter do) or a heat index of 39 C; drought uses SPEI-12 (as the ECB and S&P do).
+  above 35 C (as Jupiter does) or a heat index of 39 C; drought uses SPEI-12 (as the ECB and S&P do).
 - **Discount rate for present values (11 December 2026).** Present values use the HM Treasury Green Book declining
   schedule, written as forward rates: 3.00% a year for years 1 to 30, 2.50% for years 31 to 75 and 2.25% for years 76
   to 125 (HM Treasury 2026, Box 1.A, updated 28 October 2026; the same rates are in paragraph 3.8 of the Green Book
@@ -563,7 +563,15 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   1-in-100 loss from all hazards together is at least each hazard's own, and the worst of them is a floor; a sum would
   assume the three 1-in-100 events happen in the same year, which nothing supports. Wildfire and heat have no such
   return-period damage in the engine and are left out. The portfolio figure names the one asset with the largest event
-  damage today and is never summed across assets. The files and text report carry it; the card does not.
+  damage today and is never summed across assets. The files and text report carry it; the card does not. Why it is not
+  summed: adding the figures assumes that every asset has its 1-in-100 year together, which nothing here supports. In a
+  test with independent assets, the sum came out below the whole list's damage at one chance and above it at another.
+  The test took the 12 sample assets today, on the maps that ship with the server, without the 90 m river maps (30
+  December 2026; money in millions, as the sample file names no currency). The assets' own 1-in-100 figures add up to
+  4.58; the list's yearly flood and cyclone damage reached once in 100 years, with each asset's years drawn
+  independently, is about 6.0. At 1 in 200 the order turns: 13.2 before rounding, against about 7.3. Independence is a
+  test case, and a few assets decide the result. The test does not show the list's real 1-in-100 loss, how these
+  assets' bad years go together, or how a sum would read on another list.
 - **1-in-200 event damage (24 December 2026, c085).** The same figure at 1 in 200 years, for each asset and view, beside
   the 1-in-100. It is indicative. No other figure changes: 200 years is not added to the return periods of the expected
   annual damage.
@@ -726,11 +734,11 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
      work, 46% for moderate and 61% for heavy.
 
      The choice of curve matters. With the HOTHAPS curves, another published family (as printed in Romanovska et al.
-     2026, p. 13, a preprint), in place of the engine's at AFC's 12 sample assets, at least half of the heat losses in
-     the result (working days and share of hours, today and in every future view) were about 75% lower or more (December
-     2026). Where most hot days are above 40 C, or above 35 C for heavy work, the HOTHAPS loss can be the higher. This
-     compares two sets of curves with each other, not with measured output. No benchmark case scores lost work, so AFC
-     does not know which is nearer the truth.
+     2026, p. 13, a preprint), in place of the engine's at AFC's 12 sample assets, at least half of the heat loss figures
+     in the result (working days and share of hours, today and in every future view) were about 75% lower or more
+     (December 2026). In dry heat, where most hot days are above 40 C, or above 35 C for heavy work, the HOTHAPS loss can
+     be the higher. This compares two sets of curves with each other, not with measured output. No benchmark case scores
+     lost work, so AFC does not know which is nearer the truth.
 
      The share lost is capped at 90%, a limit AFC took from earlier studies (L. A. Parsons et al. 2021 describe it);
      no WBGT the two chains produce reaches it.
@@ -777,8 +785,11 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
     reason does not carry over to wind.
   - *How much rests on it.* In AFC's own check in December 2026, the yearly cyclone damage of an office in today's
     climate was 1% of its value or more at 17 of 43 island towns, each given with its own country code. At those 17 this
-    stretch was between 12% (Port-au-Prince) and 49% (Saipan) of the figure. They are not 17 separate tests: twelve lie
-    close together in the Virgin Islands and the Lesser Antilles.
+    stretch was between 12% (Port-au-Prince) and 49% (Saipan) of the figure. The 17 are San Juan, Port-au-Prince, Santo
+    Domingo, Hagatna, Saipan, Charlotte Amalie, Road Town, The Valley, Philipsburg, Marigot, Gustavia, Basseterre, St
+    John's, Brades, Roseau, Castries and Kingstown. They are not 17 separate tests: the last twelve lie close together in
+    the Virgin Islands and the Lesser Antilles. The count is a close one: Kingstown reads 1.011%, and Cockburn Town
+    (0.9996%) and Bridgetown (0.989%) fall just short.
   - *What is not known.* Whether the assumption makes the figure too high or too low.
 
 ### What the damage figures assume about the building
@@ -954,7 +965,7 @@ keeps its values equal to the code.
   - *Single storms.* Column (c)'s curves are the flatter ones. The paper warns that with them the damage of single events
     can be far underestimated (section 5.1, p. 405).
 
-  | Region | Half-damage speed, m/s: (c), used | (b) | Damage at 35 m/s, % of value: (c) | (b) | (b) over (c) | Damage at 50 m/s, % of value: (c) | (b) | (b) over (c) | Simulated over reported total with (b) |
+  | Region | Half-damage speed, m/s: (c), used | (b) | Damage at a 1-minute wind of 35 m/s, % of value: (c) | (b) | (b) over (c) | Damage at a 1-minute wind of 50 m/s, % of value: (c) | (b) | (b) over (c) | Simulated over reported total with (b) |
   | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
   | NA1, Caribbean, Central America and Mexico | 66.3 | 59.6 | 1.19 | 2.02 | 1.7 | 17.7 | 26.9 | 1.5 | 1.44 |
   | NA2, United States and Canada | 89.2 | 86.0 | 0.31 | 0.37 | 1.2 | 5.3 | 6.1 | 1.2 | 1.16 |

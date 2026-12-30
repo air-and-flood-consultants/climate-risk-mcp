@@ -112,7 +112,7 @@ ok(![METHOD.impacts, DOWNTIME_NOTE].some((t) => t.includes(String.fromCharCode(0
 // ---------------------------------------------------------------- 5. the words against the engine
 {
   const r12 = (v) => Math.round(v * 1e9) / 1e9;
-  // the spec's worked example: P12's coast today, defences to 1 in 100, 1.3 m at 100 years and 1.4 m at 1,000
+  // the spec's worked example: P12's coast as read before c283, defences to 1 in 100, 1.3 m at 100 years and 1.4 m at 1,000
   const P12 = (duration) => floodImpact([1.1, 1.2, 1.2, 1.2, 1.3, 1.4], { cls: assetClass("Warehouse"), region: "AS", protection: 100, duration });
   eq([r12(P12(1).downtime_days), r12(P12(1).days_affected), r12(P12(3).days_affected)], [6.688, 0.01, 0.03], "c186: restoration days, and days affected as the water's days times the yearly chance");
 
