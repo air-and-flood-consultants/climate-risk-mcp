@@ -37,6 +37,7 @@ Documents and tests only: no score, figure or text that the tool returns changes
   c243 and c250 below are mended in four places.
 - Tests: `test/unit/c276-documents.test.mjs`; one string in c242's test follows the new words; the unit tests no longer
   print a warning about exit listeners.
+
 ### Fixed: a town given alone could be placed at a district whose name only contains the word (c305)
 
 **A row with only a place name, and one of the country names the search learned in c287, can move, be placed or stop
