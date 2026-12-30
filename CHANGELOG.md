@@ -22,6 +22,20 @@ as a share of value. Since c257 they were withheld with the rest.
   value totals, lines and one text report sentence follow, and the upload box is passed its new helper, as in the `c267`
   test, which gains two rows of damaged styles.
 
+### Fixed: method pages of the portfolio PDF that run on are headed as method pages (c280)
+
+**A page of the portfolio PDF that continues the method text is now headed "Method, sources and limits (continued)".**
+Before, some of these pages carried the document's title: pages 6 and 8 for the 12 sample assets. No score, band,
+damage, downtime or money figure changes, and no PDF gains a page.
+
+- The limit on generic curves now says that a breach or failure of defences in a flood smaller than their standard is
+  not counted. METHODOLOGY section 7 adds that a defended site can therefore flood more often than the damage figure
+  allows for.
+- METHODOLOGY: the fire weather ratio is capped at 3 in the damage only; the published sea level factor takes no account
+  of sea defences; AFC's own words say "burnt" throughout.
+- `docs/damage-curves.json`: two notes are more exact. No value changes, so its version stays.
+- The entries for c144 and c270 below are each corrected in one place.
+- Tests: `test/unit/c280-small-points.test.mjs`; two title checks in `test/unit.mjs`; c095's, c144's and c240's tests.
 ### Documented: small corrections to the methodology, the licence table, the README and the changelog (c276)
 
 Documents and tests only: no score, figure or text that the tool returns changes.
@@ -360,9 +374,9 @@ more than 30 km:
 
 **A fire weather ratio just under 1.5 no longer prints as "x1.5", the figure that raises a wildfire score.** The note
 printed the change in fire weather days to one decimal, rounded to the nearest, so 1.46 read as "x1.5" at a site that
-was not raised (Jakarta in the sample, 2100 under SSP2-4.5 and RCP4.5). The column in the wildfire PDF rounded in the
-same way and could differ from the note: 2.6 beside "x2.7" for London under SSP5-8.5 in 2100. Both now print two
-decimals, the precision the ratio is stored to.
+was not raised (Jakarta in the sample, 2100 under SSP2-4.5 and RCP4.5). The column in the wildfire PDF was also rounded
+to one decimal, by another route, and could differ from the note: 2.6 beside "x2.7" for London under SSP5-8.5 in 2100.
+Both now print two decimals, the precision the ratio is stored to.
 
 - The method text says "the burnt share of the land within about 25 km" in place of "25 km burned fraction".
 - The scenario text and the wildfire map's caption no longer describe a rule for sites without fire weather data: no
@@ -390,7 +404,8 @@ word, score, figure, page title or type size changes, and every line breaks at t
 - The space added to the type size from line to line goes from 3 points to 2.2, on those pages only. The pages before
   them and the hazard PDFs are as they were.
 - The PDF of the 12 sample assets keeps 8 pages, with room at the time for 14 more one-line limits on page 8 (3 before).
-  With all 12 assets flagged by the 90 m river map's note, it goes from 9 pages to 8, with room at the time for 9 more.
+  With all 12 assets flagged by the 90 m river map's note, it goes from 9 pages (since the wildfire limit was added, also
+  unreleased) to 8, with room at the time for 9 more.
 - Tests: `test/unit/c270-method-page-room.test.mjs`. c220's page check reads the usual 7 or 8 pages again.
 
 ### Added: the damage curves as one open file (c240)
