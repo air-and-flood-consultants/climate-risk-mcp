@@ -370,7 +370,12 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
      today, there is no change to carry: the future equals today and the result says so. The rule gives today's depths when
      Aqueduct shows no change, never lets the depth fall as the return period rises, keeps a dry 90 m cell dry unless the
      future flood is as big as a 90 m flood that wets it, and uses only Aqueduct's relative change. It is AFC's own rule:
-     no published method validates it.
+     no published method validates it. Kimura et al. (2023, p. 1631) publish a method of the same kind: they keep the
+     depths of a present-day map and take only the change in return period from climate models. There, each of nine CMIP6
+     models (p. 1629) gives the change from its own past to its own future, so a model's own bias matters less (p. 1635).
+     Here the change comes from Aqueduct's two sets of depth curves, the 1980 one and the view's, which are different
+     model runs, so a difference between the runs stays in it. The paper judges its method by whether the maps follow the
+     models' own change (pp. 1635 to 1638), not against observed floods, so it does not validate the engine's rule.
   4. *The asset's cell.* A cell flagged as permanent water, or (in a build that marks them) not modelled, takes the deepest
      of its eight unflagged neighbours at each return period, or Aqueduct's map if there is none. A cell in a spurious-depth
      area keeps Aqueduct's map. So does an asset whose cell has no flag but whose depth rises 6.0 m or more from the
@@ -417,7 +422,9 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   city, the four give 53.0 to 59.0 m/s at Noumea at the 100-year return period, and 42.9 to 48.2 m/s at San Diego at the
   1000-year one (Bloemendaal et al. 2022). STORM's winds are 10-minute averages at 10 m, and the JSON's `impact.w100` is
   one of them. The damage curve, the card, the hazard PDFs and the Excel workbook use the 1-minute wind, which is the
-  10-minute wind divided by 0.88, the factor STORM's authors used to go the other way (Bloemendaal et al. 2020b). The
+  10-minute wind divided by 0.88, the factor STORM's authors used to go the other way (Bloemendaal et al. 2020b).
+  Section 5 says how the damages at the return periods are summed to a yearly figure ("Cyclone damage: storms more
+  frequent than 1 in 10 years"). The
   Excel workbook has shown the 1-minute wind since 23 December 2026 (c036); before, it showed the 10-minute wind with no
   averaging time. The wind takes no account of the shape or roughness of the ground, on the coast or inland. After
   landfall the storms weaken, by a rule drawn from storms in the United States, but the wind model behind STORM's return
@@ -425,7 +432,7 @@ Contributions that replace a dataset with a better open one are welcome: see [CO
   than a building code's wind, or a study's, for open land at the same place, return period, height and averaging time.
   AFC has not measured how much of any such difference comes from the ground. The damage curves were fitted on winds that
   also leave out variations in topography and surface roughness (Eberenz et al. 2021, p. 405), so AFC does not lower the
-  wind before using them.
+  wind before using them (added 29 December 2026).
 - **Wildfire.** The burnt share of the land within about 25 km is damped where people live densely
   (x 1 / (1 + people per km2 / 300)) and
   scaled in future by the change in fire weather days (capped at 3 times). That damping is for the damage only: the score
@@ -726,6 +733,31 @@ Jupiter ClimateScore and the GFDRR ThinkHazard! classification.
   (Kramer et al. 2018). That count is of buildings destroyed, not of value lost, and says nothing about other
   countries or later years, so it is given here as history and for comparison, not as proof. The engine has no flame
   lengths and uses no Forest Service data. A building that flames reach can lose far more than 11%.
+- **Cyclone damage: storms more frequent than 1 in 10 years** (added December 2026; no figure changed). STORM's maps of
+  the wind at a fixed return period start at 10 years (Bloemendaal et al. 2020b, Table 4, p. 9). The engine reads seven
+  of them, at 10, 20, 50, 100, 200, 500 and 1000 years, and turns each wind into damage. The yearly figure is the area
+  under the damage against its yearly chance, with straight lines between the points (the trapezoid rule). Everything
+  rarer than 1 in 1000 years counts with the 1000-year damage. At the frequent end the engine adds a point of its own:
+  no damage at a 1-in-2-year chance. So storms between 2 and 10 years count for a fifth of the 10-year damage
+  ((1/2 - 1/10) / 2 = 0.2), and more frequent ones for nothing. Where the 10-year wind is at or below the damage
+  threshold (22.6 m/s as a 10-minute wind), this stretch adds nothing. The downtime days are summed in the same way.
+  - *Where the 2 years comes from.* It is AFC's assumption. AFC looked for a published source for cyclone wind and found
+    none.
+  - *Published practice, as far as AFC has read it, is different.* The study behind the damage curve works from storms,
+    not from return periods. It simulates the damage of every storm track in its record of 1980 to 2017 and gives the
+    yearly average (Eberenz et al. 2021, pp. 395 and 400), so it needs no such point. The study closest to the engine
+    takes STORM's maps and Eberenz et al.'s curves for 48 small island states and territories. It sums by the trapezoid
+    rule from 10 to 1000 years only, so it counts nothing more frequent than 10 years (Bloemendaal and Koks 2022, pp. 128
+    and 129, equation 6.1). A study of power grids in Southeast and East Asia goes the other way: it extends STORM's
+    winds to 1, 2 and 5 years, partly because winds below the 10-year level can also do substantial damage to the grid
+    (Ye et al. 2024, p. 496). Neither describes a point of no damage at 2 years. For river floods, Ward et al. (2013,
+    pp. 3 and 4) do set the impact to zero at 2 years, on the assumption that such a flood stays in the channel. That
+    reason does not carry over to wind.
+  - *How much rests on it.* In AFC's own check in December 2026, the yearly cyclone damage of an office in today's
+    climate was 1% of its value or more at 17 of 43 island towns, each given with its own country code. At those 17 this
+    stretch was between 12% (Port-au-Prince) and 49% (Saipan) of the figure. They are not 17 separate tests: twelve lie
+    close together in the Virgin Islands and the Lesser Antilles.
+  - *What is not known.* Whether the assumption makes the figure too high or too low.
 
 ### What the damage figures assume about the building
 
@@ -810,8 +842,8 @@ keeps its values equal to the code.
   height and construction are not read. Only the downtime differs by type.
 - **Which region a site is in (changed 26 December 2026, c250, and 29 December 2026, c292).** Eberenz et al. (2021) fit
   nine regions and list the countries of each (Table A1, p. 409). The half-damage speeds are Table A2's, column (c), for
-  1-minute wind. The engine follows the list in eight of the nine. The full result gives each asset's `wind_region` and
-  `v_half`.
+  1-minute wind; column (b) is the paper's other fit ("The paper's two fits", below). The engine follows the list in
+  eight of the nine. The full result gives each asset's `wind_region` and `v_half`.
   - *As the paper lists them:* NA2 (United States and Canada, 89.2 m/s); NI (North Indian Ocean, with the Middle East,
     Central Asia and the Horn of Africa, Somalia and Djibouti among them (Somaliland, which the map draws without a
     country code, counts as Somalia), 70.8); SI (South Indian Ocean, 52.4: Madagascar, Mozambique, Mauritius, Comoros,
@@ -857,7 +889,8 @@ keeps its values equal to the code.
     place that moves goes to the curve the paper lists for it, and no figure moves away from a published estimate where
     AFC has one for the place, except in the parts of American Samoa whose map square has no country (eastern Tutuila and
     the Manu'a Islands among them), where a site given by coordinates now takes the paper's curve, as one given by its own
-    code already did. On 29 December 2026 AFC set its figures at island towns beside published loss estimates. These are
+    code already did. The estimate AFC has there is for the district of eastern Tutuila; it has none for the Manu'a
+    Islands. On 29 December 2026 AFC set its figures at island towns beside published loss estimates. These are
     model results for whole countries or, at two towns, for a county, not recorded losses, and those for the Pacific also
     count storm surge, rain, infrastructure and crops, so the comparison is loose. On NA1's curve the engine read above
     the estimate at all eight towns compared. On OC's curve it read above at three and below at two, and at the two of
@@ -877,6 +910,40 @@ keeps its values equal to the code.
   December 2026 gave an event to the fit. Inland, STORM's winds may be too high, as its authors say (Bloemendaal et al.
   2020b, p. 6). That matters in Malawi, Zimbabwe and Eswatini, where some map squares pass the damage threshold in the
   1-in-1000-year wind. Single events are poorly reproduced, so read the damage as an order of magnitude.
+- **The paper's two fits, and the one the engine uses** (added December 2026; no figure changed). Eberenz et al. (2021)
+  fit the half-damage speed in two ways, for each region and for the global fit, to the reported damage of 473 events of
+  1980 to 2017, counted by storm and country (section 2.3, pp. 397 and 398; Table A2, p. 410). Column (c) makes the
+  total simulated damage equal the total reported. Column (b) makes the spread between single events as small as it can
+  be, with every event counted alike. The engine uses column (c).
+  - *Why column (c).* The paper calls it the most appropriate for risk at an aggregated level (section 5.1, p. 405), and
+    names the yearly average damage as such a figure (section 5.2, p. 406). It speaks of whole regions, not of one asset.
+  - *How far apart they are.* Column (b) is lower in every region, so it gives more damage at every wind above 25.7 m/s.
+    At 1-minute winds of 35 and 50 m/s the gap is smallest in the United States and Canada (1.2 times at both) and
+    largest in the Philippines (21 and 20 times).
+  - *Beside reported damage.* With column (b) the total simulated damage of those events is above the total reported in
+    every region, by 1.16 to 16.44 times (last column below). For that reason AFC does not read the pair as a low and a
+    high estimate for a site. The paper itself prints its yearly damage under both fits (Table 1, p. 401), and in three
+    of the nine regions the reported yearly figure lies between the two: the United States and Canada, the Philippines
+    and mainland China (the South Indian Ocean's figures are printed too coarsely to tell).
+  - *What the gap says.* The paper compares the half-damage speeds of the two fits, which are 3 to 104 m/s apart
+    (p. 400), and not the damage. It takes a wide gap as a sign that a region's fit is less firm, and finds the fits
+    least firm in the Philippines, mainland China and the WP4 group (pp. 400 and 405). Oceania's speeds are 14 m/s apart
+    and WP4's 55, though the damage at 35 m/s differs more in Oceania.
+  - *Single storms.* Column (c)'s curves are the flatter ones. The paper warns that with them the damage of single events
+    can be far underestimated (section 5.1, p. 405).
+
+  | Region | Half-damage speed, m/s: (c), used | (b) | Damage at 35 m/s, % of value: (c) | (b) | (b) over (c) | Damage at 50 m/s, % of value: (c) | (b) | (b) over (c) | Simulated over reported total with (b) |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | NA1, Caribbean, Central America and Mexico | 66.3 | 59.6 | 1.19 | 2.02 | 1.7 | 17.7 | 26.9 | 1.5 | 1.44 |
+  | NA2, United States and Canada | 89.2 | 86.0 | 0.31 | 0.37 | 1.2 | 5.3 | 6.1 | 1.2 | 1.16 |
+  | NI, North Indian Ocean | 70.8 | 58.7 | 0.87 | 2.19 | 2.5 | 13.5 | 28.5 | 2.1 | 2.03 |
+  | OC, Oceania | 64.1 | 49.7 | 1.40 | 5.50 | 3.9 | 20.2 | 50.9 | 2.5 | 2.31 |
+  | SI, South Indian Ocean | 52.4 | 46.8 | 4.05 | 7.89 | 1.9 | 43.0 | 60.4 | 1.4 | 1.80 |
+  | WP1, South East Asia | 66.4 | 56.7 | 1.18 | 2.63 | 2.2 | 17.5 | 32.5 | 1.9 | 2.05 |
+  | WP2, Philippines | 188.4 | 84.7 | 0.019 | 0.39 | 21 | 0.33 | 6.5 | 20 | 16.44 |
+  | WP3, mainland China | 112.8 | 80.2 | 0.12 | 0.49 | 4.1 | 2.1 | 8.1 | 3.8 | 3.83 |
+  | WP4, Japan, South Korea, Taiwan, Hong Kong and Macao | 190.5 | 135.6 | 0.018 | 0.061 | 3.4 | 0.32 | 1.07 | 3.3 | 3.35 |
+  | Global fit | 110.1 | 73.4 | 0.13 | 0.74 | 5.5 | 2.3 | 11.7 | 5.0 | 4.84 |
 - **Wildfire and heat.** A fire at the asset costs 11% of value whatever the building (see "Wildfire loss given fire",
   above). Heat uses a work intensity and a share of air-conditioned space set by type (section 8).
 - **The type comes from the text the user gives, or from an OED occupancy code** (section 7). An empty or unrecognised type
@@ -1194,7 +1261,8 @@ STORM winds, not from these layers.
   river score is Very low by default and its text says there is no river flood data; with flood within about 1 km the
   score is Low, as for a dry cell. Damage counts each return period with no value as 0, so it is 0 only where all six
   have none. JRC's no data is written as 0 (section 4, rule 0), so the 90 m map never gives this text.
-- **River flood at 90 m: the future** (from the release that binds the tiles). The return-period shift is AFC's own rule. JRC does not state the years behind its
+- **River flood at 90 m: the future** (from the release that binds the tiles). The return-period shift is AFC's own rule;
+  section 4 (rule 3) names a published method of the same kind. JRC does not state the years behind its
   maps (the GloFAS reanalysis starts in 1979) while Aqueduct's change runs from 1980, so part of the change to 2030 may be
   counted twice. That change also passes from one model run to others (next item). The 1000-year depth is the 500-year one, so the rarest tail is understated where it still grows. The
   90 m squares of the card and the maps carry the asset's own 1 km change to every square (section 2), which makes
@@ -1296,11 +1364,12 @@ STORM winds, not from these layers.
 
   AFC also read from the coastal maps how often today's 1-in-100-year flood depth returns by 2050 (SSP2-4.5), at 59 other
   gauges of the same IPCC data, the first in the file by name (text table `facts_esl_af_allow_ssp245_2050.txt` of the
-  same repository); at 37 of them the maps show no such flood today in the gauge's 1 km square or the eight round it (some
-  of those squares are sea). At the other 22, the return period from the maps fell in the same class as the IPCC's (100
-  years divided by its factor; the classes are 2 years or less, over 2 to 10, over 10 to 50, and over 50) at 7, and
-  classes dealt out at random would match at 6.6 on average. So a return period of this kind should not be read from the
-  maps; the test does not show which of the two is wrong, and it says nothing of the depths or the damage.
+  IPCC-WG1 `Chapter-9` repository on GitHub); at 37 of them the maps show no such flood today in the gauge's 1 km square
+  or the eight round it (some of those squares are sea). At the other 22, the return period from the maps fell in the same
+  class as the IPCC's (100 years divided by its factor; the classes are 2 years or less, over 2 to 10, over 10 to 50, and
+  over 50) at 7 (any one record, where a gauge has several), and classes dealt out at random would match at 6.6 on
+  average. So a return period of this kind should not be read from the maps; the test does not show which of the two is
+  wrong, and it says nothing of the depths or the damage (added 29 December 2026).
 - **Drying and drought: a high score in dry land does not mean less rain (25 December 2026).** By AFC's count on the
   engine's own layers (main `4d1a066`, the land and weights of the drought check in section 6), 14.4% of land is in the
   top drought band in 2050 (2040-2059) under SSP2-4.5; 79% of that land gets under 250 mm of rain a year in 1995-2014
@@ -1604,6 +1673,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Bloemendaal, N. et al. (2020a) Generation of a global synthetic tropical cyclone hazard dataset using STORM. *Scientific Data* 7, 40. doi:10.1038/s41597-020-0381-2. Data: doi:10.4121/12705164 and doi:10.4121/14510817.v3 (CC0).
 - Bloemendaal, N., de Moel, H., Muis, S., Haigh, I. D. and Aerts, J. C. J. H. (2020b) Estimation of global tropical cyclone wind speed probabilities using the STORM dataset. *Scientific Data* 7, 377. doi:10.1038/s41597-020-00720-x (CC BY 4.0).
 - Bloemendaal, N. et al. (2022) A globally consistent local-scale assessment of future tropical cyclone risk. *Science Advances* 8, eabm8438. doi:10.1126/sciadv.abm8438.
+- Bloemendaal, N. and Koks, E. E. (2022) Current and Future Tropical Cyclone Wind Risk in the Small Island Developing States. In: Collins, J. M. and Done, J. M. (eds) *Hurricane Risk in a Changing Climate*, Hurricane Risk 2, 121-142. Springer. doi:10.1007/978-3-031-08568-0_6.
 - Board of Governors of the Federal Reserve System (2024) Pilot Climate Scenario Analysis Exercise, physical risk module. https://www.federalreserve.gov/publications/2024-may-pilot-climate-scenario-analysis-physical-risk-module.htm.
 - Brimicombe, C. et al. (2023) Wet Bulb Globe Temperature: indicating extreme heat risk on a global grid. *GeoHealth* 7(2), e2022GH000701. doi:10.1029/2022GH000701.
 - Chen, Y. et al. (2023) Multi-decadal trends and variability in burned area from the fifth version of the Global Fire Emissions Database (GFED5). *Earth System Science Data* 15, 5227-5259. doi:10.5194/essd-15-5227-2023. Data: doi:10.5281/zenodo.7668424 (CC BY 4.0).
@@ -1642,6 +1712,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Iturbide, M. et al. (2020) An update of IPCC climate reference regions for subcontinental analysis of climate model data: definition and aggregated datasets. *Earth System Science Data* 12, 2959-2970. doi:10.5194/essd-12-2959-2020.
 - Kahana, R. et al. (2024) Future precipitation projections for Brazil and tropical South America from a convection-permitting climate simulation. *Frontiers in Climate* 6, 1419704. doi:10.3389/fclim.2024.1419704.
 - Kendon, E. J. et al. (2019) Enhanced future changes in wet and dry extremes over Africa at convection-permitting scale. *Nature Communications* 10, 1794. doi:10.1038/s41467-019-09776-9.
+- Kimura, Y., Hirabayashi, Y., Kita, Y., Zhou, X. and Yamazaki, D. (2023) Methodology for constructing a flood-hazard map for a future climate. *Hydrology and Earth System Sciences* 27, 1627-1644. doi:10.5194/hess-27-1627-2023.
 - Knapp, K. R. et al. (2010) The International Best Track Archive for Climate Stewardship (IBTrACS). *Bulletin of the American Meteorological Society* 91, 363-376. doi:10.1175/2009BAMS2755.1. Data: doi:10.25921/82ty-9e16.
 - Kong, Q. and Huber, M. (2024) A new, zero-iteration analytic implementation of wet-bulb globe temperature: development, validation, and comparison with other methods. *GeoHealth* 8(10), e2024GH001068. doi:10.1029/2024GH001068.
 - Kopp, R. E. et al. (2023) The Framework for Assessing Changes To Sea-level (FACTS) v1.0. *Geoscientific Model Development* 16, 7461-7489. doi:10.5194/gmd-16-7461-2023.
@@ -1673,6 +1744,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - van Maanen, N. et al. (2025) Brief communication: Bridging the data gap: a call to enhance the representation of global coastal flood protection. *Natural Hazards and Earth System Sciences* 25, 2075-2080. doi:10.5194/nhess-25-2075-2025.
 - Vanos, J. K. et al. (2020) Simplicity lacks robustness when projecting heat-health outcomes in a changing climate. *Nature Communications* 11, 6079. doi:10.1038/s41467-020-19994-1.
 - van Vuuren, D. P. et al. (2026) The Scenario Model Intercomparison Project for CMIP7 (ScenarioMIP-CMIP7). *Geoscientific Model Development* 19, 2627-2656. doi:10.5194/gmd-19-2627-2026.
+- Ward, P. J. et al. (2013) Assessing flood risk at the global scale: model setup, results, and sensitivity. *Environmental Research Letters* 8, 044019. doi:10.1088/1748-9326/8/4/044019.
 - Ward, P. J. et al. (2020) Aqueduct Floods Methodology. World Resources Institute technical note. https://www.wri.org/research/aqueduct-floods-methodology.
 - Wikipedia, "Currency symbol" (read 26 and 27 December 2026). https://en.wikipedia.org/wiki/Currency_symbol. "Dollar sign" (read 27 December 2026). https://en.wikipedia.org/wiki/Dollar_sign. "Surinamese dollar" (read 27 December 2026). https://en.wikipedia.org/wiki/Surinamese_dollar.
 - Wikipedia, "List of alternative country names" (read 28 December 2026). https://en.wikipedia.org/wiki/List_of_alternative_country_names. Names of countries that the address search reads (section 2).
@@ -1680,6 +1752,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Winsemius, H. C. et al. (2013) A framework for global river flood risk assessments. *Hydrology and Earth System Sciences* 17, 1871-1892. doi:10.5194/hess-17-1871-2013.
 - World Bank Group, Climate Change Knowledge Portal: CMIP6 0.25 degree downscaled data, https://climateknowledgeportal.worldbank.org.
 - XlsxWriter, "The Format Class", on number format strings and built-in format numbers (read 27 December 2026). https://xlsxwriter.readthedocs.io/format.html.
+- Ye, M. et al. (2024) Risk of Tropical Cyclones and Floods to Power Grids in Southeast and East Asia. *International Journal of Disaster Risk Science* 15, 494-507. doi:10.1007/s13753-024-00573-7.
 - IFRS Foundation (2023) IFRS S2 Climate-related Disclosures. https://www.ifrs.org/content/dam/ifrs/publications/html-standards-issb/english/2023/issued/issbs2.html (the text as issued in June 2023; amended in December 2025 on greenhouse gas disclosures).
 - TCFD (2017) Recommendations of the Task Force on Climate-related Financial Disclosures. https://www.fsb.org/2017/06/recommendations-of-the-task-force-on-climate-related-financial-disclosures-2/.
 - TCFD (2021) Implementing the Recommendations of the Task Force on Climate-related Financial Disclosures. https://www.fsb.org/uploads/P141021-4.pdf.
