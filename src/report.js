@@ -341,6 +341,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl, st
 
   // ---------- method
   newPage("Method, sources and limits");
+  d.cont = "Method, sources and limits (continued)";   // the title of a page a paragraph runs on to, from here on (c280)
   const set = (t, o) => para(t, { ...o, gap: METHOD_GAP });
   set(r.method.scale); d.y -= 4; set(SCORE_NOTE); d.y -= 4;
   set(r.method.scenarios.replace("the card flags these", "page 1 stars them; see Flags")); d.y -= 4;
@@ -353,7 +354,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl, st
   d.y -= 4;
   set(r.method.impacts); d.y -= 4; set(r.method.var); d.y -= 8;
   for (const z of Z) {
-    if (d.y < M + 60) newPage("Method, sources and limits (continued)");
+    if (d.y < M + 60) newPage(d.cont);
     set(`${z.label} (${z.type})`, { f: bold, size: 9, color: C.blueDark });
     set(`${z.measure}. Bands 1 to 5: ${z.bands.join("; ")}.${z.impact ? ` Impact: ${z.impact}.` : ""} Source: ${z.source}.`, { size: 8.2 });
     d.y -= 4;
