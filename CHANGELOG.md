@@ -17,6 +17,7 @@ Documents and tests only: no score, figure or text that the tool returns changes
 - The entry for c306 below gives the size of more moves, and says more exactly where "Utilities" counts.
 - Tests: `test/unit/c312-documents.test.mjs`; two strings in the `c301` test follow the new words; comments in the
   `c095`, `c186` and `c280` tests say which reading of Jakarta they use.
+
 ### Changed: the value totals stay where only the revenues are in different currencies (c265)
 
 **If every value in your file carries a currency mark and one currency fits them all, you now get the totals that rest on
