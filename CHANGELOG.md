@@ -27,6 +27,7 @@ other hazard do not change.
   table and the text under it (section 5), and the check against known history (section 6).
 - METHODOLOGY section 7 gives the case against the rule, including that the depth can jump where the rule first acts.
 - Tests: `test/unit/c283-coastal-reading.test.mjs`. Pinned figures for Jakarta move in the c085 and c243 tests.
+
 ### Fixed: a country's name the engine did not know was only a word in the address search (c287)
 
 **Rows without coordinates can move, be placed or stop being placed, so their figures can change.** No score, band,
