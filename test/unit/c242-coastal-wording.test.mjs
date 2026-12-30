@@ -79,7 +79,7 @@ ok(!builder.includes("Sea cells within 3 cells") && builder.includes("an empty c
 const bullet = flat((md.split("- **Built-up coastal cities can be under-rated.**")[1] || "").split("\n- **")[0]);
 const checks = (md.split("### Coastal checks (26 December 2026)")[1] || "").split("\n## 8. ")[0];
 eq(missing(bullet, ["Two reviewed checks outside the United States, in Norway and Italy, show no flood", "reads wet where the official level is below the ground",
-  "as at several of the eight English sites", "25 United States points from AFC's benchmark (26 December 2026)"]), [], "c242 METHODOLOGY: the coastal bullet");
+  "as at several of the eight English sites", "25 United States points from AFC's coastal flood benchmark (26 December 2026)"]), [], "c242 METHODOLOGY: the coastal bullet");
 // Both squares hold 0, not null (build step 0), so the bullet says nothing about a missing value.
 eq(present(bullet, ["the map has no value", "has no value at either"]), [], "c242 METHODOLOGY: the bullet adds no no-value clause");
 eq([present(bullet, ["every United States"]), present(checks, ["every United States", "Every United States", "public cases"])], [[], []], "c242 METHODOLOGY: neither text claims every United States point");
