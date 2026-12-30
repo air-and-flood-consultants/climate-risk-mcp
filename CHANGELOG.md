@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+### Fixed: plant products under "agriculture" were screened as industrial, and "Utilities" and other names as an assumed office (c306)
+
+**Assets with the types below get other figures than before, and every asset in a file whose type is now read from a
+`Site activity` or `Industry` column can get other figures.** Scores do not change, nor does any curve or constant.
+Damage from wind and fire does not change.
+
+- **A type that says "agriculture" and, straight after it, "plant product", "plant products" or "plant production" is
+  agricultural. It was industrial.** Flood damage is the same. Heat days lost rise, by up to 3.6 times. Operations lost
+  after a flood rise by up to 13.5 times. Downtime after wind and fire falls.
+- **From the assumed office to industrial:** utilities, factories, foundries, energies, minings and BESSs or BESSes (the
+  plurals); food, beverage, drinks, paper, forest product, textile, apparel, luxury good, automotive, electrical
+  equipment, machinery, construction materials, oil and gas production; as the whole text, "construction material" or its
+  plural, and "oil and gas", alone or with "consumable fuels" after it. Flood damage rises in North America, by up to 37%,
+  and mostly falls in Asia and Africa. Operations lost after a flood fall by roughly 75% to 95%. Heat days lost rise by up
+  to 7.2 times, and downtime after wind or fire by up to 10 times.
+- **From the assumed office to agricultural:** aquaculture and wineries. Flood damage moves as for industrial. Heat days
+  lost rise by up to 26 times. Downtime after wind falls, to none where the wind damage is 2% or less. Downtime after fire
+  halves, and operations lost after a flood go from about a third lower to 16% higher (up to 3.2 times at a total loss).
+- **From the assumed office to data centre:** "DCs" with "data" or "hosting", and "hyperscales". Operations lost rise by
+  up to 20 times after wind and 14 times after a flood. Flood damage moves as for industrial, and operations lost after
+  fire rise by 20 times.
+- "HQs" is an office, with the same figures; only the label changes.
+- **Plurals beside storage, distribution or a battery** read as their singular does: "Wineries and battery storage" is
+  agricultural and "Office complexes and battery storage" an office (both were industrial); "Renewable energies storage"
+  is industrial (it was a warehouse). For "Office complexes and battery storage", flood damage rises by up to 5.1 times in
+  Africa and operations lost after a flood by up to 20 times.
+- A type that says only "oil and gas", or the production of paper and forest products, covers sites of several kinds.
+  Industrial is only the nearest class for most of them, so give the kind of site if you know it.
+- The second list of words counts only where nothing else in the text gives a class: "Food production office" stays an
+  office. "Utilities" counts only at the start of the text, so "Villa, utilities included" is not industrial.
+- A type the engine does not know is still screened as an office and labelled "type not recognised".
+- **Columns.** The upload box reads a `Site activity` or `Industry` column as the type where no other column gives it.
+  Before, every asset in such a file was screened as an office, "no type given". Its figures can now go up or down, as its
+  class does. Operations lost after wind or fire rise by up to 50 times where the type is a home.
+- Tests: `test/unit/c306-type-names.test.mjs`. The pinned list of column names in the `c196` test gains two.
 ### Fixed: method pages of the portfolio PDF that run on are headed as method pages (c280)
 
 **A page of the portfolio PDF that continues the method text is now headed "Method, sources and limits (continued)".**

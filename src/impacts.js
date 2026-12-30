@@ -38,13 +38,13 @@ const CLASSES = [
     months: [12.5, 16, 18, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: { intensity: "light", conditioned: 0.9 } },
   { key: "data_centre", re: /data[- ]?cent|\bco-?lo(?:cation)?s?\b|\bservers?\b|\bdc\b.*\b(?:data|hosting|hyperscale)\b|\b(?:data|hosting|hyperscale)\b.*\bdc\b|\bhyperscale(?:rs?)?\b/i, label: "Data centre", occ: "ind", hazus: "IND5",
     months: [18, 24, 33, 20], recapture: 0, wind: [0.5, 0.2, 0.2, 0.3, 0.4], heat: { intensity: "light", conditioned: 0.9 } },
-  { key: "warehouse", re: /(?<!retail )warehouse|logistic|(?<!\b(?:electricity|electrical|power|energy)[- ]|\b(?:electricity|electrical|power|energy)[- ](?:(?:generation|transmission)(?:,? ?(?:and|&|\+|plus) ?|, ?))+)distribution(?! substation)|\b(?:electrical|energy)[- ]distribution(?![- ](?:substation|site|network|system))|depot|wholesale|(?<!\b(?:battery|batteries|energy|electricity|power|pumped|hydro|solar|wind|pv|photovoltaics?|agripv|agrivoltaics?|renewables?)[- ]|\b(?:solar|wind|pv|photovoltaics?|agripv|agrivoltaics?|renewables?)\)?(?:[- ](?:power|energy))?(?:[- ](?:panel|turbine|array|site|project|plant|station|system|facilit(?:y|ies)|installation|generation)s?){0,2}\)?(?:[- ]?(?:farm|park)s?)?[- ]?(?:and|with|plus|&|\+)[- ]?(?:an? )?(?:(?:on[- ]?site|co[- ]?located) )?)storage|fulfil|cold store/i, label: "Warehouse and logistics", occ: "ind", hazus: "COM2",
+  { key: "warehouse", re: /(?<!retail )warehouse|logistic|(?<!\b(?:electricity|electrical|power|energ(?:y|ies))[- ]|\b(?:electricity|electrical|power|energ(?:y|ies))[- ](?:(?:generation|transmission)(?:,? ?(?:and|&|\+|plus) ?|, ?))+)distribution(?! substation)|\b(?:electrical|energ(?:y|ies))[- ]distribution(?![- ](?:substation|site|network|system))|depot|wholesale|(?<!\b(?:battery|batteries|energ(?:y|ies)|electricity|power|pumped|hydro|solar|wind|pv|photovoltaics?|agripv|agrivoltaics?|renewables?)[- ]|\b(?:solar|wind|pv|photovoltaics?|agripv|agrivoltaics?|renewables?)\)?(?:[- ](?:power|energ(?:y|ies)))?(?:[- ](?:panel|turbine|array|site|project|plant|station|system|facilit(?:y|ies)|installation|generation)s?){0,2}\)?(?:[- ]?(?:farm|park)s?)?[- ]?(?:and|with|plus|&|\+)[- ]?(?:an? )?(?:(?:on[- ]?site|co[- ]?located) )?)storage|fulfil|cold store/i, label: "Warehouse and logistics", occ: "ind", hazus: "COM2",
     months: [16, 22, 31, 18], recapture: 0.87, wind: [0.5, 0.1, 0.2, 0.3, 0.4], heat: { intensity: "moderate", conditioned: 0.25 } },
   { key: "care_home", re: /\b(?:care|nursing)[- ]homes?\b|\bresidential care\b/i, label: "Care and nursing home", occ: "res", hazus: "RES6",
     months: [14, 18.5, 25, 18], recapture: 0.6, wind: [0, 0, 0.5, 1, 1], heat: null },
   { key: "residential", re: /\bresid|\bhomes?\b|\bhouses?\b|housing|\bflats?\b|apartment|dwelling|condo/i, label: "Residential", occ: "res", hazus: "RES3",
     months: [12.5, 16, 18, 18], recapture: 0, wind: [0, 0, 0.5, 1, 1], heat: null },
-  { key: "industrial", re: /industr|factory(?! outlet)|manufactur|\bplants?\b|chemical|refiner|mill(?:s|ing)?\b|works|foundry|\bmines?\b|\bmining\b|\bminerals?\b|\bports?\b|seaport|airport|heliport|freeport|\bexport processing\b|terminal|power|utility|substation|energy(?![- ]storage)|(?<!\bagri(?:pv|voltaics?)?\b.*)\b(?:solar|wind|pv|photovoltaic)(?:[- ](?:panel|turbine)s?)?\)?[- ]?(?:farm|park)s?\b|\btank ?farms?\b|(?<!\b(?:with|agri(?:pv|voltaics?)?)\b.*|\b(?:agri|farm|winery|vineyard|crop|orchard|plantation|greenhouse|smallholding|retail|shop|store(?!y)|mall|supermarket|outlet|hospital|clinic|health|medical|office|headquarter|hq|commercial|campus|superstore|bookshop|megamall|polyclinic)[a-z]*(?:[- ](?:building|block|park|centre|center|site|unit|complex)s?)?(?:[- ](?:and|plus)\b|[- ]?[&+]).*)\b(?:(?:battery|batteries|energy|electricity|pumped|hydro|solar|wind|pv|photovoltaics?|renewables?)[- ]storage|(?:electricity|electrical)[- ](?:(?:generation|transmission)(?:,? ?(?:and|&|\+|plus) ?|, ?))*distribution|bess|(?:solar|wind|pv|photovoltaics?|renewables?)\)?(?:[- ](?:power|energy))?(?:[- ](?:panel|turbine|array|site|project|plant|station|system|facilit(?:y|ies)|installation|generation)s?){0,2}\)?(?:[- ]?(?:farm|park)s?)?[- ]?(?:and|with|plus|&|\+).*\b(?:storage|bess))\b/i,
+  { key: "industrial", re: /industr|factory(?! outlet)|manufactur|(?<!\bagriculture\b[^a-z]*)\bplants?\b|\bplants?\b(?![- ]product(?:s|ion)?\b)|chemical|refiner|mill(?:s|ing)?\b|works|foundry|\bmines?\b|\bmining\b|\bminerals?\b|\bports?\b|seaport|airport|heliport|freeport|\bexport processing\b|terminal|power|utility|substation|energy(?![- ]storage)|(?<!\bagri(?:pv|voltaics?)?\b.*)\b(?:solar|wind|pv|photovoltaic)(?:[- ](?:panel|turbine)s?)?\)?[- ]?(?:farm|park)s?\b|\btank ?farms?\b|(?<!\b(?:with|agri(?:pv|voltaics?)?)\b.*|\b(?:agri|farm|winery|wineries|vineyard|crop|orchard|plantation|greenhouse|smallholding|retail|shop|store(?!y)|mall|supermarket|outlet|hospital|clinic|health|medical|office|headquarter|hq|commercial|campus|superstore|bookshop|megamall|polyclinic)[a-z]*(?:[- ](?:(?:building|block|park|centre|center|site|unit)s?|complex(?:es)?))?(?:[- ](?:and|plus)\b|[- ]?[&+]).*)\b(?:(?:battery|batteries|energy|electricity|pumped|hydro|solar|wind|pv|photovoltaics?|renewables?)[- ]storage|(?:electricity|electrical)[- ](?:(?:generation|transmission)(?:,? ?(?:and|&|\+|plus) ?|, ?))*distribution|bess|(?:solar|wind|pv|photovoltaics?|renewables?)\)?(?:[- ](?:power|energy))?(?:[- ](?:panel|turbine|array|site|project|plant|station|system|facilit(?:y|ies)|installation|generation)s?){0,2}\)?(?:[- ]?(?:farm|park)s?)?[- ]?(?:and|with|plus|&|\+).*\b(?:storage|bess))\b/i,
     label: "Industrial", occ: "ind", hazus: "IND1", months: [6, 6, 6, 18], recapture: 0.98, wind: [0.5, 0.5, 1, 1, 1], heat: { intensity: "moderate", conditioned: 0.5 } },
   { key: "agricultural", re: /agri|farm|winery|vineyard|crop|orchard|plantation|greenhouse|smallholding/i, label: "Agricultural", occ: "ind", hazus: "AGR1",
     months: [6.5, 6.5, 6.5, 18], recapture: 0.75, wind: [0, 0, 0.05, 0.1, 0.2], heat: { intensity: "heavy", conditioned: 0 } },
@@ -61,10 +61,23 @@ const DEFAULT_CLASS = { ...CLASSES.find((c) => c.key === "office"), key: "assume
 // Same office constants and key as DEFAULT_CLASS: only the label differs, for a type that was given and matches no class.
 const UNRECOGNISED_CLASS = { ...DEFAULT_CLASS, label: "Office (assumed: type not recognised)" };
 
+// Tried only when no pattern in CLASSES matches, so a text that has a class cannot lose it here (c306). Plurals whose
+// singular is a class word, and names that say what is made on the site. The placing is AFC's judgement.
+const LATE_WORDS = [
+  ["data_centre", /\b(?:data|hosting)\b.*\bdcs\b|\bdcs\b.*\b(?:data|hosting)\b|\bhyperscales\b/i],
+  ["industrial", /factories|foundries|^(?:(?:water|electric(?:ity)?|gas|public)[- ])?utilities|\benergies\b|\bminings\b|\bbess(?:es|s)\b|\b(?:food|beverages?|drinks?|paper|forest products?|textiles?|apparel|luxury goods?|automotive|electrical equipment|machinery|construction materials?|oil|gas)[- ]production\b|^construction materials?$|^oil(?:,| and| &) gas(?:(?:,| and| &) consumable fuels)?$/i],
+  ["agricultural", /wineries|\baquaculture\b/i],
+  ["office", /\bhqs\b/i],
+];
+const lateClass = (t) => {
+  const hit = LATE_WORDS.find(([, re]) => re.test(t));
+  return hit && CLASSES.find((c) => c.key === hit[0]);
+};
+
 export function assetClass(type) {
   const t = String(type || "").trim();
   if (!t) return DEFAULT_CLASS;
-  return CLASSES.find((c) => c.re.test(t)) || UNRECOGNISED_CLASS;
+  return CLASSES.find((c) => c.re.test(t)) || lateClass(t) || UNRECOGNISED_CLASS;
 }
 export const CLASS_LIST = CLASSES.map(({ key, label, hazus, occ, recapture }) => ({ key, label, hazus, occ, recapture }));
 
