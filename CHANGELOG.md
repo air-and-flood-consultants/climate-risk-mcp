@@ -16,6 +16,40 @@ damage, downtime or money figure changes, and no PDF gains a page.
 - `docs/damage-curves.json`: two notes are more exact. No value changes, so its version stays.
 - The entries for c144 and c270 below are each corrected in one place.
 - Tests: `test/unit/c280-small-points.test.mjs`; two title checks in `test/unit.mjs`; c095's, c144's and c240's tests.
+### Documented: small corrections to the methodology, the licence table, the README and the changelog (c276)
+
+Documents and tests only: no score, figure or text that the tool returns changes.
+
+- **METHODOLOGY says four new things.** Two times in a flood survey should not be added (section 5). With another
+  published family of work capacity curves, at least half of the heat losses at the 12 sample assets would be about 75%
+  lower or more, and AFC does not know which family is nearer the truth (section 5). A count of hot days for a 25 km
+  square can be lower than a dense city site's own (section 7). With unplanned fires alone, about three quarters of the
+  wildfire damage excess in the eastern United States goes (section 7).
+- **References and licences.** The Atlas and IBTrACS articles have their DOIs, the sources for cyclones Chido and Garance
+  are listed, and `DATA-LICENCES.md` has a row for the Environment Agency.
+- **Clearer labels** in the coastal checks, the wildfire comparison, the cyclone regions and the README. The entries for
+  c243 and c250 below are mended in four places.
+- Tests: `test/unit/c276-documents.test.mjs`; one string in c242's test follows the new words; the unit tests no longer
+  print a warning about exit listeners.
+### Fixed: a town given alone could be placed at a district whose name only contains the word (c305)
+
+**A row with only a place name, and one of the country names the search learned in c287, can move, be placed or stop
+being placed.** No score, band, curve, constant or tool definition changes.
+
+- `Riverside` with the country `Georgia` was placed in a neighbourhood called "Riverside Saguramo" in the country
+  Georgia, with no mark. A district there now counts only if the name typed is its own name. Two American places of
+  that name fit about equally well, so the row is not located. A town known by a short form of its name stays where it
+  was: `Esch` with `Luxembourg` is Esch-sur-Alzette.
+- A region found beside a building or a street no longer stops the search for a town of that name in another country.
+- Where towns are found only in another country and such a row is not located, it is told "No town or district of that
+  name in the country given", not "Not found in the country given", since a building, a street or a district with a
+  longer name was found there.
+- **What this rule costs.** A building or a street typed alone in the address goes to a town of that name in another
+  country, marked: `East Point` with `Georgia`, a shopping mall in Tbilisi, goes to the American city. This has been so
+  since c287, whose entry below now says so.
+- A few of these rows need one more search. The most is still three, or four with a state.
+- Tests: `test/unit/c305-name-alone.test.mjs`. In the `c287` test, `Savannah`, `Rome` and `Arlon` now read recorded
+  answers, and the recorded longitude of Savannah differs from the one typed before in the sixth decimal.
 
 ### Changed: a coastal depth at a wet square is the mean of the wet squares round it (c283)
 
@@ -72,10 +106,12 @@ curve, constant or tool definition changes.
 - **A name given alone,** with one of the countries now known: a town with no address, or an address of one part with no
   digit. Where the country given holds only a building or a street of that name, the text is also searched with no limit,
   and a town or district found there is used. So `Savannah` with `Georgia` stays the American city, now marked, and does
-  not go to a guest house in the country Georgia.
+  not go to a guest house in the country Georgia. A building or a street typed alone in the address can go to a town
+  abroad in the same way, marked.
 - **What is not caught.** Limited to a country, the search can find something there by chance. An American street address
   with no town, given as `Georgia`, that also fits a place in the country Georgia goes there, with no mark; so does a town
-  given alone whose name is also that of a town or district there. The same can happen with any country name now known.
+  given alone for which the search finds a city, town or village there, under a longer name too, or a district (from
+  c305, only one of exactly that name). The same can happen with any country name now known.
 - **For every country the search can be limited to,** a match found only in another country is no longer used without a
   mark. Where the row's town, address or state names the place, or the country column holds `Georgia`, `Ireland` or the
   letters of an American state and the place is there, it is used and the result says "(another country)".
@@ -459,8 +495,8 @@ office. Downtime can rise by more: at Mamoudzou given as France it goes from 0.0
 - 26 more countries of the paper's two lists change region, as do Seychelles, Singapore and Brunei, which it does not
   list. Today's modelled cyclone wind is not above the damage threshold in any map square that carries their code, so
   today's damage stays at zero. (Singapore has no map square of its own. It lies outside the modelled cyclone basins.) In
-  Djibouti, Mali and Bhutan the 1-in-1000-year wind is close to the threshold, so a future view may show a very small
-  figure.
+  places such as Djibouti, Mali, Bhutan and Mongolia the 1-in-1000-year wind is close to the threshold, so a future view
+  may show a very small figure.
 - **Not changed:** the Caribbean, the Americas and Oceania, where the engine still differs from the paper for 23 places
   and for some territories. METHODOLOGY section 5 names them and says why. Oceania has changed since: see c292. 17 places
   are left.
@@ -540,17 +576,18 @@ sinking faster than modelled can flood sooner and deeper than shown. Check the n
   Depot and San Francisco's Coit Tower) and 5 from 2 to 1 (San Francisco's Transamerica Pyramid). 12 of the 47 have one
   hazard fewer at High or above. At Mablethorpe and Skegness the map reads 0.1 m today, where Environment Agency sea
   levels and ground heights give at least 1.1 m and 1.0 m without the defences, so Medium is probably too low there; at
-  Kingston Seymour the map also reads shallower than they give (0.1 m against at least 0.2 m). At the four sites that
-  fall from 3 to 2 or from 2 to 1, AFC's reviewed checks expect no flood water (methodology, section 7).
+  Kingston Seymour the map also reads shallower than they give (0.1 m against at least 0.2 m; methodology, section 7).
+  At the four sites that fall from 3 to 2 or from 2 to 1, AFC's reviewed checks expect no flood water today.
 - A fall is never more than one band. The sea level rise row, its score, its text and the local rise in metres are
   unchanged. Coastal flooding still reads the future maps, which include sea level rise.
 - **Values of the result that change:** `overall[h].score`, `.chronic`, `.drivers` and `.high_count`, the portfolio
   counts and `high_hazards_2050_ssp585`. `summary.by_horizon[h].top_hazards` can hold five entries where it held four,
-  and `indicator: true` now also appears on sea level rise. No field is added, removed or renamed.
+  and `indicator: true` now also appears on sea level rise. No field is added, removed or renamed. A scenario-order note
+  on another hazard can now add that the overall score is lower too (2 of the 47 sites).
 - **Order.** Five lists follow the overall score and can change order. Four read 2050 under SSP5-8.5: which assets get
   maps and PDFs in the ZIP, "Highest in 2050" in the short summary, the first 12 in the text report's "Why" list and the
   portfolio PDF's "Most exposed assets". The fifth is the card's table when sorted by Overall, which breaks ties by the
-  count at High or above, in any future view.
+  count at High or above, in any future view. The asset the card opens with can change too.
 - **Words.** Where an output called the sea level score a change from 1995-2014, it now says what it is. "No hazard above
   Low" reads "no counted hazard above Low" ("none counted above Low" in the text report's table). The hazard tables say
   that temperature rise, too, is not counted. The README's limit on a Very low coastal score now says that a wet square

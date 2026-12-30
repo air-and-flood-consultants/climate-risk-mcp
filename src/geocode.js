@@ -25,8 +25,9 @@
 // 7. Where the country given holds no match and another country does, the place is used only if the row's town, address or
 //    state speaks for it, or for the few country cells that are also a part of another country (PART_OF), and it is marked.
 //    This is the last step, after the state (c287). A name given alone, with a country that only searchCode reads, is also
-//    searched with no limit where the country given holds no town, district or region of that name.
-import{ getJson, sleep } from "./http.js";
+//    searched with no limit where the country given holds a building or a street and no city, town or village, nor a
+//    district of exactly that name (c287, c305).
+import { getJson, sleep } from "./http.js";
 import { LIMITS } from "./config.js";
 import { GRIDS } from "./grids.js";
 
@@ -98,7 +99,6 @@ const NOT_THERE = " (address not found)"; // added to a town centre's precision 
 // The labels (addresstype) under which the town alone is a district of a town or city, whose centre is used like a town's
 // (Buckhead in Atlanta). "district" is left out: the service ranks such a place with counties.
 const DISTRICT = new Set(["suburb", "neighbourhood", "quarter", "subdivision", "city_district"]);
-const townOrDistrict = (r) => !!settlementOf(r) || DISTRICT.has(r.addresstype);
 
 const km = (a, b) => {
   const R = 6371, rad = Math.PI / 180;
@@ -370,6 +370,11 @@ const forms = (name) => {
 // Whether a name is one of the town's names, or a longer form of one; `towns` are the row's names, through words()
 const isName = (name, towns) => forms(name).some((x) => towns.includes(x));
 const isLonger = (name, towns) => forms(name).some((x) => towns.some((t) => x.startsWith(`${t} `)));
+// A name given alone (the last steps of locateAll): the row's names, and whether a match counts for them. A city, town or
+// village counts whatever its name is, as the service found it for the text searched; a district only by its own name, so
+// "Riverside Saguramo" is not "Riverside" (c305).
+const aloneNames = (a) => (townNames(a.city).length ? townNames(a.city) : [a.address]).map(words);
+const countsAs = (r, names) => !!settlementOf(r) || (DISTRICT.has(r.addresstype) && isName(r.name || "", names));
 const isPlace = (m) => m.category === "place" || m.category === "boundary";
 // Whether a match's address labels name the town, and whether the match names it at all, by its own name too
 const labelled = (m, towns) => TOWN_FIELDS.some((f) => { const v = m.address?.[f]; return !!v && (isName(v, towns) || isLonger(v, towns)); });
@@ -511,8 +516,9 @@ function speaksFor(r, a, cc) {
   // the country
   return !!a.state && core(a.state) !== core(a.country) && inState(r, { ...a, state_name_only: true });
 }
-const elsewhere = (a, labels) =>
-  `Not found in the country given (${String(a.country).trim()}), only in another country (${labels}). Check the address and the country, or add ${townNames(a.city).length ? "" : "the town or "}coordinates.`;
+// `namedHere`: a name given alone did find something in the country given, so "Not found" there would not be true (c305).
+const elsewhere = (a, labels, namedHere) =>
+  `${namedHere ? "No town or district of that name" : "Not found"} in the country given (${String(a.country).trim()}), only in another country (${labels}). Check the address and the country, or add ${townNames(a.city).length ? "" : "the town or "}coordinates.`;
 
 // Locates every asset in place. Adds { location: {latitude, longitude, precision, found_as, country_code} } or
 // { problem: "..." }, the latter with refused_point: { latitude, longitude, precision: null } when two numbers were given
@@ -547,14 +553,19 @@ export async function locateAll(assets, { search = true } = {}) {
     let raw = Array.isArray(answer) ? answer : [];
     let unfiltered = emptyFirst && !!cc;   // whether `raw` is from the search with no filter
     // A country that only searchCode reads was once a word of the search. Limited to the country, a name given alone can
-    // find a building or a street of that name ("Savannah" in Georgia). So where it finds no town, district or region, the
-    // second try is made too: a town or district there is used, and with none the first answer stays (c287).
-    if (!emptyFirst && raw.length && cc && !countryCode(a.country) && nameAlone(a, query) && !raw.some((r) => townOrDistrict(r) || PRECISION(r) === "region")) {
-      const more = await nominatim(q, null);
-      if (!Array.isArray(more)) { a.problem = NO_ANSWER; continue; }
-      made.set(`${q}|`, more);
-      const places = more.filter(townOrDistrict);
-      if (places.length) { raw = places; searched = q; unfiltered = true; }
+    // find a building or a street of that name ("Savannah" in Georgia). So where it finds something other than a region,
+    // but no city, town or village, nor a district of that name, the second try is made too: such a place there is used,
+    // and with none the first answer stays (c287, c305).
+    let namedHere = false;   // a name given alone was found in the country given, but as no town or district of that name
+    if (!emptyFirst && cc && !countryCode(a.country) && nameAlone(a, query) && raw.some((r) => PRECISION(r) !== "region")) {
+      const names = aloneNames(a);
+      if (!raw.some((r) => countsAs(r, names))) {
+        const more = await nominatim(q, null);
+        if (!Array.isArray(more)) { a.problem = NO_ANSWER; continue; }
+        made.set(`${q}|`, more);
+        const places = more.filter((r) => countsAs(r, names));
+        if (places.length) { raw = places; searched = q; unfiltered = true; namedHere = true; }
+      }
     }
     // Where the search with no filter is used, the matches in the country given come first. With none, every match is away,
     // and the last step judges the one that is used (c287).
@@ -579,7 +590,7 @@ export async function locateAll(assets, { search = true } = {}) {
         : `"${query}" is a postal code, and another country can have the same one. Add the country or the town, or coordinates.` }
       : lone || await inTown(a, res, first, searched, cc, store);
     // several places away that fit about equally well: which country they are in matters more than which of them (c287)
-    const without = checked.problem || (away.size && checked.pick?.offered ? elsewhere(a, checked.pick.ambiguous.join("; ")) : noPlace(checked.pick, query));
+    const without = checked.problem || (away.size && checked.pick?.offered ? elsewhere(a, checked.pick.ambiguous.join("; "), namedHere) : noPlace(checked.pick, query));
     let result = without ? { problem: without } : checked;
     if (a.state) {
       // a search for this row that was made already is not made again; a failed one is not kept
@@ -595,7 +606,7 @@ export async function locateAll(assets, { search = true } = {}) {
     // `near`: the match was accepted as near the row's town.
     if (result.pick && away.has(result.pick.r)) {
       const { r, precision } = result.pick;
-      result = result.near || speaksFor(r, a, cc) ? { pick: { r, precision: precision + ABROAD } } : { problem: elsewhere(a, placeLabel(r)) };
+      result = result.near || speaksFor(r, a, cc) ? { pick: { r, precision: precision + ABROAD } } : { problem: elsewhere(a, placeLabel(r), namedHere) };
     }
     if (result.problem) { a.problem = result.problem; continue; }
     const { r, precision } = result.pick;
