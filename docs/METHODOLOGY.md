@@ -32,8 +32,10 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      postal code column is used only where no address column was read, and only through a match that the service itself
      calls a postal code. In nine countries the service writes the country's two letters in front of the code (`LV-1010`
      in Latvia); a code written without them is matched where the row gives that country, as its two-letter code or by
-     the English name the service uses. A shorter code that stands in the cell is used too (02108 for 02108-1234), and
-     the place found then names the shorter code.
+     the English name the service uses. In these nine countries, a code written in full in a postal code column, with a
+     hyphen or a space (`LV-1010`), is searched with its letters joined on (`LV1010`) where the row gives that country,
+     because the service does not always find the other forms. A shorter code that stands in the cell is used too
+     (02108 for 02108-1234), and the place found then names the shorter code.
    - **Placed at the centre of the town or district.** Otherwise the town alone is looked up, in the country the row
      gives. Where it is a city, town or village, or a district that the service calls a suburb, neighbourhood, quarter,
      subdivision or city district (Buckhead in Atlanta), its centre is used and the result says "address not found": the
@@ -48,7 +50,13 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      given (Belfast, given as Ireland). A postal code with no town and no country is located only if it has a letter and
      a digit and the service finds that code in one country only (SW1A 1AA is; 75008, a code in France and Estonia, is
      not).
-   - **State or region** (from 29 December 2026). A state, province or region column is a check on the place found. What is
+   - **State or region** (from 29 December 2026). A state, province or region column is a check on the place found. A cell
+     that only stands for "nothing" is read as empty: punctuation alone, `N/A`, `NA`, `n.a.`, `None`, `Unknown`, `TBC`,
+     `TBD`, "not applicable" and "not available". `NA` is also a real code (ISO 3166-2) in Azerbaijan, Iraq, Italy,
+     Lebanon, Nigeria and Spain. So in a State or Province column `NA` or `n.a.` is kept for those countries, where the
+     country is missing or not known, and where it is one the search is not limited to (Hong Kong, Puerto Rico). Only the
+     State, Province or Region cell is read this way: the same words in a town, country or postal code cell are still read
+     as they stand, and can give a wrong place (`None` is a village near Turin, and `NA` under Country is Namibia). What is
      compared with the state given is what the address service says of that place itself (its address, its full name and
      its ISO 3166-2 codes), which for a street can differ from what it says of the town. A place in the state given is
      kept. Where the place is in another state, or none was found, the town is looked up with its state. A city, town,
@@ -59,8 +67,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      town, in the state: first among the matches already found, then by a search with the state. The service can give a
      county for a town and not for its streets (High Street in Nottingham, with "Nottinghamshire"). So before that search,
      where no match already found is both in the state and names the town, the place first found is kept, with no mark, if
-     it names the town, is within 30 km of the box of the town in the state, and the town's name alone gives that same
-     town. Where the address is not found, the town's centre is used and the result says "address not found". Where two
+     it names the town, is within 30 km of the box of the town in the state, the town's name alone gives that same town,
+     and the service does not file the two in different first-level areas (its ISO 3166-2 level 4 codes, such as US-KS
+     and US-MO). Where the address is not found, the town's centre is used and the result says "address not found". Where two
      places of the name in the state fit about equally well, the asset is not located. Where the state can't be matched,
      the place is the one that would be used without it, and the result says "state or region not matched": check it. A
      state that only repeats the town's name is not used. Where there is no town column, the town is read from the last
@@ -90,13 +99,23 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      (Esch-sur-Alzette for `Esch`), or a district of exactly that name (the word "District" at its end does not count).
      The name compared is the one the service gives in English, so a district typed by its local name can fail the test
      (`Vecrīga` is Old Riga there). A district whose name only contains the word is not enough (a second change of 30
-     December 2026). Nor is a region found beside a building or a street; where only a region is found, the row is not
-     located. In the second answer a city, town or village is used, or a district of exactly that name, one in the
+     December 2026). Nor is a region found beside a building or a street, unless it has the name typed, or a longer form
+     of it, and the building or street lies outside it (the row is then not located, see below); where only a region is
+     found, the row is not located. In the second answer a city, town or village is used, or a district of exactly that name, one in the
      country given first, and it is checked as above; a road or a building in the country given does not come before it.
      Where there is none, the first match stays. So `Savannah` with `Georgia` is the American city, marked, and not a
      guest house in the country Georgia. `Riverside` with `Georgia` is not put in the neighbourhood Riverside Saguramo
      there: it is not located, because two American places of that name fit about equally well. The message then says
      that no town or district of that name is in the country given.
+   - **A region's name given alone.** Results coarser than a town are refused. A place name alone can also find something
+     else of that name: a river, a mountain range, a road or a building. Where that thing lies outside the box of every
+     region found with that name, or a longer form of it, the row is not located and is told that only a region was found.
+     So `Mississippi` with `US` is not put at a point on the river outside the state, nor `Mount Lebanon` with `Lebanon`
+     in the mountain range. A town of the region's name is still used (Salzburg, Quebec), and an area that the service
+     calls a suburb, neighbourhood, quarter, subdivision or city district does not count as a region here (Boon Lay in
+     Singapore). Not caught, and placed with no mark: a thing inside the region's box (`Denali`, the mountain, not the
+     borough), and a region that the service also holds as an island or as another kind of boundary (`Kent`,
+     `Isle of Wight`, and `Jura` in France). With a state column, the rule above for the town in the state still applies.
    - **Not caught.** The check is for a match in another part of the country. It does not catch one in a neighbouring
      town, or in another place with the same name or a longer form of it (in another country, marked "another country",
      where the address is not found in the one given), and a match that is itself a city, town or village is not checked
@@ -113,9 +132,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      alone for which the search finds a city, town or village there, under a longer name too, or a district of exactly
      that name. A town there counts under any name the service holds for it, in any language: `Viru` with `Estonia` goes
      to the town Võru, not to the village of that name. A name alone that is only a building, a street, a natural
-     feature or a district with another name there, with or without a region of that name, and for which no town is
-     found abroad, stays at that first match, with no mark: `Mount Lebanon` with `Lebanon` is a point in the mountain
-     range, not the governorate. The same can happen with any country name the search now reads. The other way round, a
+     feature or a district with another name there, and for which no town is found abroad, stays at that first match,
+     with no mark, unless it is refused under the rule for a region's name. The same can happen with any country name the
+     search now reads. The other way round, a
      building or a street typed alone in the address goes to a town of that name in another country, marked: `East
      Point` with `Georgia`, a shopping mall in Tbilisi, goes to the American city. So read the place found.
 
@@ -135,8 +154,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      found can be replaced, with no mark, by another match of the same first answer that is in the state and names the
      town, even where the town's name alone means that town. And a street that the service files in another state is
      kept, with no mark, where it names the town, is within 30 km of the town in the state, the town's name alone means
-     that town, and the first search gave no match in the state that names the town (a street found only in Kansas City,
-     Kansas, in a row that says Missouri).
+     that town, and the first search gave no match in the state that names the town. This is left only where the service
+     gives no first-level code for the street or for the town, or where the state given is a smaller area, such as a
+     county, and the two are in one first-level area.
 
      With no town column a wrong place also stays, marked, where the address has no comma before its town, where the right
      place is less than 30 km from it, or where the town's name is not in the town labels of the match in the state

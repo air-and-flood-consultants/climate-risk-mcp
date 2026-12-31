@@ -113,9 +113,9 @@ await check("made: the second search fails", row("", "Riverside", "Georgia"), NO
 }
 // Known limit: a town counts under any name the service holds for it, so the town Võru is taken, not the village Viru
 await check("known limit: Viru, Estonia goes to the town Võru", row("", "Viru", "Estonia"), [57.838576, 27.008651, "town centre"], ["Viru|ee"]);
-// Known limit: the point is in the mountain range, not in the governorate of that name
-await check("known limit: Mount Lebanon, Lebanon stays in the mountain range", row("", "Mount Lebanon", "Lebanon"), [34.29, 36.092, STREET],
-  both("Mount Lebanon", "lb", "Lebanon"));
+// The mountain range lies outside the governorate of that name, so the row is not located (c308), with one search
+await check("Mount Lebanon, Lebanon: only found as a region", row("", "Mount Lebanon", "Lebanon"),
+  "Only found as a region (Mount Lebanon Governorate, Lebanon). Add a fuller address or coordinates.", ["Mount Lebanon|lb"]);
 
 {
   const suburb = (name, cc, country, lat, lon, more = {}) => ({ lat: String(lat), lon: String(lon), category: "place", type: "suburb", addresstype: "suburb", place_rank: 19, importance: 0.3,

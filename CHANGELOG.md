@@ -68,6 +68,31 @@ curve or constant. Damage from wind and fire does not change.
 - "Residential cares" is a care home (it was residential). Flood downtime rises by up to a third, and operations lost
   after a flood, wind or fire fall by roughly half to 60%. Flood damage does not change.
 - Tests: `test/unit/c310-type-plurals.test.mjs`. One row of the `c306` test moves here.
+### Fixed: four faults in how a row without coordinates is read (c308)
+
+**Rows without coordinates can move, be placed or stop being placed, so their figures can change.** No score, band,
+curve, constant or tool definition changes.
+
+- **Postal codes written in full.** `LV-1010` in a postal code column was not found, or put at its town's centre. It is
+  now searched as `LV1010`. This holds for Andorra, Anguilla, Barbados, the British Virgin Islands, the Cayman Islands,
+  Latvia, Moldova, Saint Lucia, and Saint Vincent and the Grenadines, where the row gives that country. One code was
+  searched in each, and three in Latvia and Moldova. No other country was searched, and none is changed. With the town
+  given too, the service can still leave the code out, as it does for Road Town, The Valley and Kingstown: such a row
+  stays at the town's centre, marked.
+- **Placeholder states.** A State, Province or Region cell of `-`, `N/A`, `NA`, `None`, `Unknown`, `TBC` or `TBD` is read
+  as empty: no "state or region not matched" and no added search. `NA` under State or Province is kept in the six
+  countries where it is a real code (Azerbaijan, Iraq, Italy, Lebanon, Nigeria and Spain), where the country is missing
+  or not known, and where it is one the search is not limited to (Hong Kong, Puerto Rico). Only the State, Province or
+  Region cell is read this way: the same words in a town, country or postal code cell are still read as they stand.
+- **Twin towns.** A street found only over the state line (in Kansas City, Kansas, for a row that says Missouri) is no
+  longer kept with no mark. It is searched again with the state, and otherwise the town's centre is used, marked "address
+  not found". Nothing changes where the service gives no first-level code (such as US-KS) for the street or for the town.
+- **A region's name alone.** `Mississippi` and `Colorado` with `US` were put at a point on the river of that name,
+  outside the state, and `Mount Lebanon` with `Lebanon` in the mountain range, all with no mark. They are now not
+  located, and the message names the region. Someone who meant the river or the range is refused too.
+- Tests: `test/unit/c308-address-reading.test.mjs`. Five expected rows of earlier tests change: in the `c284` test
+  `LV-1010` and `MD-2001` are now found; in the `c272` test the Kansas street over the line goes to the centre in
+  Missouri, and a row 29.9 km over a border needs one search less; in the `c305` test `Mount Lebanon` is refused.
 
 ### Changed: the value totals stay where only the revenues are in different currencies (c265)
 
@@ -164,7 +189,8 @@ being placed.** No score, band, curve, constant or tool definition changes.
   Georgia, with no mark. A district there now counts only if the name typed is its own name. Two American places of
   that name fit about equally well, so the row is not located. A town known by a short form of its name stays where it
   was: `Esch` with `Luxembourg` is Esch-sur-Alzette.
-- A region found beside a building or a street no longer stops the search for a town of that name in another country.
+- A region found beside a building or a street no longer stops the search for a town of that name in another country,
+  unless the region has the name typed or a longer form of it and the building or street lies outside it (c308).
 - Where towns are found only in another country and such a row is not located, it is told "No town or district of that
   name in the country given", not "Not found in the country given", since a building, a street or a district with a
   longer name was found there.
@@ -309,8 +335,9 @@ tool definition changes, and a row with coordinates is placed by them as before.
   address. A row that is still not located, and was asked for its state, is now asked to check the address and the state.
 - **A street with no county of its own.** The address service can give a county for a town and not for its streets. A
   street that was found is then kept, with no mark, where it names the town, is within 30 km of it, the town's name alone
-  means the town in the county given, and no match already found is both in the county and names the town (`High Street`,
-  Nottingham, `Nottinghamshire`; `Church Street` and `Iron Gate`, Derby, `Derbyshire`).
+  means the town in the county given, the service does not file the two in different first-level areas (c308), and no
+  match already found is both in the county and names the town (`High Street`, Nottingham, `Nottinghamshire`;
+  `Church Street` and `Iron Gate`, Derby, `Derbyshire`).
 - **The upload box** says what the column does, says that two letters under Country are read as a country, and gives the
   longer waiting time ("about one to five seconds each").
 - **Searches:** up to three an address, or four where a state is given.
@@ -354,8 +381,6 @@ A region that is by chance the name of a state, county or city can match it, and
   is less than 30 km from it, or where the town's name is not in the town labels of the match in the state (`31st Street,
   Astoria` with `NY` stays in Oregon).
 - With no country column, a short code can be another country's province: `Milan` with `MI` stays in Italy with no mark.
-- Twin towns: a street found only on the other side of a state line (in Kansas City, Kansas, for a row that says
-  Missouri) is kept with no mark, where the town's name alone means the town in the state given.
 
 - Tests: `test/unit/c272-state-column.test.mjs`. The `c175` test follows the longer precision (cut to 80 characters, not
   40), and the two lines of the `c231` test saying that the three columns are not read are gone.
@@ -371,10 +396,9 @@ tool definition changes.
   not matched: the row was not located, or was put at its town's centre, marked "address not found". It is now matched,
   where the row gives the country as its two-letter code or by the English name the service uses ("St" is read as
   "Saint").
-- Still not matched: a code that lost its first zero in a spreadsheet (`100` for `0100`); and some codes written in full
-  with a hyphen, as the service gives no postal code for `LV-1010` or `MD-2001`. With the town given too, the service
-  can leave the code out, as it does for Andorra la Vella, The Valley, Kingstown and Road Town: such a row stays at the
-  town's centre, marked.
+- Still not matched: a code that lost its first zero in a spreadsheet (`100` for `0100`). With the town given too, the
+  service can leave the code out, as it does for Andorra la Vella, The Valley, Kingstown and Road Town: such a row stays
+  at the town's centre, marked.
 - A postal code column with no town and no country, where no code is found, now says "No postal code was found".
 - Tests: `test/unit/c284-postal-code-letters.test.mjs`. Four expected messages in the `c231` test follow the new one.
 
