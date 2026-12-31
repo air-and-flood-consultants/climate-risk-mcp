@@ -69,13 +69,13 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      where no match already found is both in the state and names the town, the place first found is kept, with no mark, if
      it names the town, is within 30 km of the box of the town in the state, the town's name alone gives that same town,
      and the service does not file the two in different first-level areas (its ISO 3166-2 level 4 codes, such as US-KS
-     and US-MO). Where the address is not found, the town's centre is used and the result says "address not found". Where two
-     places of the name in the state fit about equally well, the asset is not located. Where the state can't be matched,
-     the place is the one that would be used without it, and the result says "state or region not matched": check it. A
-     state that only repeats the town's name is not used. Where there is no town column, the town is read from the last
-     part of the address ("100 Main Street, Portland"). A place found in another state is then replaced only by one that is
-     in that town, in the state given and 30 km or more away. Where an address of one part, such as a street or a postal
-     code alone, gives no one place, only the state is checked, not the town.
+     and US-MO). Where the address is not found, the town's centre is used and the result says "address not found". Where
+     two places of the name in the state fit about equally well, the asset is not located. Where the state can't be
+     matched, the place is the one that would be used without it, and the result says "state or region not matched": check
+     it. A state that only repeats the town's name is not used. Where there is no town column, the town is read from the
+     last part of the address ("100 Main Street, Portland"). A place found in another state is then replaced only by one
+     that is in that town, in the state given and 30 km or more away. Where an address of one part, such as a street or a
+     postal code alone, gives no one place, only the state is checked, not the town.
    - **Found only in another country** (from 29 December 2026). Where the search is limited to a country and finds
      nothing there, the text is searched again with no limit. A match in the country given is then taken first. A match
      elsewhere is used, and the result says "another country", only where something else in the row speaks for it: it
@@ -101,21 +101,37 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      (`Vecrīga` is Old Riga there). A district whose name only contains the word is not enough (a second change of 30
      December 2026). Nor is a region found beside a building or a street, unless it has the name typed, or a longer form
      of it, and the building or street lies outside it (the row is then not located, see below); where only a region is
-     found, the row is not located. In the second answer a city, town or village is used, or a district of exactly that name, one in the
-     country given first, and it is checked as above; a road or a building in the country given does not come before it.
-     Where there is none, the first match stays. So `Savannah` with `Georgia` is the American city, marked, and not a
-     guest house in the country Georgia. `Riverside` with `Georgia` is not put in the neighbourhood Riverside Saguramo
-     there: it is not located, because two American places of that name fit about equally well. The message then says
-     that no town or district of that name is in the country given.
+     found, the row is not located. Nor is it done where an island, a county or another area is refused as a region, as
+     below (`Moravia` with `Czechia`). In the second answer a city, town or village is used, or a district of exactly that
+     name, one in the country given first, and it is checked as above; a road or a building in the country given does not
+     come before it. Where there is none, the first match stays. So `Savannah` with `Georgia` is the American city,
+     marked, and not a guest house in the country Georgia. `Riverside` with `Georgia` is not put in the neighbourhood
+     Riverside Saguramo there: it is not located, because two American places of that name fit about equally well. The
+     message then says that no town or district of that name is in the country given.
    - **A region's name given alone.** Results coarser than a town are refused. A place name alone can also find something
      else of that name: a river, a mountain range, a road or a building. Where that thing lies outside the box of every
      region found with that name, or a longer form of it, the row is not located and is told that only a region was found.
      So `Mississippi` with `US` is not put at a point on the river outside the state, nor `Mount Lebanon` with `Lebanon`
      in the mountain range. A town of the region's name is still used (Salzburg, Quebec), and an area that the service
      calls a suburb, neighbourhood, quarter, subdivision or city district does not count as a region here (Boon Lay in
-     Singapore). Not caught, and placed with no mark: a thing inside the region's box (`Denali`, the mountain, not the
-     borough), and a region that the service also holds as an island or as another kind of boundary (`Kent`,
-     `Isle of Wight`, and `Jura` in France). With a state column, the rule above for the town in the state still applies.
+     Singapore). The service can also hold a region as an island or as another kind of boundary. Such a match is not used
+     either where its box reaches more than 15 km from its point, to the farthest corner, and one of two things is true.
+     First, the point lies in the box of a region with the name typed, or a longer form of it (`Isle of Wight`, `Orkney`,
+     `Sicily`, `Hawaii`). Second, the service itself calls the match a ceremonial or traditional area or a region
+     (`Kent`, `Cheshire`, `Yorkshire`, and `Moravia` in Czechia). It is still used where the service shows a town or a
+     district of exactly the name typed there (`Ibiza`). A smaller island is placed at its point, like a town, where the
+     service holds its outline (`Jersey`, `Alderney`). 15 km is the reach the service's manual gives for its ranks 13 to
+     16 (cities, municipalities, islands) where a thing is mapped only as a point. The islands in the recorded answers
+     have rank 17, and Orkney, held as a group of islands, rank 22, so the figure is borrowed, and using it as the limit
+     is AFC's own choice. Not caught, and placed with no mark: a thing inside the region's box (`Denali`, the mountain,
+     not the borough); an island or a park for which the service gives no region of that name (`Isle of Skye`,
+     `Anglesey`, `Long Island`, `Lake District`), or gives one whose name begins with another word (`Crete`, held as
+     "Region of Crete"); and a former county that the service does not give at all, where something else of that name is
+     used (`Dyfed`). With a state column, the rule above for the town in the state still applies, with two exceptions.
+     Where the state given is the code of the region itself (`Colorado` with `CO`), a town with a longer name, such as
+     Colorado Springs, is not used. Where the name is typed in the address and no town of exactly that name is found, the
+     row stays refused. The message names the first region of that name, or a longer form of it, that is in the state
+     given.
    - **Not caught.** The check is for a match in another part of the country. It does not catch one in a neighbouring
      town, or in another place with the same name or a longer form of it (in another country, marked "another country",
      where the address is not found in the one given), and a match that is itself a city, town or village is not checked
@@ -134,9 +150,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      to the town Võru, not to the village of that name. A name alone that is only a building, a street, a natural
      feature or a district with another name there, and for which no town is found abroad, stays at that first match,
      with no mark, unless it is refused under the rule for a region's name. The same can happen with any country name the
-     search now reads. The other way round, a
-     building or a street typed alone in the address goes to a town of that name in another country, marked: `East
-     Point` with `Georgia`, a shopping mall in Tbilisi, goes to the American city. So read the place found.
+     search now reads. The other way round, a building or a street typed alone in the address goes to a town of that name
+     in another country, marked: `East Point` with `Georgia`, a shopping mall in Tbilisi, goes to the American city. So
+     read the place found.
 
      A wrong state is followed if the town's name exists there. A county counts as wrong for a town if the address service
      does not give it for the town. That is so for an old county (Bolton with the state "Lancashire"), and for a county
@@ -1839,6 +1855,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Meteo-France (2025) Le cyclone Garance a frappé La Réunion, 7 March 2025, updated 29 July 2026 (read 28 December 2026). https://meteofrance.com/actualites/le-cyclone-garance-a-frappe-la-reunion.
 - Meteo Paris (2024) Chido : le pire cyclone connu à Mayotte depuis un siècle, updated 14 December 2024 (read 28 December 2026). https://www.meteo-paris.com/actualites/chido-le-pire-cyclone-connu-a-mayotte-depuis-un-siecle.
 - NOAA National Centers for Environmental Information (2021) U.S. Annual/Seasonal Climate Normals (1991-2020). doi:10.25921/4ek7-fk11.
+- Nominatim manual, "Place Ranking" (read 31 December 2026). https://nominatim.org/release-docs/latest/customize/Ranking/. The 15 km of section 2.
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
 - Parsons, K. (2013) Occupational health impacts of climate change: current and future ISO standards for the assessment of heat stress. *Industrial Health* 51, 86-100. doi:10.2486/indhealth.2012-0165.
 - Parsons, L. A. et al. (2021) Increased labor losses and decreased adaptation potential in a warmer world. *Nature Communications* 12, 7286. doi:10.1038/s41467-021-27328-y.

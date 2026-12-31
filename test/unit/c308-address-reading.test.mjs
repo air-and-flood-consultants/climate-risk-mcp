@@ -190,9 +190,10 @@ for (const [name, country, want, searches] of [
   ["Kakheti", "Georgia", onlyRegion("Kakheti, Georgia"), ["Kakheti|ge"]],
   ["Singapore", "Singapore", [1.289918, 103.851907, "city centre"], ["Singapore|sg"]],
   ["Victoria", "UK", [51.495053, -0.144845, "address"], ["Victoria|gb"]],
-  ["Kent", "UK", [51.207075, 0.721036, STREET], ["Kent|gb"]],
-  ["Isle of Wight", "UK", [50.671083, -1.332804, STREET], ["Isle of Wight|gb"]],
-  ["Jura", "France", [46.563564, 5.783454, STREET], ["Jura|fr"]],
+  // placed at one point until c318, which refuses them
+  ["Kent", "UK", onlyRegion("Kent, England, United Kingdom"), ["Kent|gb"]],
+  ["Isle of Wight", "UK", onlyRegion("Isle of Wight, England, United Kingdom"), ["Isle of Wight|gb"]],
+  ["Jura", "France", onlyRegion("Jura, Bourgogne – Franche-Comté, Metropolitan France, France"), ["Jura|fr"]],
 ]) await check(`a town alone: ${name}, ${country}`, { city: name, country }, want, searches);
 await check("an address that is a name alone: Mississippi, US", { address: "Mississippi", country: "US" }, M2, ["Mississippi|us"]);
 await check("an address that is a name alone: Mount Lebanon", { address: "Mount Lebanon", country: "Lebanon" }, M1, ["Mount Lebanon|lb"]);

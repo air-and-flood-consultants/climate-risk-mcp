@@ -151,7 +151,10 @@ await stays("P7", us("Harlem", "NY"), HARLEM);
 await stays("P8", us("Brooklyn", "NY"), BROOKLYN);
 await stays("P9 Minato", { town: "Minato", state: "Tokyo", country: "Japan" }, [35.658009, 139.751514]);
 await stays("P9 Canary Wharf", gb("Canary Wharf", "London"), [51.504895, -0.019001]);
-await stays("P10 Kent", gb("Kent", "England"), [51.207075, 0.721036]);
+// P10 Kent left this list with c318: the county is refused, with and without the state
+const KENT_REGION = "Only found as a region (Kent, England, United Kingdom). Add a fuller address or coordinates.";
+await check("P10 Kent without the state: refused", stateless(gb("Kent", "England")), KENT_REGION, ["Kent|gb"]);
+await check("P10 Kent: refused with England too", gb("Kent", "England"), KENT_REGION, ["Kent|gb", "Kent, England|gb"]);
 await stays("P10 Heathrow", gb("Heathrow", "London"), [51.467739, -0.45878]);
 await stays("P11", { address: "Meiji-dori", town: "Tokyo", state: "Tokyo", country: "Japan" }, [35.684319, 139.703854]);
 for (const st of ["London", "Greater London"]) await stays(`P12 ${st}`, gb("London", st), [51.507446, -0.127765]);

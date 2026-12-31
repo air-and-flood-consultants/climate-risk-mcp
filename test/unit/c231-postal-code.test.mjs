@@ -197,7 +197,7 @@ await check(column("Tokyo", "Japan", "Street 1", "Meiji-dori"), [35.684319, 139.
 await street("Tokyo", "Japan", TOKYO, ["1 Nosuch Street, Tokyo|jp", "1 Nosuch Street, Tokyo, Japan|", "Tokyo|jp"], "K9");
 
 // K10, K11: a county, an airport. Not located when not found (loss 1)
-const KENT = [51.207075, 0.721036, "street or district", "Kent, England, United Kingdom"];
+const KENT = "Only found as a region (Kent, England, United Kingdom). Add a fuller address or coordinates.";   // alone, refused since c318
 const HEATHROW = [51.467739, -0.45878, "address", "Heathrow Airport, Inner Ring East, Harmondsworth, London Borough of Hillingdon, Greater London, England, TW6 1PY, United Kingdom"];
 await check(main("Kent", "UK"), KENT, ["Kent|gb"], "K10 main");
 await check(column("Kent", "UK", "Street 1", "1 Made Street"), [51.27, 0.52, "address", "a house (made)"], ["1 Made Street, Kent|gb", "Kent|gb"], "K10 found: a made match inside Kent's box", { "1 Made Street, Kent|gb": [house(51.27, 0.52, { city: "Maidstone" })] });
