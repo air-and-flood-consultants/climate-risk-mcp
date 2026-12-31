@@ -480,7 +480,7 @@ export function buildResult(run, today) {
       annual_loss: a.value || a.revenue ? Object.fromEntries(key.map((k) => [k, money(a.risk.per[k].annual_loss)])) : undefined,
     } : { name: a.name, not_located: a.problem }),
     note: "Indicative screening. The card shows every hazard, scenario family (SSP or RCP), scenario and horizon, impacts and value at risk, a map, and CSV, Excel and PDF downloads. Temperature rise and sea level rise are shown in the card but not counted in the overall score or in high_hazards_2050_ssp585." +
-      (summary.mixed ? ` ${mixedNote(summary.mixed, summary.total_value != null)}` : ""),
+      (summary.mixed ? ` ${mixedNote(summary.mixed, summary.total_value != null, full.assets.filter((a) => a.location))}` : ""),
   };
   return { full, compact, text: modelText(full) };
 }
@@ -491,7 +491,7 @@ function modelText(r) {
   const fmt = (v) => (v == null ? null : Math.round(v).toLocaleString("en-GB"));
   const lines = [`Screened ${s.assets} asset${s.assets === 1 ? "" : "s"} for physical climate risk (${s.located} located).`];
   if (r.unread) lines.push(unreadNote(r.unread));
-  if (s.mixed) lines.push(mixedNote(s.mixed, s.total_value != null));
+  if (s.mixed) lines.push(mixedNote(s.mixed, s.total_value != null, r.assets.filter((a) => a.location)));
   if (s.located > 0) for (const k of KEY_HORIZONS) {   // with nothing located there is no count to print (c174)
     const h = r.horizons.find((x) => x.id === k);
     const c = s.by_horizon[k].counts;
