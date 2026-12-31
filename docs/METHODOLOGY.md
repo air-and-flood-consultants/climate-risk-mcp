@@ -1475,6 +1475,7 @@ STORM winds, not from these layers.
   damage has no curve: it is one loss rate, AFC's assumption (section 5, "Wildfire loss given fire"). Section 5 ("What
   the damage figures assume about the building") lists the assumptions and what the main ones do to flood damage.
 - **The asset's own losses only.** Damage, downtime, operations lost and value at risk stop at the asset. Losses at suppliers, customers, utilities or other sites are left out, and so are days closed because an access road is cut or power or water fails. A road, substation or water works can be screened as a row of its own, but the engine does not link rows: a result for one does not change the other.
+- **An office address does not stand for a company (added December 2026, c315).** Each row is screened as the one place given, at the point found for it. To screen a company, list the places where it operates: a registered or head office address screens that building only, and its result can be higher or lower than the results at the company's other sites. The engine does not look up where a company operates, and it does not say when an address is a registered office. In a study of listed firms that own assets in Mexico (177 in its sample, with mostly energy-related assets), covering tropical cyclones and using an equity valuation model, investors' modelled losses came out smaller when one location for each firm, such as its headquarters, stood in for its assets (Bressan et al. 2024, p. 4, p. 10, p. 11 and Table 2). That is one country and one acute hazard, so it gives no factor to apply to a result here.
 - **Heat counts people's lost time, not equipment (added December 2026, c253).** The working days lost to heat are people's lost working time, from a curve of physical work capacity (section 5). Equipment that stops or runs below its rating in heat, and power output lost to warm cooling water or low water, are not counted, so operations lost and value at risk leave them out too. For power stations, data centres, substations and process plant, the heat figure is therefore not a measure of the heat risk to the equipment. The engine takes a data centre as light work with 90% of the time in air-conditioned space, and a power station or substation as industrial, moderate work with 50%, so the figure, for a data centre above all, can be small whatever the heat does to the plant.
 
   The effect on power stations is on record. In daily outage records from 61 nuclear stations in the United States and 52 thermal power plants in the European Union, plant capacity in July and August falls on days when the air is hotter than average, and when river runoff is below or above average (Coffel and Mankin 2021, pp. 3 and 6). The paper has no water temperatures. For those, a review of reports, newspaper articles and press releases in the United States records 43 incidents at coal and nuclear stations from 2000 to 2015. Of the 43, 35 were put down to intake or discharge water that was too warm and seven to too little intake water; the page does not put the remaining one in a group. It also says that in five cases the sources named a plant at risk where no incident had happened yet (McCall et al. 2016, p. 8). AFC takes no loss rate from either. In Coffel and Mankin, temperature and runoff explain about 8% of the daily variation in capacity (p. 4), the records are mostly from nuclear stations in the United States, none are from developing countries (p. 9), and the engine does not know a plant's cooling system. In a limited search, AFC found no open, published heat threshold for data centre or electrical equipment that was checked against recorded outages. That is why the engine says what is left out and gives no figure.
@@ -1555,7 +1556,7 @@ STORM winds, not from these layers.
 - **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
   an unrecognised type separated 14 December 2026; short words and the order of some texts changed 19 December 2026;
   more solar, wind and hyperscale texts read 23 December 2026; storage and power texts changed 24 December 2026; plurals
-  and production names read 30 December 2026).**
+  and production names read 30 December 2026; more plurals and "utility room" read 31 December 2026).**
   The class is the first one, in a fixed order, whose pattern matches the type text. An empty type is screened as an
   office and labelled "Office (assumed: no type given)". A text that matches none, in the patterns or in the second list
   below, is screened as the same office, with the same figures, and labelled "Office (assumed: type not recognised)".
@@ -1604,8 +1605,8 @@ STORM winds, not from these layers.
   agricultural: "plant" is not an industrial word where it stands directly after "agriculture", with only spaces or marks
   between, and is followed by "product", "products" or "production". In the storage, distribution and battery rules
   above, "energies", "wineries" and "complexes" now read as "energy", "winery" and "complex" do. A second, short list of
-  words is tried only when no pattern matches. Industrial: "factories", "foundries", "energies", "minings" and "BESSs"
-  or "BESSes"; "utilities" as the first word, or straight after "water", "electric", "electricity", "gas" or "public" as
+  words is tried only when no pattern matches. Industrial: "factories", "foundries", "energies" and
+  "minings"; "utilities" as the first word, or straight after "water", "electric", "electricity", "gas" or "public" as
   the first word; "production" directly after food, beverage, drink, paper, forest product, textile, apparel, luxury
   good, automotive, electrical equipment, machinery, construction materials, oil or gas; and, as the whole text,
   "construction material" or its plural, or "oil and gas", alone or with "consumable fuels" after it. Agricultural:
@@ -1615,7 +1616,13 @@ STORM winds, not from these layers.
   of them, so give the kind of site if you know it. A plural beside a word of another class can differ from its singular:
   "Utility office" is industrial and "Utilities office" is an office. A name that says a sector and not a kind of
   building, such as "Transport services" or "Construction", is still screened as an office and labelled "type not
-  recognised" (c306).
+  recognised" (c306). Since 31 December 2026, "storages" reads as "storage", and "BESSs" or "BESSes" as "BESS", in every
+  rule above, so the plural gets the class its singular gets. "Hospitalities" and "residential cares" read as
+  "hospitality" and "residential care" do. "Utility" straight before "room" is not an industrial word, so "Office with
+  utility room" is an office. "Livestock production" is agricultural, by the second list. Where two words of the second
+  list stand in one text, the classes are tried in the same order as the patterns: "Wineries and factories" is
+  industrial, as "Winery and factory" is. "Winery and factories" is agricultural, because only "winery" is in a pattern
+  (c310).
 - **Insurers' files (OED), from 24 December 2026.** The upload box reads the Open Exposure Data names `LocName`,
   `LocNumber`, `CountryCode` and `BuildingTIV`, where no other column gives that field. The asset value is the building sum
   insured. A location on more than one row is counted once for each row, so its value is added each time. Other
@@ -1785,6 +1792,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Bloemendaal, N. et al. (2022) A globally consistent local-scale assessment of future tropical cyclone risk. *Science Advances* 8, eabm8438. doi:10.1126/sciadv.abm8438.
 - Bloemendaal, N. and Koks, E. E. (2022) Current and Future Tropical Cyclone Wind Risk in the Small Island Developing States. In: Collins, J. M. and Done, J. M. (eds) *Hurricane Risk in a Changing Climate*, Hurricane Risk 2, 121-142. Springer. doi:10.1007/978-3-031-08568-0_6.
 - Board of Governors of the Federal Reserve System (2024) Pilot Climate Scenario Analysis Exercise, physical risk module. https://www.federalreserve.gov/publications/2024-may-pilot-climate-scenario-analysis-physical-risk-module.htm.
+- Bressan, G., Đuranović, A., Monasterolo, I. and Battiston, S. (2024) Asset-level assessment of climate physical risk matters for adaptation finance. *Nature Communications* 15, 5371. doi:10.1038/s41467-024-48820-1.
 - Brimicombe, C. et al. (2023) Wet Bulb Globe Temperature: indicating extreme heat risk on a global grid. *GeoHealth* 7(2), e2022GH000701. doi:10.1029/2022GH000701.
 - Chen, Y. et al. (2023) Multi-decadal trends and variability in burned area from the fifth version of the Global Fire Emissions Database (GFED5). *Earth System Science Data* 15, 5227-5259. doi:10.5194/essd-15-5227-2023. Data: doi:10.5281/zenodo.7668424 (CC BY 4.0).
 - CIESIN (2018) Gridded Population of the World, Version 4 (GPW v4), Population Density, Revision 11. NASA SEDAC. doi:10.7927/H49C6VHW.
