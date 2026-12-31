@@ -1501,7 +1501,7 @@ STORM winds, not from these layers.
 - **The asset class is read from the free-text type (data centre rule changed 13 December 2026; labels for an empty and
   an unrecognised type separated 14 December 2026; short words and the order of some texts changed 19 December 2026;
   more solar, wind and hyperscale texts read 23 December 2026; storage and power texts changed 24 December 2026; plurals
-  and production names read 30 December 2026).**
+  and production names read 30 December 2026; more plurals and "utility room" read 31 December 2026).**
   The class is the first one, in a fixed order, whose pattern matches the type text. An empty type is screened as an
   office and labelled "Office (assumed: no type given)". A text that matches none, in the patterns or in the second list
   below, is screened as the same office, with the same figures, and labelled "Office (assumed: type not recognised)".
@@ -1550,8 +1550,8 @@ STORM winds, not from these layers.
   agricultural: "plant" is not an industrial word where it stands directly after "agriculture", with only spaces or marks
   between, and is followed by "product", "products" or "production". In the storage, distribution and battery rules
   above, "energies", "wineries" and "complexes" now read as "energy", "winery" and "complex" do. A second, short list of
-  words is tried only when no pattern matches. Industrial: "factories", "foundries", "energies", "minings" and "BESSs"
-  or "BESSes"; "utilities" as the first word, or straight after "water", "electric", "electricity", "gas" or "public" as
+  words is tried only when no pattern matches. Industrial: "factories", "foundries", "energies" and
+  "minings"; "utilities" as the first word, or straight after "water", "electric", "electricity", "gas" or "public" as
   the first word; "production" directly after food, beverage, drink, paper, forest product, textile, apparel, luxury
   good, automotive, electrical equipment, machinery, construction materials, oil or gas; and, as the whole text,
   "construction material" or its plural, or "oil and gas", alone or with "consumable fuels" after it. Agricultural:
@@ -1561,7 +1561,13 @@ STORM winds, not from these layers.
   of them, so give the kind of site if you know it. A plural beside a word of another class can differ from its singular:
   "Utility office" is industrial and "Utilities office" is an office. A name that says a sector and not a kind of
   building, such as "Transport services" or "Construction", is still screened as an office and labelled "type not
-  recognised" (c306).
+  recognised" (c306). Since 31 December 2026, "storages" reads as "storage", and "BESSs" or "BESSes" as "BESS", in every
+  rule above, so the plural gets the class its singular gets. "Hospitalities" and "residential cares" read as
+  "hospitality" and "residential care" do. "Utility" straight before "room" is not an industrial word, so "Office with
+  utility room" is an office. "Livestock production" is agricultural, by the second list. Where two words of the second
+  list stand in one text, the classes are tried in the same order as the patterns: "Wineries and factories" is
+  industrial, as "Winery and factory" is. "Winery and factories" is agricultural, because only "winery" is in a pattern
+  (c310).
 - **Insurers' files (OED), from 24 December 2026.** The upload box reads the Open Exposure Data names `LocName`,
   `LocNumber`, `CountryCode` and `BuildingTIV`, where no other column gives that field. The asset value is the building sum
   insured. A location on more than one row is counted once for each row, so its value is added each time. Other

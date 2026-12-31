@@ -2,6 +2,73 @@
 
 ## Unreleased
 
+### Fixed: "Battery storages" was screened as an assumed office, and "Office with utility room" as industrial (c310)
+
+**Assets with the types below get other damage and downtime figures than before.** Scores do not change, nor does any
+curve or constant. Damage from wind and fire does not change.
+
+- **"Storages" reads as "storage", and "BESSs" or "BESSes" as "BESS".** The plural gets the class its singular gets. This
+  reverses what c205's entry below chose for "Energy storages", which it moved from industrial to the assumed office.
+  - "Battery storages", "Solar with storages" and the like go from the assumed office to industrial.
+    - Flood damage rises in North America, by up to 37%, and mostly falls in Asia (by up to 25%) and Africa (by up to
+      80%). In Central and South America it is up to 9% higher, in Europe the same or up to 11% lower, and in Oceania up
+      to 24% higher in shallow water and up to 20% lower in deeper water.
+    - Flood downtime mostly falls, by up to 75%, and operations lost after a flood fall by roughly 75% to 95%.
+    - Heat days lost rise by up to 7.2 times.
+    - Downtime after wind or fire rises by up to 10 times. Operations lost after wind go from a fifth of what they were to
+      twice as much, and after a fire they about double.
+  - "Battery storages and office", "Energy storages company office", "Office tower and BESSs", "Battery storages shop",
+    "Battery storages farm", "Farmland BESSs" and the like also become industrial, as their singulars are. They took the
+    class of the other word.
+    - For an office, the figures move as above.
+    - For a shop they move much as above. Operations lost after a flood fall by 83% to 96%. Operations lost after wind go
+      from 85% lower to 54% higher, and after a fire they rise by about a half.
+    - For a farm, flood damage is the same, flood downtime falls by up to 8%, operations lost after a flood fall by about
+      92% to 93% and heat days lost by more than half. Downtime after wind rises: there was none where the wind damage is
+      2% or less, it is 20 times as long at 10% damage (more than that below 10%) and 5 times at a total loss. Downtime
+      after a fire rises by up to 20 times. Operations lost after wind appear where there were none, are 60% higher at 10%
+      damage and 20% to 60% lower from 50% damage up, and after a fire rise by about a half.
+  - "Hospital wing and battery storages", "Clinic wing and battery storages" and "Hospital wing and BESSs" also become
+    industrial, as their singulars are. Operations lost after a flood fall by about 94% to 99%. Flood damage and heat
+    days lost move as for "Battery storages". Flood downtime mostly falls, by up to 75%. Downtime after wind rises by up
+    to 5 times and after a fire it doubles, while operations lost after wind fall by 75% to 95% and after a fire by 90%.
+  - "Site with BESSs" goes from industrial to the assumed office, as "Site with BESS" is, and "HQs and BESSs" becomes an
+    office. Flood damage, downtime, heat days lost and operations lost move as for an office with a utility room
+    (below). Operations lost after a flood rise by up to 20 times.
+  - "Wineries and BESSs" and "Wineries with BESSs" become agricultural. The figures move as for a farm with a utility
+    room (below). Operations lost after a flood rise by up to 13.5 times.
+- **"Utility room" no longer makes a site industrial.** "Office with utility room" is an office, and a shop, clinic,
+  hospital or farm with one keeps its own class. "Utility room" alone and "Studio with utility room" are an assumed
+  office.
+  - Office, named or assumed: flood damage falls by up to 27% in North America and rises by up to 5.1 times in Africa and
+    33% in Asia. In Central and South America it is up to 8% lower, in Europe the same or up to 12.5% higher, and in
+    Oceania up to 20% lower in shallow water and up to 25% higher in deeper water. Flood downtime mostly rises, by up to
+    4 times, and operations lost after a flood by up to 20 times. Heat days lost fall by 80% or more. Downtime after wind
+    or fire falls by up to 90%. Operations lost after wind go from half of what they were to 5 times as much, and after a
+    fire they about halve.
+  - Shop: flood damage and heat days lost move as for an office. Flood downtime mostly rises, by up to 4 times, and
+    operations lost after a flood by up to 26 times. Downtime after wind or fire falls by up to 90%. Operations lost
+    after wind go from a third lower to 6.5 times as much, and after a fire fall by about a third.
+  - Clinic or hospital: flood damage and heat days lost move as for an office. Flood downtime mostly rises, by up to 4
+    times, and operations lost after a flood by up to 80 times. Downtime after wind or fire falls by up to 80%. Operations
+    lost after wind rise by 4 to 20 times, and after a fire by 10 times.
+  - Farm: flood damage is the same. Flood downtime rises by up to 8%, operations lost after a flood by up to 13.5 times
+    and heat days lost by up to 3.6 times. Downtime after wind falls, to none where the wind damage is 2% or less and by
+    80% or more above that. Downtime after a fire falls by 95%. Operations lost after wind go from none to 2.5 times as
+    much, and after a fire fall by about a third.
+- **"Livestock production" is agricultural.** It was an assumed office. Flood damage moves as for "Battery storages".
+  Flood downtime mostly falls, by up to 73%. Operations lost after a flood go from a third lower to 16% higher, and up to
+  3.2 times where the flood damage reaches half the value. Heat days lost rise by up to 26 times. Downtime after wind
+  falls, to none where the wind damage is 2% or less and by a third or more above that, and downtime after a fire
+  halves. Operations lost after wind are none at 2% damage or less, 25% higher from 10% to 50% and 67% higher at a total
+  loss, and after a fire they rise by a quarter.
+- "Hospitalities" is a hotel (it was a hospital). Flood downtime and operations lost after a flood fall by a quarter to a
+  half. Downtime and operations lost after wind fall to none at 2% damage or less, are the same at 10% and double from
+  50% up. After a fire they rise by 2.5%. Flood damage and heat days lost do not change.
+- "Residential cares" is a care home (it was residential). Flood downtime rises by up to a third, and operations lost
+  after a flood, wind or fire fall by roughly half to 60%. Flood damage does not change.
+- Tests: `test/unit/c310-type-plurals.test.mjs`. One row of the `c306` test moves here.
+
 ### Changed: the value totals stay where only the revenues are in different currencies (c265)
 
 **If every value in your file carries a currency mark and one currency fits them all, you now get the totals that rest on
@@ -35,8 +102,9 @@ Damage from wind and fire does not change.
   plurals); food, beverage, drinks, paper, forest product, textile, apparel, luxury good, automotive, electrical
   equipment, machinery, construction materials, oil and gas production; as the whole text, "construction material" or its
   plural, and "oil and gas", alone or with "consumable fuels" after it. Flood damage rises in North America, by up to 37%,
-  and mostly falls in Asia and Africa. Operations lost after a flood fall by roughly 75% to 95%. Heat days lost rise by up
-  to 7.2 times, and downtime after wind or fire by up to 10 times.
+  and mostly falls in Asia and Africa; elsewhere it moves both ways, up to 9% higher in Central and South America, up to
+  11% lower in Europe and from 24% higher to 20% lower in Oceania. Operations lost after a flood fall by roughly 75% to
+  95%. Heat days lost rise by up to 7.2 times, and downtime after wind or fire by up to 10 times.
 - **From the assumed office to agricultural:** aquaculture and wineries. Flood damage moves as for industrial. Heat days
   lost rise by up to 26 times. Downtime after wind falls, to none where the wind damage is 2% or less. Downtime after fire
   halves, and operations lost after a flood go from about a third lower to 16% higher (up to 3.2 times at a total loss).
