@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Documented: industrial downtime is Hazus's heavy industry row, and what that means for food, chemical and refining sites (c316)
+
+Documents and tests only: no score, figure or text that the tool returns changes.
+
+- **METHODOLOGY section 5 says which Hazus row industrial assets take: heavy industry's.** Hazus has a separate class for
+  food, drugs and chemicals, which also covers drinks and petroleum refining. Its flood restoration time is longer, short of
+  a total loss, and its recovery time after wind is shorter. Recorded times back to operation at five flooded plants run
+  from about two weeks to some 20 months, and do not settle which row is nearer the truth.
+- If such a site is labelled "Industrial", read its downtime days as heavy industry's. Section 7, on how the asset type is
+  read, points to the passage.
+- Tests: `test/unit/c316-industrial-row.test.mjs`.
 ### Fixed: many counties and some islands typed alone are no longer placed at one point (c318)
 
 **Rows without coordinates can stop being placed, and a few can move, so their figures can go or change.** No score,
