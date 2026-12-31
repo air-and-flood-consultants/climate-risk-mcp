@@ -10,7 +10,7 @@
 //    Matches coarser than a town (a state, a county) are refused. A name typed alone is refused too where the service
 //    holds the region as an island or another boundary, or only as a ceremonial or traditional area or a region, and it
 //    reaches more than 15 km from its point (c318).
-// 4.Where the row names a town, a street, house or postal code match is used only if its own address names that town or it
+// 4. Where the row names a town, a street, house or postal code match is used only if its own address names that town or it
 //    lies in or near the town's box ("2108, Boston" was found in Baltimore). Otherwise, and where the address is not found
 //    at all, the town is searched alone, in the country given, and the centre of that city, town, village or district is
 //    used with "address not found" in the precision. The asset is not located where the town alone is anything else, or
@@ -27,7 +27,7 @@
 //    it names the town and the town's name alone means the town in the state (c272), unless the service files the two in
 //    different first-level areas (c308). A region's name with its own state's code ("Colorado" with "CO") takes no longer
 //    name, such as Colorado Springs (c318).
-// 7.Where the country given holds no match and another country does, the place is used only if the row's town, address or
+// 7. Where the country given holds no match and another country does, the place is used only if the row's town, address or
 //    state speaks for it, or for the few country cells that are also a part of another country (PART_OF), and it is marked.
 //    This is the last step, after the state (c287). A name given alone, with a country that only searchCode reads, is also
 //    searched with no limit where the country given holds a building or a street and no city, town or village, nor a
