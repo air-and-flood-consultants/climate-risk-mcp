@@ -1232,7 +1232,13 @@ STORM winds, not from these layers.
   count is right elsewhere. AFC's checks at other stations are not published yet. Why the count reads low where it does is
   not known. The heat score can still be right, because it also counts days with a heat index of 39 C or more. Counts for
   later years can read low too: SSP views read the same layer, and RCP views add a change to today's count. That is AFC's
-  reasoning, not a measurement.
+  reasoning, not a measurement. In western Europe there is a second, separate reason, and it concerns the trend: from 1950 to
+  2022 the hottest day of summer, averaged over land from 45 to 55 N and 5 W to 15 E, warmed faster for each degree of global
+  warming than in all but 4 of 273 CMIP6 model runs (Vautard et al. 2023, pp. 1, 2 and 4), so the rise from today's count to
+  later years in SSP views, which rest on CMIP6 models, may read low there as well. The paper measures temperatures, not days
+  above 35 C, finds no significant gap for the summer's average daily maximum (p. 4), and leaves open whether the gap for the
+  hottest day will last (p. 6); the step to the count is AFC's reasoning, and AFC has not tested its own heat layer against
+  this.
 - **Landscape fire near cities (23 December 2026).** The wildfire score is not lowered for population density; only the
   damage is. Lagos scores High from burning in a box about 55 km across, and the engine cannot say where in it the burning
   was. A hold of the band at Medium in squares of 1,500 people per km2 or more was tested over the whole grid and not
@@ -1893,6 +1899,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - van Maanen, N. et al. (2025) Brief communication: Bridging the data gap: a call to enhance the representation of global coastal flood protection. *Natural Hazards and Earth System Sciences* 25, 2075-2080. doi:10.5194/nhess-25-2075-2025.
 - Vanos, J. K. et al. (2020) Simplicity lacks robustness when projecting heat-health outcomes in a changing climate. *Nature Communications* 11, 6079. doi:10.1038/s41467-020-19994-1.
 - van Vuuren, D. P. et al. (2026) The Scenario Model Intercomparison Project for CMIP7 (ScenarioMIP-CMIP7). *Geoscientific Model Development* 19, 2627-2656. doi:10.5194/gmd-19-2627-2026.
+- Vautard, R. et al. (2023) Heat extremes in Western Europe increasing faster than simulated due to atmospheric circulation trends. *Nature Communications* 14, 6803. doi:10.1038/s41467-023-42143-3. Cited in section 7; not used by the engine.
 - Ward, P. J. et al. (2013) Assessing flood risk at the global scale: model setup, results, and sensitivity. *Environmental Research Letters* 8, 044019. doi:10.1088/1748-9326/8/4/044019.
 - Ward, P. J. et al. (2020) Aqueduct Floods Methodology. World Resources Institute technical note. https://www.wri.org/research/aqueduct-floods-methodology.
 - Wikipedia, "Currency symbol" (read 26 and 27 December 2026). https://en.wikipedia.org/wiki/Currency_symbol. "Dollar sign" (read 27 December 2026). https://en.wikipedia.org/wiki/Dollar_sign. "Surinamese dollar" (read 27 December 2026). https://en.wikipedia.org/wiki/Surinamese_dollar.
