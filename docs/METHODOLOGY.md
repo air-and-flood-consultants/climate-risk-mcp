@@ -876,6 +876,29 @@ keeps its values equal to the code.
 - **One curve for each use and continent.** Homes, commerce or industry, by continent. Storeys, age, material and basements
   are not read. JRC gives North America some damage at 0 m, which its report puts down to basements; the engine leaves it
   out (see "Flood damage curves", above).
+  - *One building can be far from the figure.* The JRC report describes each continental curve as an average of the
+    published damage curves it found for that use on that continent (pp. 9 and 57). It is an average of curves, not of
+    recorded losses. At the same depth, one building can lose far more or far less than its curve gives. A study of
+    United States flood insurance claims from 1972 to 2014 shows how far, for one kind of building. For one-storey homes
+    with no basement, with water 1 ft (0.3 m) above the first occupied floor, the median claim was 11% of the building's
+    value, and the middle half of the claims ran from 4% to 30% (Wing et al. 2020, p. 3 and Figure 1). That is one
+    country, insured homes and structural damage only, and the depth is above the floor, not above the ground. It is not
+    a range to put round the engine's figure. Businesses differ too. In a postal survey after the July 2018 floods in
+    western Japan, the damage cost that businesses reported, as a share of their assets, varied widely at a similar depth
+    (Kuroda et al. 2022, p. 497).
+  - *Adding up sites does not remove an error they share.* If a curve is too high at some depth, it is too high there
+    for every site that uses it. A flood map that reads too deep across an area does the same to every site in that
+    area. This is AFC's reasoning, not a tested result.
+  - *The choice of curve is a large source of uncertainty in a flood damage figure.* A comparison of seven flood damage
+    models on two past floods, one in Germany and one in England, found the results very sensitive to the curve and to
+    the asset values (Jongman et al. 2012, p. 3733). One of the seven was JRC's earlier European model, of 2007, with
+    curves chosen for Germany and for the United Kingdom (p. 3742); the engine uses one average for Europe. A
+    sensitivity analysis of one commercial model, for the Rhine basin and for Queensland, also found the damage curve a
+    leading source of uncertainty in the yearly loss (Pianosi et al. 2026, pp. 1735, 1736, 1737 and 1739). Its authors
+    include staff of the model's developer. For the Rhine it gave the curve a wide range, which the authors say may be
+    too wide, and it leaves the list of studies behind the range to a thesis. It shifted one set of flood maps rather
+    than trying another, and it left out the uncertainty in flood protection. So AFC does not read either study as
+    showing whether the curve or the flood map matters more.
 - **Defences hold up to their standard and do nothing beyond it.** The standard is FLOPROS's for the area, not a survey of
   the site. The card's asset detail, the Excel Impacts sheet and the two flood PDFs also show the figure without
   defences. The text report, the short summary, the CSV and the portfolio PDF do not.
@@ -1447,6 +1470,7 @@ STORM winds, not from these layers.
   damage has no curve: it is one loss rate, AFC's assumption (section 5, "Wildfire loss given fire"). Section 5 ("What
   the damage figures assume about the building") lists the assumptions and what the main ones do to flood damage.
 - **The asset's own losses only.** Damage, downtime, operations lost and value at risk stop at the asset. Losses at suppliers, customers, utilities or other sites are left out, and so are days closed because an access road is cut or power or water fails. A road, substation or water works can be screened as a row of its own, but the engine does not link rows: a result for one does not change the other.
+- **An office address does not stand for a company (added December 2026, c315).** Each row is screened as the one place given, at the point found for it. To screen a company, list the places where it operates: a registered or head office address screens that building only, and its result can be higher or lower than the results at the company's other sites. The engine does not look up where a company operates, and it does not say when an address is a registered office. In a study of listed firms that own assets in Mexico (177 in its sample, with mostly energy-related assets), covering tropical cyclones and using an equity valuation model, investors' modelled losses came out smaller when one location for each firm, such as its headquarters, stood in for its assets (Bressan et al. 2024, p. 4, p. 10, p. 11 and Table 2). That is one country and one acute hazard, so it gives no factor to apply to a result here.
 - **Heat counts people's lost time, not equipment (added December 2026, c253).** The working days lost to heat are people's lost working time, from a curve of physical work capacity (section 5). Equipment that stops or runs below its rating in heat, and power output lost to warm cooling water or low water, are not counted, so operations lost and value at risk leave them out too. For power stations, data centres, substations and process plant, the heat figure is therefore not a measure of the heat risk to the equipment. The engine takes a data centre as light work with 90% of the time in air-conditioned space, and a power station or substation as industrial, moderate work with 50%, so the figure, for a data centre above all, can be small whatever the heat does to the plant.
 
   The effect on power stations is on record. In daily outage records from 61 nuclear stations in the United States and 52 thermal power plants in the European Union, plant capacity in July and August falls on days when the air is hotter than average, and when river runoff is below or above average (Coffel and Mankin 2021, pp. 3 and 6). The paper has no water temperatures. For those, a review of reports, newspaper articles and press releases in the United States records 43 incidents at coal and nuclear stations from 2000 to 2015. Of the 43, 35 were put down to intake or discharge water that was too warm and seven to too little intake water; the page does not put the remaining one in a group. It also says that in five cases the sources named a plant at risk where no incident had happened yet (McCall et al. 2016, p. 8). AFC takes no loss rate from either. In Coffel and Mankin, temperature and runoff explain about 8% of the daily variation in capacity (p. 4), the records are mostly from nuclear stations in the United States, none are from developing countries (p. 9), and the engine does not know a plant's cooling system. In a limited search, AFC found no open, published heat threshold for data centre or electrical equipment that was checked against recorded outages. That is why the engine says what is left out and gives no figure.
@@ -1757,6 +1781,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Bloemendaal, N. et al. (2022) A globally consistent local-scale assessment of future tropical cyclone risk. *Science Advances* 8, eabm8438. doi:10.1126/sciadv.abm8438.
 - Bloemendaal, N. and Koks, E. E. (2022) Current and Future Tropical Cyclone Wind Risk in the Small Island Developing States. In: Collins, J. M. and Done, J. M. (eds) *Hurricane Risk in a Changing Climate*, Hurricane Risk 2, 121-142. Springer. doi:10.1007/978-3-031-08568-0_6.
 - Board of Governors of the Federal Reserve System (2024) Pilot Climate Scenario Analysis Exercise, physical risk module. https://www.federalreserve.gov/publications/2024-may-pilot-climate-scenario-analysis-physical-risk-module.htm.
+- Bressan, G., Đuranović, A., Monasterolo, I. and Battiston, S. (2024) Asset-level assessment of climate physical risk matters for adaptation finance. *Nature Communications* 15, 5371. doi:10.1038/s41467-024-48820-1.
 - Brimicombe, C. et al. (2023) Wet Bulb Globe Temperature: indicating extreme heat risk on a global grid. *GeoHealth* 7(2), e2022GH000701. doi:10.1029/2022GH000701.
 - Chen, Y. et al. (2023) Multi-decadal trends and variability in burned area from the fifth version of the Global Fire Emissions Database (GFED5). *Earth System Science Data* 15, 5227-5259. doi:10.5194/essd-15-5227-2023. Data: doi:10.5281/zenodo.7668424 (CC BY 4.0).
 - CIESIN (2018) Gridded Population of the World, Version 4 (GPW v4), Population Density, Revision 11. NASA SEDAC. doi:10.7927/H49C6VHW.
@@ -1795,6 +1820,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629. doi:10.1038/s41597-022-01739-y.
 - ISO/IEC 29500-1, sections 18.8.30 and 18.8.31, on the text of a spreadsheet's number formats, as printed in Microsoft's Open XML SDK pages (first edition, 2008; read 27 December 2026). https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformat and https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformats?view=openxml-3.0.1.
 - Iturbide, M. et al. (2020) An update of IPCC climate reference regions for subcontinental analysis of climate model data: definition and aggregated datasets. *Earth System Science Data* 12, 2959-2970. doi:10.5194/essd-12-2959-2020.
+- Jongman, B. et al. (2012) Comparative flood damage model assessment: towards a European approach. *Natural Hazards and Earth System Sciences* 12, 3733-3752. doi:10.5194/nhess-12-3733-2012. Cited in section 5; not used by the engine.
 - Kahana, R. et al. (2024) Future precipitation projections for Brazil and tropical South America from a convection-permitting climate simulation. *Frontiers in Climate* 6, 1419704. doi:10.3389/fclim.2024.1419704.
 - Kendon, E. J. et al. (2019) Enhanced future changes in wet and dry extremes over Africa at convection-permitting scale. *Nature Communications* 10, 1794. doi:10.1038/s41467-019-09776-9.
 - Kimura, Y., Hirabayashi, Y., Kita, Y., Zhou, X. and Yamazaki, D. (2023) Methodology for constructing a flood-hazard map for a future climate. *Hydrology and Earth System Sciences* 27, 1627-1644. doi:10.5194/hess-27-1627-2023.
@@ -1802,6 +1828,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Kong, Q. and Huber, M. (2024) A new, zero-iteration analytic implementation of wet-bulb globe temperature: development, validation, and comparison with other methods. *GeoHealth* 8(10), e2024GH001068. doi:10.1029/2024GH001068.
 - Kopp, R. E. et al. (2023) The Framework for Assessing Changes To Sea-level (FACTS) v1.0. *Geoscientific Model Development* 16, 7461-7489. doi:10.5194/gmd-16-7461-2023.
 - Kramer, H. A., Mockrin, M. H., Alexandre, P. M., Stewart, S. I. and Radeloff, V. C. (2018) Where wildfires destroy buildings in the US relative to the wildland-urban interface and national fire outreach programs. *International Journal of Wildland Fire* 27, 329-341. doi:10.1071/WF17135. Cited for comparison in section 5; not used by the engine.
+- Kuroda, N., Kajitani, Y. and Tatano, H. (2022) Estimating fragility curves for asset damage in business sector caused by a flood disaster: a case of the heavy rain event of July 2018 in Japan. *Journal of JSCE* 10, 494-505. doi:10.2208/journalofjsce.10.1_494. Cited in section 5; not used by the engine.
 - Lancet Countdown (2026) Indicator 1.1.3.2, change in labour capacity (work hours lost): methods (read 22 December 2026). https://github.com/Lancet-Countdown/Lancet-Countdown-2026, folder WG1.
 - Lasch, K. G. et al. (2026) Evaluating model-based approaches for assessing the effectiveness of adaptation to compound flooding in river deltas. *EGUsphere* preprint. doi:10.5194/egusphere-2026-7758.
 - Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
@@ -1815,6 +1842,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
 - Parsons, K. (2013) Occupational health impacts of climate change: current and future ISO standards for the assessment of heat stress. *Industrial Health* 51, 86-100. doi:10.2486/indhealth.2012-0165.
 - Parsons, L. A. et al. (2021) Increased labor losses and decreased adaptation potential in a warmer world. *Nature Communications* 12, 7286. doi:10.1038/s41467-021-27328-y.
+- Pianosi, F. et al. (2026) Towards global sensitivity analysis of large-scale flood loss models. *Natural Hazards and Earth System Sciences* 26, 1727-1743. doi:10.5194/nhess-26-1727-2026. Cited in section 5; not used by the engine.
 - Pronk, M. et al. (2024) DeltaDTM: A global coastal digital terrain model. *Scientific Data* 11, 273. doi:10.1038/s41597-024-03091-9.
 - Quilcaille, Y. et al. (2023) Fire weather index data under historical and shared socioeconomic pathway projections in CMIP6 from 1850 to 2100. *Earth System Science Data* 15, 2153-2177. doi:10.5194/essd-15-2153-2023. Data: doi:10.3929/ethz-b-000583391.
 - Rasmussen, D. J. (2026) Multivariate bias correction of ERA5 using in-situ observations for planning and engineering. *Environmental Research: Climate* 5, 025026. doi:10.1088/2752-5295/ae63ee.
