@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Documented: a registered or head office address screens that building, not the company (c315)
+
+Words only: no score, damage, downtime or money figure changes.
+
+- The upload box, the README and METHODOLOGY section 7 now say that a registered or head office address screens that
+  building only, and that to screen a company you list the places where it operates.
+- Tests: `test/unit/c315-office-address.test.mjs`.
+
 ### Changed: the value totals stay where only the revenues are in different currencies (c265)
 
 **If every value in your file carries a currency mark and one currency fits them all, you now get the totals that rest on
