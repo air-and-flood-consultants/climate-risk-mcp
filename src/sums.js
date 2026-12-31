@@ -165,14 +165,22 @@ const valuesFit = (assets) => {
 };
 // The PDF's font cannot draw these three signs, so every output names their currencies in words.
 const SUM_UNDRAWN = { "₩": "KPW or KRW", "₡": "CRC or SVC", "₼": "AZN or TMT" };
-// The line for a mixed file. `valueTotals`: whether the totals that rest on the values alone are given (c265).
-function mixedNote(m, valueTotals) {
+// The one currency that the marks of all the values leave, as its code, or undefined where they leave several (c314). The values' own
+// marks only: valuesFit also narrows "$" by the asset's revenue, which is enough to add the values but not to name their currency.
+const sumValuesCode = (assets) => {
+  const left = sumCommon(assets.flatMap((a) => (a.value ? sumCell(a.value_currency) : [])));
+  return left.length === 1 ? left[0] : undefined;
+};
+// The line for a mixed file. `valueTotals`: whether the totals that rest on the values alone are given (c265). `assets`: those the
+// summary judges (the located ones; in the card's upload box, all the rows), from which their currency is named (c314).
+function mixedNote(m, valueTotals, assets = []) {
   const names = m.currencies.map((c) => SUM_UNDRAWN[c] || c);
   const list = `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   const one = m.assets === 1;
+  const code = sumValuesCode(assets);
   return `The figures are in more than one currency (${list})` +
     (valueTotals
-      ? ". Totals and shares of value and damage are given, as one currency fits all the values. Totals that add the revenues (annual loss, present value in money) are not, as the revenues do not all fit that currency. "
+      ? `. Totals (in ${code ? `${code}, which fits all the values` : "the currency of the values"}) and shares of value and damage can be given. Totals that add the revenues (annual loss, present value in money) cannot, as the revenues do not all fit ${code || "that currency"}. `
       : ", so no money total, value-weighted share or largest event loss is given across the assets. ") +
     (m.assets
       ? `${m.assets} asset${one ? " has" : "s have"} a value and a revenue that no single currency fits, so ${one ? "it has" : "they have"} no annual loss or present value in money. All other money figures of each asset stay`

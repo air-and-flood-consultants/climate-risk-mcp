@@ -1498,12 +1498,14 @@ STORM winds, not from these layers.
   format with a condition in it; a sign or code written in one piece with other words, such as `0.0,," £m"`; and a sign
   that AFC's table does not hold. The language tag in a format is not used, so `[$$-409]` is $, not US dollars.
   Where no single currency fits all the values and revenues of the located assets, no annual loss, present value in money
-  or total revenue is given across the assets, and the answer and the downloads say so. The figures that rest on the
-  values alone (total value, share of value at High or above, damage a year and as a share of value, largest event loss,
-  present value of damage as a share of value) are given only where every value has a currency mark, beside it or in a
-  column, and one currency fits them all (from 30 December 2026, c265; before, they were withheld in every such file). A
-  value with a shared mark such as $ is taken in its own asset's revenue currency where the two can be the same, so $
-  values beside rents in CAD and USD are not added. Each asset keeps its own figures, except that
+  or total revenue is given across the assets, and the answer and the downloads say so. In such a file, the figures that
+  rest on the values alone (total value, share of value at High or above, damage a year and as a share of value, largest
+  event loss, present value of damage as a share of value) are given only where every value has a currency mark, beside it
+  or in a column, and one currency fits them all (from 30 December 2026, c265; before, they were withheld in every such
+  file). A value with a shared mark such as $ is taken in its own asset's revenue currency where the two can be the same,
+  so $ values beside rents in CAD and USD are not added. The line that says so names the currency of those totals where
+  the values' own marks leave only one, such as GBP; where they leave several, as £ alone does, it says "the currency of
+  the values". Each asset keeps its own figures, except that
   one with a value and a revenue that no single currency fits has no annual loss or present value in money. A mark that
   several currencies share, such as $ or kr, conflicts only with a currency that does not use it: $ beside USD, or beside
   CAD, is not a conflict, and $ beside £ is. A bare number, or a mark AFC cannot place, never makes a conflict, so a mixed

@@ -237,7 +237,7 @@ export async function buildPdf({ result: r, image, reportId, info, footerUrl, st
     return `${x.label} ${num(p.value_2050)} (${num(p.climate_value_2050)})`;
   })).join(" · ");
   // A mixed file has no present value across assets: the line that says why takes the paragraph's place (c257).
-  if (S.mixed) para(mixedNote(S.mixed, S.total_value != null), { width: image ? tw : W, size: 7.8 });
+  if (S.mixed) para(mixedNote(S.mixed, S.total_value != null, r.assets.filter((a) => a.location)), { width: image ? tw : W, size: 7.8 });
   else para(`Present value of losses ${r.var.startYear} to 2050, Green Book declining discount; total (of which climate change): ${pvLine}.`, { width: image ? tw : W, size: 7.8, color: C.muted });
   // Where a 90 m depth is not relied on (c220): a pointer only, so that the list below keeps its rows; the names are under Flags.
   const jumps = jumpCount(r.assets);

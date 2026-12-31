@@ -39,7 +39,7 @@ const screen = async (list, opts = {}) => {
 // ---------------- the lines, by hand
 const MIDDLE = "so no money total";
 const mainLine = (list, rest) => `The figures are in more than one currency (${list}), so no money total, value-weighted share or largest event loss is given across the assets. ${rest}, in the currency given for them. For totals, give every figure in one currency.`;
-const keptLine = (list, rest) => `The figures are in more than one currency (${list}). Totals and shares of value and damage are given, as one currency fits all the values. Totals that add the revenues (annual loss, present value in money) are not, as the revenues do not all fit that currency. ${rest}, in the currency given for them. For all totals, give every figure in one currency.`;
+const keptLine = (list, rest, code = "GBP") => `The figures are in more than one currency (${list}). Totals (in ${code}, which fits all the values) and shares of value and damage can be given. Totals that add the revenues (annual loss, present value in money) cannot, as the revenues do not all fit ${code}. ${rest}, in the currency given for them. For all totals, give every figure in one currency.`;   // c314: the currency is named
 const NO_SPLIT = "Each asset's own money figures stay";
 const ONE_SPLIT = "1 asset has a value and a revenue that no single currency fits, so it has no annual loss or present value in money. All other money figures of each asset stay";
 const many = (n) => `${n} assets have a value and a revenue that no single currency fits, so they have no annual loss or present value in money. All other money figures of each asset stay`;
@@ -50,7 +50,7 @@ const stepZero = (a, ar, b, br) => two(sums(a, 1000000, ar, 100000), sums(b, 200
 const FILES = [
   { n: 1, list: stepZero("GBP", "GBP", "GBP", "JPY"), kept: true, split: [false, true], note: keptLine("GBP and JPY", ONE_SPLIT) },
   { n: 2, list: stepZero("GBP", "GBP", "JPY", "GBP"), kept: false, split: [false, true], note: mainLine("GBP and JPY", ONE_SPLIT) },
-  { n: 3, list: stepZero("USD", "EUR", "USD", "EUR"), kept: true, split: [true, true], note: keptLine("USD and EUR", many(2)) },
+  { n: 3, list: stepZero("USD", "EUR", "USD", "EUR"), kept: true, split: [true, true], note: keptLine("USD and EUR", many(2), "USD") },
 ];
 const bare = await screen(two({ value: 1000000, revenue: 100000 }, { value: 2000000, revenue: 200000 }));
 const B = bare.full.summary;
@@ -113,12 +113,13 @@ eq([noValue.full.summary.mixed.currencies, noValue.full.summary.total_value], [[
 // ---------------- 4: the line
 const splitList = (n) => [["A", "london"], ["B", "houston"], ["C", "miami"]].map(([name, point], i) => at(name, point, sums("GBP", 1000, i < n ? "JPY" : "GBP", 100)));
 const EIGHT = ["GBP", "EUR", "JPY", "CHF", "SEK", "INR", "BRL", "ZAR"];
-const none = mixedCurrencies([read(["GBP 1000", ""]), read(["", "JPY 100"])]);
-eq([none, mixedNote(none, true)], [{ currencies: ["GBP", "JPY"], assets: 0 }, keptLine("GBP and JPY", NO_SPLIT)], "c265 line: no asset split");
-eq(mixedNote((await screen(splitList(1))).full.summary.mixed, true), keptLine("GBP and JPY", ONE_SPLIT), "c265 line: one asset split");
+const noneList = [read(["GBP 1000", ""]), read(["", "JPY 100"])], none = mixedCurrencies(noneList);
+eq([none, mixedNote(none, true, noneList)], [{ currencies: ["GBP", "JPY"], assets: 0 }, keptLine("GBP and JPY", NO_SPLIT)], "c265 line: no asset split");
+const oneSplit = (await screen(splitList(1))).full;
+eq(mixedNote(oneSplit.summary.mixed, true, oneSplit.assets), keptLine("GBP and JPY", ONE_SPLIT), "c265 line: one asset split");
 eq((await screen(splitList(3))).text.split("\n")[1], keptLine("GBP and JPY", many(3)), "c265 line: three assets split");
-const seven = mixedCurrencies(EIGHT.map((code) => read(["GBP 1000", `${code} 100`])));
-eq(mixedNote(seven, true), keptLine("GBP, EUR, JPY, CHF, SEK, INR and others", many(7)), "c265 line: more than six currencies");
+const sevenList = EIGHT.map((code) => read(["GBP 1000", `${code} 100`])), seven = mixedCurrencies(sevenList);
+eq(mixedNote(seven, true, sevenList), keptLine("GBP, EUR, JPY, CHF, SEK, INR and others", many(7)), "c265 line: more than six currencies");
 for (const [m, rest] of [[none, NO_SPLIT], [{ currencies: ["GBP", "JPY"], assets: 1 }, ONE_SPLIT]]) {
   eq([mixedNote(m), mixedNote(m, false)], Array(2).fill(mainLine("GBP and JPY", rest)), "c265 line: without value totals, c257's words");
 }
@@ -278,7 +279,7 @@ for (const [mixName, money] of MIXES) {
     eq(cuts.map((m) => [Number(m[1]), Number(m[2])]), shown < 8 ? [[shown, 8]] : [], `c265 PDF rows, ${what}: the cut line tells the truth`);
     ok(shown > 0, `c265 PDF rows, ${what}: the list has a row`);
     eq(p1.filter((q) => q.y < 30 && !q.s.startsWith("Indicative screening by")).map((q) => q.s), [], `c265 PDF rows, ${what}: nothing below the page's foot`);
-    eq(times(joined(p1), mixedNote(result.summary.mixed, result.summary.total_value != null)), 1, `c265 PDF rows, ${what}: the whole line is on page 1`);
+    eq(times(joined(p1), mixedNote(result.summary.mixed, result.summary.total_value != null, result.assets.filter((a) => a.location))), 1, `c265 PDF rows, ${what}: the whole line is on page 1`);
     return { shown, p1 };
   };
   const mainWords = (result) => ({ ...result, summary: { ...result.summary, total_value: null } });

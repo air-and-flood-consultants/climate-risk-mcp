@@ -370,7 +370,7 @@ window.__AFC__ = __CONFIG__;
       // assets, and value totals only where one currency fits all the values (src/sums.js)
       var figures = u.rows.slice(0, CFG.maxAssets).map(function (r) { return Object.assign({ value: readSum(r.value), revenue: readSum(r.revenue) }, moneyMarks(r)); });
       var mx = mixedCurrencies(figures);
-      if (mx) h.push('<p class="hint">' + esc(mixedNote(mx, valuesFit(figures))) + '</p>');
+      if (mx) h.push('<p class="hint">' + esc(mixedNote(mx, valuesFit(figures), figures)) + '</p>');
       if (m.name == null && m.address == null && m.postcode == null && m.latitude == null) h.push('<p class="status error">No name, address or latitude column found. Check the header row.</p>');
       var needGeo = n - withCoords;
       if (needGeo > CFG.maxGeocode) h.push('<p class="hint"><strong>' + needGeo + ' rows have no coordinates.</strong> Only the first ' + CFG.maxGeocode + ' addresses are looked up in one go; add latitude and longitude for the rest.</p>');
@@ -434,7 +434,7 @@ window.__AFC__ = __CONFIG__;
       '<div class="bandbar">' + bar + '</div><div class="legend">' + [5, 4, 3, 2, 1].map(function (b) {
         return '<span><i class="sw" style="background:' + BANDS[b].colour + '"></i>' + esc(BANDS[b].label) + ' ' + c[b] + '</span>';
       }).join("") + '</div>' +
-      (r.summary.mixed ? '<p class="hint" style="margin:6px 0 0">' + esc(mixedNote(r.summary.mixed, r.summary.total_value != null)) + '</p>' : '') +
+      (r.summary.mixed ? '<p class="hint" style="margin:6px 0 0">' + esc(mixedNote(r.summary.mixed, r.summary.total_value != null, r.assets.filter(function (a) { return a.location; }))) + '</p>' : '') +
       (r.columns_not_read ? '<p class="hint" style="margin:6px 0 0;overflow-wrap:anywhere">' + esc(r.columns_not_read) + '</p>' : '') + '</div>';
   }
 
