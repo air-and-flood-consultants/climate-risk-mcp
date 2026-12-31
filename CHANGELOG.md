@@ -9,6 +9,17 @@ Words only: no score, damage, downtime or money figure changes.
 - The upload box, the README and METHODOLOGY section 7 now say that a registered or head office address screens that
   building only, and that to screen a company you list the places where it operates.
 - Tests: `test/unit/c315-office-address.test.mjs`.
+### Documented: one building's flood damage can be far from the figure shown (c277)
+
+No score, band, depth, damage, downtime or money figure changes, and no text that the tool returns.
+
+- **METHODOLOGY section 5, the limit "One curve for each use and continent", says three more things.** Each of JRC's
+  continental curves is an average of published curves, so one building can lose far more or far less than the figure.
+  One published measure of this is given, for insured homes in the United States, and a survey in Japan that found a
+  wide spread for businesses. Adding up sites does not remove an error they share. The choice of curve is a large source
+  of uncertainty in a flood damage figure.
+- Three references are added: Jongman et al. (2012), Kuroda et al. (2022) and Pianosi et al. (2026).
+- Tests: `test/unit/c277-one-building.test.mjs`.
 ### Fixed: four faults in how a row without coordinates is read (c308)
 
 **Rows without coordinates can move, be placed or stop being placed, so their figures can change.** No score, band,
