@@ -51,14 +51,15 @@ const kept = [
   ...rows("warehouse", "warehouse", ["Food production and distribution", "Construction materials wholesale",
     "Factories and warehouses", "Gas storage", "Renewable energies distribution", "TotalEnergies storage"]),
   ...rows(NONE, NONE, ["Food court", "Food & Beverage", "Restaurant", "Production", "Film production",
-    "Music production studio", "Livestock production", "Machinery showroom", "Construction materials merchant",
+    "Music production studio", "Machinery showroom", "Construction materials merchant",
     "Oil and gas services", "Gas station", "Petrol station", "Fishing", "TotalEnergies", "DCs", "Water service providers",
     "Textiles", "Telecoms site", "Transport services", "Construction", "Villa, utilities included",
     "Studio, utilities included", "Student accommodation, utilities included", "Villa, all utilities paid",
     "Studio with utilities", "Villa, utilities extra"]),
 ];
 const table = [...changed, ...kept];
-eq([changed.length, kept.length], [51, 75], "c306 type table: the spec's counts");
+// 74 kept rows, not the spec's 75: c310 made "Livestock production" agricultural, and its row is in c310's test now.
+eq([changed.length, kept.length], [51, 74], "c306 type table: the spec's counts");
 eq(table.map(([, main, after]) => main !== after), [...changed.map(() => true), ...kept.map(() => false)],
   "c306 type table: the change rows change class and the kept rows do not");
 eq(table.filter(([t, , after]) => assetClass(t).key !== after).map(([t, , after]) => [t, assetClass(t).key, after]), [],
