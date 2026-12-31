@@ -68,6 +68,7 @@ curve or constant. Damage from wind and fire does not change.
 - "Residential cares" is a care home (it was residential). Flood downtime rises by up to a third, and operations lost
   after a flood, wind or fire fall by roughly half to 60%. Flood damage does not change.
 - Tests: `test/unit/c310-type-plurals.test.mjs`. One row of the `c306` test moves here.
+
 ### Fixed: four faults in how a row without coordinates is read (c308)
 
 **Rows without coordinates can move, be placed or stop being placed, so their figures can change.** No score, band,
