@@ -32,8 +32,10 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      postal code column is used only where no address column was read, and only through a match that the service itself
      calls a postal code. In nine countries the service writes the country's two letters in front of the code (`LV-1010`
      in Latvia); a code written without them is matched where the row gives that country, as its two-letter code or by
-     the English name the service uses. A shorter code that stands in the cell is used too (02108 for 02108-1234), and
-     the place found then names the shorter code.
+     the English name the service uses. In these nine countries, a code written in full in a postal code column, with a
+     hyphen or a space (`LV-1010`), is searched with its letters joined on (`LV1010`) where the row gives that country,
+     because the service does not always find the other forms. A shorter code that stands in the cell is used too
+     (02108 for 02108-1234), and the place found then names the shorter code.
    - **Placed at the centre of the town or district.** Otherwise the town alone is looked up, in the country the row
      gives. Where it is a city, town or village, or a district that the service calls a suburb, neighbourhood, quarter,
      subdivision or city district (Buckhead in Atlanta), its centre is used and the result says "address not found": the
@@ -48,7 +50,13 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      given (Belfast, given as Ireland). A postal code with no town and no country is located only if it has a letter and
      a digit and the service finds that code in one country only (SW1A 1AA is; 75008, a code in France and Estonia, is
      not).
-   - **State or region** (from 29 December 2026). A state, province or region column is a check on the place found. What is
+   - **State or region** (from 29 December 2026). A state, province or region column is a check on the place found. A cell
+     that only stands for "nothing" is read as empty: punctuation alone, `N/A`, `NA`, `n.a.`, `None`, `Unknown`, `TBC`,
+     `TBD`, "not applicable" and "not available". `NA` is also a real code (ISO 3166-2) in Azerbaijan, Iraq, Italy,
+     Lebanon, Nigeria and Spain. So in a State or Province column `NA` or `n.a.` is kept for those countries, where the
+     country is missing or not known, and where it is one the search is not limited to (Hong Kong, Puerto Rico). Only the
+     State, Province or Region cell is read this way: the same words in a town, country or postal code cell are still read
+     as they stand, and can give a wrong place (`None` is a village near Turin, and `NA` under Country is Namibia). What is
      compared with the state given is what the address service says of that place itself (its address, its full name and
      its ISO 3166-2 codes), which for a street can differ from what it says of the town. A place in the state given is
      kept. Where the place is in another state, or none was found, the town is looked up with its state. A city, town,
@@ -59,8 +67,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      town, in the state: first among the matches already found, then by a search with the state. The service can give a
      county for a town and not for its streets (High Street in Nottingham, with "Nottinghamshire"). So before that search,
      where no match already found is both in the state and names the town, the place first found is kept, with no mark, if
-     it names the town, is within 30 km of the box of the town in the state, and the town's name alone gives that same
-     town. Where the address is not found, the town's centre is used and the result says "address not found". Where two
+     it names the town, is within 30 km of the box of the town in the state, the town's name alone gives that same town,
+     and the service does not file the two in different first-level areas (its ISO 3166-2 level 4 codes, such as US-KS
+     and US-MO). Where the address is not found, the town's centre is used and the result says "address not found". Where two
      places of the name in the state fit about equally well, the asset is not located. Where the state can't be matched,
      the place is the one that would be used without it, and the result says "state or region not matched": check it. A
      state that only repeats the town's name is not used. Where there is no town column, the town is read from the last
@@ -91,13 +100,23 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      "District" at the end of the service's name does not count). The name compared is the one the service gives in
      English, so a district typed by its local name can fail the test (`Vecrīga` is Old Riga there). A district whose
      name only contains the word is not enough (a second change of 30 December 2026). Nor is a region found beside a
-     building or a street; where only a region is found, the row is not located. In the second answer a city, town or
-     village is used, or a district of exactly that name, one in the country given first, and it is checked as above; a
-     road or a building in the country given does not come before it.
+     building or a street, unless it has the name typed, or a longer form of it, and the building or street lies outside
+     it (the row is then not located, see below); where only a region is found, the row is not located. In the second
+     answer a city, town or village is used, or a district of exactly that name, one in the country given first, and it
+     is checked as above; a road or a building in the country given does not come before it.
      Where there is none, the first match stays. So `Savannah` with `Georgia` is the American city, marked, and not a
      guest house in the country Georgia. `Riverside` with `Georgia` is not put in the neighbourhood Riverside Saguramo
      there: it is not located, because two American places of that name fit about equally well. The message then says
      that no town or district of that name is in the country given.
+   - **A region's name given alone.** Results coarser than a town are refused. A place name alone can also find something
+     else of that name: a river, a mountain range, a road or a building. Where that thing lies outside the box of every
+     region found with that name, or a longer form of it, the row is not located and is told that only a region was found.
+     So `Mississippi` with `US` is not put at a point on the river outside the state, nor `Mount Lebanon` with `Lebanon`
+     in the mountain range. A town of the region's name is still used (Salzburg, Quebec), and an area that the service
+     calls a suburb, neighbourhood, quarter, subdivision or city district does not count as a region here (Boon Lay in
+     Singapore). Not caught, and placed with no mark: a thing inside the region's box (`Denali`, the mountain, not the
+     borough), and a region that the service also holds as an island or as another kind of boundary (`Kent`,
+     `Isle of Wight`, and `Jura` in France). With a state column, the rule above for the town in the state still applies.
    - **Not caught.** The check is for a match in another part of the country. It does not catch one in a neighbouring
      town, or in another place with the same name or a longer form of it (in another country, marked "another country",
      where the address is not found in the one given), and a match that is itself a city, town or village is not checked
@@ -114,9 +133,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      alone for which the search finds a city, town or village there, under a longer name too, or a district of exactly
      that name. A town there counts under any name the service holds for it, in any language: `Viru` with `Estonia` goes
      to the town Võru, not to the village of that name. A name alone that is only a building, a street, a natural
-     feature or a district with another name there, with or without a region of that name, and for which no town is
-     found abroad, stays at that first match, with no mark: `Mount Lebanon` with `Lebanon` is a point in the mountain
-     range, not the governorate. The same can happen with any country name the search now reads. The other way round, a
+     feature or a district with another name there, and for which no town is found abroad, stays at that first match,
+     with no mark, unless it is refused under the rule for a region's name. The same can happen with any country name the
+     search now reads. The other way round, a
      building or a street typed alone in the address goes to a town of that name in another country, marked: `East
      Point` with `Georgia`, a shopping mall in Tbilisi, goes to the American city. So read the place found.
 
@@ -136,8 +155,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      found can be replaced, with no mark, by another match of the same first answer that is in the state and names the
      town, even where the town's name alone means that town. And a street that the service files in another state is
      kept, with no mark, where it names the town, is within 30 km of the town in the state, the town's name alone means
-     that town, and the first search gave no match in the state that names the town (a street found only in Kansas City,
-     Kansas, in a row that says Missouri).
+     that town, and the first search gave no match in the state that names the town. This is left only where the service
+     gives no first-level code for the street or for the town, or where the state given is a smaller area, such as a
+     county, and the two are in one first-level area.
 
      With no town column a wrong place also stays, marked, where the address has no comma before its town, where the right
      place is less than 30 km from it, or where the town's name is not in the town labels of the match in the state
@@ -867,6 +887,29 @@ keeps its values equal to the code.
 - **One curve for each use and continent.** Homes, commerce or industry, by continent. Storeys, age, material and basements
   are not read. JRC gives North America some damage at 0 m, which its report puts down to basements; the engine leaves it
   out (see "Flood damage curves", above).
+  - *One building can be far from the figure.* The JRC report describes each continental curve as an average of the
+    published damage curves it found for that use on that continent (pp. 9 and 57). It is an average of curves, not of
+    recorded losses. At the same depth, one building can lose far more or far less than its curve gives. A study of
+    United States flood insurance claims from 1972 to 2014 shows how far, for one kind of building. For one-storey homes
+    with no basement, with water 1 ft (0.3 m) above the first occupied floor, the median claim was 11% of the building's
+    value, and the middle half of the claims ran from 4% to 30% (Wing et al. 2020, p. 3 and Figure 1). That is one
+    country, insured homes and structural damage only, and the depth is above the floor, not above the ground. It is not
+    a range to put round the engine's figure. Businesses differ too. In a postal survey after the July 2018 floods in
+    western Japan, the damage cost that businesses reported, as a share of their assets, varied widely at a similar depth
+    (Kuroda et al. 2022, p. 497).
+  - *Adding up sites does not remove an error they share.* If a curve is too high at some depth, it is too high there
+    for every site that uses it. A flood map that reads too deep across an area does the same to every site in that
+    area. This is AFC's reasoning, not a tested result.
+  - *The choice of curve is a large source of uncertainty in a flood damage figure.* A comparison of seven flood damage
+    models on two past floods, one in Germany and one in England, found the results very sensitive to the curve and to
+    the asset values (Jongman et al. 2012, p. 3733). One of the seven was JRC's earlier European model, of 2007, with
+    curves chosen for Germany and for the United Kingdom (p. 3742); the engine uses one average for Europe. A
+    sensitivity analysis of one commercial model, for the Rhine basin and for Queensland, also found the damage curve a
+    leading source of uncertainty in the yearly loss (Pianosi et al. 2026, pp. 1735, 1736, 1737 and 1739). Its authors
+    include staff of the model's developer. For the Rhine it gave the curve a wide range, which the authors say may be
+    too wide, and it leaves the list of studies behind the range to a thesis. It shifted one set of flood maps rather
+    than trying another, and it left out the uncertainty in flood protection. So AFC does not read either study as
+    showing whether the curve or the flood map matters more.
 - **Defences hold up to their standard and do nothing beyond it.** The standard is FLOPROS's for the area, not a survey of
   the site. The card's asset detail, the Excel Impacts sheet and the two flood PDFs also show the figure without
   defences. The text report, the short summary, the CSV and the portfolio PDF do not.
@@ -1780,6 +1823,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629. doi:10.1038/s41597-022-01739-y.
 - ISO/IEC 29500-1, sections 18.8.30 and 18.8.31, on the text of a spreadsheet's number formats, as printed in Microsoft's Open XML SDK pages (first edition, 2008; read 27 December 2026). https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformat and https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformats?view=openxml-3.0.1.
 - Iturbide, M. et al. (2020) An update of IPCC climate reference regions for subcontinental analysis of climate model data: definition and aggregated datasets. *Earth System Science Data* 12, 2959-2970. doi:10.5194/essd-12-2959-2020.
+- Jongman, B. et al. (2012) Comparative flood damage model assessment: towards a European approach. *Natural Hazards and Earth System Sciences* 12, 3733-3752. doi:10.5194/nhess-12-3733-2012. Cited in section 5; not used by the engine.
 - Kahana, R. et al. (2024) Future precipitation projections for Brazil and tropical South America from a convection-permitting climate simulation. *Frontiers in Climate* 6, 1419704. doi:10.3389/fclim.2024.1419704.
 - Kendon, E. J. et al. (2019) Enhanced future changes in wet and dry extremes over Africa at convection-permitting scale. *Nature Communications* 10, 1794. doi:10.1038/s41467-019-09776-9.
 - Kimura, Y., Hirabayashi, Y., Kita, Y., Zhou, X. and Yamazaki, D. (2023) Methodology for constructing a flood-hazard map for a future climate. *Hydrology and Earth System Sciences* 27, 1627-1644. doi:10.5194/hess-27-1627-2023.
@@ -1787,6 +1831,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Kong, Q. and Huber, M. (2024) A new, zero-iteration analytic implementation of wet-bulb globe temperature: development, validation, and comparison with other methods. *GeoHealth* 8(10), e2024GH001068. doi:10.1029/2024GH001068.
 - Kopp, R. E. et al. (2023) The Framework for Assessing Changes To Sea-level (FACTS) v1.0. *Geoscientific Model Development* 16, 7461-7489. doi:10.5194/gmd-16-7461-2023.
 - Kramer, H. A., Mockrin, M. H., Alexandre, P. M., Stewart, S. I. and Radeloff, V. C. (2018) Where wildfires destroy buildings in the US relative to the wildland-urban interface and national fire outreach programs. *International Journal of Wildland Fire* 27, 329-341. doi:10.1071/WF17135. Cited for comparison in section 5; not used by the engine.
+- Kuroda, N., Kajitani, Y. and Tatano, H. (2022) Estimating fragility curves for asset damage in business sector caused by a flood disaster: a case of the heavy rain event of July 2018 in Japan. *Journal of JSCE* 10, 494-505. doi:10.2208/journalofjsce.10.1_494. Cited in section 5; not used by the engine.
 - Lancet Countdown (2026) Indicator 1.1.3.2, change in labour capacity (work hours lost): methods (read 22 December 2026). https://github.com/Lancet-Countdown/Lancet-Countdown-2026, folder WG1.
 - Lasch, K. G. et al. (2026) Evaluating model-based approaches for assessing the effectiveness of adaptation to compound flooding in river deltas. *EGUsphere* preprint. doi:10.5194/egusphere-2026-7758.
 - Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
@@ -1800,6 +1845,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
 - Parsons, K. (2013) Occupational health impacts of climate change: current and future ISO standards for the assessment of heat stress. *Industrial Health* 51, 86-100. doi:10.2486/indhealth.2012-0165.
 - Parsons, L. A. et al. (2021) Increased labor losses and decreased adaptation potential in a warmer world. *Nature Communications* 12, 7286. doi:10.1038/s41467-021-27328-y.
+- Pianosi, F. et al. (2026) Towards global sensitivity analysis of large-scale flood loss models. *Natural Hazards and Earth System Sciences* 26, 1727-1743. doi:10.5194/nhess-26-1727-2026. Cited in section 5; not used by the engine.
 - Pronk, M. et al. (2024) DeltaDTM: A global coastal digital terrain model. *Scientific Data* 11, 273. doi:10.1038/s41597-024-03091-9.
 - Quilcaille, Y. et al. (2023) Fire weather index data under historical and shared socioeconomic pathway projections in CMIP6 from 1850 to 2100. *Earth System Science Data* 15, 2153-2177. doi:10.5194/essd-15-2153-2023. Data: doi:10.3929/ethz-b-000583391.
 - Rasmussen, D. J. (2026) Multivariate bias correction of ERA5 using in-situ observations for planning and engineering. *Environmental Research: Climate* 5, 025026. doi:10.1088/2752-5295/ae63ee.

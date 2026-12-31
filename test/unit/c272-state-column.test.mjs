@@ -213,12 +213,13 @@ for (const [address, city, state, point] of COUNTY_STREETS) {
 await check("failed: the town alone, to keep a street", gb("Nottingham", "Nottinghamshire", { address: "High Street" }), NO_ANSWER,
   ["High Street, Nottingham|gb", "Nottingham, Nottinghamshire|gb", "Nottingham|gb"], undefined, { "Nottingham|gb": "FAIL" });
 // twin towns (made streets): a match of the first answer that is in the state and names the town comes before the place
-// found, though the town's name alone means that town; with no such match the street over the line is kept (known limit)
+// found, though the town's name alone means that town; with no such match the street over the line is still not kept, as the
+// service files it and the town in the state in different first-level areas (c308)
 const overTheLine = { ...road(39.11, -94.64, "Kansas City", "Kansas", "US-KS", { importance: 0.2 }) };
 await check("a street in the state in the first answer is not passed over", us("Kansas City", "MO", { address: "1 Made Road" }), [39.1, -94.58, "address"],
   ["1 Made Road, Kansas City|us", "Kansas City, MO|us"], undefined, { "1 Made Road, Kansas City|us": [overTheLine, road(39.1, -94.58, "Kansas City", "Missouri", "US-MO")] });
-await check("known limit: the only street found is over the line in the twin town, kept with no mark", us("Kansas City", "MO", { address: "1 Made Road" }), [39.11, -94.64, "address"],
-  ["1 Made Road, Kansas City|us", "Kansas City, MO|us", "Kansas City|us"], undefined, { "1 Made Road, Kansas City|us": [overTheLine] });
+await check("the only street found is over the line in the twin town: the centre of the town in the state", us("Kansas City", "MO", { address: "1 Made Road" }), [39.100105, -94.578142, "city centre" + GONE],
+  ["1 Made Road, Kansas City|us", "Kansas City, MO|us", "1 Made Road, Kansas City, MO|us"], undefined, { "1 Made Road, Kansas City|us": [overTheLine] });
 // known limit (made): the street found is in the state's town, but the town's name alone means a town in another state,
 // and the service gives the street no state: it is replaced by the one that the search with the state finds
 await check("known limit: a street of the lesser-known town of a name can still be replaced", us("Madeton", "KY", { address: "1 Made Road" }), [38.05, -85, "address"],
@@ -386,9 +387,9 @@ await check("a street near one of two places in the state", us("Newport", "VA", 
   const near = over(29.9), far = over(30.1), named = over(29.9, true);
   await check("over the border, 29.9 km: kept and marked", row, [Math.round(near.lat * 1e6) / 1e6, -80.05, "address" + MARK], first, undefined, near.more);
   await check("over the border, 30.1 km: the town's centre", row, ky, all, undefined, far.more);
-  // a match that names the town is kept by the rules without a state with no search for the town alone, so it is made
-  // here, after the town with its state; it gives the town in Ohio, so the match is not kept
-  await check("over the border, 29.9 km, naming the town: the centre", row, ky, ["1 Made Road, Madeton|us", "Madeton, KY|us", "Madeton|us", "1 Made Road, Madeton, KY|us"], undefined, named.more);
+  // the match names the town, but it is in Ohio and the town in the state is in Kentucky, so it is not kept, and the town
+  // is not searched alone (c308)
+  await check("over the border, 29.9 km, naming the town: the centre", row, ky, ["1 Made Road, Madeton|us", "Madeton, KY|us", "1 Made Road, Madeton, KY|us"], undefined, named.more);
 }
 // exact names in the second answer come before longer names in the first
 await check("an exact name before a longer one", us("Madeford", "KY"), [38, -84, "village centre"], ["Madeford|us", "Madeford, KY|us"], undefined, {
