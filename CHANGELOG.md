@@ -24,10 +24,10 @@ curve or constant. Damage from wind and fire does not change.
     - For a shop they move much as above. Operations lost after a flood fall by 83% to 96%. Operations lost after wind go
       from 85% lower to 54% higher, and after a fire they rise by about a half.
     - For a farm, flood damage is the same, flood downtime falls by up to 8%, operations lost after a flood fall by about
-      92% to 93% and heat days lost by more than half. Downtime after wind rises: there was none where the wind damage is
-      2% or less, it is 20 times as long at 10% damage (more than that below 10%) and 5 times at a total loss. Downtime
-      after a fire rises by up to 20 times. Operations lost after wind appear where there were none, are 60% higher at 10%
-      damage and 20% to 60% lower from 50% damage up, and after a fire rise by about a half.
+      92% to 93% and heat days lost by more than half. Downtime after wind rises. There was none where the wind damage is
+      2% or less. It is 20 times as long as before at 10% damage (more than that between 2% and 10%) and 5 times as long
+      at a total loss. Downtime after a fire rises by up to 20 times. Operations lost after wind appear where there were
+      none, are 60% higher at 10% damage and 20% to 60% lower from 50% damage up, and after a fire rise by about a half.
   - "Hospital wing and battery storages", "Clinic wing and battery storages" and "Hospital wing and BESSs" also become
     industrial, as their singulars are. Operations lost after a flood fall by about 94% to 99%. Flood damage and heat
     days lost move as for "Battery storages". Flood downtime mostly falls, by up to 75%. Downtime after wind rises by up
