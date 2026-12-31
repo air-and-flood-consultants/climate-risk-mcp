@@ -56,7 +56,7 @@ eq((await screenPortfolio(cleanAssets(houston.upload.rows).assets, fakeEnv(), {}
 // ---------------- 2: the two copies hold the same lists, order included
 const literal = (name) => new Function(`return ${(html.match(new RegExp(`var ${name} = ([\\[{][^]*?[\\]}]);$`, "m")) || [])[1]};`)();
 eq([literal("ALIASES"), literal("OED_ALIASES"), literal("LATE_TYPES")], [ALIASES, OED_ALIASES, LATE_TYPES], "c196: ALIASES, OED_ALIASES and LATE_TYPES are the same in app.html and input.js");
-eq(LATE_TYPES, ["activity", "occupancy type", "building type", "line of business", "occupancy"], "c196: the names, in the orchestrator's order");
+eq(LATE_TYPES, ["activity", "site activity", "occupancy type", "building type", "line of business", "occupancy", "industry"], "c196: the names, in the orchestrator's order");
 ok(cardHtml.includes(`var LATE_TYPES = ${JSON.stringify(LATE_TYPES).replace(/,/g, ", ")};`) && cardHtml.includes("res.structured.columns_not_read = notRead"),
   "c196: src/app.generated.js holds the new mapper and the result's line (run build:widget)");
 

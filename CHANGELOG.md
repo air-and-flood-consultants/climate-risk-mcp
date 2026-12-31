@@ -28,6 +28,61 @@ curve, constant or tool definition changes.
   `LV-1010` and `MD-2001` are now found; in the `c272` test the Kansas street over the line goes to the centre in
   Missouri, and a row 29.9 km over a border needs one search less; in the `c305` test `Mount Lebanon` is refused.
 
+### Changed: the value totals stay where only the revenues are in different currencies (c265)
+
+**If every value in your file carries a currency mark and one currency fits them all, you now get the totals that rest on
+the values, even where the revenues are in other currencies.** These are the total value, the share of value at High or
+above, the damage a year and as a share of value, the largest event loss, and in the workbook the present value of damage
+as a share of value. Since c257 they were withheld with the rest.
+
+- Still not given in such a file: the annual loss with disruption and the present values in money, because they add
+  revenues in another currency. The line in the answer and the downloads says so.
+- A value with no mark counts as not known, so one unmarked value keeps the totals withheld. A mark beside the figure, an
+  Excel currency format or a `Currency` column gives it one.
+- Where the values are in more than one currency, nothing changes.
+- No key is new. `total_value` is a number beside `summary.mixed` where the value totals are given.
+- In a damaged workbook, a cell format's number that is not made of digits is no longer read as a number, so it gives no
+  currency.
+- No score, damage rate or downtime changes, and a file in one currency has the same figures as before.
+- Tests: `test/unit/c265-value-totals.test.mjs`. In the `c257` test, the file whose revenues alone differ now keeps its
+  value totals, lines and one text report sentence follow, and the upload box is passed its new helper, as in the `c267`
+  test, which gains two rows of damaged styles.
+
+### Fixed: plant products under "agriculture" were screened as industrial, and "Utilities" and other names as an assumed office (c306)
+
+**Assets with the types below get other figures than before, and every asset in a file whose type is now read from a
+`Site activity` or `Industry` column can get other figures.** Scores do not change, nor does any curve or constant.
+Damage from wind and fire does not change.
+
+- **A type that says "agriculture" and, straight after it, "plant product", "plant products" or "plant production" is
+  agricultural. It was industrial.** Flood damage is the same. Heat days lost rise, by up to 3.6 times. Operations lost
+  after a flood rise by up to 13.5 times. Downtime after wind and fire falls.
+- **From the assumed office to industrial:** utilities, factories, foundries, energies, minings and BESSs or BESSes (the
+  plurals); food, beverage, drinks, paper, forest product, textile, apparel, luxury good, automotive, electrical
+  equipment, machinery, construction materials, oil and gas production; as the whole text, "construction material" or its
+  plural, and "oil and gas", alone or with "consumable fuels" after it. Flood damage rises in North America, by up to 37%,
+  and mostly falls in Asia and Africa. Operations lost after a flood fall by roughly 75% to 95%. Heat days lost rise by up
+  to 7.2 times, and downtime after wind or fire by up to 10 times.
+- **From the assumed office to agricultural:** aquaculture and wineries. Flood damage moves as for industrial. Heat days
+  lost rise by up to 26 times. Downtime after wind falls, to none where the wind damage is 2% or less. Downtime after fire
+  halves, and operations lost after a flood go from about a third lower to 16% higher (up to 3.2 times at a total loss).
+- **From the assumed office to data centre:** "DCs" with "data" or "hosting", and "hyperscales". Operations lost rise by
+  up to 20 times after wind and 14 times after a flood. Flood damage moves as for industrial, and operations lost after
+  fire rise by 20 times.
+- "HQs" is an office, with the same figures; only the label changes.
+- **Plurals beside storage, distribution or a battery** read as their singular does: "Wineries and battery storage" is
+  agricultural and "Office complexes and battery storage" an office (both were industrial); "Renewable energies storage"
+  is industrial (it was a warehouse). For "Office complexes and battery storage", flood damage rises by up to 5.1 times in
+  Africa and operations lost after a flood by up to 20 times.
+- A type that says only "oil and gas", or the production of paper and forest products, covers sites of several kinds.
+  Industrial is only the nearest class for most of them, so give the kind of site if you know it.
+- The second list of words counts only where nothing else in the text gives a class: "Food production office" stays an
+  office. "Utilities" counts only at the start of the text, so "Villa, utilities included" is not industrial.
+- A type the engine does not know is still screened as an office and labelled "type not recognised".
+- **Columns.** The upload box reads a `Site activity` or `Industry` column as the type where no other column gives it.
+  Before, every asset in such a file was screened as an office, "no type given". Its figures can now go up or down, as its
+  class does. Operations lost after wind or fire rise by up to 50 times where the type is a home.
+- Tests: `test/unit/c306-type-names.test.mjs`. The pinned list of column names in the `c196` test gains two.
 ### Fixed: method pages of the portfolio PDF that run on are headed as method pages (c280)
 
 **A page of the portfolio PDF that continues the method text is now headed "Method, sources and limits (continued)".**
@@ -57,6 +112,7 @@ Documents and tests only: no score, figure or text that the tool returns changes
   c243 and c250 below are mended in four places.
 - Tests: `test/unit/c276-documents.test.mjs`; one string in c242's test follows the new words; the unit tests no longer
   print a warning about exit listeners.
+
 ### Fixed: a town given alone could be placed at a district whose name only contains the word (c305)
 
 **A row with only a place name, and one of the country names the search learned in c287, can move, be placed or stop
@@ -475,8 +531,8 @@ No figure, score, band or field changes.
 why.** Where no single currency fits all the values and revenues of the located assets, there is no total value or revenue,
 no damage, loss or present value added across assets, no value-weighted share and no largest event loss. The line names the
 currencies found, in the answer and in the CSV, Excel, PDF and ZIP. Before, a value in pounds and one in yen were added as
-if they were the same money, and the yen figure then set every share. A file whose revenues alone differ loses its value
-totals too.
+if they were the same money, and the yen figure then set every share. A file whose revenues alone differ lost its value
+totals too at first; see c265.
 
 - Nothing is converted. Each asset keeps its own figures, except that one with a value and a revenue that no single
   currency fits has no annual loss or present value in money.

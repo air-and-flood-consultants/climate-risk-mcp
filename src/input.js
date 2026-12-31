@@ -25,7 +25,7 @@ export const OED_ALIASES = { name: ["locname"], ref: ["locnumber"], country: ["c
 // Other names for the type, tried last and in this order, only where no other column and no occupancy code gave one (c196).
 // The order is AFC's judgement. A column is taken only when more than half of its filled cells are words (two letters in a
 // row, and not written as a percentage), because "occupancy" can mean the share let. One half is AFC's own choice.
-export const LATE_TYPES = ["activity", "occupancy type", "building type", "line of business", "occupancy"];
+export const LATE_TYPES = ["activity", "site activity", "occupancy type", "building type", "line of business", "occupancy", "industry"];
 // Other names for the address, tried in this order only where no other column gave one, and only for a column with a filled
 // cell. A column whose header is in POSTCODES holds postal codes, whichever pass found it: it goes to the server as
 // `postcode` (c231). Both lists and the order are AFC's judgement.

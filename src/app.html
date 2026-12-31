@@ -366,9 +366,11 @@ window.__AFC__ = __CONFIG__;
       if (m.value != null && normH(u.headers[m.value]) === "buildingtiv") h.push('<p class="hint">Where a location is on more than one row, its value is added each time.</p>');
       var un = unreadSums(u.rows.slice(0, CFG.maxAssets)); // money figures the server will not read either (src/sums.js)
       if (un) h.push('<p class="hint">' + esc(unreadNote(un)) + '</p>');
-      // More than one currency among the rows to be screened: the answer will have no money total (src/sums.js)
-      var mx = mixedCurrencies(u.rows.slice(0, CFG.maxAssets).map(function (r) { return Object.assign({ value: readSum(r.value), revenue: readSum(r.revenue) }, moneyMarks(r)); }));
-      if (mx) h.push('<p class="hint">' + esc(mixedNote(mx)) + '</p>');
+      // More than one currency among the rows to be screened: the answer will have no annual loss or present value across
+      // assets, and value totals only where one currency fits all the values (src/sums.js)
+      var figures = u.rows.slice(0, CFG.maxAssets).map(function (r) { return Object.assign({ value: readSum(r.value), revenue: readSum(r.revenue) }, moneyMarks(r)); });
+      var mx = mixedCurrencies(figures);
+      if (mx) h.push('<p class="hint">' + esc(mixedNote(mx, valuesFit(figures))) + '</p>');
       if (m.name == null && m.address == null && m.postcode == null && m.latitude == null) h.push('<p class="status error">No name, address or latitude column found. Check the header row.</p>');
       var needGeo = n - withCoords;
       if (needGeo > CFG.maxGeocode) h.push('<p class="hint"><strong>' + needGeo + ' rows have no coordinates.</strong> Only the first ' + CFG.maxGeocode + ' addresses are looked up in one go; add latitude and longitude for the rest.</p>');
@@ -432,7 +434,7 @@ window.__AFC__ = __CONFIG__;
       '<div class="bandbar">' + bar + '</div><div class="legend">' + [5, 4, 3, 2, 1].map(function (b) {
         return '<span><i class="sw" style="background:' + BANDS[b].colour + '"></i>' + esc(BANDS[b].label) + ' ' + c[b] + '</span>';
       }).join("") + '</div>' +
-      (r.summary.mixed ? '<p class="hint" style="margin:6px 0 0">' + esc(mixedNote(r.summary.mixed)) + '</p>' : '') +
+      (r.summary.mixed ? '<p class="hint" style="margin:6px 0 0">' + esc(mixedNote(r.summary.mixed, r.summary.total_value != null)) + '</p>' : '') +
       (r.columns_not_read ? '<p class="hint" style="margin:6px 0 0;overflow-wrap:anywhere">' + esc(r.columns_not_read) + '</p>' : '') + '</div>';
   }
 
@@ -1391,8 +1393,9 @@ window.__AFC__ = __CONFIG__;
           var cellXfs = st.getElementsByTagName("cellXfs")[0], numFmts = st.getElementsByTagName("numFmts")[0];
           var xfs = cellXfs ? cellXfs.getElementsByTagName("xf") : [], fmts = numFmts ? numFmts.getElementsByTagName("numFmt") : [];
           var codes = {}, marks = {};
-          // the number of an xf or a numFmt, or null where it has none or an empty one: Number() would make either one 0
-          var idOf = function (el) { var a = el && el.getAttribute("numFmtId"); return a ? Number(a) : null; };
+          // the number of an xf or a numFmt, or null where it has none or a text that is not all digits: Number() would make an
+          // empty text or spaces 0, and any two words the same NaN
+          var idOf = function (el) { var a = el && el.getAttribute("numFmtId"); return /^\d+$/.test(a) ? Number(a) : null; };
           for (var f = 0; f < fmts.length; f++) if (idOf(fmts[f]) !== null) codes[idOf(fmts[f])] = fmts[f].getAttribute("formatCode");
           markOf = function (s) {
             if (!(s in marks)) {
@@ -1466,7 +1469,7 @@ window.__AFC__ = __CONFIG__;
     // Open Exposure Data (OED 5.0.0) location file names, after normH(). They only fill a field no other column gave (c157).
     var OED_ALIASES = { name: ["locname"], ref: ["locnumber"], country: ["countrycode"], value: ["buildingtiv"] };
     // Other names for the type, tried last and in this order (c196). The same list and rule as src/input.js.
-    var LATE_TYPES = ["activity", "occupancy type", "building type", "line of business", "occupancy"];
+    var LATE_TYPES = ["activity", "site activity", "occupancy type", "building type", "line of business", "occupancy", "industry"];
     // Other names for the address, tried in this order, and the headers that hold postal codes (c231). The same lists and rule
     // as src/input.js.
     var LATE_ADDRESS = ["street 1", "street1", "postal code", "post code", "zip code", "zipcode", "postalcode"];
