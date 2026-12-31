@@ -34,8 +34,8 @@ const method = read("docs/METHODOLOGY.md"), words = flat(method);
   eq(sentences.map((s) => [times(bullet, s), times(words, s)]), [[1, 1], [1, 1]], "c280: both sentences on defences stand in that bullet, once");
 }
 
-// 3. The rule the words state: nothing below the standard counts. P12's coast today, an industry curve in Asia (METHODOLOGY's
-// example), and the same with no water at 2, 5, 10 and 25 years.
+// 3. The rule the words state: nothing below the standard counts. P12's coast as read before c283, an industry curve in Asia,
+// and the same with no water at 2, 5, 10 and 25 years.
 {
   const wet = [1.1, 1.2, 1.2, 1.2, 1.3, 1.4], rare = [0, 0, 0, 0, 1.3, 1.4];
   const of = (depths, protection) => {

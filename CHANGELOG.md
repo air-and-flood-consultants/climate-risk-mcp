@@ -10,6 +10,22 @@ Documents and tests only: no score, figure or text that the tool returns changes
   model runs, so the rise in days above 35 C there may read low. AFC has not tested its own heat layer against this.
 - One reference is added. The engine does not use it.
 - Tests: `test/unit/c317-europe-heat-trend.test.mjs`.
+### Documented: small corrections to the methodology and the changelog, and why 1-in-100 figures are not summed (c312)
+
+Documents and tests only: no score, figure or text that the tool returns changes.
+
+- **METHODOLOGY section 5 says why the 1-in-100 event damage is not added up across assets.** With the 12 sample assets
+  taken as independent, the sum is below the list's own figure at 1 in 100 and above it at 1 in 200.
+- METHODOLOGY section 5 names the 17 island towns behind the count of high cyclone damage, says that the table of the two
+  cyclone fits is for 1-minute winds, and says that the other heat curves can read higher in dry heat only.
+- METHODOLOGY section 5 no longer names one provider among the methods read before the bands were set, nor beside the
+  35 C heat threshold. No band or threshold changes.
+- METHODOLOGY section 2 is more exact on a place name given alone.
+- Clearer words in the entries for c276, c301 and c305 below.
+- The entry for c306 below gives the size of more moves, and says more exactly where "Utilities" counts.
+- Tests: `test/unit/c312-documents.test.mjs`; two strings in the `c301` test follow the new words; comments in the
+  `c095`, `c186` and `c280` tests say which reading of Jakarta they use.
+
 ### Fixed: "Battery storages" was screened as an assumed office, and "Office with utility room" as industrial (c310)
 
 **Assets with the types below get other damage and downtime figures than before.** Scores do not change, nor does any
@@ -95,6 +111,7 @@ No score, band, depth, damage, downtime or money figure changes, and no text tha
   of uncertainty in a flood damage figure.
 - Three references are added: Jongman et al. (2012), Kuroda et al. (2022) and Pianosi et al. (2026).
 - Tests: `test/unit/c277-one-building.test.mjs`.
+
 ### Fixed: four faults in how a row without coordinates is read (c308)
 
 **Rows without coordinates can move, be placed or stop being placed, so their figures can change.** No score, band,
@@ -154,6 +171,8 @@ Damage from wind and fire does not change.
   plurals); food, beverage, drinks, paper, forest product, textile, apparel, luxury good, automotive, electrical
   equipment, machinery, construction materials, oil and gas production; as the whole text, "construction material" or its
   plural, and "oil and gas", alone or with "consumable fuels" after it. Flood damage rises in North America, by up to 37%,
+  and mostly falls in Asia and Africa. In shallow water (0.5 m) it also rises by up to 24% in Oceania and 9% in Central
+  and South America; in Europe it is the same or up to 11% lower. Operations lost after a flood fall by roughly 75% to
   and mostly falls in Asia and Africa; elsewhere it moves both ways, up to 9% higher in Central and South America, up to
   11% lower in Europe and from 24% higher to 20% lower in Oceania. Operations lost after a flood fall by roughly 75% to
   95%. Heat days lost rise by up to 7.2 times, and downtime after wind or fire by up to 10 times.
@@ -166,17 +185,21 @@ Damage from wind and fire does not change.
 - "HQs" is an office, with the same figures; only the label changes.
 - **Plurals beside storage, distribution or a battery** read as their singular does: "Wineries and battery storage" is
   agricultural and "Office complexes and battery storage" an office (both were industrial); "Renewable energies storage"
-  is industrial (it was a warehouse). For "Office complexes and battery storage", flood damage rises by up to 5.1 times in
-  Africa and operations lost after a flood by up to 20 times.
+  is industrial (it was a warehouse). For it, operations lost after a flood fall by about 94% to 96% outside a total loss,
+  downtime after wind rises by up to 5 times and heat days lost fall by a third. For "Office complexes and battery
+  storage", flood damage rises by up to 5.1 times in Africa and operations lost after a flood by up to 20 times.
 - A type that says only "oil and gas", or the production of paper and forest products, covers sites of several kinds.
   Industrial is only the nearest class for most of them, so give the kind of site if you know it.
 - The second list of words counts only where nothing else in the text gives a class: "Food production office" stays an
-  office. "Utilities" counts only at the start of the text, so "Villa, utilities included" is not industrial.
+  office. "Utilities" counts only as the first word, or straight after water, electric, electricity, gas or public as the
+  first word, so "Villa, utilities included" is not industrial.
 - A type the engine does not know is still screened as an office and labelled "type not recognised".
 - **Columns.** The upload box reads a `Site activity` or `Industry` column as the type where no other column gives it.
   Before, every asset in such a file was screened as an office, "no type given". Its figures can now go up or down, as its
-  class does. Operations lost after wind or fire rise by up to 50 times where the type is a home.
+  class does. Operations lost after wind or fire rise by up to 50 times where the type is a home. A home or care home in
+  such a file loses its heat days lost figure altogether.
 - Tests: `test/unit/c306-type-names.test.mjs`. The pinned list of column names in the `c196` test gains two.
+
 ### Fixed: method pages of the portfolio PDF that run on are headed as method pages (c280)
 
 **A page of the portfolio PDF that continues the method text is now headed "Method, sources and limits (continued)".**
@@ -191,13 +214,14 @@ damage, downtime or money figure changes, and no PDF gains a page.
 - `docs/damage-curves.json`: two notes are more exact. No value changes, so its version stays.
 - The entries for c144 and c270 below are each corrected in one place.
 - Tests: `test/unit/c280-small-points.test.mjs`; two title checks in `test/unit.mjs`; c095's, c144's and c240's tests.
+
 ### Documented: small corrections to the methodology, the licence table, the README and the changelog (c276)
 
 Documents and tests only: no score, figure or text that the tool returns changes.
 
 - **METHODOLOGY says four new things.** Two times in a flood survey should not be added (section 5). With another
-  published family of work capacity curves, at least half of the heat losses at the 12 sample assets would be about 75%
-  lower or more, and AFC does not know which family is nearer the truth (section 5). A count of hot days for a 25 km
+  published family of work capacity curves, at least half of the heat loss figures at the 12 sample assets would be about
+  75% lower or more, and AFC does not know which family is nearer the truth (section 5). A count of hot days for a 25 km
   square can be lower than a dense city site's own (section 7). With unplanned fires alone, about three quarters of the
   wildfire damage excess in the eastern United States goes (section 7).
 - **References and licences.** The Atlas and IBTrACS articles have their DOIs, the sources for cyclones Chido and Garance
@@ -219,8 +243,8 @@ being placed.** No score, band, curve, constant or tool definition changes.
 - A region found beside a building or a street no longer stops the search for a town of that name in another country,
   unless the region has the name typed or a longer form of it and the building or street lies outside it (c308).
 - Where towns are found only in another country and such a row is not located, it is told "No town or district of that
-  name in the country given", not "Not found in the country given", since a building, a street or a district with a
-  longer name was found there.
+  name in the country given", not "Not found in the country given", since something else, such as a building, a street or
+  a district with another name, was found there.
 - **What this rule costs.** A building or a street typed alone in the address goes to a town of that name in another
   country, marked: `East Point` with `Georgia`, a shopping mall in Tbilisi, goes to the American city. This has been so
   since c287, whose entry below now says so.
@@ -265,7 +289,7 @@ No score, band, depth, wind, damage, downtime or money figure changes, and no te
   at island towns.
 - **METHODOLOGY section 5: the two fits.** The paper behind the damage curve gives two half-damage speeds for each
   region. The engine uses the one fitted to total reported damage. The other gives more damage, by 1.2 to 20 times at a
-  50 m/s wind, and its total is above the reported total in every region.
+  1-minute wind of 50 m/s, and its total is above the reported total in every region.
 - METHODOLOGY sections 4 and 7: a published method of the same kind as the 90 m river map's future rule is cited (Kimura
   et al. 2023).
 - Clearer words in the cyclone and coastal passages, in the entries for c270, c292 and c294 below, and in one note of

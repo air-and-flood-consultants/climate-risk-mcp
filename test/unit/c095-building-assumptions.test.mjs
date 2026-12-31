@@ -1,7 +1,8 @@
 // c095: METHODOLOGY section 5 says what the damage figures assume about the building, and the limit on generic curves names
 // three of the assumptions. Words only: no number the engine returns changes.
 //
-// The worked example (spec "Formula"): P12's coast today, depths 1.1 to 1.4 m, an industry curve in Asia, defences to 1 in 100.
+// The worked example (spec "Formula"): P12's coast as read before c283, depths 1.1 to 1.4 m, an industry curve in Asia,
+// defences to 1 in 100.
 import { readFileSync } from "node:fs";
 import { DAMAGEABLE, assetClass, floodImpact } from "../../src/impacts.js";
 import { METHOD, LIMIT_HAZARDS } from "../../src/screen.js";
