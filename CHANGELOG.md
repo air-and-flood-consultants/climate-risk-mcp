@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Documented: in western Europe, future counts of hot days may read low for a second reason (c317)
+
+Documents and tests only: no score, figure or text that the tool returns changes.
+
+- METHODOLOGY section 7 says that the hottest day of summer in western Europe has warmed faster than in almost all climate
+  model runs, so the rise in days above 35 C there may read low. AFC has not tested its own heat layer against this.
+- One reference is added. The engine does not use it.
+- Tests: `test/unit/c317-europe-heat-trend.test.mjs`.
+
 ### Fixed: four faults in how a row without coordinates is read (c308)
 
 **Rows without coordinates can move, be placed or stop being placed, so their figures can change.** No score, band,
