@@ -635,13 +635,27 @@ ThinkHazard! classification.
   floods, 100% for industrial and 160% for agricultural assets. For the classes with depth bands (homes, hotels, offices,
   shops, warehouses and data centres) the rebuild figure is as before (12 months plus 6, so 18, and 20 for data centres);
   with the rule below, a total loss takes the longer of that and the repair at the same depth.
-  Industrial and agricultural assets have one Hazus row for any depth and no total-loss line, so they take that row (6
-  and 6.5 months) at every depth short of a total loss. At a total loss they take 18 months (changed 14 December 2026,
+  Industrial and agricultural assets have one Hazus row for any depth (for industrial assets, that of heavy industry,
+  class IND1) and no total-loss line, so they take that row (6 and 6.5 months) at every depth short of a total loss.
+  At a total loss they take 18 months (changed 14 December 2026,
   from 6 and 6.5), the same as homes, hotels, offices, shops and warehouses. That is AFC's reading of Hazus section
   14.2.9 (once a building reaches 50% damage it is demolished and rebuilt, 12 months plus 6), not a value Hazus prints
   for these classes. A total loss never takes less time than a repair at the same depth. That last rule is an AFC
   assumption, not Hazus's: Hazus prints an 18-month rebuild where some deep repairs take longer (offices 25 months,
   shops and warehouses 31), and the engine follows the longer repair, up to the existing 24-month cap.
+  If a food, drink, chemical, pharmaceutical or refining site is labelled "Industrial", read its downtime days as heavy
+  industry's: among its other industrial classes, Hazus has one for food, drugs and chemicals (IND3), whose industry
+  codes (SIC 20, 21, 28 and 29) take in drinks and petroleum refining (Flood Technical Manual 2.1, Table 3.1). Counted
+  the same way (the middle of the range plus every add-on), and short of a total loss, its row in Table 14.12 gives 15
+  months for floods under 1.2 m and 19.5 from 1.2 to 2.4 m, against the 6 used here; its recovery times after wind are
+  shorter than heavy industry's, which the engine uses after wind and fire alike (Hurricane Technical Manual 4.2.3,
+  Table 8-15). Recorded times back to operation after a flood vary widely: about two weeks for a fertiliser plant and
+  seven for the refinery beside it (Kansas, 2007; CVR Energy 2013), under five months for a drug plant largely flooded
+  to 0.9 to 1.2 m (North Carolina, 2024; Baxter 2025, ISPE 2026), about nine months for a refinery that also had wind
+  damage (Louisiana, 2005; Murphy Oil 2007) and some 20 months for an ice cream factory rebuilt to withstand a higher
+  flood (Australia, 2022; New South Wales Government 2023). These are examples and not a survey, AFC found no flood depth
+  in the sources for the other four plants, and a return to operation, which the sources count in different ways, is not
+  full restoration, so which row is nearer the truth is not known.
   Hazus calls its restoration times draft estimates, and AFC has found no calibration of them against observed business
   interruption. **They are not days closed.** A building may be used, or trade, before it is fully restored. Operations
   lost counts every one of these days, less the recapture factor, and makes no other allowance for reopening early.
@@ -1611,7 +1625,8 @@ STORM winds, not from these layers.
   good, automotive, electrical equipment, machinery, construction materials, oil or gas; and, as the whole text,
   "construction material" or its plural, or "oil and gas", alone or with "consumable fuels" after it. Agricultural:
   "wineries" and "aquaculture". Data centre: "DCs" with "data" or "hosting", and "hyperscales". Office: "HQs". The placing
-  is AFC's judgement, and no constant was calibrated for these sites. A type that says only "oil and gas", or the
+  is AFC's judgement, and no constant was calibrated for these sites (for food, drink, chemical and refining sites, see
+  "Flood downtime" in section 5). A type that says only "oil and gas", or the
   production of paper and forest products, covers sites of several kinds. Industrial is only the nearest class for most
   of them, so give the kind of site if you know it. A plural beside a word of another class can differ from its singular:
   "Utility office" is industrial and "Utilities office" is an office. A name that says a sector and not a kind of
@@ -1786,6 +1801,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Aerts, J. P. M., Uhlemann-Elmer, S., Eilander, D. and Ward, P. J. (2020) Comparison of estimates of global flood models for flood hazard and exposed gross domestic product: a China case study. *Natural Hazards and Earth System Sciences* 20, 3245-3260. doi:10.5194/nhess-20-3245-2020.
 - Avanzi, B., Li, Z., Taylor, G. and Wong, B. (2026) Refining vulnerability assessment in flood catastrophe models with deep distributional regression. Preprint, not peer reviewed. arXiv:2612.36566.
 - Baugh, C., Colonese, J., D'Angelo, C., Dottori, F., Neal, J., Prudhomme, C. and Salamon, P. (2024) Global river flood hazard maps, version 2.1.2. European Commission, Joint Research Centre. http://data.europa.eu/89h/jrc-floods-floodmapgl_rp50y-tif (CC BY 4.0). The v2 method is described in the dataset's README, CHANGELOG and the CEMS wiki (https://confluence.ecmwf.int/display/CEMS/CEMS-Flood+flood+inundation+maps).
+- Baxter International (2025) Baxter Reports Fourth-Quarter and Full-Year 2024 Results, 20 February 2025, North Cove plant (read 31 December 2026). Cited for comparison in section 5; not used by the engine. https://www.baxter.com/news-insights/baxter-reports-fourth-quarter-full-year-2024-results.
 - Bernhofen, M. V. et al. (2021) Global flood exposure from different sized rivers. *Natural Hazards and Earth System Sciences* 21, 2829-2847. doi:10.5194/nhess-21-2829-2021.
 - Bloemendaal, N. et al. (2020a) Generation of a global synthetic tropical cyclone hazard dataset using STORM. *Scientific Data* 7, 40. doi:10.1038/s41597-020-0381-2. Data: doi:10.4121/12705164 and doi:10.4121/14510817.v3 (CC0).
 - Bloemendaal, N., de Moel, H., Muis, S., Haigh, I. D. and Aerts, J. C. J. H. (2020b) Estimation of global tropical cyclone wind speed probabilities using the STORM dataset. *Scientific Data* 7, 377. doi:10.1038/s41597-020-00720-x (CC BY 4.0).
@@ -1799,6 +1815,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - CLIMADA Petals, `climada_petals/hazard/rf_glofas/transform_ops.py`, function `apply_flopros` (main branch, read 20 December 2026). https://github.com/CLIMADA-project/climada_petals/blob/main/climada_petals/hazard/rf_glofas/transform_ops.py.
 - Coffel, E. D. and Mankin, J. S. (2021) Thermal power generation is disadvantaged in a warming world. *Environmental Research Letters* 16, 024043. doi:10.1088/1748-9326/abd4a8.
 - Cunningham, C. X. et al. (2025) Climate-linked escalation of societally disastrous wildfires. *Science*. doi:10.1126/science.adr5127.
+- CVR Energy (2013) Annual report on Form 10-K for the year ended 31 December 2012, Item 1A, Coffeyville refinery and nitrogen fertiliser plant (read 31 December 2026). Cited for comparison in section 5; not used by the engine. https://www.sec.gov/Archives/edgar/data/1376139/000104746913002747/a2213643z10-k.htm.
 - Dijkstra, L. et al. (2021) Applying the Degree of Urbanisation to the globe: A new harmonised definition reveals a different picture of global urbanisation. *Journal of Urban Economics* 125, 103312. doi:10.1016/j.jue.2020.103312.
 - Doblas-Reyes, F. J. et al. (2021) Linking Global to Regional Climate Change. In: *Climate Change 2021: The Physical Science Basis* (IPCC AR6 WG1), Chapter 10, 1363-1512. Cambridge University Press. doi:10.1017/9781009157896.012.
 - Dottori, F., Salamon, P., Bianchi, A., Alfieri, L., Hirpa, F. A. and Feyen, L. (2016) Development and evaluation of a framework for global flood hazard mapping. *Advances in Water Resources* 94, 87-102. doi:10.1016/j.advwatres.2016.05.002. The method paper of version 1 of the JRC maps; version 2 is not yet published (its paper is "under preparation", README R01).
@@ -1830,6 +1847,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - JRC (2017) Global flood depth-damage functions: database, `copy_of_global_flood_depth-damage_functions__30102017.xlsx`. JRC Publications Repository, record JRC105688. https://publications.jrc.ec.europa.eu/repository/bitstream/JRC105688/copy_of_global_flood_depth-damage_functions__30102017.xlsx. The source of the flood curve points; read by AFC in December 2026 and checked against the CLIMADA Petals and OS-Climate physrisk copies (section 5).
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629. doi:10.1038/s41597-022-01739-y.
 - ISO/IEC 29500-1, sections 18.8.30 and 18.8.31, on the text of a spreadsheet's number formats, as printed in Microsoft's Open XML SDK pages (first edition, 2008; read 27 December 2026). https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformat and https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformats?view=openxml-3.0.1.
+- ISPE (2026) Crisis Management and Partnership with US Food and Drug Administration (US FDA): North Cove's Recovery After Hurricane Helene. iSpeak blog, 11 March 2026 (read 31 December 2026). Cited for a flood depth in section 5; not used by the engine. https://ispe.org/pharmaceutical-engineering/ispeak/crisis-management-and-partnership-us-food-and-drug-administration.
 - Iturbide, M. et al. (2020) An update of IPCC climate reference regions for subcontinental analysis of climate model data: definition and aggregated datasets. *Earth System Science Data* 12, 2959-2970. doi:10.5194/essd-12-2959-2020.
 - Jongman, B. et al. (2012) Comparative flood damage model assessment: towards a European approach. *Natural Hazards and Earth System Sciences* 12, 3733-3752. doi:10.5194/nhess-12-3733-2012. Cited in section 5; not used by the engine.
 - Kahana, R. et al. (2024) Future precipitation projections for Brazil and tropical South America from a convection-permitting climate simulation. *Frontiers in Climate* 6, 1419704. doi:10.3389/fclim.2024.1419704.
@@ -1849,6 +1867,8 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - McConnell, K. et al. (2026) Urban areas in the United States experience substantial wildfire impacts. *Communications Earth & Environment* 7, 352. doi:10.1038/s43247-026-03336-y.
 - Meteo-France (2025) Le cyclone Garance a frappé La Réunion, 7 March 2025, updated 29 July 2026 (read 28 December 2026). https://meteofrance.com/actualites/le-cyclone-garance-a-frappe-la-reunion.
 - Meteo Paris (2024) Chido : le pire cyclone connu à Mayotte depuis un siècle, updated 14 December 2024 (read 28 December 2026). https://www.meteo-paris.com/actualites/chido-le-pire-cyclone-connu-a-mayotte-depuis-un-siecle.
+- Murphy Oil Corporation (2007) Annual report on Form 10-K for the year ended 31 December 2006, Items 1, 1A and 7, Meraux refinery (read 31 December 2026). Cited for comparison in section 5; not used by the engine. https://www.sec.gov/Archives/edgar/data/0000717423/000119312507044355/d10k.htm.
+- New South Wales Government (2023) Iconic Lismore ice cream factory reopens, media release, 29 November 2023 (read 31 December 2026). Cited for comparison in section 5; not used by the engine. https://www.nsw.gov.au/media-releases/iconic-lismore-ice-cream-factory-reopens.
 - NOAA National Centers for Environmental Information (2021) U.S. Annual/Seasonal Climate Normals (1991-2020). doi:10.25921/4ek7-fk11.
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
 - Parsons, K. (2013) Occupational health impacts of climate change: current and future ISO standards for the assessment of heat stress. *Industrial Health* 51, 86-100. doi:10.2486/indhealth.2012-0165.
