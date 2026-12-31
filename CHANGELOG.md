@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Fixed: many counties and some islands typed alone are no longer placed at one point (c318)
+
+**Rows without coordinates can stop being placed, and a few can move, so their figures can go or change.** No score,
+band, curve or tool definition changes.
+
+- **Counties, regions and islands.** `Kent`, `Cornwall`, `Surrey`, `Cheshire`, `Berkshire`, `Yorkshire`, `Orkney` and
+  `Isle of Wight` with `UK`, `Jura` and `Corsica` with `France`, `Sicily` with `Italy`, `Bali` with `Indonesia`,
+  `Hawaii` and `Silicon Valley` with `US`, and `Moravia` with `CZ` were put at one point, called "street or district",
+  with no mark. They are now not located, and the message names the region. Small islands (`Jersey`, `Alderney`) are
+  placed as before. Some larger areas are still placed at one point: islands and parks for which the address service
+  gives no region of that name (`Isle of Skye`, `Long Island`, `Lake District`) or gives it under another first word
+  (`Crete`), and a former county it does not give at all (`Dyfed`).
+- **A region with its own state.** `Colorado` with the State `CO` was put in Colorado Springs, and `Kansas` with `KS`
+  in Kansas City, with no mark. They are now not located. If you mean the city, give its full name.
+- **Messages.** Where a state is given, the message names the region of that name in that state. Two places offered
+  under the same label now show the county or another part that differs. A postal code is quoted as you typed it.
+- Tests: `test/unit/c318-region-name.test.mjs`. Five expected rows of earlier tests change, each from one point to the
+  region's message: `Kent` alone in the `c231` test; `Kent` with the State `England`, and without it, in the `c272` test;
+  `Kent`, `Isle of Wight` and `Jura` in the `c308` test. In the `c305` test the two `Riverside` labels now show the
+  county.
+
 ### Changed: the line for a file in several currencies names the currency of its totals (c314)
 
 **Where a file holds more than one currency but every value has a currency mark and one currency fits them all, the line
