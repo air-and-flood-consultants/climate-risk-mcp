@@ -16,6 +16,13 @@ fits all the values)". Before, it named the currencies in the file and did not s
 - No figure, score or field changes. The line for a file whose values are in more than one currency is as before.
 - Tests: `test/unit/c314-line-currency.test.mjs`; the `c265` and `c257` tests take the new words.
 
+### Documented: a registered or head office address screens that building, not the company (c315)
+
+Words only: no score, damage, downtime or money figure changes.
+
+- The upload box, the README and METHODOLOGY section 7 now say that a registered or head office address screens that
+  building only, and that to screen a company you list the places where it operates.
+- Tests: `test/unit/c315-office-address.test.mjs`.
 ### Documented: one building's flood damage can be far from the figure shown (c277)
 
 No score, band, depth, damage, downtime or money figure changes, and no text that the tool returns.
