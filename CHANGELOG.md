@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Changed: the line for a file in several currencies names the currency of its totals (c314)
+
+**Where a file holds more than one currency but every value has a currency mark and one currency fits them all, the line
+in the answer and the downloads now says which currency the value totals are in,** for example "Totals (in GBP, which
+fits all the values)". Before, it named the currencies in the file and did not say which one the totals were in.
+
+- Where the marks on the values could mean several currencies, such as £ alone, the line says "in the currency of the
+  values".
+- It says these totals "can be given", not "are given", because the CSV and the upload box show the line and have no
+  totals.
+- The methodology now says plainly that the rule on currency marks is for files in more than one currency.
+- No figure, score or field changes. The line for a file whose values are in more than one currency is as before.
+- Tests: `test/unit/c314-line-currency.test.mjs`; the `c265` and `c257` tests take the new words.
 ### Documented: in western Europe, future counts of hot days may read low for a second reason (c317)
 
 Documents and tests only: no score, figure or text that the tool returns changes.

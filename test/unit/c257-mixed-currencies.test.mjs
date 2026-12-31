@@ -250,7 +250,7 @@ const split = (name, point) => at(name, point, { value: "£1,000,000", revenue: 
 eq((await screen(two({ value: "£1,000,000" }, { value: "¥100,000,000" }))).text.split("\n")[1], line("£ and ¥", 0), "c257: the line, no asset split");
 eq((await screen([split("A", "houston")])).full.summary.mixed, { currencies: ["£", "EUR"], assets: 1 }, "c257: one asset split");
 // the values of these are all in pounds, so the line is c265's; with values that differ it is c257's, for 1 and 3 such assets
-const KEPT_MIDDLE = "). Totals and shares of value and damage are given, as one currency fits all the values. Totals that add the revenues (annual loss, present value in money) are not, as the revenues do not all fit that currency. ";
+const KEPT_MIDDLE = "). Totals (in the currency of the values) and shares of value and damage can be given. Totals that add the revenues (annual loss, present value in money) cannot, as the revenues do not all fit that currency. ";   // c314: these values are in £
 const keptLine = (list, n) => line(list, n).replace(MIDDLE, KEPT_MIDDLE).replace(". For totals,", ". For all totals,");
 eq((await screen([split("A", "houston")])).text.split("\n")[1], keptLine("£ and EUR", 1), "c257: the line, one asset split");
 const threeSplit = await screen([split("A", "houston"), split("B", "london"), split("C", "miami")]);
