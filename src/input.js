@@ -4,6 +4,7 @@
 // a state or region column has a cell, state, and state_name_only for a region (both only for the address search).
 import { LIMITS } from "./config.js";
 import { readSum, unreadSums, moneyMarks } from "./sums.js";
+import { searchCode, HELD } from "./geocode.js";   // geocode.js does not import this file
 
 export const ALIASES = {
   name: ["name", "asset", "asset name", "site", "site name", "property", "property name", "building", "facility", "location name", "title"],
@@ -136,6 +137,17 @@ export function mapHeaders(headers, rows = []) {
 
 const clip = (v, n) => (v == null ? null : String(v).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n) || null);
 
+// A state or region cell that only stands for "nothing" ("-", "N/A", "Unknown") is read as empty (c308). "NA" is also an
+// ISO 3166-2 code in these six countries, so in a State or Province column "NA" or "n.a." is kept there, and where the
+// country is missing, not read, or one the address search is not limited to. The words and the list are AFC's own choices.
+const BLANK = new Set(["", "na", "none", "unknown", "tbc", "tbd", "notapplicable", "notavailable"]);
+const NA = /^n[.\s]*a[.\s]*$/i;                                  // "NA", "n.a.": what the state's check can read as a code
+const NA_CODE = new Set("az es iq it lb ng".split(" "));         // the countries with an ISO 3166-2 code ending in -NA
+const stateCell = (v, keepNA) => {
+  const s = clip(v, 60), key = (s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  return BLANK.has(key) && !(keepNA && NA.test(s)) ? null : s;
+};
+
 export function cleanAssets(list, { max = LIMITS.maxAssets } = {}) {
   if (!Array.isArray(list)) return { assets: [], dropped: 0 };
   const assets = [], kept = [];                        // kept: the rows that became assets, for the figures not read
@@ -157,8 +169,10 @@ export function cleanAssets(list, { max = LIMITS.maxAssets } = {}) {
     // A postal code column with no address beside it is the address, marked as a code (c231). The key is set only then.
     const code = clip(raw.postcode, 300);
     if (!a.address && code) { a.address = code; a.postcode = code; }
-    // A state or province, or else a region, checks the place found (c272). The keys are set only when they hold something.
-    const state = clip(raw.state, 60), region = clip(raw.region, 60);
+    // A state or province, or else a region, checks the place found (c272). The keys are set only when they hold something:
+    // a placeholder counts as nothing (c308). Short codes are not read under Region, so "NA" is always nothing there.
+    const cc = searchCode(a.country);
+    const state = stateCell(raw.state, !HELD.has(cc) || NA_CODE.has(cc)), region = stateCell(raw.region, false);
     if (state) a.state = state;
     else if (region) { a.state = region; a.state_name_only = true; }
     if (typeof a.latitude === "string") a.latitude = a.latitude.trim();
