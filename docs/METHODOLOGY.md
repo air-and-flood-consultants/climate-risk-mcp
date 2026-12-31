@@ -876,6 +876,29 @@ keeps its values equal to the code.
 - **One curve for each use and continent.** Homes, commerce or industry, by continent. Storeys, age, material and basements
   are not read. JRC gives North America some damage at 0 m, which its report puts down to basements; the engine leaves it
   out (see "Flood damage curves", above).
+  - *One building can be far from the figure.* The JRC report describes each continental curve as an average of the
+    published damage curves it found for that use on that continent (pp. 9 and 57). It is an average of curves, not of
+    recorded losses. At the same depth, one building can lose far more or far less than its curve gives. A study of
+    United States flood insurance claims from 1972 to 2014 shows how far, for one kind of building. For one-storey homes
+    with no basement, with water 1 ft (0.3 m) above the first occupied floor, the median claim was 11% of the building's
+    value, and the middle half of the claims ran from 4% to 30% (Wing et al. 2020, p. 3 and Figure 1). That is one
+    country, insured homes and structural damage only, and the depth is above the floor, not above the ground. It is not
+    a range to put round the engine's figure. Businesses differ too. In a postal survey after the July 2018 floods in
+    western Japan, the damage cost that businesses reported, as a share of their assets, varied widely at a similar depth
+    (Kuroda et al. 2022, p. 497).
+  - *Adding up sites does not remove an error they share.* If a curve is too high at some depth, it is too high there
+    for every site that uses it. A flood map that reads too deep across an area does the same to every site in that
+    area. This is AFC's reasoning, not a tested result.
+  - *The choice of curve is a large source of uncertainty in a flood damage figure.* A comparison of seven flood damage
+    models on two past floods, one in Germany and one in England, found the results very sensitive to the curve and to
+    the asset values (Jongman et al. 2012, p. 3733). One of the seven was JRC's earlier European model, of 2007, with
+    curves chosen for Germany and for the United Kingdom (p. 3742); the engine uses one average for Europe. A
+    sensitivity analysis of one commercial model, for the Rhine basin and for Queensland, also found the damage curve a
+    leading source of uncertainty in the yearly loss (Pianosi et al. 2026, pp. 1735, 1736, 1737 and 1739). Its authors
+    include staff of the model's developer. For the Rhine it gave the curve a wide range, which the authors say may be
+    too wide, and it leaves the list of studies behind the range to a thesis. It shifted one set of flood maps rather
+    than trying another, and it left out the uncertainty in flood protection. So AFC does not read either study as
+    showing whether the curve or the flood map matters more.
 - **Defences hold up to their standard and do nothing beyond it.** The standard is FLOPROS's for the area, not a survey of
   the site. The card's asset detail, the Excel Impacts sheet and the two flood PDFs also show the figure without
   defences. The text report, the short summary, the CSV and the portfolio PDF do not.
@@ -1795,6 +1818,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629. doi:10.1038/s41597-022-01739-y.
 - ISO/IEC 29500-1, sections 18.8.30 and 18.8.31, on the text of a spreadsheet's number formats, as printed in Microsoft's Open XML SDK pages (first edition, 2008; read 27 December 2026). https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformat and https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformats?view=openxml-3.0.1.
 - Iturbide, M. et al. (2020) An update of IPCC climate reference regions for subcontinental analysis of climate model data: definition and aggregated datasets. *Earth System Science Data* 12, 2959-2970. doi:10.5194/essd-12-2959-2020.
+- Jongman, B. et al. (2012) Comparative flood damage model assessment: towards a European approach. *Natural Hazards and Earth System Sciences* 12, 3733-3752. doi:10.5194/nhess-12-3733-2012. Cited in section 5; not used by the engine.
 - Kahana, R. et al. (2024) Future precipitation projections for Brazil and tropical South America from a convection-permitting climate simulation. *Frontiers in Climate* 6, 1419704. doi:10.3389/fclim.2024.1419704.
 - Kendon, E. J. et al. (2019) Enhanced future changes in wet and dry extremes over Africa at convection-permitting scale. *Nature Communications* 10, 1794. doi:10.1038/s41467-019-09776-9.
 - Kimura, Y., Hirabayashi, Y., Kita, Y., Zhou, X. and Yamazaki, D. (2023) Methodology for constructing a flood-hazard map for a future climate. *Hydrology and Earth System Sciences* 27, 1627-1644. doi:10.5194/hess-27-1627-2023.
@@ -1802,6 +1826,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Kong, Q. and Huber, M. (2024) A new, zero-iteration analytic implementation of wet-bulb globe temperature: development, validation, and comparison with other methods. *GeoHealth* 8(10), e2024GH001068. doi:10.1029/2024GH001068.
 - Kopp, R. E. et al. (2023) The Framework for Assessing Changes To Sea-level (FACTS) v1.0. *Geoscientific Model Development* 16, 7461-7489. doi:10.5194/gmd-16-7461-2023.
 - Kramer, H. A., Mockrin, M. H., Alexandre, P. M., Stewart, S. I. and Radeloff, V. C. (2018) Where wildfires destroy buildings in the US relative to the wildland-urban interface and national fire outreach programs. *International Journal of Wildland Fire* 27, 329-341. doi:10.1071/WF17135. Cited for comparison in section 5; not used by the engine.
+- Kuroda, N., Kajitani, Y. and Tatano, H. (2022) Estimating fragility curves for asset damage in business sector caused by a flood disaster: a case of the heavy rain event of July 2018 in Japan. *Journal of JSCE* 10, 494-505. doi:10.2208/journalofjsce.10.1_494. Cited in section 5; not used by the engine.
 - Lancet Countdown (2026) Indicator 1.1.3.2, change in labour capacity (work hours lost): methods (read 22 December 2026). https://github.com/Lancet-Countdown/Lancet-Countdown-2026, folder WG1.
 - Lasch, K. G. et al. (2026) Evaluating model-based approaches for assessing the effectiveness of adaptation to compound flooding in river deltas. *EGUsphere* preprint. doi:10.5194/egusphere-2026-7758.
 - Lee, J.-Y. et al. (2021) Future Global Climate: Scenario-Based Projections and Near-Term Information. IPCC AR6 Working Group I, Chapter 4. doi:10.1017/9781009157896.006.
@@ -1815,6 +1840,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
 - Parsons, K. (2013) Occupational health impacts of climate change: current and future ISO standards for the assessment of heat stress. *Industrial Health* 51, 86-100. doi:10.2486/indhealth.2012-0165.
 - Parsons, L. A. et al. (2021) Increased labor losses and decreased adaptation potential in a warmer world. *Nature Communications* 12, 7286. doi:10.1038/s41467-021-27328-y.
+- Pianosi, F. et al. (2026) Towards global sensitivity analysis of large-scale flood loss models. *Natural Hazards and Earth System Sciences* 26, 1727-1743. doi:10.5194/nhess-26-1727-2026. Cited in section 5; not used by the engine.
 - Pronk, M. et al. (2024) DeltaDTM: A global coastal digital terrain model. *Scientific Data* 11, 273. doi:10.1038/s41597-024-03091-9.
 - Quilcaille, Y. et al. (2023) Fire weather index data under historical and shared socioeconomic pathway projections in CMIP6 from 1850 to 2100. *Earth System Science Data* 15, 2153-2177. doi:10.5194/essd-15-2153-2023. Data: doi:10.3929/ethz-b-000583391.
 - Rasmussen, D. J. (2026) Multivariate bias correction of ERA5 using in-situ observations for planning and engineering. *Environmental Research: Climate* 5, 025026. doi:10.1088/2752-5295/ae63ee.
