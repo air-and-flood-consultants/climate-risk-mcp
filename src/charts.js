@@ -51,7 +51,7 @@ function niceTicks(max, n) {
   return { step, top: step * k, n: k };
 }
 function located(r) { return r.assets.filter((a) => a.overall && a.risk); }
-// No money chart where the values are in more than one currency (c257): sizes would rank one currency against another.
+// No money chart in a mixed file (c257): sizes could rank one currency against another.
 function hasValues(r) { return !r.summary.mixed && located(r).some((a) => a.value); }
 function scenKeys(r, fam) { return Object.keys(r.scenarios[fam]); }
 function horizonOf(r, id) { return r.horizons.find((h) => h.id === id); }
@@ -96,7 +96,8 @@ function chartScenarios(r, fam, opt) {
   return {
     title: money ? "Expected annual loss by scenario" : "Average expected damage by scenario",
     subtitle: money ? "Whole portfolio: damage, plus disruption where revenue is given"
-      : r.summary.mixed ? "Mean across assets, % of value a year (no money total: more than one currency)" : "Mean across assets, % of value a year (add values to see money)",
+      : r.summary.mixed ? `Mean across assets, % of value a year (no ${r.summary.total_value != null ? "total annual loss" : "money total"}: more than one currency)`
+        : "Mean across assets, % of value a year (add values to see money)",
     w: W, h: H, items, legend: series.map((s, i) => ({ label: s.label, colour: s.colour, shape: ["circle", "square", "triangle"][i] })),
   };
 }

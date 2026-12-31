@@ -1477,12 +1477,18 @@ STORM winds, not from these layers.
   column: a built-in format (a number below 164, such as the accounting format 44) whose text the file does not carry; a
   format with a condition in it; a sign or code written in one piece with other words, such as `0.0,," £m"`; and a sign
   that AFC's table does not hold. The language tag in a format is not used, so `[$$-409]` is $, not US dollars.
-  Where no single currency fits all the values and revenues of the located assets, no money total, value-weighted share
-  or largest event loss is given, and the answer and the downloads say so. Each asset keeps its own figures, except that
+  Where no single currency fits all the values and revenues of the located assets, no annual loss, present value in money
+  or total revenue is given across the assets, and the answer and the downloads say so. The figures that rest on the
+  values alone (total value, share of value at High or above, damage a year and as a share of value, largest event loss,
+  present value of damage as a share of value) are given only where every value has a currency mark, beside it or in a
+  column, and one currency fits them all (from 30 December 2026, c265; before, they were withheld in every such file). A
+  value with a shared mark such as $ is taken in its own asset's revenue currency where the two can be the same, so $
+  values beside rents in CAD and USD are not added. Each asset keeps its own figures, except that
   one with a value and a revenue that no single currency fits has no annual loss or present value in money. A mark that
   several currencies share, such as $ or kr, conflicts only with a currency that does not use it: $ beside USD, or beside
   CAD, is not a conflict, and $ beside £ is. A bare number, or a mark AFC cannot place, never makes a conflict, so a mixed
-  file without marks is still added up. Give every figure in one currency (c257). Which currencies share a mark is AFC's
+  file without marks is still added up. Give every figure in one currency (c257). If only the revenues differ, mark every
+  value. Which currencies share a mark is AFC's
   table in `src/sums.js`, from ISO 4217, Unicode CLDR and Wikipedia's list of currency symbols. `SR$`, with or without a
   space, is read as the Surinamese dollar; `SR` without the `$` is the Saudi riyal or the Seychelles rupee, so $ beside it
   is a conflict.
