@@ -16,10 +16,12 @@ band, curve or tool definition changes.
   (`Crete`), and a former county it does not give at all (`Dyfed`).
 - **A region with its own state.** `Colorado` with the State `CO` was put in Colorado Springs, and `Kansas` with `KS`
   in Kansas City, with no mark. They are now not located. If you mean the city, give its full name.
-- **Messages.** Where a state is given, the message names the region of that name in that state.
+- **Messages.** Where a state is given, the message names the region of that name in that state. Two places offered
+  under the same label now show the county or another part that differs. A postal code is quoted as you typed it.
 - Tests: `test/unit/c318-region-name.test.mjs`. Five expected rows of earlier tests change, each from one point to the
   region's message: `Kent` alone in the `c231` test; `Kent` with the State `England`, and without it, in the `c272` test;
-  `Kent`, `Isle of Wight` and `Jura` in the `c308` test.
+  `Kent`, `Isle of Wight` and `Jura` in the `c308` test. In the `c305` test the two `Riverside` labels now show the
+  county.
 
 ### Fixed: "Battery storages" was screened as an assumed office, and "Office with utility room" as industrial (c310)
 

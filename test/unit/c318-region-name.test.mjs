@@ -187,4 +187,39 @@ await check("made: Kansas in the address, and only the university for Kansas wit
 await check("made: a county with no code of its own is not the state, and the longer town is used", { city: "Madeton", state: "KY", country: "US" }, [38.5, -105, "city centre"], ["Madeton|us", "Madeton, KY|us"],
   { "Madeton|us": [made("county", "Madeton District", 12, "Kentucky", "US-KY")], "Madeton, KY|us": [made("city", "Madeton Falls", 16, "Kentucky", "US-KY")] });
 
+// ---------------------------------------------------------------- C: two places under one label, and a postal code as typed
+{
+  const several = (text, labels) => `"${text}" matches more than one place (${labels.join("; ")}). Add the state or region, or coordinates.`;
+  const abroad = "No town or district of that name in the country given (Georgia), only in another country (Riverside, Colquitt County, Georgia, United States; Riverside, Fulton County, Georgia, United States). Check the address and the country, or add coordinates.";
+  const searched = ["Riverside|ge", "Riverside, Georgia|"];
+  await check("C: Riverside with Georgia, the town column", { city: "Riverside", country: "Georgia" }, abroad, searched);
+  await check("C: Riverside with Georgia, the address", { address: "Riverside", country: "Georgia" }, abroad.replace("add coordinates", "add the town or coordinates"), searched);
+  // made places of one name, 100 km and more apart, that weigh the same
+  const at = (lat, address) => ({ lat: String(lat), lon: "-100", category: "boundary", type: "administrative", place_rank: 16, importance: 0.4, addresstype: "village", name: "Madeville",
+    display_name: `Madeville, ${Object.values(address).join(", ")} (made)`, boundingbox: [String(lat - 0.01), String(lat + 0.01), "-100.01", "-99.99"], address: { ...address, ...US } });
+  const kansas = (more) => ({ ...more, state: "Kansas" });
+  const offered = (what, places, labels) => check(`C, made: ${what}`, { city: "Madeville", country: "US" }, several("Madeville", labels), ["Madeville|us"], { "Madeville|us": places });
+  await offered("one county, two towns: the town is added",
+    [at(38, kansas({ county: "Made County", town: "Aville" })), at(40, kansas({ county: "Made County", town: "Bville" }))],
+    ["Madeville, Aville, Kansas, United States", "Madeville, Bville, Kansas, United States"]);
+  await offered("nothing that differs: the labels stay equal",
+    [at(38, kansas({ county: "Made County" })), at(40, kansas({ county: "Made County" }))],
+    ["Madeville, Kansas, United States", "Madeville, Kansas, United States"]);
+  await offered("a part that only one of them has is not used",
+    [at(38, kansas({ county: "Made County" })), at(40, kansas({ postcode: "66000" }))],
+    ["Madeville, Kansas, United States", "Madeville, Kansas, United States"]);
+  await offered("three places of which two read the same: only those two gain a part",
+    [at(38, kansas({ county: "A County" })), at(40, kansas({ county: "B County" })), at(42, { county: "C County", state: "Nebraska" })],
+    ["Madeville, A County, Kansas, United States", "Madeville, B County, Kansas, United States", "Madeville, Nebraska, United States"]);
+  // two towns of one name that the state's own search offers, whose labels already differ: neither gains anything
+  await check("C, made: two towns of the name in the state, under labels that differ", { city: "Madeville", state: "Kansas", country: "US" },
+    '"Madeville, Kansas" matches more than one place (Madeville, A County, Kansas; Madeville, B County, Kansas). Add an address in the right one, or coordinates.',
+    ["Madeville|us", "Madeville, Kansas|us"], { "Madeville|us": [at(45, { county: "C County", state: "Nebraska" })],
+      "Madeville, Kansas|us": [at(38, kansas({ county: "A County", city: "One" })), at(40, kansas({ county: "B County", city: "Two" }))] });
+  // the postal code of the message is the cell's, though the search has its letters joined on
+  const riga = recorded["LV1010|lv"][0];
+  await check("C, made: LV-1010 found in two cities is quoted as typed", { postcode: "LV-1010", country: "LV" }, several("LV-1010", ["LV-1010, Riga, Latvia", "LV-1010, Daugavpils, Latvia"]), ["LV1010|lv"],
+    { "LV1010|lv": [riga, { ...riga, lat: "55.875", lon: "26.53", address: { ...riga.address, city: "Daugavpils" } }] });
+}
+
 eq(most, { state: 2, none: 2 }, "c318: at most two searches for a row with no state, and four with one");

@@ -113,11 +113,26 @@ const km = (a, b) => {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 };
 
-// "Cambridge, England, United Kingdom": enough to tell same-named places apart.
-function placeLabel(r) {
+// "Cambridge, England, United Kingdom": enough to tell same-named places apart. `more` is one more part, after the name.
+function placeLabel(r, more) {
   const ad = r.address || {};
-  const parts = [r.name || String(r.display_name || "").split(",")[0], ad.state || ad.region || ad.county || ad.state_district, ad.country];
+  const parts = [r.name || String(r.display_name || "").split(",")[0], more, ad.state || ad.region || ad.county || ad.state_district, ad.country];
   return parts.filter((p, i) => p && parts.indexOf(p) === i).join(", ");
+}
+
+// The parts of an address that can tell two places under one label apart, from the county that stateLabel gives down to
+// finer parts; the order is AFC's own choice (c318)
+const APART = ["county", "state_district", "city", "town", "village", "municipality", "city_district", "suburb", "postcode"];
+// The labels, by `label`, of the places offered in one message. Those that would read the same each gain the first of those
+// parts that all of them have and in which all of them differ; with none, they stay the same.
+function tellApart(offered, label) {
+  const plain = offered.map((r) => label(r));
+  return offered.map((r, i) => {
+    const same = offered.filter((_, j) => plain[j] === plain[i]);
+    if (same.length < 2) return plain[i];
+    const part = APART.find((f) => same.every((o) => o.address?.[f]) && new Set(same.map((o) => norm(o.address[f]))).size === same.length);
+    return part ? label(r, r.address[part]) : plain[i];
+  });
 }
 
 // Picks the place from Nominatim's matches (up to 10). Returns { r, precision, members } for the match to use (members:
@@ -141,7 +156,7 @@ export function choosePlace(results) {
   const rivals = groups.slice(1).filter((g) => g.score >= AMBIGUOUS * top.score);
   if (rivals.length) {
     const offered = [top, ...rivals].slice(0, 3).map((g) => g.members[0].r);
-    return { ambiguous: offered.map(placeLabel), countries: new Set(offered.map((r) => r.address?.country_code || "")).size, offered };
+    return { ambiguous: tellApart(offered, placeLabel), countries: new Set(offered.map((r) => r.address?.country_code || "")).size, offered };
   }
   // The centre: a place node of the same place if Nominatim gave one (its boundary's point can be a mere
   // centroid, e.g. Moscow's), otherwise the best match, whose point Nominatim takes from the boundary's label.
@@ -473,10 +488,10 @@ function townPart(a) {
   return addressParts(a.address).reverse().find((s) => norm(s) && core(s) !== core(a.state) && !countryCode(s)) || null;
 }
 
-// Two places of one name in one state would read the same without their county
-function stateLabel(r) {
+// Two places of one name in one state would read the same without their county. `more` is one more part, after the name.
+function stateLabel(r, more) {
   const ad = r.address || {};
-  const parts = [r.name || String(r.display_name || "").split(",")[0], ad.county || ad.state_district, ad.state];
+  const parts = [r.name || String(r.display_name || "").split(",")[0], more, ad.county || ad.state_district, ad.state];
   return parts.filter((p, i) => p && parts.indexOf(p) === i).join(", ");
 }
 
@@ -536,7 +551,7 @@ async function inGivenState(a, B, { F, empty, alone, cc, ask, towns }) {
   const address = norm(a.address || "");
   // an address just over the state border that does not itself name the town is kept (an airport, a site at the edge)
   if (address && place && !namesIt(place, names) && nearInState(place, T)) return notMatched();
-  const several = () => ({ problem: `"${text}" matches more than one place (${T.offered.map(stateLabel).join("; ")}). Add an address in the right one, or coordinates.` });
+  const several = () => ({ problem: `"${text}" matches more than one place (${tellApart(T.offered, stateLabel).join("; ")}). Add an address in the right one, or coordinates.` });
   if (!address || townNames(town).includes(address)) return T.ambiguous ? several() : { pick: { r: T.r, precision: T.precision } };
   // a match finer than a town, in the state and near the town there: those that name the town first
   const best = (matches) => {
@@ -663,7 +678,9 @@ export async function locateAll(assets, { search = true } = {}) {
         : `"${query}" is a postal code, and another country can have the same one. Add the country or the town, or coordinates.` }
       : lone || await inTown(a, res, first, searched, cc, store);
     // several places away that fit about equally well: which country they are in matters more than which of them (c287)
-    const without = checked.problem || (away.size && checked.pick?.offered ? elsewhere(a, checked.pick.ambiguous.join("; "), namedHere) : noPlace(checked.pick, query));
+    // a message quotes a postal code as it was typed, not as it was searched with its letters joined on (c318)
+    const typed = searchText({ ...a, postcode: null }, !cc) || q;
+    const without = checked.problem || (away.size && checked.pick?.offered ? elsewhere(a, checked.pick.ambiguous.join("; "), namedHere) : noPlace(checked.pick, typed));
     let result = without ? { problem: without, region } : checked;
     if (a.state) {
       // a search for this row that was made already is not made again; a failed one is not kept

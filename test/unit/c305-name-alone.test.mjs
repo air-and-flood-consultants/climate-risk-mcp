@@ -41,7 +41,7 @@ const STREET = "street or district";
 const NOT_FOUND = "Address not found. Check it, or add latitude and longitude.";
 const NO_ANSWER = "The address search didn't respond. Try again, or add latitude and longitude.";
 const noneHere = (country, labels, add = "coordinates") => `No town or district of that name in the country given (${country}), only in another country (${labels}). Check the address and the country, or add ${add}.`;
-const TWO = "Riverside, Georgia, United States; Riverside, Georgia, United States";
+const TWO = "Riverside, Colquitt County, Georgia, United States; Riverside, Fulton County, Georgia, United States";   // told apart since c318
 const M1 = noneHere("Georgia", TWO);
 const M1_ADDRESS = noneHere("Georgia", TWO, "the town or coordinates");
 const REGION = "Only found as a region (Kakheti, Georgia). Add a fuller address or coordinates.";
