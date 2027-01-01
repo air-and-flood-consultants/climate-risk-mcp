@@ -74,7 +74,7 @@ export function toCsv(r, footer) {
   const lines = [head, ...rows].map((row) => row.map(csvCell).join(","));
   // The money figures not read, when there are some (c216), and more than one currency (c257), in the answer's words, each in a
   // row of its own.
-  lines.push("", ...(r.unread ? [csvCell(unreadNote(r.unread))] : []), ...(r.summary?.mixed ? [csvCell(mixedNote(r.summary.mixed, r.summary.total_value != null))] : []),
+  lines.push("", ...(r.unread ? [csvCell(unreadNote(r.unread))] : []), ...(r.summary?.mixed ? [csvCell(mixedNote(r.summary.mixed, r.summary.total_value != null, r.assets.filter((a) => a.location)))] : []),
     csvCell(`${csvClosing(r)} ${footer || ""}`));
   lines.push(csvCell(`Sources: ${r.attribution}`));
   return "﻿" + lines.join("\r\n") + "\r\n";
@@ -179,7 +179,7 @@ export function xlsxSheets(r, footerUrl) {
     [["Physical climate risk screening", 8]],
     [[`Air & Flood Consultants · ${r.checked_on} · ${S.assets} assets, ${S.located} located` + (S.total_value ? ` · total value ${Math.round(S.total_value).toLocaleString("en-GB")}${partly}` : ""), 10]],
     sumPara(BASIS_NOTE),
-    ...(S.mixed ? [sumPara(mixedNote(S.mixed, S.total_value != null))] : []),
+    ...(S.mixed ? [sumPara(mixedNote(S.mixed, S.total_value != null, located))] : []),
     ...(r.unread ? [sumPara(unreadNote(r.unread))] : []),
     [],
     [["Portfolio by view", 9]],

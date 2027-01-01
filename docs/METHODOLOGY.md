@@ -69,13 +69,13 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      where no match already found is both in the state and names the town, the place first found is kept, with no mark, if
      it names the town, is within 30 km of the box of the town in the state, the town's name alone gives that same town,
      and the service does not file the two in different first-level areas (its ISO 3166-2 level 4 codes, such as US-KS
-     and US-MO). Where the address is not found, the town's centre is used and the result says "address not found". Where two
-     places of the name in the state fit about equally well, the asset is not located. Where the state can't be matched,
-     the place is the one that would be used without it, and the result says "state or region not matched": check it. A
-     state that only repeats the town's name is not used. Where there is no town column, the town is read from the last
-     part of the address ("100 Main Street, Portland"). A place found in another state is then replaced only by one that is
-     in that town, in the state given and 30 km or more away. Where an address of one part, such as a street or a postal
-     code alone, gives no one place, only the state is checked, not the town.
+     and US-MO). Where the address is not found, the town's centre is used and the result says "address not found". Where
+     two places of the name in the state fit about equally well, the asset is not located. Where the state can't be
+     matched, the place is the one that would be used without it, and the result says "state or region not matched": check
+     it. A state that only repeats the town's name is not used. Where there is no town column, the town is read from the
+     last part of the address ("100 Main Street, Portland"). A place found in another state is then replaced only by one
+     that is in that town, in the state given and 30 km or more away. Where an address of one part, such as a street or a
+     postal code alone, gives no one place, only the state is checked, not the town.
    - **Found only in another country** (from 29 December 2026). Where the search is limited to a country and finds
      nothing there, the text is searched again with no limit. A match in the country given is then taken first. A match
      elsewhere is used, and the result says "another country", only where something else in the row speaks for it: it
@@ -95,15 +95,16 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      before 29 December 2026, such as `Georgia` or `Luxembourg` (not `France` or `Ireland`, and not two letters). There
      the text can be a town alone (the town column, or an address of one part with no digit), and the country given can
      hold only a building, a street or another place smaller than a region that is not a town or district of that name.
-     The text is then also searched with no limit. This is not done where the search in the country given finds a city, town or village, under
-     a longer name or another spelling too (Esch-sur-Alzette for `Esch`), or a district of exactly that name (the word
-     "District" at the end of the service's name does not count). The name compared is the one the service gives in
-     English, so a district typed by its local name can fail the test (`Vecrīga` is Old Riga there). A district whose
-     name only contains the word is not enough (a second change of 30 December 2026). Nor is a region found beside a
-     building or a street, unless it has the name typed, or a longer form of it, and the building or street lies outside
-     it (the row is then not located, see below); where only a region is found, the row is not located. In the second
-     answer a city, town or village is used, or a district of exactly that name, one in the country given first, and it
-     is checked as above; a road or a building in the country given does not come before it.
+     The text is then also searched with no limit. This is not done where the search in the country given finds a city,
+     town or village, under a longer name or another spelling too (Esch-sur-Alzette for `Esch`), or a district of exactly
+     that name (the word "District" at the end of the service's name does not count). The name compared is the one the
+     service gives in English, so a district typed by its local name can fail the test (`Vecrīga` is Old Riga there). A
+     district whose name only contains the word is not enough (a second change of 30 December 2026). Nor is a region found
+     beside a building or a street, unless it has the name typed, or a longer form of it, and the building or street lies
+     outside it (the row is then not located, see below); where only a region is found, the row is not located. Nor is it
+     done where an island, a county or another area is refused as a region, as below (`Moravia` with `Czechia`). In the
+     second answer a city, town or village is used, or a district of exactly that name, one in the country given first,
+     and it is checked as above; a road or a building in the country given does not come before it.
      Where there is none, the first match stays. So `Savannah` with `Georgia` is the American city, marked, and not a
      guest house in the country Georgia. `Riverside` with `Georgia` is not put in the neighbourhood Riverside Saguramo
      there: it is not located, because two American places of that name fit about equally well. The message then says
@@ -114,9 +115,24 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      So `Mississippi` with `US` is not put at a point on the river outside the state, nor `Mount Lebanon` with `Lebanon`
      in the mountain range. A town of the region's name is still used (Salzburg, Quebec), and an area that the service
      calls a suburb, neighbourhood, quarter, subdivision or city district does not count as a region here (Boon Lay in
-     Singapore). Not caught, and placed with no mark: a thing inside the region's box (`Denali`, the mountain, not the
-     borough), and a region that the service also holds as an island or as another kind of boundary (`Kent`,
-     `Isle of Wight`, and `Jura` in France). With a state column, the rule above for the town in the state still applies.
+     Singapore). The service can also hold a region as an island or as another kind of boundary. Such a match is not used
+     either where its box reaches more than 15 km from its point, to the farthest corner, and one of two things is true.
+     First, the point lies in the box of a region with the name typed, or a longer form of it (`Isle of Wight`, `Orkney`,
+     `Sicily`, `Hawaii`). Second, the service itself calls the match a ceremonial or traditional area or a region
+     (`Kent`, `Cheshire`, `Yorkshire`, and `Moravia` in Czechia). It is still used where the service shows a town or a
+     district of exactly the name typed there (`Ibiza`). A smaller island is placed at its point, like a town, where the
+     service holds its outline (`Jersey`, `Alderney`). 15 km is the reach the service's manual gives for its ranks 13 to
+     16 (cities, municipalities, islands) where a thing is mapped only as a point. The islands in the recorded answers
+     have rank 17, and Orkney, held as a group of islands, rank 22, so the figure is borrowed, and using it as the limit
+     is AFC's own choice. Not caught, and placed with no mark: a thing inside the region's box (`Denali`, the mountain,
+     not the borough); an island or a park for which the service gives no region of that name (`Isle of Skye`,
+     `Anglesey`, `Long Island`, `Lake District`), or gives one whose name begins with another word (`Crete`, held as
+     "Region of Crete"); and a former county that the service does not give at all, where something else of that name is
+     used (`Dyfed`). With a state column, the rule above for the town in the state still applies, with two exceptions.
+     Where the state given is the code of the region itself (`Colorado` with `CO`), a town with a longer name, such as
+     Colorado Springs, is not used. Where the name is typed in the address and no town of exactly that name is found, the
+     row stays refused. The message names the first region of that name, or a longer form of it, that is in the state
+     given.
    - **Not caught.** The check is for a match in another part of the country. It does not catch one in a neighbouring
      town, or in another place with the same name or a longer form of it (in another country, marked "another country",
      where the address is not found in the one given), and a match that is itself a city, town or village is not checked
@@ -135,9 +151,9 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      to the town Võru, not to the village of that name. A name alone that is only a building, a street, a natural
      feature or a district with another name there, and for which no town is found abroad, stays at that first match,
      with no mark, unless it is refused under the rule for a region's name. The same can happen with any country name the
-     search now reads. The other way round, a
-     building or a street typed alone in the address goes to a town of that name in another country, marked: `East
-     Point` with `Georgia`, a shopping mall in Tbilisi, goes to the American city. So read the place found.
+     search now reads. The other way round, a building or a street typed alone in the address goes to a town of that name
+     in another country, marked: `East Point` with `Georgia`, a shopping mall in Tbilisi, goes to the American city. So
+     read the place found.
 
      A wrong state is followed if the town's name exists there. A county counts as wrong for a town if the address service
      does not give it for the town. That is so for an old county (Bolton with the state "Lancashire"), and for a county
@@ -636,13 +652,27 @@ ThinkHazard! classification.
   floods, 100% for industrial and 160% for agricultural assets. For the classes with depth bands (homes, hotels, offices,
   shops, warehouses and data centres) the rebuild figure is as before (12 months plus 6, so 18, and 20 for data centres);
   with the rule below, a total loss takes the longer of that and the repair at the same depth.
-  Industrial and agricultural assets have one Hazus row for any depth and no total-loss line, so they take that row (6
-  and 6.5 months) at every depth short of a total loss. At a total loss they take 18 months (changed 14 December 2026,
+  Industrial and agricultural assets have one Hazus row for any depth (for industrial assets, that of heavy industry,
+  class IND1) and no total-loss line, so they take that row (6 and 6.5 months) at every depth short of a total loss.
+  At a total loss they take 18 months (changed 14 December 2026,
   from 6 and 6.5), the same as homes, hotels, offices, shops and warehouses. That is AFC's reading of Hazus section
   14.2.9 (once a building reaches 50% damage it is demolished and rebuilt, 12 months plus 6), not a value Hazus prints
   for these classes. A total loss never takes less time than a repair at the same depth. That last rule is an AFC
   assumption, not Hazus's: Hazus prints an 18-month rebuild where some deep repairs take longer (offices 25 months,
   shops and warehouses 31), and the engine follows the longer repair, up to the existing 24-month cap.
+  If a food, drink, chemical, pharmaceutical or refining site is labelled "Industrial", read its downtime days as heavy
+  industry's: among its other industrial classes, Hazus has one for food, drugs and chemicals (IND3), whose industry
+  codes (SIC 20, 21, 28 and 29) take in drinks and petroleum refining (Flood Technical Manual 2.1, Table 3.1). Counted
+  the same way (the middle of the range plus every add-on), and short of a total loss, its row in Table 14.12 gives 15
+  months for floods under 1.2 m and 19.5 from 1.2 to 2.4 m, against the 6 used here; its recovery times after wind are
+  shorter than heavy industry's, which the engine uses after wind and fire alike (Hurricane Technical Manual 4.2.3,
+  Table 8-15). Recorded times back to operation after a flood vary widely: about two weeks for a fertiliser plant and
+  seven for the refinery beside it (Kansas, 2007; CVR Energy 2013), under five months for a drug plant largely flooded
+  to 0.9 to 1.2 m (North Carolina, 2024; Baxter 2025, ISPE 2026), about nine months for a refinery that also had wind
+  damage (Louisiana, 2005; Murphy Oil 2007) and some 20 months for an ice cream factory rebuilt to withstand a higher
+  flood (Australia, 2022; New South Wales Government 2023). These are examples and not a survey, AFC found no flood depth
+  in the sources for the other four plants, and a return to operation, which the sources count in different ways, is not
+  full restoration, so which row is nearer the truth is not known.
   Hazus calls its restoration times draft estimates, and AFC has found no calibration of them against observed business
   interruption. **They are not days closed.** A building may be used, or trade, before it is fully restored. Operations
   lost counts every one of these days, less the recapture factor, and makes no other allowance for reopening early.
@@ -1524,12 +1554,14 @@ STORM winds, not from these layers.
   format with a condition in it; a sign or code written in one piece with other words, such as `0.0,," £m"`; and a sign
   that AFC's table does not hold. The language tag in a format is not used, so `[$$-409]` is $, not US dollars.
   Where no single currency fits all the values and revenues of the located assets, no annual loss, present value in money
-  or total revenue is given across the assets, and the answer and the downloads say so. The figures that rest on the
-  values alone (total value, share of value at High or above, damage a year and as a share of value, largest event loss,
-  present value of damage as a share of value) are given only where every value has a currency mark, beside it or in a
-  column, and one currency fits them all (from 30 December 2026, c265; before, they were withheld in every such file). A
-  value with a shared mark such as $ is taken in its own asset's revenue currency where the two can be the same, so $
-  values beside rents in CAD and USD are not added. Each asset keeps its own figures, except that
+  or total revenue is given across the assets, and the answer and the downloads say so. In such a file, the figures that
+  rest on the values alone (total value, share of value at High or above, damage a year and as a share of value, largest
+  event loss, present value of damage as a share of value) are given only where every value has a currency mark, beside it
+  or in a column, and one currency fits them all (from 30 December 2026, c265; before, they were withheld in every such
+  file). A value with a shared mark such as $ is taken in its own asset's revenue currency where the two can be the same,
+  so $ values beside rents in CAD and USD are not added. The line that says so names the currency of those totals where
+  the values' own marks leave only one, such as GBP; where they leave several, as £ alone does, it says "the currency of
+  the values". Each asset keeps its own figures, except that
   one with a value and a revenue that no single currency fits has no annual loss or present value in money. A mark that
   several currencies share, such as $ or kr, conflicts only with a currency that does not use it: $ beside USD, or beside
   CAD, is not a conflict, and $ beside £ is. A bare number, or a mark AFC cannot place, never makes a conflict, so a mixed
@@ -1626,12 +1658,13 @@ STORM winds, not from these layers.
   "construction material" or its plural, or "oil and gas", alone or with "consumable fuels" after it. Agricultural:
   "wineries", "aquaculture" and, since 31 December 2026, "livestock production". Data centre: "DCs" with "data" or
   "hosting", and "hyperscales". Office: "HQs". The placing is AFC's judgement, and no constant was calibrated for these
-  sites. A type that says only "oil and gas", or the production of paper and forest products, covers sites of several
-  kinds. Industrial is only the nearest class for most of them, so give the kind of site if you know it. A plural beside
-  a word of another class can differ from its singular: "Utility office" is industrial and "Utilities office" is an
-  office. A name that says a sector and not a kind of building, such as "Transport services" or "Construction", is still
-  screened as an office and labelled "type not recognised" (c306). Since 31 December 2026, "storages" reads as "storage", and "BESSs" or "BESSes" as "BESS", in every
-  rule above, so the plural gets the class its singular gets. "Hospitalities" and "residential cares" read as
+  sites (for food, drink, chemical and refining sites, see "Flood downtime" in section 5). A type that says only "oil and
+  gas", or the production of paper and forest products, covers sites of several kinds. Industrial is only the nearest
+  class for most of them, so give the kind of site if you know it. A plural beside a word of another class can differ
+  from its singular: "Utility office" is industrial and "Utilities office" is an office. A name that says a sector and
+  not a kind of building, such as "Transport services" or "Construction", is still screened as an office and labelled
+  "type not recognised" (c306). Since 31 December 2026, "storages" reads as "storage", and "BESSs" or "BESSes" as "BESS",
+  in every rule above, so the plural gets the class its singular gets. "Hospitalities" and "residential cares" read as
   "hospitality" and "residential care" do. "Utility" straight before "room" is not an industrial word, so "Office with
   utility room" is an office. "Livestock production" is agricultural, by the second list. Where two words of the second
   list stand in one text, the classes are tried in the same order as the patterns: "Wineries and factories" is
@@ -1800,6 +1833,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Aerts, J. P. M., Uhlemann-Elmer, S., Eilander, D. and Ward, P. J. (2020) Comparison of estimates of global flood models for flood hazard and exposed gross domestic product: a China case study. *Natural Hazards and Earth System Sciences* 20, 3245-3260. doi:10.5194/nhess-20-3245-2020.
 - Avanzi, B., Li, Z., Taylor, G. and Wong, B. (2026) Refining vulnerability assessment in flood catastrophe models with deep distributional regression. Preprint, not peer reviewed. arXiv:2612.36566.
 - Baugh, C., Colonese, J., D'Angelo, C., Dottori, F., Neal, J., Prudhomme, C. and Salamon, P. (2024) Global river flood hazard maps, version 2.1.2. European Commission, Joint Research Centre. http://data.europa.eu/89h/jrc-floods-floodmapgl_rp50y-tif (CC BY 4.0). The v2 method is described in the dataset's README, CHANGELOG and the CEMS wiki (https://confluence.ecmwf.int/display/CEMS/CEMS-Flood+flood+inundation+maps).
+- Baxter International (2025) Baxter Reports Fourth-Quarter and Full-Year 2024 Results, 20 February 2025, North Cove plant (read 31 December 2026). Cited for comparison in section 5; not used by the engine. https://www.baxter.com/news-insights/baxter-reports-fourth-quarter-full-year-2024-results.
 - Bernhofen, M. V. et al. (2021) Global flood exposure from different sized rivers. *Natural Hazards and Earth System Sciences* 21, 2829-2847. doi:10.5194/nhess-21-2829-2021.
 - Bloemendaal, N. et al. (2020a) Generation of a global synthetic tropical cyclone hazard dataset using STORM. *Scientific Data* 7, 40. doi:10.1038/s41597-020-0381-2. Data: doi:10.4121/12705164 and doi:10.4121/14510817.v3 (CC0).
 - Bloemendaal, N., de Moel, H., Muis, S., Haigh, I. D. and Aerts, J. C. J. H. (2020b) Estimation of global tropical cyclone wind speed probabilities using the STORM dataset. *Scientific Data* 7, 377. doi:10.1038/s41597-020-00720-x (CC BY 4.0).
@@ -1813,6 +1847,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - CLIMADA Petals, `climada_petals/hazard/rf_glofas/transform_ops.py`, function `apply_flopros` (main branch, read 20 December 2026). https://github.com/CLIMADA-project/climada_petals/blob/main/climada_petals/hazard/rf_glofas/transform_ops.py.
 - Coffel, E. D. and Mankin, J. S. (2021) Thermal power generation is disadvantaged in a warming world. *Environmental Research Letters* 16, 024043. doi:10.1088/1748-9326/abd4a8.
 - Cunningham, C. X. et al. (2025) Climate-linked escalation of societally disastrous wildfires. *Science*. doi:10.1126/science.adr5127.
+- CVR Energy (2013) Annual report on Form 10-K for the year ended 31 December 2012, Item 1A, Coffeyville refinery and nitrogen fertiliser plant (read 31 December 2026). Cited for comparison in section 5; not used by the engine. https://www.sec.gov/Archives/edgar/data/1376139/000104746913002747/a2213643z10-k.htm.
 - Dijkstra, L. et al. (2021) Applying the Degree of Urbanisation to the globe: A new harmonised definition reveals a different picture of global urbanisation. *Journal of Urban Economics* 125, 103312. doi:10.1016/j.jue.2020.103312.
 - Doblas-Reyes, F. J. et al. (2021) Linking Global to Regional Climate Change. In: *Climate Change 2021: The Physical Science Basis* (IPCC AR6 WG1), Chapter 10, 1363-1512. Cambridge University Press. doi:10.1017/9781009157896.012.
 - Dottori, F., Salamon, P., Bianchi, A., Alfieri, L., Hirpa, F. A. and Feyen, L. (2016) Development and evaluation of a framework for global flood hazard mapping. *Advances in Water Resources* 94, 87-102. doi:10.1016/j.advwatres.2016.05.002. The method paper of version 1 of the JRC maps; version 2 is not yet published (its paper is "under preparation", README R01).
@@ -1844,6 +1879,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - JRC (2017) Global flood depth-damage functions: database, `copy_of_global_flood_depth-damage_functions__30102017.xlsx`. JRC Publications Repository, record JRC105688. https://publications.jrc.ec.europa.eu/repository/bitstream/JRC105688/copy_of_global_flood_depth-damage_functions__30102017.xlsx. The source of the flood curve points; read by AFC in December 2026 and checked against the CLIMADA Petals and OS-Climate physrisk copies (section 5).
 - Instituto de Física de Cantabria (2022) IPCC-WGI AR6 Interactive Atlas Dataset, version 2 final. DIGITAL.CSIC. doi:10.20350/digitalCSIC/15490. Iturbide, M. et al. (2022) *Scientific Data* 9, 629. doi:10.1038/s41597-022-01739-y.
 - ISO/IEC 29500-1, sections 18.8.30 and 18.8.31, on the text of a spreadsheet's number formats, as printed in Microsoft's Open XML SDK pages (first edition, 2008; read 27 December 2026). https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformat and https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformats?view=openxml-3.0.1.
+- ISPE (2026) Crisis Management and Partnership with US Food and Drug Administration (US FDA): North Cove's Recovery After Hurricane Helene. iSpeak blog, 11 March 2026 (read 31 December 2026). Cited for a flood depth in section 5; not used by the engine. https://ispe.org/pharmaceutical-engineering/ispeak/crisis-management-and-partnership-us-food-and-drug-administration.
 - Iturbide, M. et al. (2020) An update of IPCC climate reference regions for subcontinental analysis of climate model data: definition and aggregated datasets. *Earth System Science Data* 12, 2959-2970. doi:10.5194/essd-12-2959-2020.
 - Jongman, B. et al. (2012) Comparative flood damage model assessment: towards a European approach. *Natural Hazards and Earth System Sciences* 12, 3733-3752. doi:10.5194/nhess-12-3733-2012. Cited in section 5; not used by the engine.
 - Kahana, R. et al. (2024) Future precipitation projections for Brazil and tropical South America from a convection-permitting climate simulation. *Frontiers in Climate* 6, 1419704. doi:10.3389/fclim.2024.1419704.
@@ -1863,7 +1899,10 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - McConnell, K. et al. (2026) Urban areas in the United States experience substantial wildfire impacts. *Communications Earth & Environment* 7, 352. doi:10.1038/s43247-026-03336-y.
 - Meteo-France (2025) Le cyclone Garance a frappé La Réunion, 7 March 2025, updated 29 July 2026 (read 28 December 2026). https://meteofrance.com/actualites/le-cyclone-garance-a-frappe-la-reunion.
 - Meteo Paris (2024) Chido : le pire cyclone connu à Mayotte depuis un siècle, updated 14 December 2024 (read 28 December 2026). https://www.meteo-paris.com/actualites/chido-le-pire-cyclone-connu-a-mayotte-depuis-un-siecle.
+- Murphy Oil Corporation (2007) Annual report on Form 10-K for the year ended 31 December 2006, Items 1, 1A and 7, Meraux refinery (read 31 December 2026). Cited for comparison in section 5; not used by the engine. https://www.sec.gov/Archives/edgar/data/0000717423/000119312507044355/d10k.htm.
+- New South Wales Government (2023) Iconic Lismore ice cream factory reopens, media release, 29 November 2023 (read 31 December 2026). Cited for comparison in section 5; not used by the engine. https://www.nsw.gov.au/media-releases/iconic-lismore-ice-cream-factory-reopens.
 - NOAA National Centers for Environmental Information (2021) U.S. Annual/Seasonal Climate Normals (1991-2020). doi:10.25921/4ek7-fk11.
+- Nominatim manual, "Place Ranking" (read 31 December 2026). https://nominatim.org/release-docs/latest/customize/Ranking/. The 15 km of section 2.
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
 - Parsons, K. (2013) Occupational health impacts of climate change: current and future ISO standards for the assessment of heat stress. *Industrial Health* 51, 86-100. doi:10.2486/indhealth.2012-0165.
 - Parsons, L. A. et al. (2021) Increased labor losses and decreased adaptation potential in a warmer world. *Nature Communications* 12, 7286. doi:10.1038/s41467-021-27328-y.

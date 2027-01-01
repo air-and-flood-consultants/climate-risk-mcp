@@ -79,7 +79,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
     above.push(s.mixed ? "No located asset has a value: any annual loss here is disruption only and includes no damage."
       : "No located asset has a value: the money figures here, such as annual loss and present values, are disruption only and include no damage.");
   }
-  if (s.mixed) above.push(mixedNote(s.mixed, s.total_value != null));
+  if (s.mixed) above.push(mixedNote(s.mixed, s.total_value != null, full.assets.filter((a) => a.location)));
   if (full.unread) above.push(unreadNote(full.unread));
   if (above.length) out.push(`${above.join("\n")}\n`);
   const pHead = ["View", "Very high", "High", "Medium", "Low", "Very low"];

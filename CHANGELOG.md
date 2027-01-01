@@ -18,6 +18,53 @@ Documents and tests only: no score, figure or text that the tool returns changes
 - `DATA-LICENCES.md` names a second dataset of Taiwan's Architecture and Building Research Institute.
 - Tests: `test/unit/c320-documents.test.mjs`; pinned strings in the `c277` and `c312` tests follow the new words.
 
+### Documented: industrial downtime is Hazus's heavy industry row, and what that means for food, chemical and refining sites (c316)
+
+Documents and tests only: no score, figure or text that the tool returns changes.
+
+- **METHODOLOGY section 5 says which Hazus row industrial assets take: heavy industry's.** Hazus has a separate class for
+  food, drugs and chemicals, which also covers drinks and petroleum refining. Its flood restoration time is longer, short of
+  a total loss, and its recovery time after wind is shorter. Recorded times back to operation at five flooded plants run
+  from about two weeks to some 20 months, and do not settle which row is nearer the truth.
+- If such a site is labelled "Industrial", read its downtime days as heavy industry's. Section 7, on how the asset type is
+  read, points to the passage.
+- Tests: `test/unit/c316-industrial-row.test.mjs`.
+
+### Fixed: many counties and some islands typed alone are no longer placed at one point (c318)
+
+**Rows without coordinates can stop being placed, and a few can move, so their figures can go or change.** No score,
+band, curve or tool definition changes.
+
+- **Counties, regions and islands.** `Kent`, `Cornwall`, `Surrey`, `Cheshire`, `Berkshire`, `Yorkshire`, `Orkney` and
+  `Isle of Wight` with `UK`, `Jura` and `Corsica` with `France`, `Sicily` with `Italy`, `Bali` with `Indonesia`,
+  `Hawaii` and `Silicon Valley` with `US`, and `Moravia` with `CZ` were put at one point, called "street or district",
+  with no mark. They are now not located, and the message names the region. Small islands (`Jersey`, `Alderney`) are
+  placed as before. Some larger areas are still placed at one point: islands and parks for which the address service
+  gives no region of that name (`Isle of Skye`, `Long Island`, `Lake District`) or gives it under another first word
+  (`Crete`), and a former county it does not give at all (`Dyfed`).
+- **A region with its own state.** `Colorado` with the State `CO` was put in Colorado Springs, and `Kansas` with `KS`
+  in Kansas City, with no mark. They are now not located. If you mean the city, give its full name.
+- **Messages.** Where a state is given, the message names the region of that name in that state. Two places offered
+  under the same label now show the county or another part that differs. A postal code is quoted as you typed it.
+- Tests: `test/unit/c318-region-name.test.mjs`. Five expected rows of earlier tests change, each from one point to the
+  region's message: `Kent` alone in the `c231` test; `Kent` with the State `England`, and without it, in the `c272` test;
+  `Kent`, `Isle of Wight` and `Jura` in the `c308` test. In the `c305` test the two `Riverside` labels now show the
+  county.
+
+### Changed: the line for a file in several currencies names the currency of its totals (c314)
+
+**Where a file holds more than one currency but every value has a currency mark and one currency fits them all, the line
+in the answer and the downloads now says which currency the value totals are in,** for example "Totals (in GBP, which
+fits all the values)". Before, it named the currencies in the file and did not say which one the totals were in.
+
+- Where the marks on the values could mean several currencies, such as £ alone, the line says "in the currency of the
+  values".
+- It says these totals "can be given", not "are given", because the CSV and the upload box show the line and have no
+  totals.
+- The methodology now says plainly that the rule on currency marks is for files in more than one currency.
+- No figure, score or field changes. The line for a file whose values are in more than one currency is as before.
+- Tests: `test/unit/c314-line-currency.test.mjs`; the `c265` and `c257` tests take the new words.
+
 ### Documented: in western Europe, future counts of hot days may read low for a second reason (c317)
 
 Documents and tests only: no score, figure or text that the tool returns changes.
