@@ -35,7 +35,8 @@ curve or tool definition changes.
   `Sweden`, `Bornholm` with `Denmark` and `Palestine` were put at one point, called "street or district". They are now
   not located, and the message names what was found. Give a town, an address or coordinates.
 - **An island with a town of its name.** `Ibiza` and `Nantucket` go to the centre of that town, and no longer to the
-  middle of the island.
+  middle of the island. A municipality that itself reaches more than 15 km from its point does not count as that town,
+  so `Senja` with `Norway` and `Goeree-Overflakkee` with `Netherlands` are not located.
 - **Small islands** (`Jersey`, `Capri`, `Texel`) stay where they were. `precision` now says "island centre", and the note
   on places located from a name only lists them. An island that the address service holds only as a point stays too, as
   "island centre (size not known)". A script that looks for "street or district" will no longer match these rows.
@@ -82,9 +83,10 @@ Documents and tests only: no score, figure or text that the tool returns changes
 curve or tool definition changes.
 
 - Where the name typed as the town, or alone as the address, is also the country given, no place abroad is looked for.
-  `Jersey` with the country `Jersey` was put in a hamlet in Georgia, United States, and `St. Helena` with `St. Helena` in a town in California, each
-  marked "another country". Both are now placed on the island, as they are with `JE` and `SH`. `Guernsey` with `Guernsey`
-  and `Saint Helena` with `Saint Helena` were not located, and are now placed on the island too.
+  `Jersey` with the country `Jersey` was put in a hamlet in Georgia, United States, and `St. Helena` with `St. Helena`
+  in a town in California, each marked "another country". Both are now placed on the island, as they are with `JE` and
+  `SH`. `Guernsey` with `Guernsey` and `Saint Helena` with `Saint Helena` were not located, and are now placed on the
+  island too.
 - Tests: `test/unit/c324-own-name.test.mjs`.
 
 ### Documented: industrial downtime is Hazus's heavy industry row, and what that means for food, chemical and refining sites (c316)

@@ -141,9 +141,9 @@ earlier build, new results carry that earlier number.
      name typed, or a longer form of it, and the building or street lies outside it (the row is then not located, see
      below); where only a region is found, the row is not located. Nor is the second search made where an area found in
      the country given is refused, as below: a region, a county, an island, or a large lake, river or mountain range
-     (`Moravia` with `Czechia`). In the second answer a city, town or
-     village is used, or a district of exactly that name, one in the country given first, and it is checked as above; a
-     road or a building in the country given does not come before it.
+     (`Moravia` with `Czechia`). In the second answer a city, town or village is used, or a district of exactly that
+     name, one in the country given first, and it is checked as above; a road or a building in the country given does
+     not come before it.
      Where there is none, the first match stays. So `Savannah` with `Georgia` is the American city, marked, and not a
      guest house in the country Georgia. `Riverside` with `Georgia` is not put in the neighbourhood Riverside Saguramo
      there: it is not located, because two American places of that name fit about equally well. The message then says
@@ -161,29 +161,34 @@ earlier build, new results carry that earlier number.
      (`Kent`, `Cheshire`, `Yorkshire`, and `Moravia` in Czechia). From January 2027 no other area that large is used
      either: an island, a park, a lake, a river, a mountain range or a territory whose box reaches more than 15 km from
      its point (`Isle of Skye`, `Long Island`, `Crete`, `Lake District`, `Lake Tahoe`, `River Thames`). Where the
-     service shows a city, town, village or district of exactly the name typed inside the area, that place is used,
-     however small (`Ibiza`, `Nantucket`). Otherwise the row is not located, and the message names what was found. A
-     smaller island is placed at its point, like a town, and the result says "island centre" (`Jersey`, `Alderney`).
-     Where no region of the name lies round them, some things are not refused for their size: a postal code; a census
-     outline or what the service calls a locality, as either can be a settlement (`Susitna North` and `Sutton-Alpine`
-     with `US`); a farm or a single dwelling; and an island that the service holds only as a point. The size of such an
-     island is not known, and the result says "island centre (size not known)". 15 km is the reach the service's manual
-     gives for its ranks 13 to 16 (cities, municipalities, islands) where a thing is mapped only as a point. The islands
-     in the recorded answers have rank 17, and Orkney, held as a group of islands, rank 22, so the figure is borrowed,
-     and using it as the limit is AFC's own choice. Not caught, and placed with no mark: a thing other than an island
-     that the service holds only as a point (`Denali`, the mountain, not the borough); a smaller thing of the name, such
-     as a building, a road or a station, inside the box of the region of that name; a large area that the service files
-     as land in use, because that can be one site (`Edwards Air Force Base`); a large postal code area (`0872` with
-     `Australia`), and likewise a large census outline, locality or farm; a park for which a village with a longer name
-     is used (`Yosemite`, placed at Yosemite West); a former county that the service does not give at all, where
-     something else of that name is used (`Dyfed`); and a large park, lake or river in an address with more than its
-     name, or chosen from several of its name by the state given. A large island is placed in those last two cases too
-     (`Isle of Skye, Scotland`), and the result says "island centre".
-     With a state column, the rule above for the town in the state still applies, with two exceptions.
+     service shows a city, town, village or district of exactly the name typed inside the area, or inside a region of
+     that name round it, that place is used, however small (`Ibiza`, `Nantucket`). A municipality whose own box reaches
+     more than 15 km from its point does not count as such a town, as it can take in a whole island (`Senja` with
+     `Norway`, `Goeree-Overflakkee` with `Netherlands`). Otherwise the row is not located, and the message names what
+     was found. A smaller island is placed at its point, like a town, and the result says "island centre" (`Jersey`,
+     `Alderney`). Where no region of the name lies round them, some things are not refused for their size: a postal
+     code; a census outline or what the service calls a locality, as either can be a settlement (`Susitna North` and
+     `Sutton-Alpine` with `US`); a farm or a single dwelling; and an island that the service holds only as a point. The
+     size of such an island is not known, and the result says "island centre (size not known)". 15 km is the reach the
+     service's manual gives for its ranks 13 to 16 (cities, municipalities, islands) where a thing is mapped only as a
+     point. The islands in the recorded answers have rank 17, and Orkney, held as a group of islands, rank 22, so the
+     figure is borrowed, and using it as the limit is AFC's own choice. Not caught, and placed with no mark: a thing
+     other than an island that the service holds only as a point (`Denali`, the mountain, not the borough); a smaller
+     thing of the name, such as a building, a road or a station, inside the box of the region of that name; a large
+     municipality that is itself the match used, ahead of any island or other area of its name, and is called a town
+     (`Muskoka` with `Canada`); a large area that the service files as land in use, because that can be one site
+     (`Edwards Air Force Base`); a large postal code area (`0872` with `Australia`), and likewise a large census
+     outline, locality or farm; a park for which a village with a longer name is used (`Yosemite`, placed at Yosemite
+     West); a former county that the service does not give at all, where something else of that name is used (`Dyfed`);
+     and a large park, lake or river in an address with more than its name, or chosen from several of its name by the
+     state given. A large island is placed in those last two cases too (`Isle of Skye, Scotland`), and the result says
+     "island centre".
+     With a state column, the rule above for the town in the state still applies, with three exceptions.
      Where the state given is the code of the region itself (`Colorado` with `CO`), a town with a longer name, such as
      Colorado Springs, is not used. Where the name is typed in the address and no town of exactly that name is found, the
      row stays refused. The message names the first region of that name, or a longer form of it, that is in the state
-     given.
+     given. Third, where the name typed alone was refused, a municipality that reaches more than 15 km from its point is
+     not used as the town in the state.
    - **Not caught.** The check is for a match in another part of the country. It does not catch one in a neighbouring
      town, or in another place with the same name or a longer form of it (in another country, marked "another country",
      where the address is not found in the one given), and a match that is itself a city, town or village is not checked

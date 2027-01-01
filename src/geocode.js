@@ -9,7 +9,8 @@
 //    located and the user is asked to add the country or state: a wrong country is worse than no answer.
 //    Matches coarser than a town (a state, a county) are refused. A name typed alone that finds only an area or water that
 //    reaches more than 15 km from its point (an island, a park, a lake, a ceremonial county) gives way to a town of
-//    exactly that name inside it, and is otherwise refused; some kinds are not refused for their size (c318, c325).
+//    exactly that name inside it (not a municipality that itself reaches that far), and is otherwise refused; some kinds
+//    are not refused for their size (c318, c325).
 // 4. Where the row names a town, a street, house or postal code match is used only if its own address names that town or it
 //    lies in or near the town's box ("2108, Boston" was found in Baltimore). Otherwise, and where the address is not found
 //    at all, the town is searched alone, in the country given, and the centre of that city, town, village or district is
@@ -457,6 +458,9 @@ const KEPT = new Set(["postcode", "census", "locality", "farm", "isolated_dwelli
 const kept = (r) => !AREA.has(r.addresstype) && (KEPT.has(r.addresstype) || KEPT.has(r.type));
 // An island held only as a point: the service gives it a box of 0.32 degrees each way, which is no size (c325)
 const unsized = (r) => r.addresstype === "island" && r.osm_type === "node";
+// A municipality can take in a whole large island, so one that itself reaches more than CITY_REACH_KM is not used as the town
+// of a name that is refused for its size (c325). No other town is measured: Nantucket's is a boundary that reaches further
+const wideMunicipality = (r) => r.addresstype === "municipality" && reach(r) > CITY_REACH_KM;
 
 // A name typed alone that finds only something larger than a town (c308, c318, c325): { region } so that the row is not
 // located, { town } where the area holds a town or district of exactly that name, which is used, or null to go on with the
@@ -465,7 +469,8 @@ const unsized = (r) => r.addresstype === "island" && r.osm_type === "node";
 // it ("Mount Lebanon Governorate"). Otherwise land or water (GROUND) that reaches more than CITY_REACH_KM from its point
 // is refused where it lies in the box of such a region with no town of the name in that box; else it is kept where its
 // size says nothing (kept, unsized); else it gives way to the town of the name in its own box or that region's, and with
-// none it is refused. A town or a district is never refused. Where a state is given, the region named is the first in it.
+// none it is refused. A large municipality is not such a town (wideMunicipality). A match that is itself a town or a
+// district is never refused. Where a state is given, the region named is the first in it.
 function regionTyped(a, matches, pick, searched) {
   if (a.postcode || !nameAlone(a, searched)) return null;
   const names = aloneNames(a);
@@ -485,7 +490,7 @@ function regionTyped(a, matches, pick, searched) {
   const around = holding.filter((r) => !townsIn(r).length);
   if (around.length) return { region: inGiven(regions) || around[0] };
   if (kept(p) || unsized(p)) return null;
-  const towns = new Set([p, ...holding].flatMap(townsIn));
+  const towns = new Set([p, ...holding].flatMap(townsIn).filter((m) => !wideMunicipality(m)));
   if (towns.size) return { town: choosePlace([...towns]) };   // two that fit equally well get the usual message
   const areas = AREA.has(p.addresstype) ? matches.filter((m) => AREA.has(m.addresstype) && isName(m.name || "", names)) : [];
   return { region: inGiven(areas) || areas[0] || p };
@@ -581,8 +586,10 @@ async function inGivenState(a, B, { F, empty, alone, cc, ask, towns }) {
   const text = searchText({ city: town, country: a.country }, !cc, a.state);
   if (!inAnswer) inAnswer = await ask(text, cc, towns);
   if (!Array.isArray(inAnswer)) return { problem: NO_ANSWER };
-  // where the region typed is itself the state, a town with only a longer name (Colorado Springs) is not it (c318)
-  const T = townInState([inAnswer, townAlone || []], a, names, B.region && ownState(B.region, a, names) ? [exact] : undefined);
+  // where the region typed is itself the state, a town with only a longer name (Colorado Springs) is not it (c318). Where
+  // the name typed alone was refused, a large municipality is no town in its place here either (c325)
+  const answers = [inAnswer, townAlone || []].map((list) => (B.region ? list.filter((m) => !wideMunicipality(m)) : list));
+  const T = townInState(answers, a, names, B.region && ownState(B.region, a, names) ? [exact] : undefined);
   if (!T) return notMatched();
   const address = norm(a.address || "");
   // an address just over the state border that does not itself name the town is kept (an airport, a site at the edge)

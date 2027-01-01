@@ -2,8 +2,8 @@
 // at one point: a town of exactly that name inside it is used, and with none the row is not located. B: a smaller island is
 // placed and labelled "island centre", and the note on places located from a name only lists it. The answers are Nominatim's,
 // recorded (test/fixtures/nominatim-c325.json, whose note says how they were read, and those of c230, c231, c272, c284,
-// c287, c305, c308, c318 and c324). Rows that say "made" change a recorded answer or build one. No change list is built yet
-// (c077 is not on main), so this item adds no line to src/changes.js.
+// c287, c305, c308, c318 and c324). Rows that say "made" change a recorded answer or build one. This item's line in
+// src/changes.js is "c325" (c077).
 import { readFileSync } from "node:fs";
 import { cleanAssets } from "../../src/input.js";
 import { locateAll, centreNote, NOMINATIM } from "../../src/geocode.js";
@@ -163,6 +163,28 @@ for (const column of COLUMNS) {
   await check(`made: a small lake, in the ${column} column`, cells, [33.5, -84.4, "town centre (another country)"], ["Madeton|ge", "Madeton, Georgia|"],
     { "Madeton|ge": [shrunk(lake, 0.5)], "Madeton, Georgia|": [abroad] });
 }
+
+// ---------------------------------------------------------------- A: a large island with a municipality of its own name
+// Both recorded answers hold those two matches and no other. The municipality reaches more than 15 km from its point, so it
+// is not the town of the name inside the island, and the row is not located.
+const GOEREE = larger("Goeree-Overflakkee, South Holland, Netherlands");
+for (const [name, country, cc, want] of [
+  ["Senja", "Norway", "no", larger("Senja, Norway")],
+  ["Goeree-Overflakkee", "Netherlands", "nl", GOEREE],
+]) {
+  for (const column of COLUMNS) await check(`${name}, ${country}, in the ${column} column`, { [column]: name, country }, want, [`${name}|${cc}`]);
+}
+for (const column of COLUMNS) {
+  await check(`Goeree-Overflakkee with its state, in the ${column} column`, { [column]: "Goeree-Overflakkee", state: "South Holland", country: "Netherlands" },
+    GOEREE, ["Goeree-Overflakkee|nl", "Goeree-Overflakkee, South Holland|nl"]);
+}
+const [goeree, goereeIsland] = recorded["Goeree-Overflakkee|nl"];
+const goereeRow = { city: "Goeree-Overflakkee", country: "Netherlands" };
+const goereeVillage = made("village", "Goeree-Overflakkee", 18, 51.75, 4.1, { address: { village: "Goeree-Overflakkee", state: "South Holland", country: "Netherlands", country_code: "nl" } });
+await check("made: a village of the name on the island as well as the municipality", goereeRow, [51.75, 4.1, "village centre"], ["Goeree-Overflakkee|nl"],
+  { "Goeree-Overflakkee|nl": [goeree, goereeIsland, goereeVillage] });
+await check("made: a municipality of the name that reaches under 15 km is the town", goereeRow, [51.751286, 4.13577, "town centre"], ["Goeree-Overflakkee|nl"],
+  { "Goeree-Overflakkee|nl": [shrunk(goeree, 0.5), goereeIsland] });
 
 // ---------------------------------------------------------------- B: the label and the note
 await check("made: an islet", { city: "Madeton", country: "US" }, [10, 20, ISLAND], ["Madeton|us"],
