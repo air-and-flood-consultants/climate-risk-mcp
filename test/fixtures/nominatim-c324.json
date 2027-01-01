@@ -1,0 +1,120 @@
+{
+  "_note": "Nominatim /search answers (jsonv2, addressdetails=1, limit=10, accept-language=en) read 31 Dec 2026 for c324. Data © OpenStreetMap contributors (ODbL 1.0). Key: q|countrycodes. Copied out through a page-reading tool, not saved from the wire; without place_id, licence, osm_type and osm_id. Every match the tool gave is here, in its order. The tool gave four one-match answers (Bermuda, Montserrat, Anguilla, Mauritius) and Pitcairn's as a bare object and not as a list. 'Jersey|je', 'Guernsey|gg', 'Alderney|gg', 'Malta|mt', 'Iceland|is' and 'Isle of Man|im' are in nominatim-c318.json and 'Luxembourg|lu' in nominatim-c308.json, and were not read again.",
+  "Jersey|": [
+    {"lat":"39.0848464","lon":"-90.3303344","category":"boundary","type":"administrative","place_rank":12,"importance":0.5696156914885869,"addresstype":"county","name":"Jersey County","display_name":"Jersey County, Illinois, United States","address":{"county":"Jersey County","state":"Illinois","ISO3166-2-lvl4":"US-IL","country":"United States","country_code":"us"},"boundingbox":["38.9234290","39.2625010","-90.6036228","-90.1460600"]},
+    {"lat":"49.2123066","lon":"-2.1256000","category":"place","type":"island","place_rank":17,"importance":0.48321429049130216,"addresstype":"island","name":"Jersey","display_name":"Jersey","address":{"island":"Jersey","country":"Jersey","country_code":"je"},"boundingbox":["49.1625179","49.2621288","-2.2545120","-2.0104193"]},
+    {"lat":"33.7156693","lon":"-83.7987901","category":"boundary","type":"administrative","place_rank":16,"importance":0.35614271866453184,"addresstype":"hamlet","name":"Jersey","display_name":"Jersey, Walton County, Georgia, United States","address":{"hamlet":"Jersey","county":"Walton County","state":"Georgia","ISO3166-2-lvl4":"US-GA","country":"United States","country_code":"us"},"boundingbox":["33.7103648","33.7248657","-83.8085005","-83.7910736"]},
+    {"lat":"49.2214561","lon":"-2.1358386","category":"boundary","type":"administrative","place_rank":4,"importance":0.3467116968032349,"addresstype":"country","name":"Jersey","display_name":"Jersey","address":{"country":"Jersey","country_code":"je"},"boundingbox":["48.8712030","49.4596091","-2.5605483","-1.8347000"]},
+    {"lat":"40.0757384","lon":"-74.4041622","category":"boundary","type":"administrative","place_rank":8,"importance":0.7945428500899242,"addresstype":"state","name":"New Jersey","display_name":"New Jersey, United States","address":{"state":"New Jersey","ISO3166-2-lvl4":"US-NJ","country":"United States","country_code":"us"},"boundingbox":["38.7911303","41.3572790","-75.5633860","-73.8936280"]}
+  ],
+  "Guernsey|": [
+    {"lat":"49.4622913","lon":"-2.5812023","category":"place","type":"island","place_rank":17,"importance":0.6075721284474326,"addresstype":"island","name":"Guernsey","display_name":"Guernsey","address":{"island":"Guernsey","state":"Guernsey","country":"Guernsey","country_code":"gg"},"boundingbox":["49.4155331","49.5090776","-2.6751703","-2.5018140"]},
+    {"lat":"40.0802222","lon":"-81.4859433","category":"boundary","type":"administrative","place_rank":12,"importance":0.5506183140820874,"addresstype":"county","name":"Guernsey County","display_name":"Guernsey County, Ohio, United States","address":{"county":"Guernsey County","state":"Ohio","ISO3166-2-lvl4":"US-OH","country":"United States","country_code":"us"},"boundingbox":["39.8391589","40.2224660","-81.7286249","-81.2258753"]},
+    {"lat":"41.6487605","lon":"-92.3432879","category":"boundary","type":"administrative","place_rank":16,"importance":0.4588722129971396,"addresstype":"hamlet","name":"Guernsey","display_name":"Guernsey, Lincoln Township, Poweshiek County, Iowa, United States","address":{"hamlet":"Guernsey","municipality":"Lincoln Township","county":"Poweshiek County","state":"Iowa","ISO3166-2-lvl4":"US-IA","country":"United States","country_code":"us"},"boundingbox":["41.6449767","41.6559847","-92.3535816","-92.3386106"]},
+    {"lat":"42.2694650","lon":"-104.7414720","category":"boundary","type":"administrative","place_rank":16,"importance":0.36855591270156857,"addresstype":"town","name":"Guernsey","display_name":"Guernsey, Platte County, Wyoming, 82214, United States","address":{"town":"Guernsey","county":"Platte County","state":"Wyoming","ISO3166-2-lvl4":"US-WY","postcode":"82214","country":"United States","country_code":"us"},"boundingbox":["42.2524170","42.2770350","-104.7531317","-104.7182470"]},
+    {"lat":"49.4566233","lon":"-2.5822348","category":"boundary","type":"administrative","place_rank":4,"importance":0.34670968108644235,"addresstype":"country","name":"Guernsey","display_name":"Guernsey","address":{"country":"Guernsey","country_code":"gg"},"boundingbox":["49.2198750","49.9403001","-3.0209018","-2.0502773"]},
+    {"lat":"49.4622913","lon":"-2.5812023","category":"boundary","type":"administrative","place_rank":8,"importance":0.293376347753109,"addresstype":"state","name":"Guernsey","display_name":"Guernsey","address":{"state":"Guernsey","country":"Guernsey","country_code":"gg"},"boundingbox":["49.4155331","49.5100046","-2.6761442","-2.4089659"]}
+  ],
+  "Saint Helena|sh": [
+    {"lat":"-15.9690718","lon":"-5.7129500","category":"boundary","type":"administrative","place_rank":6,"importance":0.6231683438827623,"addresstype":"state","name":"Saint Helena","display_name":"Saint Helena, Saint Helena, Ascension and Tristan da Cunha","address":{"state":"Saint Helena","ISO3166-2-lvl3":"SH-HL","country":"Saint Helena, Ascension and Tristan da Cunha","country_code":"sh"},"boundingbox":["-16.2300000","-15.7040000","-5.9973424","-5.4234153"]},
+    {"lat":"-15.9654551","lon":"-5.7025756","category":"place","type":"island","place_rank":17,"importance":0.6231683438827623,"addresstype":"island","name":"Saint Helena","display_name":"Saint Helena, STHL 1ZZ, Saint Helena, Ascension and Tristan da Cunha","address":{"island":"Saint Helena","state":"Saint Helena","ISO3166-2-lvl3":"SH-HL","postcode":"STHL 1ZZ","country":"Saint Helena, Ascension and Tristan da Cunha","country_code":"sh"},"boundingbox":["-16.0274459","-15.9038563","-5.7899604","-5.6342268"]}
+  ],
+  "Saint Helena|": [
+    {"lat":"-15.9690718","lon":"-5.7129500","category":"boundary","type":"administrative","place_rank":6,"importance":0.6231683438827623,"addresstype":"state","name":"Saint Helena","display_name":"Saint Helena, Saint Helena, Ascension and Tristan da Cunha","address":{"state":"Saint Helena","ISO3166-2-lvl3":"SH-HL","country":"Saint Helena, Ascension and Tristan da Cunha","country_code":"sh"},"boundingbox":["-16.2300000","-15.7040000","-5.9973424","-5.4234153"]},
+    {"lat":"-15.9654551","lon":"-5.7025756","category":"place","type":"island","place_rank":17,"importance":0.6231683438827623,"addresstype":"island","name":"Saint Helena","display_name":"Saint Helena, STHL 1ZZ, Saint Helena, Ascension and Tristan da Cunha","address":{"island":"Saint Helena","state":"Saint Helena","ISO3166-2-lvl3":"SH-HL","postcode":"STHL 1ZZ","country":"Saint Helena, Ascension and Tristan da Cunha","country_code":"sh"},"boundingbox":["-16.0274459","-15.9038563","-5.7899604","-5.6342268"]},
+    {"lat":"30.8080103","lon":"-90.6932182","category":"boundary","type":"administrative","place_rank":12,"importance":0.5048279320080967,"addresstype":"county","name":"Saint Helena Parish","display_name":"Saint Helena Parish, Louisiana, United States","address":{"county":"Saint Helena Parish","state":"Louisiana","ISO3166-2-lvl4":"US-LA","country":"United States","country_code":"us"},"boundingbox":["30.6493251","30.9996962","-90.9118989","-90.5657881"]},
+    {"lat":"38.5052288","lon":"-122.4700420","category":"boundary","type":"administrative","place_rank":16,"importance":0.4747084034521312,"addresstype":"town","name":"St. Helena","display_name":"St. Helena, Napa County, California, 94574, United States","address":{"town":"St. Helena","county":"Napa County","state":"California","ISO3166-2-lvl4":"US-CA","postcode":"94574","country":"United States","country_code":"us"},"boundingbox":["38.4864740","38.5591670","-122.4930270","-122.4359350"]}
+  ],
+  "St. Helena|sh": [
+    {"lat":"-15.9690718","lon":"-5.7129500","category":"boundary","type":"administrative","place_rank":6,"importance":0.6231683438827623,"addresstype":"state","name":"Saint Helena","display_name":"Saint Helena, Saint Helena, Ascension and Tristan da Cunha","address":{"state":"Saint Helena","ISO3166-2-lvl3":"SH-HL","country":"Saint Helena, Ascension and Tristan da Cunha","country_code":"sh"},"boundingbox":["-16.2300000","-15.7040000","-5.9973424","-5.4234153"]},
+    {"lat":"-15.9654551","lon":"-5.7025756","category":"place","type":"island","place_rank":17,"importance":0.6231683438827623,"addresstype":"island","name":"Saint Helena","display_name":"Saint Helena, STHL 1ZZ, Saint Helena, Ascension and Tristan da Cunha","address":{"island":"Saint Helena","state":"Saint Helena","ISO3166-2-lvl3":"SH-HL","postcode":"STHL 1ZZ","country":"Saint Helena, Ascension and Tristan da Cunha","country_code":"sh"},"boundingbox":["-16.0274459","-15.9038563","-5.7899604","-5.6342268"]}
+  ],
+  "St. Helena|": [
+    {"lat":"-15.9690718","lon":"-5.7129500","category":"boundary","type":"administrative","place_rank":6,"importance":0.6231683438827623,"addresstype":"state","name":"Saint Helena","display_name":"Saint Helena, Saint Helena, Ascension and Tristan da Cunha","address":{"state":"Saint Helena","ISO3166-2-lvl3":"SH-HL","country":"Saint Helena, Ascension and Tristan da Cunha","country_code":"sh"},"boundingbox":["-16.2300000","-15.7040000","-5.9973424","-5.4234153"]},
+    {"lat":"-15.9654551","lon":"-5.7025756","category":"place","type":"island","place_rank":17,"importance":0.6231683438827623,"addresstype":"island","name":"Saint Helena","display_name":"Saint Helena, STHL 1ZZ, Saint Helena, Ascension and Tristan da Cunha","address":{"island":"Saint Helena","state":"Saint Helena","ISO3166-2-lvl3":"SH-HL","postcode":"STHL 1ZZ","country":"Saint Helena, Ascension and Tristan da Cunha","country_code":"sh"},"boundingbox":["-16.0274459","-15.9038563","-5.7899604","-5.6342268"]},
+    {"lat":"38.5052288","lon":"-122.4700420","category":"boundary","type":"administrative","place_rank":16,"importance":0.4747084034521312,"addresstype":"town","name":"St. Helena","display_name":"St. Helena, Napa County, California, 94574, United States","address":{"town":"St. Helena","county":"Napa County","state":"California","ISO3166-2-lvl4":"US-CA","postcode":"94574","country":"United States","country_code":"us"},"boundingbox":["38.4864740","38.5591670","-122.4930270","-122.4359350"]},
+    {"lat":"30.8080103","lon":"-90.6932182","category":"boundary","type":"administrative","place_rank":12,"importance":0.5048279320080967,"addresstype":"county","name":"Saint Helena Parish","display_name":"Saint Helena Parish, Louisiana, United States","address":{"county":"Saint Helena Parish","state":"Louisiana","ISO3166-2-lvl4":"US-LA","country":"United States","country_code":"us"},"boundingbox":["30.6493251","30.9996962","-90.9118989","-90.5657881"]}
+  ],
+  "Palestine|ps": [
+    {"lat":"32.2591449","lon":"35.3015948","category":"boundary","type":"disputed","place_rank":25,"importance":0.7207328374519116,"addresstype":"disputed","name":"Palestinian Territories","display_name":"Palestinian Territories, West Bank, Palestinian Territories","address":{"disputed":"Palestinian Territories","region":"West Bank","country":"Palestinian Territories","country_code":"ps"},"boundingbox":["31.2201289","32.5490241","34.2158979","35.5404511"]},
+    {"lat":"31.5197847","lon":"35.0494777","category":"place","type":"country","place_rank":4,"importance":0.7207328374519116,"addresstype":"country","name":"Palestinian Territories","display_name":"Palestinian Territories","address":{"country":"Palestinian Territories","country_code":"ps"},"boundingbox":["24.5197847","38.5197847","28.0494777","42.0494777"]}
+  ],
+  "Palestine|": [
+    {"lat":"32.2591449","lon":"35.3015948","category":"boundary","type":"disputed","place_rank":25,"importance":0.7207328374519116,"addresstype":"disputed","name":"Palestinian Territories","display_name":"Palestinian Territories, West Bank, Palestinian Territories","address":{"disputed":"Palestinian Territories","region":"West Bank","country":"Palestinian Territories","country_code":"ps"},"boundingbox":["31.2201289","32.5490241","34.2158979","35.5404511"]},
+    {"lat":"31.5197847","lon":"35.0494777","category":"place","type":"country","place_rank":4,"importance":0.7207328374519116,"addresstype":"country","name":"Palestinian Territories","display_name":"Palestinian Territories","address":{"country":"Palestinian Territories","country_code":"ps"},"boundingbox":["24.5197847","38.5197847","28.0494777","42.0494777"]}
+  ],
+  "Dominica|dm": [
+    {"lat":"15.4113138","lon":"-61.3653618","category":"boundary","type":"administrative","place_rank":4,"importance":0.6806984692315406,"addresstype":"country","name":"Dominica","display_name":"Dominica","address":{"country":"Dominica","country_code":"dm"},"boundingbox":["15.0074207","15.7872222","-61.6869184","-61.0329895"]},
+    {"lat":"15.4238539","lon":"-61.3416513","category":"place","type":"island","place_rank":17,"importance":0.6806984692315406,"addresstype":"island","name":"Dominica","display_name":"Dominica","address":{"island":"Dominica","country":"Dominica","country_code":"dm"},"boundingbox":["15.2076318","15.6402138","-61.4801175","-61.2400927"]}
+  ],
+  "Saint Lucia|lc": [
+    {"lat":"13.8250489","lon":"-60.9750360","category":"boundary","type":"administrative","place_rank":4,"importance":0.6853146369965847,"addresstype":"country","name":"Saint Lucia","display_name":"Saint Lucia","address":{"country":"Saint Lucia","country_code":"lc"},"boundingbox":["13.5060753","14.2725000","-61.2855618","-60.6640451"]},
+    {"lat":"13.9090439","lon":"-60.9779241","category":"place","type":"island","place_rank":17,"importance":0.6853146369965847,"addresstype":"island","name":"Saint Lucia","display_name":"Saint Lucia","address":{"island":"Saint Lucia","country":"Saint Lucia","country_code":"lc"},"boundingbox":["13.7076193","14.1104265","-61.0798824","-60.8729210"]}
+  ],
+  "Saint Vincent|vc": [
+    {"lat":"13.2528786","lon":"-61.1949464","category":"place","type":"island","place_rank":17,"importance":0.5073942553065084,"addresstype":"island","name":"Saint Vincent","display_name":"Saint Vincent, Saint Patrick, Saint Vincent and the Grenadines","address":{"island":"Saint Vincent","county":"Saint Patrick","ISO3166-2-lvl6":"VC-05","country":"Saint Vincent and the Grenadines","country_code":"vc"},"boundingbox":["13.1224239","13.3831772","-61.2793834","-61.1148288"]},
+    {"lat":"12.9044700","lon":"-61.2765569","category":"boundary","type":"administrative","place_rank":4,"importance":0.6707606229281805,"addresstype":"country","name":"Saint Vincent and the Grenadines","display_name":"Saint Vincent and the Grenadines","address":{"country":"Saint Vincent and the Grenadines","country_code":"vc"},"boundingbox":["12.3983584","13.5843008","-61.6645712","-60.9087552"]}
+  ],
+  "Taiwan|tw": [
+    {"lat":"23.9739374","lon":"120.9820179","category":"boundary","type":"administrative","place_rank":4,"importance":0.8048557845543529,"addresstype":"country","name":"Taiwan","display_name":"Taiwan","address":{"country":"Taiwan","country_code":"tw"},"boundingbox":["10.3267657","26.4372222","114.2857874","122.3283000"]},
+    {"lat":"23.5982645","lon":"120.8353874","category":"place","type":"island","place_rank":17,"importance":0.7288977610875644,"addresstype":"island","name":"Taiwan","display_name":"Taiwan","address":{"island":"Taiwan","country":"Taiwan","country_code":"tw"},"boundingbox":["21.8968599","25.2996710","120.0347671","122.0070799"]}
+  ],
+  "Western Sahara|eh": [
+    {"lat":"26.0254035","lon":"-11.5795206","category":"boundary","type":"region","place_rank":25,"importance":0.06671666819256886,"addresstype":"region","name":"Northern Western Sahara","display_name":"Northern Western Sahara, Sahrawi Arab Democratic Republic","address":{"region":"Northern Western Sahara","country":"Sahrawi Arab Democratic Republic","country_code":"eh"},"boundingbox":["24.3800588","27.6704591","-14.9049068","-8.6666653"]}
+  ],
+  "Gibraltar|gi": [
+    {"lat":"36.1285933","lon":"-5.3474761","category":"boundary","type":"administrative","place_rank":4,"importance":0.7143209448442415,"addresstype":"country","name":"Gibraltar","display_name":"Gibraltar","address":{"country":"Gibraltar","country_code":"gi"},"boundingbox":["36.0587550","36.1550251","-5.3967893","-5.2766611"]},
+    {"lat":"36.1408070","lon":"-5.3541295","category":"place","type":"city","place_rank":15,"importance":0.7143209448442415,"addresstype":"city","name":"Gibraltar","display_name":"Gibraltar, GX11 1AA, Gibraltar","address":{"city":"Gibraltar","postcode":"GX11 1AA","country":"Gibraltar","country_code":"gi"},"boundingbox":["35.9808070","36.3008070","-5.5141295","-5.1941295"]}
+  ],
+  "Cyprus|cy": [
+    {"lat":"34.9823018","lon":"33.1451285","category":"boundary","type":"administrative","place_rank":4,"importance":0.7776724559750484,"addresstype":"country","name":"Cyprus","display_name":"Cyprus","address":{"country":"Cyprus","country_code":"cy"},"boundingbox":["34.4383706","35.9132520","32.0227581","34.8553182"]},
+    {"lat":"34.6090888","lon":"32.9660880","category":"boundary","type":"administrative","place_rank":4,"importance":0.6152340581007573,"addresstype":"country","name":"Akrotiri and Dhekelia","display_name":"Akrotiri and Dhekelia, Cyprus","address":{"country":"Akrotiri and Dhekelia","country_code":"cy"},"boundingbox":["34.5127716","35.1237337","32.7545141","33.9445120"]}
+  ],
+  "Lebanon|lb": [
+    {"lat":"33.8750629","lon":"35.8434090","category":"boundary","type":"administrative","place_rank":4,"importance":0.7843528838289888,"addresstype":"country","name":"Lebanon","display_name":"Lebanon","address":{"country":"Lebanon","country_code":"lb"},"boundingbox":["33.0550325","34.6921448","34.8825667","36.6250000"]}
+  ],
+  "Georgia|ge": [
+    {"lat":"41.8441368","lon":"43.8212482","category":"boundary","type":"administrative","place_rank":4,"importance":0.8029981039781748,"addresstype":"country","name":"Georgia","display_name":"Georgia","address":{"country":"Georgia","country_code":"ge"},"boundingbox":["41.0551284","43.5864294","39.8844803","46.7365373"]}
+  ],
+  "Jordan|jo": [
+    {"lat":"31.1667049","lon":"36.9416280","category":"boundary","type":"administrative","place_rank":4,"importance":0.7669283041123443,"addresstype":"country","name":"Jordan","display_name":"Jordan","address":{"country":"Jordan","country_code":"jo"},"boundingbox":["29.1834010","33.3734350","34.8844372","39.2998604"]}
+  ],
+  "Jamaica|jm": [
+    {"lat":"18.1850507","lon":"-77.3947693","category":"boundary","type":"administrative","place_rank":4,"importance":0.764944822648316,"addresstype":"country","name":"Jamaica","display_name":"Jamaica","address":{"country":"Jamaica","country_code":"jm"},"boundingbox":["16.5899443","18.7256394","-78.5782366","-75.7541143"]}
+  ],
+  "Cuba|cu": [
+    {"lat":"23.0131338","lon":"-80.8328748","category":"boundary","type":"administrative","place_rank":4,"importance":0.8010162792677684,"addresstype":"country","name":"Cuba","display_name":"Cuba","address":{"country":"Cuba","country_code":"cu"},"boundingbox":["19.6275294","23.4816972","-85.1679702","-73.9190004"]}
+  ],
+  "Barbados|bb": [
+    {"lat":"13.1500331","lon":"-59.5250305","category":"boundary","type":"administrative","place_rank":4,"importance":0.7088218758505617,"addresstype":"country","name":"Barbados","display_name":"Barbados","address":{"country":"Barbados","country_code":"bb"},"boundingbox":["12.8450000","13.5350000","-59.8562115","-59.2147175"]}
+  ],
+  "Bermuda|bm": [
+    {"lat":"32.3040273","lon":"-64.7563086","category":"boundary","type":"administrative","place_rank":4,"importance":0.6941901359423016,"addresstype":"country","name":"Bermuda","display_name":"Bermuda","address":{"country":"Bermuda","country_code":"bm"},"boundingbox":["32.0469651","32.5913693","-65.1232222","-64.4109842"]}
+  ],
+  "Montserrat|ms": [
+    {"lat":"16.7417041","lon":"-62.1916844","category":"boundary","type":"administrative","place_rank":4,"importance":0.6423110045155551,"addresstype":"country","name":"Montserrat","display_name":"Montserrat","address":{"country":"Montserrat","country_code":"ms"},"boundingbox":["16.4737398","16.8885156","-62.4502432","-61.9359751"]}
+  ],
+  "Anguilla|ai": [
+    {"lat":"18.1954947","lon":"-63.0750234","category":"boundary","type":"administrative","place_rank":4,"importance":0.6367124283366318,"addresstype":"country","name":"Anguilla","display_name":"Anguilla","address":{"country":"Anguilla","country_code":"ai"},"boundingbox":["18.0615454","18.7951194","-63.6391992","-62.7125449"]}
+  ],
+  "Nauru|nr": [
+    {"lat":"-0.5252306","lon":"166.9324426","category":"boundary","type":"administrative","place_rank":4,"importance":0.6592520408994855,"addresstype":"country","name":"Nauru","display_name":"Nauru","address":{"country":"Nauru","country_code":"nr"},"boundingbox":["-0.7526654","-0.3033259","166.7106737","167.1600334"]}
+  ],
+  "Grenada|gd": [
+    {"lat":"12.1360374","lon":"-61.6904045","category":"boundary","type":"administrative","place_rank":4,"importance":0.6876911671161774,"addresstype":"country","name":"Grenada","display_name":"Grenada","address":{"country":"Grenada","country_code":"gd"},"boundingbox":["11.7759051","12.6097247","-62.0072687","-61.2095018"]}
+  ],
+  "Niue|nu": [
+    {"lat":"-19.0536414","lon":"-169.8613410","category":"boundary","type":"administrative","place_rank":4,"importance":0.6343585995450198,"addresstype":"country","name":"Niue","display_name":"Niue","address":{"country":"Niue","country_code":"nu"},"boundingbox":["-19.3548665","-18.7534559","-170.1595029","-169.5647229"]}
+  ],
+  "Mauritius|mu": [
+    {"lat":"-20.2759451","lon":"57.5703566","category":"boundary","type":"administrative","place_rank":4,"importance":0.7215439363727381,"addresstype":"country","name":"Mauritius","display_name":"Mauritius","address":{"country":"Mauritius","country_code":"mu"},"boundingbox":["-20.7286045","-10.1352442","56.3816090","63.7158136"]}
+  ],
+  "Pitcairn|pn": [
+    {"lat":"-25.0657719","lon":"-130.1017820","category":"boundary","type":"administrative","place_rank":4,"importance":0.621103896013581,"addresstype":"country","name":"Pitcairn Islands","display_name":"Pitcairn Islands","address":{"country":"Pitcairn Islands","country_code":"pn"},"boundingbox":["-25.2802053","-23.7069813","-130.9746722","-124.5518294"]}
+  ],
+  "Alderney, Guernsey|": [
+    {"lat":"49.7168911","lon":"-2.1971694","category":"boundary","type":"administrative","place_rank":8,"importance":0.5356417958375286,"addresstype":"state","name":"Alderney","display_name":"Alderney, Guernsey","address":{"state":"Alderney","country":"Guernsey","country_code":"gg"},"boundingbox":["49.6968906","49.7377753","-2.3850214","-2.1563525"]},
+    {"lat":"49.7168911","lon":"-2.1971694","category":"place","type":"island","place_rank":17,"importance":0.5356417958375286,"addresstype":"island","name":"Alderney","display_name":"Alderney, Guernsey","address":{"island":"Alderney","state":"Alderney","country":"Guernsey","country_code":"gg"},"boundingbox":["49.7011938","49.7328279","-2.2344302","-2.1590790"]},
+    {"lat":"49.7169949","lon":"-2.1968890","category":"place","type":"state","place_rank":8,"importance":0.5356417958375286,"addresstype":"state","name":"Alderney","display_name":"Alderney, Guernsey","address":{"state":"Alderney","country":"Guernsey","country_code":"gg"},"boundingbox":["47.1169949","52.3169949","-4.7968890","0.4031110"]}
+  ]
+}

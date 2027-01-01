@@ -18,6 +18,17 @@ Documents and tests only: no score, figure or text that the tool returns changes
 - `DATA-LICENCES.md` names a second dataset of Taiwan's Architecture and Building Research Institute.
 - Tests: `test/unit/c320-documents.test.mjs`; pinned strings in the `c277` and `c312` tests follow the new words.
 
+### Fixed: Jersey with the country Jersey was placed in the United States (c324)
+
+**A few rows without coordinates move, or are placed where they were not, so their figures change.** No score, band,
+curve or tool definition changes.
+
+- Where the name typed as the town is also the country given, no place abroad is looked for. `Jersey` with the country
+  `Jersey` was put in a hamlet in Georgia, United States, and `St. Helena` with `St. Helena` in a town in California, each
+  marked "another country". Both are now placed on the island, as they are with `JE` and `SH`. `Guernsey` with `Guernsey`
+  and `Saint Helena` with `Saint Helena` were not located, and are now placed on the island too.
+- Tests: `test/unit/c324-own-name.test.mjs`.
+
 ### Documented: industrial downtime is Hazus's heavy industry row, and what that means for food, chemical and refining sites (c316)
 
 Documents and tests only: no score, figure or text that the tool returns changes.
