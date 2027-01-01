@@ -94,17 +94,17 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
    - **A name given alone** (from 30 December 2026). This is for the country names that the search was not limited to
      before 29 December 2026, such as `Georgia` or `Luxembourg` (not `France` or `Ireland`, and not two letters). There
      the text can be a town alone (the town column, or an address of one part with no digit), and the country given can
-     hold only a building, a street or another place that is not a town or district of that name. The text is then also
-     searched with no limit. This is not done where the name typed is that of the country given (`Jersey` with `Jersey`,
-     from 1 January 2027): the row is then read as it is with the country's two-letter code. Nor is it done where the
-     search in the country given finds a city, town or village, under a longer name or another spelling too
-     (Esch-sur-Alzette for `Esch`), or a district of exactly that name (the word "District" at the end of the service's
-     name does not count). The name compared is the one the service gives in English, so a district typed by its local
-     name can fail the test (`Vecrīga` is Old Riga there). A district whose name only contains the word is not enough (a
-     second change of 30 December 2026). Nor is a region found beside a building or a street, unless it has the name
-     typed, or a longer form of it, and the building or street lies outside it (the row is then not located, see below);
-     where only a region is found, the row is not located. Nor is the second search made where an island, a county or
-     another area is refused as a region, as below (`Moravia` with `Czechia`). In the second answer a city, town or
+     hold only a building, a street or another place smaller than a region that is not a town or district of that name.
+     The text is then also searched with no limit. This is not done where the name typed is that of the country given
+     (`Jersey` with `Jersey`, from 1 January 2027): the row is then read as it is with the country's two-letter code. Nor
+     is it done where the search in the country given finds a city, town or village, under a longer name or another
+     spelling too (Esch-sur-Alzette for `Esch`), or a district of exactly that name (the word "District" at the end of the
+     service's name does not count). The name compared is the one the service gives in English, so a district typed by
+     its local name can fail the test (`Vecrīga` is Old Riga there). A district whose name only contains the word is not
+     enough (a second change of 30 December 2026). Nor is a region found beside a building or a street, unless it has the
+     name typed, or a longer form of it, and the building or street lies outside it (the row is then not located, see
+     below); where only a region is found, the row is not located. Nor is the second search made where an island, a county
+     or another area is refused as a region, as below (`Moravia` with `Czechia`). In the second answer a city, town or
      village is used, or a district of exactly that name, one in the country given first, and it is checked as above; a
      road or a building in the country given does not come before it.
      Where there is none, the first match stays. So `Savannah` with `Georgia` is the American city, marked, and not a
@@ -607,9 +607,10 @@ ThinkHazard! classification.
   The test took the 12 sample assets today, on the maps that ship with the server, without the 90 m river maps (30
   December 2026; money in millions, as the sample file names no currency). The assets' own 1-in-100 figures add up to
   4.58; the list's yearly flood and cyclone damage reached once in 100 years, with each asset's years drawn
-  independently, is about 6.0. At 1 in 200 the order turns: 13.2 before rounding, against about 7.3. Independence is a
-  test case, and a few assets decide the result. The test does not show the list's real 1-in-100 loss, how these
-  assets' bad years go together, or how a sum would read on another list.
+  independently and the worst of river, coast and cyclone counted for each asset, is about 6.0. At 1 in 200 the order
+  turns: 13.2 before rounding, against about 7.3. Independence is a test case, and a few assets decide the result. The
+  test does not show the list's real 1-in-100 loss, how these assets' bad years go together, or how a sum would read on
+  another list.
 - **1-in-200 event damage (24 December 2026, c085).** The same figure at 1 in 200 years, for each asset and view, beside
   the 1-in-100. It is indicative. No other figure changes: 200 years is not added to the return periods of the expected
   annual damage.
@@ -927,8 +928,8 @@ keeps its values equal to the code.
     value, and the middle half of the claims ran from 4% to 30% (Wing et al. 2020, p. 3 and Figure 1). That is one
     country, insured homes and structural damage only, and the depth is above the floor, not above the ground. It is not
     a range to put round the engine's figure. Businesses differ too. In a postal survey after the July 2018 floods in
-    western Japan, the damage cost that businesses reported, as a share of their assets, varied widely at a similar depth
-    (Kuroda et al. 2022, p. 497).
+    western Japan, the damage cost that businesses reported, as a share of their assets other than land, varied widely at
+    a similar depth (Kuroda et al. 2022, p. 497).
   - *Adding up sites does not remove an error they share.* If a curve is too high at some depth, it is too high there
     for every site that uses it. A flood map that reads too deep across an area does the same to every site in that
     area. This is AFC's reasoning, not a tested result.
@@ -937,11 +938,12 @@ keeps its values equal to the code.
     the asset values (Jongman et al. 2012, p. 3733). One of the seven was JRC's earlier European model, of 2007, with
     curves chosen for Germany and for the United Kingdom (p. 3742); the engine uses one average for Europe. A
     sensitivity analysis of one commercial model, for the Rhine basin and for Queensland, also found the damage curve a
-    leading source of uncertainty in the yearly loss (Pianosi et al. 2026, pp. 1735, 1736, 1737 and 1739). Its authors
-    include staff of the model's developer. For the Rhine it gave the curve a wide range, which the authors say may be
-    too wide, and it leaves the list of studies behind the range to a thesis. It shifted one set of flood maps rather
-    than trying another, and it left out the uncertainty in flood protection. So AFC does not read either study as
-    showing whether the curve or the flood map matters more.
+    leading source of uncertainty in the yearly loss (Pianosi et al. 2026, pp. 1735, 1736, 1737 and 1739). It varied the
+    damage values of a chosen curve, and did not test other shapes of curve. Its authors include staff of the model's
+    developer. For the Rhine it gave the curve a wide range, which the authors say may be too wide, and it leaves the list
+    of studies behind the range to a thesis. It shifted one set of flood maps rather than trying another, and it left out
+    the uncertainty in flood protection. So AFC does not read either study as showing whether the curve or the flood map
+    matters more.
 - **Defences hold up to their standard and do nothing beyond it.** The standard is FLOPROS's for the area, not a survey of
   the site. The card's asset detail, the Excel Impacts sheet and the two flood PDFs also show the figure without
   defences. The text report, the short summary, the CSV and the portfolio PDF do not.
@@ -1444,7 +1446,13 @@ STORM winds, not from these layers.
   paper gives 18 years for 2020, and an observed 17.5 years between river floods in an average region (Sect. 3.3.1,
   p. 6173); it does not explain the difference from 22. Out of sample, the model classes 63% of damaging and 86% of
   non-damaging events correctly, but at the level of the region, which the 22 years also rests on, only 31% of impacts and
-  91% of non-impacts (12% and 88% by chance; Table 4, p. 6168), and it covers Europe only. The engine keeps FLOPROS; the
+  91% of non-impacts (12% and 88% by chance; Table 4, p. 6168), and it covers Europe only. A second study, which sets
+  simulated river floods in Europe against floods seen by satellite, names the Marne, Charente and Saône in France, the
+  Shannon and Suck in Ireland and the Severn in England as examples of protection set too high in both of the datasets it
+  tests, FLOPROS and Paprotny et al.'s (Scarpellini et al. 2026, Appendix B3.1). At one town on each river, chosen by AFC
+  and not by the paper, the engine's standard was 100 years at Worcester (Severn), 200 at Athlone (Shannon) and
+  Ballinasloe (Suck), 53 at Châlons-en-Champagne (Marne), 50 at Saintes (Charente) and 58 at Mâcon (Saône) when read on
+  31 December 2026. This does not show what the true standard is at any of them. The engine keeps FLOPROS; the
   figure without defences, shown beside the protected one, is the guard.
 - **No waves, and no subsidence today, on the coast.** The coastal maps leave out waves; today's map has no land subsidence and the future maps add modelled, not measured, subsidence.
 - **No extratropical windstorms.** Wind is tropical cyclones only (STORM and IBTrACS), so European winter storms are not covered.
@@ -1650,15 +1658,15 @@ STORM winds, not from these layers.
   the first word; "production" directly after food, beverage, drink, paper, forest product, textile, apparel, luxury
   good, automotive, electrical equipment, machinery, construction materials, oil or gas; and, as the whole text,
   "construction material" or its plural, or "oil and gas", alone or with "consumable fuels" after it. Agricultural:
-  "wineries" and "aquaculture". Data centre: "DCs" with "data" or "hosting", and "hyperscales". Office: "HQs". The placing
-  is AFC's judgement, and no constant was calibrated for these sites (for food, drink, chemical and refining sites, see
-  "Flood downtime" in section 5). A type that says only "oil and gas", or the
-  production of paper and forest products, covers sites of several kinds. Industrial is only the nearest class for most
-  of them, so give the kind of site if you know it. A plural beside a word of another class can differ from its singular:
-  "Utility office" is industrial and "Utilities office" is an office. A name that says a sector and not a kind of
-  building, such as "Transport services" or "Construction", is still screened as an office and labelled "type not
-  recognised" (c306). Since 31 December 2026, "storages" reads as "storage", and "BESSs" or "BESSes" as "BESS", in every
-  rule above, so the plural gets the class its singular gets. "Hospitalities" and "residential cares" read as
+  "wineries", "aquaculture" and, since 31 December 2026, "livestock production". Data centre: "DCs" with "data" or
+  "hosting", and "hyperscales". Office: "HQs". The placing is AFC's judgement, and no constant was calibrated for these
+  sites (for food, drink, chemical and refining sites, see "Flood downtime" in section 5). A type that says only "oil and
+  gas", or the production of paper and forest products, covers sites of several kinds. Industrial is only the nearest
+  class for most of them, so give the kind of site if you know it. A plural beside a word of another class can differ
+  from its singular: "Utility office" is industrial and "Utilities office" is an office. A name that says a sector and
+  not a kind of building, such as "Transport services" or "Construction", is still screened as an office and labelled
+  "type not recognised" (c306). Since 31 December 2026, "storages" reads as "storage", and "BESSs" or "BESSes" as "BESS",
+  in every rule above, so the plural gets the class its singular gets. "Hospitalities" and "residential cares" read as
   "hospitality" and "residential care" do. "Utility" straight before "room" is not an industrial word, so "Office with
   utility room" is an office. "Livestock production" is agricultural, by the second list. Where two words of the second
   list stand in one text, the classes are tried in the same order as the patterns: "Wineries and factories" is
@@ -1908,6 +1916,7 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - RCI (2025) Mayotte : le Sénat se saisit du projet de loi d'urgence pour la reconstruction, 3 February 2025 (read 28 December 2026). https://rci.fm/deuxiles/infos/Politique/Mayotte-le-Senat-se-saisit-du-projet-de-loi-durgence-pour-la-reconstruction.
 - Romanovska, P. et al. (2026) End-to-end attribution: From national emissions to heat-related work hours lost. *Research Square* preprint, not peer reviewed. doi:10.21203/rs.3.rs-12046368/v1. Cited for comparison in section 5; not used by the engine.
 - Sadana, T. et al. (2026) Validation of the open-source hydrodynamic model SFINCS on historical river floods at the global scale. *Hydrology and Earth System Sciences* 30, 5491-5519. doi:10.5194/hess-30-5491-2026.
+- Scarpellini, L. et al. (2026) Mapping uncertainty in flood impacts: a multi-source assessment and catalogue of simulated, remotely sensed and reported floods in Europe. *Natural Hazards and Earth System Sciences* 26, 6257-6298. doi:10.5194/nhess-26-6257-2026. Cited in section 7; not used by the engine.
 - Scott, J. H. et al. (2024) Wildfire Risk to Communities: Spatial datasets of landscape-wide wildfire risk components for the United States, 2nd edition. Forest Service Research Data Archive. doi:10.2737/RDS-2020-0016-2. Cited for comparison in section 5; not used by the engine.
 - Scussolini, P. et al. (2016) FLOPROS: an evolving global database of flood protection standards. *Natural Hazards and Earth System Sciences* 16, 1049-1061. doi:10.5194/nhess-16-1049-2016.
 - Seneviratne, S. I. et al. (2021) Weather and Climate Extreme Events in a Changing Climate. In: *Climate Change 2021: The Physical Science Basis* (IPCC AR6 WG1), Chapter 11, 1513-1766. Cambridge University Press. doi:10.1017/9781009157896.013.

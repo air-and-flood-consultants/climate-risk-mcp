@@ -34,8 +34,8 @@ const A1 = "- *One building can be far from the figure.* The JRC report describe
   "value, and the middle half of the claims ran from 4% to 30% (Wing et al. 2020, p. 3 and Figure 1). That is one " +
   "country, insured homes and structural damage only, and the depth is above the floor, not above the ground. It is not " +
   "a range to put round the engine's figure. Businesses differ too. In a postal survey after the July 2018 floods in " +
-  "western Japan, the damage cost that businesses reported, as a share of their assets, varied widely at a similar depth " +
-  "(Kuroda et al. 2022, p. 497).";
+  "western Japan, the damage cost that businesses reported, as a share of their assets other than land, varied widely at " +
+  "a similar depth (Kuroda et al. 2022, p. 497).";
 const A2 = "- *Adding up sites does not remove an error they share.* If a curve is too high at some depth, it is too high " +
   "there for every site that uses it. A flood map that reads too deep across an area does the same to every site in that " +
   "area. This is AFC's reasoning, not a tested result.";
@@ -64,8 +64,9 @@ eq([A1, A2, KURODA, entry].filter((t) => t.includes(EM_DASH)).length, 0, "c277: 
     "and to the asset values (Jongman et al. 2012, p. 3733). One of the seven was JRC's earlier European model, of 2007, " +
     "with curves chosen for Germany and for the United Kingdom (p. 3742); the engine uses one average for Europe. A " +
     "sensitivity analysis of one commercial model, for the Rhine basin and for Queensland, also found the damage curve a " +
-    "leading source of uncertainty in the yearly loss (Pianosi et al. 2026, pp. 1735, 1736, 1737 and 1739). Its authors " +
-    "include staff of the model's developer. For the Rhine it gave the curve a wide range, which the authors say may be " +
+    "leading source of uncertainty in the yearly loss (Pianosi et al. 2026, pp. 1735, 1736, 1737 and 1739). It varied the " +
+    "damage values of a chosen curve, and did not test other shapes of curve. Its authors include staff of the model's " +
+    "developer. For the Rhine it gave the curve a wide range, which the authors say may be " +
     "too wide, and it leaves the list of studies behind the range to a thesis. It shifted one set of flood maps rather " +
     "than trying another, and it left out the uncertainty in flood protection. So AFC does not read either study as " +
     "showing whether the curve or the flood map matters more.";
