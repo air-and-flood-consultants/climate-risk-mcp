@@ -114,15 +114,17 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      the text can be a town alone (the town column, or an address of one part with no digit), and the country given can
      hold only a building, a street or another place smaller than a region that is not a town or district of that name.
      The text is then also searched with no limit. This is not done where the name typed is that of the country given
-     (`Jersey` with `Jersey`, from 1 January 2027): the row is then read as it is with the country's two-letter code. Nor
+     (`Jersey` with `Jersey`, from 1 January 2027): the row is then read as it is with the country's two-letter code.
+     (Of a town cell with a comma, the part before the first comma is compared with the country's name too.) Nor
      is it done where the search in the country given finds a city, town or village, under a longer name or another
      spelling too (Esch-sur-Alzette for `Esch`), or a district of exactly that name (the word "District" at the end of the
      service's name does not count). The name compared is the one the service gives in English, so a district typed by
      its local name can fail the test (`Vecrīga` is Old Riga there). A district whose name only contains the word is not
      enough (a second change of 30 December 2026). Nor is a region found beside a building or a street, unless it has the
      name typed, or a longer form of it, and the building or street lies outside it (the row is then not located, see
-     below); where only a region is found, the row is not located. Nor is the second search made where an island, a county
-     or another area is refused as a region, as below (`Moravia` with `Czechia`). In the second answer a city, town or
+     below); where only a region is found, the row is not located. Nor is the second search made where an area found in
+     the country given is refused, as below: a region, a county, an island, or a large lake, river or mountain range
+     (`Moravia` with `Czechia`). In the second answer a city, town or
      village is used, or a district of exactly that name, one in the country given first, and it is checked as above; a
      road or a building in the country given does not come before it.
      Where there is none, the first match stays. So `Savannah` with `Georgia` is the American city, marked, and not a
@@ -139,16 +141,28 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      either where its box reaches more than 15 km from its point, to the farthest corner, and one of two things is true.
      First, the point lies in the box of a region with the name typed, or a longer form of it (`Isle of Wight`, `Orkney`,
      `Sicily`, `Hawaii`). Second, the service itself calls the match a ceremonial or traditional area or a region
-     (`Kent`, `Cheshire`, `Yorkshire`, and `Moravia` in Czechia). It is still used where the service shows a town or a
-     district of exactly the name typed there (`Ibiza`). A smaller island is placed at its point, like a town, where the
-     service holds its outline (`Jersey`, `Alderney`). 15 km is the reach the service's manual gives for its ranks 13 to
-     16 (cities, municipalities, islands) where a thing is mapped only as a point. The islands in the recorded answers
-     have rank 17, and Orkney, held as a group of islands, rank 22, so the figure is borrowed, and using it as the limit
-     is AFC's own choice. Not caught, and placed with no mark: a thing inside the region's box (`Denali`, the mountain,
-     not the borough); an island or a park for which the service gives no region of that name (`Isle of Skye`,
-     `Anglesey`, `Long Island`, `Lake District`), or gives one whose name begins with another word (`Crete`, held as
-     "Region of Crete"); and a former county that the service does not give at all, where something else of that name is
-     used (`Dyfed`). With a state column, the rule above for the town in the state still applies, with two exceptions.
+     (`Kent`, `Cheshire`, `Yorkshire`, and `Moravia` in Czechia). From January 2027 no other area that large is used
+     either: an island, a park, a lake, a river, a mountain range or a territory whose box reaches more than 15 km from
+     its point (`Isle of Skye`, `Long Island`, `Crete`, `Lake District`, `Lake Tahoe`, `River Thames`). Where the
+     service shows a city, town, village or district of exactly the name typed inside the area, that place is used,
+     however small (`Ibiza`, `Nantucket`). Otherwise the row is not located, and the message names what was found. A
+     smaller island is placed at its point, like a town, and the result says "island centre" (`Jersey`, `Alderney`).
+     Where no region of the name lies round them, some things are not refused for their size: a postal code; a census
+     outline or what the service calls a locality, as either can be a settlement (`Susitna North` and `Sutton-Alpine`
+     with `US`); a farm or a single dwelling; and an island that the service holds only as a point. The size of such an
+     island is not known, and the result says "island centre (size not known)". 15 km is the reach the service's manual
+     gives for its ranks 13 to 16 (cities, municipalities, islands) where a thing is mapped only as a point. The islands
+     in the recorded answers have rank 17, and Orkney, held as a group of islands, rank 22, so the figure is borrowed,
+     and using it as the limit is AFC's own choice. Not caught, and placed with no mark: a thing other than an island
+     that the service holds only as a point (`Denali`, the mountain, not the borough); a smaller thing of the name, such
+     as a building, a road or a station, inside the box of the region of that name; a large area that the service files
+     as land in use, because that can be one site (`Edwards Air Force Base`); a large postal code area (`0872` with
+     `Australia`), and likewise a large census outline, locality or farm; a park for which a village with a longer name
+     is used (`Yosemite`, placed at Yosemite West); a former county that the service does not give at all, where
+     something else of that name is used (`Dyfed`); and a large park, lake or river in an address with more than its
+     name, or chosen from several of its name by the state given. A large island is placed in those last two cases too
+     (`Isle of Skye, Scotland`), and the result says "island centre".
+     With a state column, the rule above for the town in the state still applies, with two exceptions.
      Where the state given is the code of the region itself (`Colorado` with `CO`), a town with a longer name, such as
      Colorado Springs, is not used. Where the name is typed in the address and no town of exactly that name is found, the
      row stays refused. The message names the first region of that name, or a longer form of it, that is in the state

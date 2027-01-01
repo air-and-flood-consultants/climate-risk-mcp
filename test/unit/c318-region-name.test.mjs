@@ -3,7 +3,9 @@
 // name with its own state's code takes no longer name, and the message names the region in the state given. C (words only):
 // two places offered under one label gain the part that differs, and a message quotes a postal code as typed. The answers are
 // Nominatim's, recorded (test/fixtures/nominatim-c318.json, whose notes say how they were read, and those of c230, c231, c272,
-// c284, c287, c305 and c308). Rows that say "made" change a recorded answer or build one.
+// c284, c287, c305 and c308). Rows that say "made" change a recorded answer or build one. Since c325 the large islands and
+// parks with no region of their name are refused too, an area with a town of its name gives way to the town, and a small
+// island is labelled "island centre"; the expected rows below say so.
 import { readFileSync } from "node:fs";
 import { cleanAssets } from "../../src/input.js";
 import { locateAll, NOMINATIM } from "../../src/geocode.js";
@@ -40,7 +42,9 @@ const run = async (cells, made) => {
 const check = async (what, cells, want, searches, made) => eq(await run(cells, made), [want, searches], `c318 ${what}`);
 
 const STREET = "street or district";
+const ISLAND = "island centre";
 const onlyRegion = (name) => `Only found as a region (${name}). Add a fuller address or coordinates.`;
+const larger = (name) => `Only found as something larger than a town (${name}). Add a fuller address or coordinates.`;
 const UK = (name) => onlyRegion(`${name}, England, United Kingdom`);
 
 // ---------------------------------------------------------------- A: every name of the spec's three tables, in the town column
@@ -77,34 +81,34 @@ for (const [name, country, want, searches] of [
   ["Durham", "UK", [54.777014, -1.57562, "city centre"], ["Durham|gb"]],
   ["Phuket", "Thailand", [7.88479, 98.38915, "city centre"], ["Phuket|th"]],
   ["Mykonos", "Greece", [37.445038, 25.325966, "town centre"], ["Mykonos|gr"]],
-  ["Capri", "Italy", [40.548843, 14.228371, STREET], ["Capri|it"]],
-  ["Texel", "Netherlands", [53.089372, 4.821347, STREET], ["Texel|nl"]],
-  ["Nantucket", "US", [41.315731, -70.009014, STREET], ["Nantucket|us"]],
+  ["Capri", "Italy", [40.548843, 14.228371, ISLAND], ["Capri|it"]],
+  ["Texel", "Netherlands", [53.089372, 4.821347, ISLAND], ["Texel|nl"]],
+  ["Nantucket", "US", [41.284441, -70.09842, "town centre"], ["Nantucket|us"]],
   ["Manhattan", "US", [40.757955, -73.985532, "town"], ["Manhattan|us"]],
   ["Bristol", "UK", [51.453802, -2.597298, "city centre"], ["Bristol|gb"]],
   ["Dundee", "UK", [56.460594, -2.97019, "city centre"], ["Dundee|gb"]],
   ["City of London", "UK", [51.515618, -0.091998, "city centre"], ["City of London|gb"]],
   ["Muskoka", "Canada", [45.150667, -79.344068, "town centre"], ["Muskoka|ca"]],
-  ["Jersey", "JE", [49.212307, -2.1256, STREET], ["Jersey|je"]],
-  ["Alderney", "GG", [49.716891, -2.197169, STREET], ["Alderney|gg"]],
-  ["Guernsey", "GG", [49.462291, -2.581202, STREET], ["Guernsey|gg"]],
-  ["Rodrigues", "Mauritius", [-19.719515, 63.417594, STREET], ["Rodrigues|mu", "Rodrigues, Mauritius|"]],
-  ["Gozo", "Malta", [36.046778, 14.258257, STREET], ["Gozo|mt", "Gozo, Malta|"]],
-  ["Ibiza", "Spain", [38.97439, 1.419746, STREET], ["Ibiza|es"]],
+  ["Jersey", "JE", [49.212307, -2.1256, ISLAND], ["Jersey|je"]],
+  ["Alderney", "GG", [49.716891, -2.197169, ISLAND], ["Alderney|gg"]],
+  ["Guernsey", "GG", [49.462291, -2.581202, ISLAND], ["Guernsey|gg"]],
+  ["Rodrigues", "Mauritius", [-19.719515, 63.417594, ISLAND], ["Rodrigues|mu", "Rodrigues, Mauritius|"]],
+  ["Gozo", "Malta", [36.046778, 14.258257, ISLAND], ["Gozo|mt", "Gozo, Malta|"]],
+  ["Ibiza", "Spain", [38.910072, 1.430454, "town centre"], ["Ibiza|es"]],
   ["Lamu", "Kenya", [-2.267496, 40.901038, "town centre"], ["Lamu|ke"]],
   ["Zanzibar", "Tanzania", [-6.166491, 39.207431, "city centre"], ["Zanzibar|tz"]],
-  // known limits, placed at one point with no mark: the service gives no region of the name, or one that begins with another
-  // word (Crete), or not the county at all (Dyfed)
-  ["Jura", "UK", [55.970679, -5.945164, STREET], ["Jura|gb"]],
-  ["Isle of Skye", "UK", [57.362994, -6.302322, STREET], ["Isle of Skye|gb"]],
-  ["Anglesey", "UK", [53.278226, -4.331919, STREET], ["Anglesey|gb"]],
-  ["Bornholm", "Denmark", [55.143122, 14.92263, STREET], ["Bornholm|dk"]],
-  ["Long Island", "US", [40.851497, -73.09943, STREET], ["Long Island|us"]],
-  ["Lake District", "UK", [54.47853, -3.065533, STREET], ["Lake District|gb"]],
-  ["Gotland", "Sweden", [57.41748, 18.536958, STREET], ["Gotland|se"]],
-  ["La Gomera", "Spain", [28.119236, -17.225747, STREET], ["La Gomera|es"]],
-  ["Crete", "Greece", [35.308495, 24.463342, STREET], ["Crete|gr"]],
-  ["Cotswolds", "UK", [51.726533, -2.088093, STREET], ["Cotswolds|gb"]],
+  // no region of the name, or one that begins with another word (Crete): refused since c325
+  ["Jura", "UK", larger("Jura, Argyll and Bute, Scotland, United Kingdom"), ["Jura|gb"]],
+  ["Isle of Skye", "UK", larger("Skye, Highland, Scotland, United Kingdom"), ["Isle of Skye|gb"]],
+  ["Anglesey", "UK", larger("Anglesey, Isle of Anglesey, Wales, United Kingdom"), ["Anglesey|gb"]],
+  ["Bornholm", "Denmark", larger("Bornholm, Region Østdanmark, Denmark"), ["Bornholm|dk"]],
+  ["Long Island", "US", larger("Long Island, New York, United States"), ["Long Island|us"]],
+  ["Lake District", "UK", larger("Lake District National Park, England, United Kingdom"), ["Lake District|gb"]],
+  ["Gotland", "Sweden", larger("Gotland, Sweden"), ["Gotland|se"]],
+  ["La Gomera", "Spain", larger("La Gomera, Santa Cruz de Tenerife, Canary Islands, Spain"), ["La Gomera|es"]],
+  ["Crete", "Greece", larger("Crete, Region of Crete, Greece"), ["Crete|gr"]],
+  ["Cotswolds", "UK", larger("The Cotswolds National Landscape, Gloucestershire, West of England, England, United Kingdom"), ["Cotswolds|gb"]],
+  // a known limit, placed at one point with no mark: the service does not give the county at all
   ["Dyfed", "UK", [51.691538, -4.12694, STREET], ["Dyfed|gb"]],
   // refused before, and the same now
   ["Var", "France", onlyRegion("Var, Provence-Alpes-Côte d'Azur, Metropolitan France, France"), ["Var|fr"]],
@@ -133,10 +137,10 @@ for (const [name, country, want, searches] of [
 const changed = (key, kind, change) => recorded[key].map((m) => (m.addresstype === kind ? change(m) : m));
 // a match with each side of its box moved towards its point, to the share `f` of its distance
 const shrunk = (m, f) => ({ ...m, boundingbox: m.boundingbox.map((v, i) => { const at = Number(i < 2 ? m.lat : m.lon); return String(at + f * (Number(v) - at)); }) });
-const wight = [50.671083, -1.332804, STREET], wightCells = { city: "Isle of Wight", country: "UK" };
+const wight = [50.671083, -1.332804, ISLAND], wightCells = { city: "Isle of Wight", country: "UK" };
 await check("made: the island's box at 0.65, reaching 13.9 km: kept", wightCells, wight, ["Isle of Wight|gb"], { "Isle of Wight|gb": changed("Isle of Wight|gb", "island", (m) => shrunk(m, 0.65)) });
 await check("made: the island's box at 0.8, reaching 17.1 km: refused", wightCells, UK("Isle of Wight"), ["Isle of Wight|gb"], { "Isle of Wight|gb": changed("Isle of Wight|gb", "island", (m) => shrunk(m, 0.8)) });
-await check("made: the county's box ten degrees north of the island's point: the point is kept", wightCells, wight, ["Isle of Wight|gb"],
+await check("made: the county's box ten degrees north of the island's point: refused for the island's size (c325)", wightCells, larger("Isle of Wight, England, United Kingdom"), ["Isle of Wight|gb"],
   { "Isle of Wight|gb": changed("Isle of Wight|gb", "county", (m) => ({ ...m, boundingbox: m.boundingbox.map((v, i) => (i < 2 ? String(Number(v) + 10) : v)) })) });
 const north = { lat: "60", lon: "-1.3", category: "boundary", type: "administrative", place_rank: 12, importance: 0.1, addresstype: "county", name: "Isle of Wight North",
   display_name: "Isle of Wight North (made)", boundingbox: ["59.9", "60.1", "-1.4", "-1.2"], address: { county: "Isle of Wight North", country: "United Kingdom", country_code: "gb" } };
@@ -145,7 +149,7 @@ await check("made: a region of a longer name first, its box elsewhere: the count
 const cheshire = [53.214103, -2.47177, STREET], cheshireCells = { city: "Cheshire", country: "UK" };
 const village = { lat: "53.22", lon: "-2.46", category: "boundary", type: "administrative", place_rank: 18, importance: 0.1, addresstype: "village", name: "Cheshire",
   display_name: "Cheshire, England, United Kingdom (made)", boundingbox: ["53.21", "53.23", "-2.47", "-2.45"], address: { village: "Cheshire", state: "England", country: "United Kingdom", country_code: "gb" } };
-await check("made: a village of the name within 30 km of the county, weighing less: the point is kept", cheshireCells, cheshire, ["Cheshire|gb"], { "Cheshire|gb": [...recorded["Cheshire|gb"], village] });
+await check("made: a village of the name within 30 km of the county, weighing less: the village (c325)", cheshireCells, [53.22, -2.46, "village centre"], ["Cheshire|gb"], { "Cheshire|gb": [...recorded["Cheshire|gb"], village] });
 await check("made: the county's boxes at a fifth, reaching 10.6 km: the point is kept", cheshireCells, cheshire, ["Cheshire|gb"], { "Cheshire|gb": recorded["Cheshire|gb"].map((m) => shrunk(m, 0.2)) });
 const kentVillage = { lat: "51.3", lon: "0.5", category: "boundary", type: "administrative", place_rank: 18, importance: 0.2, addresstype: "village", name: "Kent",
   display_name: "Kent, England, United Kingdom (made village)", boundingbox: ["51.29", "51.31", "0.49", "0.51"], address: { village: "Kent", state: "England", "ISO3166-2-lvl4": "GB-ENG", country: "United Kingdom", country_code: "gb" } };
