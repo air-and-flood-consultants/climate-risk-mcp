@@ -116,10 +116,11 @@ export const CHANGES = [
   "c318",
   "c324",
   "c077",
+  "c320",
 ];
 
 export const BUILD = CHANGES.length;
 
-// "version 2.0.0, build 111", from a result's own version and build; the release alone where the result has no build. The
+// "version 2.0.0, build 150", from a result's own version and build; the release alone where the result has no build. The
 // head of each PDF page makes the capital (report.js). The card cannot import this file and writes its own words (app.html).
 export const buildLabel = (r) => `version ${r.version}` + (r.build == null ? "" : `, build ${r.build}`);

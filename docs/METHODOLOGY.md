@@ -18,7 +18,7 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
 ### How to cite a result
 
 Give the release, the build and the date, as the result prints them. For example: Air & Flood Consultants, Climate Risk
-MCP Server, version 2.0.0, build 111, screened 3 January 2027.
+MCP Server, version 2.0.0, build 150, screened 1 June 2027.
 
 The build is the number of changes listed in `src/changes.js` since that release, so it names the state of the method
 and the code. To see which changes it includes, open the history of `src/changes.js` in the repository. The version of

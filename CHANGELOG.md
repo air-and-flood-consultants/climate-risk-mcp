@@ -3,14 +3,15 @@
 Each entry below is in the engine from the day it is merged, and reaches the hosted service with a later deploy. A
 result names the build that made it: the number of changes listed in `src/changes.js` since the release. It names the
 code, not the data tiles. To see which entries a result includes, use its build number; section 1 of the methodology says
-how. A card, report or data file with no build number was made before build numbers began.
+how. A card, text report, PDF, Excel file or CSV of the scores with no build number was made before build numbers
+began.
 
 ## Changes since 2.0.0
 
 ### Added: every result names the build that made it (c077)
 
 **No score, band, damage, downtime or money figure changes.** Some lines of the card and the downloads gain words: the
-release and the build that made the result, for example "version 2.0.0, build 111".
+release and the build that made the result, for example "version 2.0.0, build 150".
 
 - The words are added to the closing line of the CSV (and so to the ZIP's README), row 2 of the Excel Summary sheet, the
   head of each PDF page, the first line of the text report, and the card's "About these scores and impacts", which the

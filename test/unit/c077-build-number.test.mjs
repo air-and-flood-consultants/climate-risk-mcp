@@ -27,6 +27,8 @@ function faults({ ids, changelog, files, version }) {
   if (lines.some((l) => /^#+\s*\[?Unreleased\b/i.test(l))) out.push(`CHANGELOG.md: the heading "Unreleased" is back: move its entries under "${since}"`);
   const heads = lines.filter((l) => l.startsWith("## Changes since"));
   if (heads.length !== 1 || heads[0] !== since) out.push(`CHANGELOG.md needs one heading "${since}" and no other "Changes since": found ${JSON.stringify(heads)}`);
+  const first = lines.findIndex((l) => l.startsWith("## "));
+  for (const h of lines.slice(0, Math.max(first, 0)).filter((l) => l.startsWith("### "))) out.push(`"${h}" is above the first "## " heading of CHANGELOG.md: move it under "${since}"`);
   const start = lines.indexOf(since), next = lines.findIndex((l, i) => i > start && l.startsWith("## "));
   const section = start < 0 ? [] : lines.slice(start + 1, next < 0 ? lines.length : next);
   const headed = new Set();
@@ -71,6 +73,8 @@ ok(/^export const CHANGES = \[\n(  "(c\d{3,}|#\d+)",\n)*\];$/m.test(read("../../
   caught({ changelog: base.changelog.replace(since, () => `## Unreleased\n\n${since}`) }, `"Unreleased" is back`, `"Unreleased" back as a heading`);
   caught({ changelog: base.changelog.replace(since, "## Unreleased") }, `"Unreleased" is back`, `"Unreleased" in place of the heading`);
   caught({ changelog: `${base.changelog}\n${since}\n` }, "needs one heading", `two "Changes since" headings`);
+  caught({ changelog: base.changelog.replace(since, () => `### Fixed: an entry in the wrong place (c999997)\n\n${since}`) }, "is above the first",
+    `an entry above "Changes since" whose id is not listed`);
   eq(faults({ ids: [], changelog: base.changelog.replace(since, "## Changes since 9.9.9\n\n## 9.9.9"), files: real.files, version: "9.9.9" }), [],
     "c077 2: just after a release, with the list empty, nothing is wrong");
 }
