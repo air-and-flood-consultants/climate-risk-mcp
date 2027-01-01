@@ -3,6 +3,7 @@
 import { unreadNote, mixedNote } from "./sums.js";
 import { DOWNTIME_NOTE } from "./charts.js";
 import { noMoneyText } from "./hazards.js";
+import { buildLabel } from "./changes.js";
 
 const BAND_LABEL = [null, "Very low", "Low", "Medium", "High", "Very high"];
 
@@ -67,7 +68,7 @@ export const BASIS_NOTE = "Damage and disruption are expected annual figures fro
 export const SCORE_NOTE = "A score rates the hazard at the point. Damage is worked out separately: for floods, from curves for the asset's type and continent, after the protection standard; for cyclones, from modelled winds and a regional curve, where the score counts past storms. Only flooding, cyclones and wildfire have a damage figure, so a High score for heat or drought adds no damage. A High score can therefore sit beside a small damage figure, and the reverse.";
 
 // The sentences the CSV closes with (before its link); the ZIP's README (zipexport.js) says the same.
-export const csvClosing = (r) => `Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}. Scores 1 Very low to 5 Very high. The overall score is the highest hazard score, leaving out temperature rise (Warming) and sea level rise (Sea level), which are shown but not counted. ${DOWNTIME_NOTE} ${BASIS_NOTE} ${SCORE_NOTE}`;
+export const csvClosing = (r) => `Indicative physical climate risk screening by Air & Flood Consultants, ${r.checked_on}, ${buildLabel(r)}. Scores 1 Very low to 5 Very high. The overall score is the highest hazard score, leaving out temperature rise (Warming) and sea level rise (Sea level), which are shown but not counted. ${DOWNTIME_NOTE} ${BASIS_NOTE} ${SCORE_NOTE}`;
 
 export function toCsv(r, footer) {
   const { head, rows } = rowsFor(r);
@@ -177,7 +178,7 @@ export function xlsxSheets(r, footerUrl) {
   // 1. Summary
   const sum = [
     [["Physical climate risk screening", 8]],
-    [[`Air & Flood Consultants · ${r.checked_on} · ${S.assets} assets, ${S.located} located` + (S.total_value ? ` · total value ${Math.round(S.total_value).toLocaleString("en-GB")}${partly}` : ""), 10]],
+    [[`Air & Flood Consultants · ${r.checked_on} · ${S.assets} assets, ${S.located} located` + (S.total_value ? ` · total value ${Math.round(S.total_value).toLocaleString("en-GB")}${partly}` : "") + ` · ${buildLabel(r)}`, 10]],
     sumPara(BASIS_NOTE),
     ...(S.mixed ? [sumPara(mixedNote(S.mixed, S.total_value != null, located))] : []),
     ...(r.unread ? [sumPara(unreadNote(r.unread))] : []),

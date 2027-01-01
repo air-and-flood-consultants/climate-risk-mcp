@@ -3,6 +3,7 @@
 import { screenPortfolio, buildResult } from "./screen.js";
 import { reportPage } from "./tool.js";
 import { APP } from "./config.js";
+import { BUILD } from "./changes.js";
 
 export const SAMPLE_ASSETS = [
   {"ref": "P01", "name": "Canary Wharf office", "city": "London", "country": "United Kingdom", "latitude": 51.5049, "longitude": -0.0195, "type": "Office", "value": 85000000, "revenue": 4500000},
@@ -47,10 +48,11 @@ export function demoPage(full, origin) {
   return html.replace("</body>", () => `${script}</body>`);
 }
 
-// Cached at the edge for an hour, keyed on the version, so a visit costs one screening an hour at most.
+// Cached at the edge for an hour, keyed on the version and the build (c077), so a visit costs one screening an hour at most
+// and after a deploy or a rollback a new visitor gets that build's own page.
 export async function serveDemo(request, env, origin) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const key = new Request(`${origin}/demo?v=${APP.version}`);
+  const key = new Request(`${origin}/demo?v=${APP.version}&build=${BUILD}`);
   const hit = cache && (await cache.match(key));
   if (hit) return hit;
   const run = await screenPortfolio(SAMPLE_ASSETS, env, { origin });

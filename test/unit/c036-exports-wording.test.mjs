@@ -10,6 +10,7 @@ import { METHOD, screenPortfolio, buildResult } from "../../src/screen.js";
 import { Reader } from "../../src/grids.js";
 import { HORIZONS, HORIZON, LINKS, REPORT } from "../../src/config.js";
 import { BELOW_TODAY_NOTE } from "../../src/river.js";
+import { buildLabel } from "../../src/changes.js";
 import * as check from "./check.mjs";
 
 // The test runner shows only the end of the output, so this file's failures are printed again at exit.
@@ -160,7 +161,7 @@ const noValues = await screened(rows.map((r) => ({ ...r, value: "" })));
       want.push(total ? [`${Math.round((100 * amount) / total)}%`, Math.round(amount)] : ["n/a (no values)", "n/a (no values)"]);
     }
     eq([got.length, got], [19, want], `c036 ${label}: share and amount in all 19 views`);
-    eq(summary[1].cells.A, `Air & Flood Consultants · 2026-12-03 · ${subtitle}`, `c036 ${label}: the line under the title`);
+    eq(summary[1].cells.A, `Air & Flood Consultants · 2026-12-03 · ${subtitle} · ${buildLabel(result)}`, `c036 ${label}: the line under the title`);
   };
   await run("all valued", full, "12 assets, 12 located · total value 480,000,000");
   await run("part filled", partFilled, "13 assets, 12 located · total value 377,000,000 (10 of 12 located assets have a value)");

@@ -69,6 +69,8 @@ Write user-facing text in plain British English.
 - One topic a pull request, with a short description of what changes for users and why.
 - `npm run test:unit`, `npm run test:stdio` and `node scripts/docs.mjs --check` pass.
 - For data changes, the before-and-after table described above.
+- **An entry in `CHANGELOG.md`** under "Changes since", its heading ending with its id in brackets (`c123`, or `#123`
+  for a pull request from outside), and **one line in `src/changes.js`** with the same id.
 
 By contributing you agree that your contribution is licensed under the Apache License 2.0, as section 5 of the
 licence sets out.

@@ -1,6 +1,29 @@
 # Changelog
 
-## Unreleased
+Each entry below is in the engine from the day it is merged, and reaches the hosted service with a later deploy. A
+result names the build that made it: the number of changes listed in `src/changes.js` since the release. It names the
+code, not the data tiles. To see which entries a result includes, use its build number; section 1 of the methodology says
+how. A card, text report, PDF, Excel file or CSV of the scores with no build number was made before build numbers
+began.
+
+## Changes since 2.0.0
+
+### Added: every result names the build that made it (c077)
+
+**No score, band, damage, downtime or money figure changes.** Some lines of the card and the downloads gain words: the
+release and the build that made the result, for example "version 2.0.0, build 150".
+
+- The words are added to the closing line of the CSV (and so to the ZIP's README), row 2 of the Excel Summary sheet, the
+  head of each PDF page, the first line of the text report, and the card's "About these scores and impacts", which the
+  interactive report and the demo share. A script that reads one of those lines whole needs to allow for them.
+- The result gains a `build` field beside `version`: the number of changes listed in `src/changes.js` since the release.
+  The release stays 2.0.0. No tool definition changes, and the short answer the model reads is the same.
+- A long asset name in the head of a hazard PDF is now cut shorter, to leave room for the longer line beside it.
+- The demo is cached by build as well as version, so after a deploy or a rollback a new visitor gets that build's page.
+- A test holds the list in `src/changes.js` equal to the ids in the headings below. `CONTRIBUTING.md` asks each change
+  to add its line. METHODOLOGY section 1 says how to cite a result.
+- The heading "Unreleased" is now "Changes since 2.0.0", and six older headings gain the id they lacked.
+- Tests: `test/unit/c077-build-number.test.mjs`.
 
 ### Fixed: large islands, parks and lakes typed alone are no longer placed at one point (c325)
 
@@ -1558,6 +1581,11 @@ winds and explained flood maps. No sentence is reworded, and no score, figure or
 - For the 12 sample assets, the hazard PDFs with five pages fall from 72 to 24 of 108 (river and coastal flooding).
   The tightest can take 31 more lines of limits before a sixth page, against 20 before.
 
+### Documented: where a still map and the table agree (c183)
+
+Documents only. Corrected, for sea level rise, which bands a still map and the table share, in the methodology and in
+the entries of c099 and c003.
+
 ### Fixed: the text report says what the damage figures are and marks borrowed data (c162)
 
 Clients with no result card read the screening as a Markdown report. It did not say that damage is before insurance and
@@ -2392,7 +2420,7 @@ definition changes, and no library, origin or Content Security Policy entry is a
   names, the index against the table, a part that fails and the ZIP that still comes, the budget, more than 12 assets and equal names, the
   route and its two 500 cases, and the card's button, busy line, MIME type, plain sentence and the two fixes.
 
-### Changed: value at risk uses the Green Book discount rate, and shows the climate change part, the undiscounted sum and a 1-in-100 event damage
+### Changed: value at risk uses the Green Book discount rate, and shows the climate change part, the undiscounted sum and a 1-in-100 event damage (c015)
 
 Every expected annual damage, downtime, operations lost, score and band is unchanged. Present values change, because the
 discount rate changes, and new figures sit beside them.
@@ -2693,7 +2721,7 @@ and band, and every other asset class are unchanged.
   SSP5-8.5), the method text, the Excel Method sheet row and the public method page. No existing check and no pinned value
   changed. The benchmark scores expected annual damage only, so its scorecard says nothing for or against this change.
 
-### Changed: river flooding reads the JRC/CEMS 90 m maps where the Worker has them
+### Changed: river flooding reads the JRC/CEMS 90 m maps where the Worker has them (c011)
 
 River flood scores, damage and downtime read the JRC/CEMS global river flood hazard maps v2.1.2 (3 arc seconds, about
 90 m) at the asset, in place of WRI Aqueduct's 1 km maps, for all seven JRC return periods (10 to 500 years). Coastal
@@ -2741,7 +2769,7 @@ The card's flood squares stay Aqueduct 1 km, so a 90 m score can disagree with t
   a window whose masks hold 1 (set) and 255 (not set), and screening with and without the binding (Rotterdam and Dhaka).
   No existing check or pinned value changed.
 
-### Added: every hazard on the card's map (v3 maps 2)
+### Added: every hazard on the card's map (v3 maps 2, c002)
 
 No score, impact, value at risk, export, text or tool definition changes, no library is added and the card loads from no
 new domain. Cyclone tracks (c037) and the compare swipe (c045) are separate items.
@@ -2853,7 +2881,7 @@ every constant of every class are as before.
   "Data DC", "Hyperscale DC" and the in-word cases) to their class key, and one checks that "DC" is labelled
   "Office (assumed: type not recognised)". No existing check and no pinned value changed.
 
-### Changed: hospitals use the Hazus hospital flood restoration times (COM6)
+### Changed: hospitals use the Hazus hospital flood restoration times (COM6, c007)
 
 Flood downtime for hospitals rises by about 70% at shallow depth. Flood damage, every score, and every other asset type are
 unchanged. The class `key`, `label` and `hazus` tag in the result JSON change for healthcare assets (see "For API users").
@@ -2888,7 +2916,7 @@ unchanged. The class `key`, `label` and `hazus` tag in the result JSON change fo
   Method sheet rows. No pinned value changed; one check message now names the clinic COM7. The benchmark
   has no hospital and no downtime metric, so its unchanged scorecard says nothing for or against this change.
 
-### Added: a flood layer in the result card (v3 maps 1)
+### Added: a flood layer in the result card (v3 maps 1, c001)
 
 No score, impact, value at risk, export, text or tool definition changes, no library is added and the card loads from no
 new domain. The data reach the card through one new read-only Worker route.
@@ -2916,7 +2944,7 @@ new domain. The data reach the card through one new read-only Worker route.
   headers, no writes), 256 checks each of the fill colours and the popup text, placement of all 1,681 squares, the tile set,
   and that the card's scripts parse. No existing check or pinned value changed.
 
-### Changed: what the limits say about floods and wind (wording only)
+### Changed: what the limits say about floods and wind (wording only, c012)
 
 No score, band, damage, downtime, value at risk or present value changes. Only the texts that describe the method.
 
