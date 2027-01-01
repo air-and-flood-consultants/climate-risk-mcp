@@ -210,7 +210,7 @@ const COUNTY_STREETS = [["High Street", "Nottingham", "Nottinghamshire", [52.953
 for (const [address, city, state, point] of COUNTY_STREETS) {
   const row = gb(city, state, { address });
   const before = await run(stateless(row));
-  eq(before.is, [...point, "address"], `c272 ${address}, ${city} without the state`);
+  eq(before.is, [...point, address === "Iron Gate" ? "address" : "street"], `c272 ${address}, ${city} without the state`);
   await check(`${address}, ${city}, ${state} (property): kept, no mark`, row, before.is, [`${address}, ${city}|gb`, `${city}, ${state}|gb`, `${city}|gb`]);
 }
 await check("failed: the town alone, to keep a street", gb("Nottingham", "Nottinghamshire", { address: "High Street" }), NO_ANSWER,
@@ -219,13 +219,13 @@ await check("failed: the town alone, to keep a street", gb("Nottingham", "Nottin
 // found, though the town's name alone means that town; with no such match the street over the line is still not kept, as the
 // service files it and the town in the state in different first-level areas (c308)
 const overTheLine = { ...road(39.11, -94.64, "Kansas City", "Kansas", "US-KS", { importance: 0.2 }) };
-await check("a street in the state in the first answer is not passed over", us("Kansas City", "MO", { address: "1 Made Road" }), [39.1, -94.58, "address"],
+await check("a street in the state in the first answer is not passed over", us("Kansas City", "MO", { address: "1 Made Road" }), [39.1, -94.58, "street (house number not found)"],
   ["1 Made Road, Kansas City|us", "Kansas City, MO|us"], undefined, { "1 Made Road, Kansas City|us": [overTheLine, road(39.1, -94.58, "Kansas City", "Missouri", "US-MO")] });
 await check("the only street found is over the line in the twin town: the centre of the town in the state", us("Kansas City", "MO", { address: "1 Made Road" }), [39.100105, -94.578142, "city centre" + GONE],
   ["1 Made Road, Kansas City|us", "Kansas City, MO|us", "1 Made Road, Kansas City, MO|us"], undefined, { "1 Made Road, Kansas City|us": [overTheLine] });
 // known limit (made): the street found is in the state's town, but the town's name alone means a town in another state,
 // and the service gives the street no state: it is replaced by the one that the search with the state finds
-await check("known limit: a street of the lesser-known town of a name can still be replaced", us("Madeton", "KY", { address: "1 Made Road" }), [38.05, -85, "address"],
+await check("known limit: a street of the lesser-known town of a name can still be replaced", us("Madeton", "KY", { address: "1 Made Road" }), [38.05, -85, "street (house number not found)"],
   ["1 Made Road, Madeton|us", "Madeton, KY|us", "Madeton|us", "1 Made Road, Madeton, KY|us"], undefined, {
     "1 Made Road, Madeton|us": [{ ...road(38, -85, "Madeton", "", ""), display_name: "Made Road, Madeton, United States", address: { road: "Made Road", city: "Madeton", ...US } }],
     "Madeton|us": [town("Madeton", "Ohio", "US-OH", 40, -83)],
@@ -280,7 +280,7 @@ await moves("M22", us("Newport", "CA"), [33.608608, -117.872474, "town centre"],
 await check("S1", us("Newport", "KY", { code: "41099" }), [39.088947, -84.491952, "city centre" + GONE], ["41099, Newport|us", "Newport|us", "Newport, KY|us", "41099, Newport, KY|us"]);
 await check("S2", us("Portland", "OR", { code: "97223" }), [45.520247, -122.674194, "city centre" + GONE], ["97223, Portland|us", "Portland|us", "Portland, OR|us", "97223, Portland, OR|us"]);
 await check("S3", us("Portland", "OR", { address: "Southwest Washington Square Road" }), [45.449763, -122.781795, "address"], ["Southwest Washington Square Road, Portland|us", "Portland|us", "Portland, OR|us"]);
-const AVENUE = [45.481299, -122.568612, "address"];
+const AVENUE = [45.481299, -122.568612, "street (house number not found)"];
 const S4 = ["100 Main Street, Portland|us", "Portland|us", "Portland, OR|us", "100 Main Street, Portland, OR|us"];
 await check("S4, four searches with a first try that is not empty", us("Portland", "OR", { address: "100 Main Street" }), AVENUE, S4);
 await check("S5, two searches", us("Kansas City", "MO", { address: "100 Main Street" }), [...HOUSE_MO, "address"], ["100 Main Street, Kansas City|us", "Kansas City|us"]);
@@ -292,12 +292,12 @@ const S7SEARCHES = ["100 Main Street, Portland|us", "100 Main Street, Portland, 
 await check("S7", S7, AVENUE, S7SEARCHES);
 await check("S8", { code: "90210", town: "", state: "California" }, [34.093948, -118.411252, "street or district"], ["90210|", "90210, California|"]);
 await check("S9", { address: "London", town: "", region: "London", country: "UK" }, [51.507446, -0.127765, "city centre"], ["London|gb"]);
-await check("S10", { address: "Walgrove Avenue", town: "Venice", state: "CA" }, [34.000283, -118.448698, "address"], ["Walgrove Avenue, Venice|", "Venice|", "Venice, CA|"]);
+await check("S10", { address: "Walgrove Avenue", town: "Venice", state: "CA" }, [34.000283, -118.448698, "street"], ["Walgrove Avenue, Venice|", "Venice|", "Venice, CA|"]);
 {
   const made = { "1 Made Road, St. Joseph|us": [road(42.1, -86.48, "Saint Joseph", "Michigan", "US-MI")] };
   const before = await run(stateless(us("St. Joseph", "MI", { address: "1 Made Road" })), made);
   eq(before.is, [39.768606, -94.846632, "city centre" + GONE], "c272 S11 without the state: Missouri's centre");
-  await check("S11", us("St. Joseph", "MI", { address: "1 Made Road" }), [42.1, -86.48, "address"], ["1 Made Road, St. Joseph|us", "St. Joseph|us", "St. Joseph, MI|us"], undefined, made);
+  await check("S11", us("St. Joseph", "MI", { address: "1 Made Road" }), [42.1, -86.48, "street (house number not found)"], ["1 Made Road, St. Joseph|us", "St. Joseph|us", "St. Joseph, MI|us"], undefined, made);
 }
 const S12 = addressOnly("100 Main Street, Kansas City", "KS", "US");
 const S12SEARCHES = ["100 Main Street, Kansas City|us", "100 Main Street, Kansas City, KS|us"];
@@ -354,26 +354,26 @@ for (const [address, state] of [["100 Main Street, Portland, OR", "OR"], ["100 M
   const both2 = [road(43.66, -70.33, "Westbrook", "Maine", "US-ME", { importance: 0.2 }), road(45.48, -122.57, "Portland", "Oregon", "US-OR")];
   const second = address.includes(state) ? first : `${address}, ${state}|us`;
   const asked = await locate([a], { [first]: both2, [second]: both2, "Portland, Oregon|us": recorded["Portland, OR|us"] });
-  eq([got(a), asked], [[45.48, -122.57, "address"], [...new Set([first, second, `Portland, ${state}|us`])]], `c272 p: ${address}`);
+  eq([got(a), asked], [[45.48, -122.57, "street (house number not found)"], [...new Set([first, second, `Portland, ${state}|us`])]], `c272 p: ${address}`);
 }
-await check("p: York from Whitby Avenue, York", addressOnly("Whitby Avenue, York", "North Yorkshire"), [53.956384, -1.0902, "address" + MARK],
+await check("p: York from Whitby Avenue, York", addressOnly("Whitby Avenue, York", "North Yorkshire"), [53.956384, -1.0902, "street" + MARK],
   ["Whitby Avenue, York|gb", "Whitby Avenue, York, North Yorkshire|gb", "York, North Yorkshire|gb"], undefined,
   { "Whitby Avenue, York|gb": [madeAt("Whitby Avenue")], "Whitby Avenue, York, North Yorkshire|gb": [recorded["Bondgate, York|gb"][1]] });
 // the match in the state 29.9 km from the place found without it: not used
 {
   const made = { "100 Main Street, Portland|us": [road(45.25, -122.6, "Westbrook", "Maine", "US-ME")], "100 Main Street, Portland, OR|us": [road(45.25 + 29.9 / 111.195, -122.6, "Portland", "Oregon", "US-OR")] };
-  await check("S7 with the match 29.9 km from the place found", S7, [45.25, -122.6, "address" + MARK], S7SEARCHES.slice(0, 2), undefined, made);
+  await check("S7 with the match 29.9 km from the place found", S7, [45.25, -122.6, "street (house number not found)" + MARK], S7SEARCHES.slice(0, 2), undefined, made);
 }
 // an address written with no comma stays where it was, marked
-await check("no comma before the town", addressOnly("100 Main Street Portland", "OR", "US"), [43.66, -70.33, "address" + MARK],
+await check("no comma before the town", addressOnly("100 Main Street Portland", "OR", "US"), [43.66, -70.33, "street (house number not found)" + MARK],
   ["100 Main Street Portland|us", "100 Main Street Portland, OR|us"], undefined,
   { "100 Main Street Portland|us": [road(43.66, -70.33, "Portland", "Maine", "US-ME")], "100 Main Street Portland, OR|us": [road(45.48, -122.57, "Portland", "Oregon", "US-OR")] });
 // S7 with its one match in a second town within 30 km of Portland's box, which carries that town's own label: it stays in
 // Maine. It moves if the match need not be in the town that the address names.
-await check("S7 with the match in Gresham, by Portland", S7, [43.66, -70.33, "address" + MARK], S7SEARCHES.slice(0, 2), undefined,
+await check("S7 with the match in Gresham, by Portland", S7, [43.66, -70.33, "street (house number not found)" + MARK], S7SEARCHES.slice(0, 2), undefined,
   { "100 Main Street, Portland|us": [road(43.66, -70.33, "Westbrook", "Maine", "US-ME")], "100 Main Street, Portland, OR|us": [road(45.5, -122.43, "Gresham", "Oregon", "US-OR")] });
 // two places of the name in the state with a street near one of them: that street
-await check("a street near one of two places in the state", us("Newport", "VA", { address: "1 Made Road" }), [38.58, -78.6, "address"],
+await check("a street near one of two places in the state", us("Newport", "VA", { address: "1 Made Road" }), [38.58, -78.6, "street (house number not found)"],
   ["1 Made Road, Newport|us", "Newport, VA|us"], undefined,
   { "1 Made Road, Newport|us": [road(41.49, -71.31, "Newport", "Rhode Island", "US-RI", { importance: 0.2 }), road(38.58, -78.6, "Newport", "Virginia", "US-VA")] });
 // over the state border: kept within 30 km of the box of the town in the state, unless the address names the town
@@ -388,7 +388,7 @@ await check("a street near one of two places in the state", us("Newport", "VA", 
   const first = ["1 Made Road, Madeton|us", "Madeton|us", "Madeton, KY|us"], all = [...first, "1 Made Road, Madeton, KY|us"];
   const ky = [40.05, -80.05, "city centre" + GONE];
   const near = over(29.9), far = over(30.1), named = over(29.9, true);
-  await check("over the border, 29.9 km: kept and marked", row, [Math.round(near.lat * 1e6) / 1e6, -80.05, "address" + MARK], first, undefined, near.more);
+  await check("over the border, 29.9 km: kept and marked", row, [Math.round(near.lat * 1e6) / 1e6, -80.05, "street (house number not found)" + MARK], first, undefined, near.more);
   await check("over the border, 30.1 km: the town's centre", row, ky, all, undefined, far.more);
   // the match names the town, but it is in Ohio and the town in the state is in Kentucky, so it is not kept, and the town
   // is not searched alone (c308)
@@ -410,7 +410,7 @@ await check("known limit: Sutton with Kent goes to a hamlet near Dover, unmarked
 await check("known limit: Long Street, Middleton, Lancashire leaves the street found for a village", gb("Middleton", "Lancashire", { address: "Long Street" }),
   [54.02152, -2.880267, "village centre" + GONE], ["Long Street, Middleton|gb", "Middleton, Lancashire|gb", "Long Street, Middleton, Lancashire|gb"], "Lancaster");
 await check("known limit: Middleton, Lancashire alone, the same village with no mark", gb("Middleton", "Lancashire"), [54.02152, -2.880267, "village centre"], ["Middleton|gb", "Middleton, Lancashire|gb"], "Lancaster");
-await check("known limit: 31st Street, Astoria with NY stays in Oregon, marked", addressOnly("31st Street, Astoria", "NY", "US"), [46.191682, -123.81018, "address" + MARK],
+await check("known limit: 31st Street, Astoria with NY stays in Oregon, marked", addressOnly("31st Street, Astoria", "NY", "US"), [46.191682, -123.81018, "street" + MARK],
   ["31st Street, Astoria|us", "31st Street, Astoria, NY|us"], "Oregon");
 await check("known limit: Milan with MI and no country stays in Italy, unmarked", { town: "Milan", state: "MI" }, [45.464194, 9.189635, "city centre"], ["Milan|"], "Italy");
 
@@ -433,7 +433,7 @@ await check("failed: the town alone, before the state's searches", us("Portland"
 await check("four searches with an empty first try", us("Newport", "KY", { address: "12 Made Road" }), [39.088947, -84.491952, "city centre" + GONE],
   ["12 Made Road, Newport|us", "12 Made Road, Newport, US|", "Newport|us", "Newport, KY|us"], undefined,
   { "12 Made Road, Newport, US|": [{ ...road(43.65, -79.38, "Toronto", "Ontario", "CA-ON"), address: { road: "Made Road", city: "Toronto", country_code: "ca" } }] });
-await check("no town and an empty first try: no search for address, state or p, state", addressOnly("12 Made Road, Portland", "OR", "US"), [43.66, -70.33, "address" + MARK],
+await check("no town and an empty first try: no search for address, state or p, state", addressOnly("12 Made Road, Portland", "OR", "US"), [43.66, -70.33, "street (house number not found)" + MARK],
   ["12 Made Road, Portland|us", "12 Made Road, Portland, US|"], undefined, { "12 Made Road, Portland, US|": [road(43.66, -70.33, "Portland", "Maine", "US-ME")] });
 eq(most, { town: 4, none: 3 }, "c272: the most searches for one row, with a town column and without");
 

@@ -34,6 +34,8 @@
 //    district of exactly that name (c287, c305) and no region of that name that it lies outside (c308), and where no
 //    island or other area was refused as a region (c318). Nor is it searched so where the name is that of the country
 //    given (c324).
+// 8. A match on the street alone is labelled "street", or "square" for a town square, not "address". Where the address
+//    typed begins with a house number that was not found, the label says so and streetNote names the asset (c327).
 import { getJson, sleep } from "./http.js";
 import { LIMITS } from "./config.js";
 import { GRIDS } from "./grids.js";
@@ -89,7 +91,8 @@ async function nominatim(q, countrycode) {
 
 const PRECISION = (r) => {
   const rank = Number(r.place_rank || 0);
-  if (rank >= 26) return "address";
+  if (rank >= 28) return "address";
+  if (rank >= 26) return r.addresstype === "square" ? "square" : "street";   // a town square has a street's rank (c327)
   if (rank >= 17) return "street or district";
   if (rank >= 13) return "town";
   return "region";
@@ -582,6 +585,27 @@ async function inGivenState(a, B, { F, empty, alone, cc, ask, towns }) {
   return { pick: { r: T.r, precision: settlementOf(T.r) ? T.precision + NOT_THERE : `district centre${NOT_THERE}` } };
 }
 
+// ---------------------------------------------------------------- was the house number found? (c327)
+const NO_HOUSE = " (house number not found)"; // added after "street" or "square" where the house number typed was not found
+// The number an address begins with: digits, at most one letter, or two such joined ("221B", "11-15"), then a space or a
+// comma. What counts as a house number is AFC's own choice.
+const HOUSE = /^\s*(\p{Nd}+\p{L}?(?:\s*[-–/]\s*\p{Nd}+\p{L}?)?)(?=[\s,])/u;
+
+// Whether the match `r` is a street or a square and the house number that the row's address begins with was not found. A
+// number that is a word of the match's name ("8 Mile Road"), or that is or begins its postal code ("1010 Wien"), or is the
+// code written without its space ("11122" for "111 22"), is not a house number. Nor is it missed where this row's answers
+// hold it on a road or a square of the same name within SAME_PLACE_KM: a street can weigh more than a house, and so be the
+// match used. The service files a place on a square under `square`, with no road. A postal code column's cell is never
+// read as a number.
+function houseMissing(a, r, answers) {
+  if (a.postcode || ![26, 27].includes(Number(r.place_rank))) return false;
+  const n = norm(HOUSE.exec(String(a.address ?? ""))?.[1] ?? "");
+  const code = norm(r.address?.postcode || "");
+  if (!n || ` ${norm(r.name || "")} `.includes(` ${n} `) || code === n || code.startsWith(`${n} `) || squash(code) === n) return false;
+  return !answers.some((m) => norm(m.address?.house_number || "") === n && km(pointOf(m), pointOf(r)) < SAME_PLACE_KM &&
+    [m.address?.road, m.address?.square].some((s) => !!s && norm(s) === norm(r.name || "")));
+}
+
 // ---------------------------------------------------------------- is a place in another country what the row means? (c287)
 // The cases that speak for one, the list, and the three letters are AFC's own choices.
 const ABROAD = " (another country)"; // added to the precision of a place used though it is not in the country given
@@ -704,8 +728,10 @@ export async function locateAll(assets, { search = true } = {}) {
     if (result.problem) { a.problem = result.problem; continue; }
     const { r, precision } = result.pick;
     delete a.refused_point;   // placed by the address: the numbers passed over are not a refusal
+    // the words go straight after "street" or "square", before the marks for the state and the country (c327)
+    const label = houseMissing(a, r, [...made.values()].flat()) ? precision.replace(/^\w+/, (w) => w + NO_HOUSE) : precision;
     a.location = {
-      latitude: round6(Number(r.lat)), longitude: round6(Number(r.lon)), precision,
+      latitude: round6(Number(r.lat)), longitude: round6(Number(r.lon)), precision: label,
       found_as: r.display_name, country_code: (r.address?.country_code || "").toUpperCase() || null,
     };
   }
@@ -723,16 +749,29 @@ export function problemText(a) {
   return `${a.problem} ${lead}: latitude ${p.latitude}, longitude ${p.longitude}.`;
 }
 
+// The words, in a note, for the marks of a state that was not matched and of another country
+const markWords = (precision) => (precision.includes(NOT_IN_STATE) ? "; the state or region given was not matched" : "") +
+  (precision.includes(ABROAD) ? "; it is not in the country given" : "");
+// The assets a note names, at most eight: each with the place found and `why`, the words for its precision
+const listed = (assets, why) => assets.slice(0, 8).map((a) => `${a.name} (${a.location.found_as}${why(a.location.precision)})`).join("; ") +
+  (assets.length > 8 ? `; and ${assets.length - 8} more` : "");
+
 // One sentence naming the assets located at a town, city or district centre, from the name alone or because the address
 // was not found there, so the reader knows which place was used and that coastal and river flooding can differ a lot
 // across a city. "" when there are none.
 export function centreNote(assets) {
   const by = (assets || []).filter((a) => a.overall && (a.location?.precision || "").replace(ABROAD, "").replace(NOT_IN_STATE, "").replace(NOT_THERE, "").endsWith(" centre"));
   if (!by.length) return "";
-  const why = (a) => (a.location.precision.includes(NOT_THERE) ? "; its address was not found there" : "") +
-    (a.location.precision.includes(NOT_IN_STATE) ? "; the state or region given was not matched" : "") +
-    (a.location.precision.includes(ABROAD) ? "; it is not in the country given" : "");
-  const list = by.slice(0, 8).map((a) => `${a.name} (${a.location.found_as}${why(a)})`).join("; ") + (by.length > 8 ? `; and ${by.length - 8} more` : "");
+  const list = listed(by, (p) => (p.includes(NOT_THERE) ? "; its address was not found there" : "") + markWords(p));
   const places = by.some((a) => a.location.precision.startsWith("district centre")) ? "town, city or district" : "town or city";
   return `Located from a place name only, at the centre of the ${places}: ${list}. Scores are for that point; flooding in particular can differ a lot across a city, so give a street address or coordinates for each site.`;
+}
+
+// One sentence naming the assets placed on a street or a square because the house number given was not found, and asking
+// for coordinates (c327). "" when there are none.
+export function streetNote(assets) {
+  const by = (assets || []).filter((a) => a.overall && (a.location?.precision || "").includes(NO_HOUSE));
+  if (!by.length) return "";
+  const street = by.some((a) => a.location.precision.startsWith("square")) ? "street or square" : "street";
+  return `Located on the ${street} only, as the house number given was not found: ${listed(by, markWords)}. Each score is for one point on the ${street} found, which can be some way from the building; flooding in particular can differ along a street, so give coordinates for each site.`;
 }
