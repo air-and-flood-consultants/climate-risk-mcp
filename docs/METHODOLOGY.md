@@ -38,19 +38,22 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      (02108 for 02108-1234), and the place found then names the shorter code.
    - **A street, not a building** (from January 2027). Where the address service finds only the street, the result says
      "street", or "square" for a town square, and the point is one point on it, which can be some way from the
-     building: for Cowley Road in Oxford, 0.7 km from number 10. A street is a match to which the service gives rank 26
-     or 27. One of rank 28 to 30 is a house number, a building or another mapped point, such as a museum or a station,
-     and is called "address". An industrial, commercial or retail estate has a lower rank and keeps "street or
-     district". A town square has rank 26 in the service's settings, though the table in its manual puts squares at 25.
-     Where the address begins with a house number and the match is a street, the result adds "house number not found",
-     and the summary names the asset and asks for coordinates. The words are not used where the answer holds that house
-     number on a road of the same name within 30 km. A road given with no number is a right match and gets no such
-     words. A number written after the street, as in Germany or Spain, or after a unit's name, is not read, so there the
-     result says only "street". A number that is part of the road's name (`8 Mile Road`), or that is or begins the
-     postal code (`1010 Wien`), is not taken for a house number, where the service writes it the same way. A business's
-     name that begins with a number (`7 Eleven, Cowley Road`) is taken for one, so there the words can be untrue. A
-     building found on the road under another number is still called "address", and the street found can be another one
-     than was typed: read the place found.
+     building: for Cowley Road in Oxford, 0.7 km from number 10 on one reading of 1 January 2027 and 1.9 km on another.
+     The service can list the pieces of a road in another order, so the same row can be placed at another point of the
+     street on another day. A street is a match to which the service gives rank 26 or 27. One of rank 28 to 30 is a
+     house number, a building or another mapped point, such as a museum or a station, and is called "address". An
+     industrial, commercial or retail estate has a lower rank and keeps "street or district". A town square has rank 26
+     in the service's settings, though the table in its manual puts squares at 25. Where the address begins with a house
+     number and the match is a street or a square, the result adds "house number not found", and the summary names the
+     asset and asks for coordinates. The words are not used where the answer holds that house number on a road or a
+     square of the same name within 30 km. A road given with no number is a right match and gets no such words. A number
+     written after the street, as in Germany or Spain, or after a unit's name, is not read, so there the result says
+     only "street". A number that is part of the road's name (`8 Mile Road`) is not taken for a house number where the
+     service writes it the same way. Nor is one that is, or begins, the postal code of the match (`1010 Wien`), or is
+     that code written without its space (`11122` for `111 22`). A postal code typed first, where the service gives the
+     street another one, is taken for a house number, and so is the number that a business's name begins with
+     (`7 Eleven, Cowley Road`), so in both the words can be untrue. A building found on the road under another number
+     is still called "address", and the street found can be another one than was typed: read the place found.
    - **Placed at the centre of the town or district.** Otherwise the town alone is looked up, in the country the row
      gives. Where it is a city, town or village, or a district that the service calls a suburb, neighbourhood, quarter,
      subdivision or city district (Buckhead in Atlanta), its centre is used and the result says "address not found": the
@@ -110,16 +113,18 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      before 29 December 2026, such as `Georgia` or `Luxembourg` (not `France` or `Ireland`, and not two letters). There
      the text can be a town alone (the town column, or an address of one part with no digit), and the country given can
      hold only a building, a street or another place that is not a town or district of that name. The text is then also
-     searched with no limit. This is not done where the search in the country given finds a city, town or village, under
-     a longer name or another spelling too (Esch-sur-Alzette for `Esch`), or a district of exactly that name (the word
-     "District" at the end of the service's name does not count). The name compared is the one the service gives in
-     English, so a district typed by its local name can fail the test (`Vecrīga` is Old Riga there). A district whose
-     name only contains the word is not enough (a second change of 30 December 2026). Nor is a region found beside a
-     building or a street, unless it has the name typed, or a longer form of it, and the building or street lies outside
-     it (the row is then not located, see below); where only a region is found, the row is not located. Nor is it done
-     where an island, a county or another area is refused as a region, as below (`Moravia` with `Czechia`). In the second
-     answer a city, town or village is used, or a district of exactly that name, one in the country given first, and it
-     is checked as above; a road or a building in the country given does not come before it.
+     searched with no limit. This is not done where the name typed is that of the country given (`Jersey` with `Jersey`,
+     from 1 January 2027): the row is then read as it is with the country's two-letter code. Nor is it done where the
+     search in the country given finds a city, town or village, under a longer name or another spelling too
+     (Esch-sur-Alzette for `Esch`), or a district of exactly that name (the word "District" at the end of the service's
+     name does not count). The name compared is the one the service gives in English, so a district typed by its local
+     name can fail the test (`Vecrīga` is Old Riga there). A district whose name only contains the word is not enough (a
+     second change of 30 December 2026). Nor is a region found beside a building or a street, unless it has the name
+     typed, or a longer form of it, and the building or street lies outside it (the row is then not located, see below);
+     where only a region is found, the row is not located. Nor is the second search made where an island, a county or
+     another area is refused as a region, as below (`Moravia` with `Czechia`). In the second answer a city, town or
+     village is used, or a district of exactly that name, one in the country given first, and it is checked as above; a
+     road or a building in the country given does not come before it.
      Where there is none, the first match stays. So `Savannah` with `Georgia` is the American city, marked, and not a
      guest house in the country Georgia. `Riverside` with `Georgia` is not put in the neighbourhood Riverside Saguramo
      there: it is not located, because two American places of that name fit about equally well. The message then says
@@ -164,11 +169,11 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
      alone for which the search finds a city, town or village there, under a longer name too, or a district of exactly
      that name. A town there counts under any name the service holds for it, in any language: `Viru` with `Estonia` goes
      to the town Võru, not to the village of that name. A name alone that is only a building, a street, a natural
-     feature or a district with another name there, and for which no town is found abroad, stays at that first match,
-     with no mark, unless it is refused under the rule for a region's name. The same can happen with any country name the
-     search now reads. The other way round, a building or a street typed alone in the address goes to a town of that name
-     in another country, marked: `East Point` with `Georgia`, a shopping mall in Tbilisi, goes to the American city. So
-     read the place found.
+     feature or a district with another name there, and for which no town is found or looked for abroad, stays at that
+     first match, with no mark, unless it is refused under the rule for a region's name. The same can happen with any
+     country name the search now reads. The other way round, a building or a street typed alone in the address goes to a
+     town of that name in another country, marked: `East Point` with `Georgia`, a shopping mall in Tbilisi, goes to the
+     American city. So read the place found.
 
      A wrong state is followed if the town's name exists there. A county counts as wrong for a town if the address service
      does not give it for the town. That is so for an old county (Bolton with the state "Lancashire"), and for a county

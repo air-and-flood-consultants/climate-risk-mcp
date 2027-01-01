@@ -15,9 +15,23 @@
   "located from address" at a point on the road.
 - **For API users:** `precision` has the new values `street` and `square`, each with or without the marks that can
   follow it. A script that looks for `address` will no longer match these rows.
-- Not caught: a number written after the street, and a building found under another number. A business's name that
-  begins with a number (`7 Eleven, Cowley Road`) is taken for a house number.
+- Not caught: a number written after the street, and a building found under another number. A postal code typed first,
+  where the service gives the street another one, is taken for a house number, and so is the number that a business's
+  name begins with (`7 Eleven, Cowley Road`), so in both the words can be untrue.
+- A street's point can differ from one day to another, as the service can list the pieces of a road in another order.
+  This was so before and is not changed.
 - Tests: `test/unit/c327-street-label.test.mjs`. 45 expected labels in six earlier tests change.
+
+### Fixed: Jersey with the country Jersey was placed in the United States (c324)
+
+**A few rows without coordinates move, or are placed where they were not, so their figures change.** No score, band,
+curve or tool definition changes.
+
+- Where the name typed as the town is also the country given, no place abroad is looked for. `Jersey` with the country
+  `Jersey` was put in a hamlet in Georgia, United States, and `St. Helena` with `St. Helena` in a town in California, each
+  marked "another country". Both are now placed on the island, as they are with `JE` and `SH`. `Guernsey` with `Guernsey`
+  and `Saint Helena` with `Saint Helena` were not located, and are now placed on the island too.
+- Tests: `test/unit/c324-own-name.test.mjs`.
 
 ### Documented: industrial downtime is Hazus's heavy industry row, and what that means for food, chemical and refining sites (c316)
 

@@ -93,6 +93,13 @@ eq(await label("111 22 Madeville, Made Road", coded("111 22")), "street", "c327 
 eq(await label("22 Made Road", coded("111 22")), STREET, "c327 postal code: the number is only the end of the code");
 eq(await label("100 Made Road", coded("01310-100")), STREET, "c327 postal code: the number is only the suffix of the code");
 eq(await label("12 Made Road", coded("1200")), STREET, "c327 postal code: the code begins with the same digits, not the number");
+// a code typed without the space that the service writes in it (code review): the row as typed, on a made answer
+{
+  const a = row("11122 Stockholm, Vasagatan", "", "Sweden");
+  const made = street(10, 10, { name: "Vasagatan", display_name: "Vasagatan, Stockholm (made)", address: { road: "Vasagatan", postcode: "111 22", country: "Sweden", country_code: "se" } });
+  await stubbed(() => locateAll([a]), { "11122 Stockholm, Vasagatan|se": [made] });
+  eq(a.location?.precision ?? a.problem, "street", "c327 postal code: the code typed without its space");
+}
 // the name of the match
 eq(await label("12 Road", [street(10, 10, { name: "Road 12", address: { road: "Road 12", ...GB } })]), "street", "c327 name: the number is a word of the street's name");
 
@@ -103,6 +110,12 @@ eq(await label("12A Made Road", [street(), house("Made Road", "12a", north(29))]
 eq(await label("12 Made Road", [street(), house("Other Road", "12", north(1))]), STREET, "c327 held: the house is on another road");
 eq(await label("12 Made Road", [street(), house("Made Road", "14", north(1))]), STREET, "c327 held: another number on the road");
 eq(await label("12 Made Road", [street(), house("Made Road", "12", north(31))]), STREET, "c327 held: the house 31 km away");
+// a house on a square: the service gives it `square` and no `road` (code review)
+{
+  const square = street(10, 10, { category: "place", type: "square", addresstype: "square", name: "Made Square", address: { square: "Made Square", ...GB } });
+  const onIt = { ...house("Made Square", "12", north(0.1)), address: { house_number: "12", square: "Made Square", ...GB } };
+  eq(await label("12 Made Square", [square, onIt]), "square", "c327 held: the house filed on a square, with no road");
+}
 
 // ---------------------------------------------------------------- test 5: the ranks
 for (const [rank, want] of [[25, "street or district"], [26, "street"], [27, "street"], [28, "address"], [30, "address"]]) {

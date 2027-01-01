@@ -32,7 +32,8 @@
 //    This is the last step, after the state (c287). A name given alone, with a country that only searchCode reads, is also
 //    searched with no limit where the country given holds a building or a street and no city, town or village, nor a
 //    district of exactly that name (c287, c305) and no region of that name that it lies outside (c308), and where no
-//    island or other area was refused as a region (c318).
+//    island or other area was refused as a region (c318). Nor is it searched so where the name is that of the country
+//    given (c324).
 // 8. A match on the street alone is labelled "street", or "square" for a town square, not "address". Where the address
 //    typed begins with a house number that was not found, the label says so and streetNote names the asset (c327).
 import { getJson, sleep } from "./http.js";
@@ -591,16 +592,18 @@ const NO_HOUSE = " (house number not found)"; // added after "street" or "square
 const HOUSE = /^\s*(\p{Nd}+\p{L}?(?:\s*[-–/]\s*\p{Nd}+\p{L}?)?)(?=[\s,])/u;
 
 // Whether the match `r` is a street or a square and the house number that the row's address begins with was not found. A
-// number that is a word of the match's name ("8 Mile Road"), or that is or begins its postal code ("1010 Wien"), is not a
-// house number. Nor is it missed where this row's answers hold it on a road of the same name within SAME_PLACE_KM: a
-// street can weigh more than a house, and so be the match used. A postal code column's cell is never read as a number.
+// number that is a word of the match's name ("8 Mile Road"), or that is or begins its postal code ("1010 Wien"), or is the
+// code written without its space ("11122" for "111 22"), is not a house number. Nor is it missed where this row's answers
+// hold it on a road or a square of the same name within SAME_PLACE_KM: a street can weigh more than a house, and so be the
+// match used. The service files a place on a square under `square`, with no road. A postal code column's cell is never
+// read as a number.
 function houseMissing(a, r, answers) {
   if (a.postcode || ![26, 27].includes(Number(r.place_rank))) return false;
   const n = norm(HOUSE.exec(String(a.address ?? ""))?.[1] ?? "");
   const code = norm(r.address?.postcode || "");
-  if (!n || ` ${norm(r.name || "")} `.includes(` ${n} `) || code === n || code.startsWith(`${n} `)) return false;
-  return !answers.some((m) => norm(m.address?.house_number || "") === n && norm(m.address?.road || "") === norm(r.name || "") &&
-    km(pointOf(m), pointOf(r)) < SAME_PLACE_KM);
+  if (!n || ` ${norm(r.name || "")} `.includes(` ${n} `) || code === n || code.startsWith(`${n} `) || squash(code) === n) return false;
+  return !answers.some((m) => norm(m.address?.house_number || "") === n && km(pointOf(m), pointOf(r)) < SAME_PLACE_KM &&
+    [m.address?.road, m.address?.square].some((s) => !!s && norm(s) === norm(r.name || "")));
 }
 
 // ---------------------------------------------------------------- is a place in another country what the row means? (c287)
@@ -665,11 +668,13 @@ export async function locateAll(assets, { search = true } = {}) {
     // A country that only searchCode reads was once a word of the search. Limited to the country, a name given alone can
     // find a building or a street of that name ("Savannah" in Georgia). So where it finds something other than a region,
     // but no city, town or village, nor a district of that name, the second try is made too: such a place there is used,
-    // and with none the first answer stays (c287, c305).
+    // and with none the first answer stays (c287, c305). It is not made where the name is that of the country given.
     let namedHere = false;   // a name given alone was found in the country given, but as no town or district of that name
     if (!region && !emptyFirst && cc && !countryCode(a.country) && nameAlone(a, query) && raw.some((r) => PRECISION(r) !== "region")) {
       const names = aloneNames(a);
-      if (!raw.some((r) => countsAs(r, names))) {
+      // The country's own name typed as the town ("Jersey" with Jersey) is that country: no town abroad is looked for (c324)
+      const own = names.some((n) => searchCode(n) === cc);
+      if (!own && !raw.some((r) => countsAs(r, names))) {
         const more = await nominatim(q, null);
         if (!Array.isArray(more)) { a.problem = NO_ANSWER; continue; }
         made.set(`${q}|`, more);
