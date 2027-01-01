@@ -95,27 +95,27 @@ const both = (q, cc, country) => [`${q}|${cc}`, `${q}, ${country}|`];
 const MOLITOR = elsewhere("Luxembourg", "Rue de l'Institut Molitor, Luxembourg, Belgium");
 const L2983 = elsewhere("Luxembourg", "Le Luxembourg, Auvergne-Rhône-Alpes, France");
 for (const [address, country, want, searches] of [
-  ["Bonaventura Armengol 10", "Andorra", [42.507968, 1.528826, "address"], both("Bonaventura Armengol 10", "ad", "Andorra")],
+  ["Bonaventura Armengol 10", "Andorra", [42.507968, 1.528826, "street"], both("Bonaventura Armengol 10", "ad", "Andorra")],
   ["Cosley Drive", "Anguilla", NOT_FOUND, both("Cosley Drive", "ai", "Anguilla")],
   // a street name with no digit, found in the country given, also makes the second search (a name alone, below); its answer
   // holds no town or district, so the first one stays
-  ["Spry Street", "Barbados", [13.098208, -59.613207, "address"], both("Spry Street", "bb", "Barbados")],
-  ["205 Elgin Avenue", "Cayman Islands", [19.292139, -81.376903, "address"], ["205 Elgin Avenue|ky"]],                       // worked example 7
+  ["Spry Street", "Barbados", [13.098208, -59.613207, "street"], both("Spry Street", "bb", "Barbados")],
+  ["205 Elgin Avenue", "Cayman Islands", [19.292139, -81.376903, "street (house number not found)"], ["205 Elgin Avenue|ky"]],   // worked example 7
   ["Pointe Seraphine", "Saint Lucia", [14.014701, -60.995104, STREET], ["Pointe Seraphine|lc"]],
   ["K. Valdemāra iela 2A", "Latvia", NOT_FOUND, both("K. Valdemāra iela 2A", "lv", "Latvia")],
   ["1 Grigore Vieru Avenue", "Moldova", NOT_FOUND, both("1 Grigore Vieru Avenue", "md", "Moldova")],
-  ["Upper Bay Street", "Saint Vincent and the Grenadines", [13.153827, -61.225194, "address"], both("Upper Bay Street", "vc", "Saint Vincent and the Grenadines")],
-  ["8 Pasea Estate Road", "British Virgin Islands", [18.430173, -64.612177, "address"], ["8 Pasea Estate Road|vg"]],       // worked example 5
+  ["Upper Bay Street", "Saint Vincent and the Grenadines", [13.153827, -61.225194, "street"], both("Upper Bay Street", "vc", "Saint Vincent and the Grenadines")],
+  ["8 Pasea Estate Road", "British Virgin Islands", [18.430173, -64.612177, "street (house number not found)"], ["8 Pasea Estate Road|vg"]],   // worked example 5
   ["1 Zviad Gamsakhurdia Embankment", "Georgia", [41.69909, 44.806622, "address"], ["1 Zviad Gamsakhurdia Embankment|ge"]],
   ["60 King Hussein Street", "Jordan", [32.04817, 35.838199, "address"], ["60 King Hussein Street|jo"]],
-  ["Avenue Charles de Gaulle", "Chad", [12.107559, 15.072648, "address"], both("Avenue Charles de Gaulle", "td", "Chad")],
+  ["Avenue Charles de Gaulle", "Chad", [12.107559, 15.072648, "street"], both("Avenue Charles de Gaulle", "td", "Chad")],
   ["11-15 Seaton Place", "Jersey", [49.185837, -2.111736, "address"], ["11-15 Seaton Place|je"]],
   ["Masraf Lubnan Street", "Lebanon", NOT_FOUND, both("Masraf Lubnan Street", "lb", "Lebanon")],
-  ["Kennedy Avenue", "Dominica", [15.298843, -61.387955, "address"], both("Kennedy Avenue", "dm", "Dominica")],
+  ["Kennedy Avenue", "Dominica", [15.298843, -61.387955, "street"], both("Kennedy Avenue", "dm", "Dominica")],
   ["12 Boulevard du Commerce", "Guinea", NOT_FOUND, both("12 Boulevard du Commerce", "gn", "Guinea")],
   ["Rue de l'Uranium", "Niger", NOT_FOUND, both("Rue de l'Uranium", "ne", "Niger")],
   ["2 boulevard Royal", "Luxembourg", [49.614753, 6.129486, "address"], ["2 boulevard Royal|lu"]],
-  ["Donegall Square West", "Ireland", [54.596728, -5.931393, "address" + AWAY], both("Donegall Square West", "ie", "Ireland")],   // worked example 2
+  ["Donegall Square West", "Ireland", [54.596728, -5.931393, "street" + AWAY], both("Donegall Square West", "ie", "Ireland")],   // worked example 2
   ["Rue de l'Institut Molitor", "Luxembourg", MOLITOR, both("Rue de l'Institut Molitor", "lu", "Luxembourg")],               // worked example 3
   ["L-2983", "Luxembourg", L2983, both("L-2983", "lu", "Luxembourg")],                                                        // worked example 1
   ["L-6940", "Luxembourg", L2983, both("L-6940", "lu", "Luxembourg")],
@@ -274,22 +274,22 @@ await check("a heavier match elsewhere does not pass over the one in the country
 }
 
 // ---------------------------------------------------------------- test 9: beside a state column
-await check("state County Antrim", row("Donegall Square West", "", "Ireland", "County Antrim"), [54.596728, -5.931393, "address" + AWAY], both("Donegall Square West", "ie", "Ireland"));
-await check("state Dublin: both marks", row("Donegall Square West", "", "Ireland", "Dublin"), [54.596728, -5.931393, "address" + MARK + AWAY], both("Donegall Square West", "ie", "Ireland"));
+await check("state County Antrim", row("Donegall Square West", "", "Ireland", "County Antrim"), [54.596728, -5.931393, "street" + AWAY], both("Donegall Square West", "ie", "Ireland"));
+await check("state Dublin: both marks", row("Donegall Square West", "", "Ireland", "Dublin"), [54.596728, -5.931393, "street" + MARK + AWAY], both("Donegall Square West", "ie", "Ireland"));
 await check("state Luxembourg, L-2983", row("L-2983", "", "Luxembourg", "Luxembourg"), L2983, both("L-2983", "lu", "Luxembourg"));
 await check("state Luxembourg repeats the country", row("Rue de l'Institut Molitor", "", "Luxembourg", "Luxembourg"), MOLITOR, both("Rue de l'Institut Molitor", "lu", "Luxembourg"));
-await check("state Wallonia speaks for the place", row("Rue de l'Institut Molitor", "", "Luxembourg", "Wallonia"), [49.739089, 5.786621, "address" + AWAY],
+await check("state Wallonia speaks for the place", row("Rue de l'Institut Molitor", "", "Luxembourg", "Wallonia"), [49.739089, 5.786621, "street" + AWAY],
   both("Rue de l'Institut Molitor", "lu", "Luxembourg"));
-await check("state BE-WLX, a whole code", row("Rue de l'Institut Molitor", "", "Luxembourg", "BE-WLX"), [49.739089, 5.786621, "address" + AWAY],
+await check("state BE-WLX, a whole code", row("Rue de l'Institut Molitor", "", "Luxembourg", "BE-WLX"), [49.739089, 5.786621, "street" + AWAY],
   both("Rue de l'Institut Molitor", "lu", "Luxembourg"));
-await check("state GB-NIR", row("Donegall Square West", "", "Ireland", "GB-NIR"), [54.596728, -5.931393, "address" + AWAY], both("Donegall Square West", "ie", "Ireland"));
+await check("state GB-NIR", row("Donegall Square West", "", "Ireland", "GB-NIR"), [54.596728, -5.931393, "street" + AWAY], both("Donegall Square West", "ie", "Ireland"));
 await check("two letters that fit only by chance: refused", row("1 Made Road", "", "Luxembourg", "LG"), elsewhere("Luxembourg", "Made Street, Belgium"),
   ["1 Made Road|lu", "1 Made Road, Luxembourg|"], { "1 Made Road, Luxembourg|": [house("be", "Belgium", { "ISO3166-2-lvl6": "BE-LG" })] });
 {
   // the Limburg row: the town is found in the state, in the country given, and the road across the border is near it
   const road = { ...house("be", "Belgium", { road: "Made Road", village: "Elsewhere", state: "Limburg" }, 51, 5.75), category: "highway", type: "residential", addresstype: "road", place_rank: 26,
     display_name: "Made Road, Limburg, Belgium (made)" };
-  await check("Limburg: the road near the town in the state", row("Made Road", "Madeville", "Netherlands", "Limburg"), [51, 5.75, "address" + AWAY],
+  await check("Limburg: the road near the town in the state", row("Made Road", "Madeville", "Netherlands", "Limburg"), [51, 5.75, "street" + AWAY],
     ["Made Road, Madeville|nl", "Made Road, Madeville, Netherlands|", "Madeville|nl", "Madeville, Limburg|nl"],
     { "Made Road, Madeville, Netherlands|": [road], "Madeville|nl": [city("Madeville", "nl", "Netherlands", 52.6, 4.8, { state: "North Holland" })],
       "Madeville, Limburg|nl": [city("Madeville", "nl", "Netherlands", 51.09, 5.75, { state: "Limburg" })] });

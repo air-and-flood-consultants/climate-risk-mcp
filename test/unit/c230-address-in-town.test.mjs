@@ -51,7 +51,7 @@ const CHANGED = [
   // not located before, located now
   ["2903", "Providence", "US", [41.823989, -71.412834, LOST], ["2903, Providence|us", "Providence|us"], "Providence, Providence County, Rhode Island, United States"],
   ["350 Fifth Avenue", "New York", "US", [40.712728, -74.006015, LOST], ["350 Fifth Avenue, New York|us", "New York|us"], "New York, United States"],
-  ["Avinguda del Port", "Valencia", "Spain", [39.463729, -0.345341, "address"], ["Avinguda del Port, Valencia|es", "Valencia|es"]],
+  ["Avinguda del Port", "Valencia", "Spain", [39.463729, -0.345341, "street"], ["Avinguda del Port, Valencia|es", "Valencia|es"]],
   // right before and no longer located: a known limit (a shop in Tigard, given with the town Portland), and a bare code
   ["Southwest Washington Square Road", "Portland", "US", PORTLAND, ["Southwest Washington Square Road, Portland|us", "Portland|us"]],
   ["SW1A 1AA", "", "", [51.501338, -0.141795, "street or district"], ["SW1A 1AA|"]],   // located again: one country, letters and digits (c231)
@@ -61,14 +61,14 @@ const KEPT = [
   ["02108", "Boston", "US", [42.357599, -71.065915, "street or district"], ["02108, Boston|us"]],
   ["200 Washington Street", "Boston", "US", [42.346506, -71.148001, "address"], ["200 Washington Street, Boston|us"]],
   ["Bahnhofstrasse 45", "Zurich", "Switzerland", [47.371991, 8.538287, "address"], ["Bahnhofstrasse 45, Zurich|ch"]],
-  ["Upper Hill Road", "Nairobi", "Kenya", [-1.298171, 36.818351, "address"], ["Upper Hill Road, Nairobi|ke"]],
+  ["Upper Hill Road", "Nairobi", "Kenya", [-1.298171, 36.818351, "street"], ["Upper Hill Road, Nairobi|ke"]],
   ["1 Raffles Place", "Singapore", "Singapore", [1.284298, 103.851062, "address"], ["1 Raffles Place, Singapore|sg"]],
   ["25 Canada Square", "London", "UK", [51.504015, -0.017985, "address"], ["25 Canada Square, London|gb"]],
-  ["High Street, Redbourn", "St Albans", "UK", [51.799201, -0.395706, "address"], ["High Street, Redbourn, St Albans|gb"]],
+  ["High Street, Redbourn", "St Albans", "UK", [51.799201, -0.395706, "street"], ["High Street, Redbourn, St Albans|gb"]],
   ["Leninsky Prospekt", "Moscow", "RU", [55.707617, 37.586212, "address"], ["Leninsky Prospekt, Moscow|ru"]],
-  ["George Street", "Richmond", "UK", [51.460968, -0.304096, "address"], ["George Street, Richmond|gb"]],
-  ["Clarence Street", "Kingston", "UK", [51.410783, -0.302912, "address"], ["Clarence Street, Kingston|gb"]],
-  ["Ironmarket", "Newcastle", "UK", [53.011786, -2.226791, "address"], ["Ironmarket, Newcastle|gb"]],
+  ["George Street", "Richmond", "UK", [51.460968, -0.304096, "street"], ["George Street, Richmond|gb"]],
+  ["Clarence Street", "Kingston", "UK", [51.410783, -0.302912, "street"], ["Clarence Street, Kingston|gb"]],
+  ["Ironmarket", "Newcastle", "UK", [53.011786, -2.226791, "street"], ["Ironmarket, Newcastle|gb"]],
   ["Bahnhofstrasse 45, Zurich", "", "Switzerland", [47.371991, 8.538287, "address"], ["Bahnhofstrasse 45, Zurich|ch"]],
   ["Marienplatz 1", "München", "Germany", [48.137499, 11.574755, "address"], ["Marienplatz 1, München|de", "München|de"]],
   ["9336 Civic Center Drive", "Los Angeles", "US", [34.074474, -118.397682, "address"], ["9336 Civic Center Drive, Los Angeles|us", "Los Angeles|us"]],
@@ -76,7 +76,7 @@ const KEPT = [
   ["Route de Pré-Bois 29", "Geneva", "Switzerland", [46.228083, 6.104349, "address"], ["Route de Pré-Bois 29, Geneva|ch", "Geneva|ch"]],
   ["The Circle 1", "Zurich", "Switzerland", [47.451459, 8.56577, "address"], ["The Circle 1, Zurich|ch", "Zurich|ch"]],
   ["Gatwick Airport", "London", "UK", [51.168025, -0.180965, "address"], ["Gatwick Airport, London|gb", "London|gb"]],
-  ["Meiji-dori", "Tokyo", "Japan", [35.684319, 139.703854, "address"], ["Meiji-dori, Tokyo|jp", "Tokyo|jp"]],
+  ["Meiji-dori", "Tokyo", "Japan", [35.684319, 139.703854, "street"], ["Meiji-dori, Tokyo|jp", "Tokyo|jp"]],
   ["Tokyo Disneyland", "Tokyo", "Japan", [35.63833, 139.876905, "address"], ["Tokyo Disneyland, Tokyo|jp", "Tokyo|jp"]],
 ];
 const ROWS = [...CHANGED, ...KEPT];

@@ -53,6 +53,24 @@ earlier build, new results carry that earlier number.
      hyphen or a space (`LV-1010`), is searched with its letters joined on (`LV1010`) where the row gives that country,
      because the service does not always find the other forms. A shorter code that stands in the cell is used too
      (02108 for 02108-1234), and the place found then names the shorter code.
+   - **A street, not a building** (from January 2027). Where the address service finds only the street, the result says
+     "street", or "square" for a town square, and the point is one point on it, which can be some way from the
+     building: for Cowley Road in Oxford, 0.7 km from number 10 on one reading of 1 January 2027 and 1.9 km on another.
+     The service can list the pieces of a road in another order, so the same row can be placed at another point of the
+     street on another day. A street is a match to which the service gives rank 26 or 27. One of rank 28 to 30 is a
+     house number, a building or another mapped point, such as a museum or a station, and is called "address". An
+     industrial, commercial or retail estate has a lower rank and keeps "street or district". A town square has rank 26
+     in the service's settings, though the table in its manual puts squares at 25. Where the address begins with a house
+     number and the match is a street or a square, the result adds "house number not found", and the summary names the
+     asset and asks for coordinates. The words are not used where the answer holds that house number on a road or a
+     square of the same name within 30 km. A road given with no number is a right match and gets no such words. A number
+     written after the street, as in Germany or Spain, or after a unit's name, is not read, so there the result says
+     only "street". A number that is part of the road's name (`8 Mile Road`) is not taken for a house number where the
+     service writes it the same way. Nor is one that is, or begins, the postal code of the match (`1010 Wien`), or is
+     that code written without its space (`11122` for `111 22`). A postal code typed first, where the service gives the
+     street another one, is taken for a house number, and so is the number that a business's name begins with
+     (`7 Eleven, Cowley Road`), so in both the words can be untrue. A building found on the road under another number
+     is still called "address", and the street found can be another one than was typed: read the place found.
    - **Placed at the centre of the town or district.** Otherwise the town alone is looked up, in the country the row
      gives. Where it is a city, town or village, or a district that the service calls a suburb, neighbourhood, quarter,
      subdivision or city district (Buckhead in Atlanta), its centre is used and the result says "address not found": the
@@ -1921,7 +1939,8 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Murphy Oil Corporation (2007) Annual report on Form 10-K for the year ended 31 December 2006, Items 1, 1A and 7, Meraux refinery (read 31 December 2026). Cited for comparison in section 5; not used by the engine. https://www.sec.gov/Archives/edgar/data/0000717423/000119312507044355/d10k.htm.
 - New South Wales Government (2023) Iconic Lismore ice cream factory reopens, media release, 29 November 2023 (read 31 December 2026). Cited for comparison in section 5; not used by the engine. https://www.nsw.gov.au/media-releases/iconic-lismore-ice-cream-factory-reopens.
 - NOAA National Centers for Environmental Information (2021) U.S. Annual/Seasonal Climate Normals (1991-2020). doi:10.25921/4ek7-fk11.
-- Nominatim manual, "Place Ranking" (read 31 December 2026). https://nominatim.org/release-docs/latest/customize/Ranking/. The 15 km of section 2.
+- Nominatim manual, "Place Ranking" (read 31 December 2026 and 1 January 2027). https://nominatim.org/release-docs/latest/customize/Ranking/. The 15 km and the ranks of streets and house numbers in section 2.
+- Nominatim, `settings/address-levels.json` (master branch, read 1 January 2027). https://github.com/osm-search/Nominatim/blob/master/settings/address-levels.json. The ranks of a town square and of an estate in section 2.
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
 - Parsons, K. (2013) Occupational health impacts of climate change: current and future ISO standards for the assessment of heat stress. *Industrial Health* 51, 86-100. doi:10.2486/indhealth.2012-0165.
 - Parsons, L. A. et al. (2021) Increased labor losses and decreased adaptation potential in a warmer world. *Nature Communications* 12, 7286. doi:10.1038/s41467-021-27328-y.

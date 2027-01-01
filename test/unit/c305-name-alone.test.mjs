@@ -104,7 +104,7 @@ await check("made: the second search fails", row("", "Riverside", "Georgia"), NO
 // a region beside a street no longer stops the second search
 {
   const cut = { "Viru|ee": recorded["Viru|ee"].filter((r) => r.addresstype !== "town" && r.addresstype !== "hamlet") };
-  const street = [59.378338, 28.199777, "address"];
+  const street = [59.378338, 28.199777, "street"];
   await check("made: Viru as counties and a street, no town abroad", row("", "Viru", "Estonia"), street, both("Viru", "ee", "Estonia"), cut);
   const town = { lat: "60.5", lon: "25", category: "boundary", type: "administrative", place_rank: 16, importance: 0.5, addresstype: "town", name: "Viru",
     display_name: "Viru, Finland (made)", address: { town: "Viru", country: "Finland", country_code: "fi" } };
@@ -120,7 +120,7 @@ await check("Mount Lebanon, Lebanon: only found as a region", row("", "Mount Leb
 {
   const suburb = (name, cc, country, lat, lon, more = {}) => ({ lat: String(lat), lon: String(lon), category: "place", type: "suburb", addresstype: "suburb", place_rank: 19, importance: 0.3,
     name, display_name: `${name}, ${country} (made)`, address: { suburb: name, ...more, country, country_code: cc } });
-  await check("made: a district abroad with a longer name is not taken", row("", "Rome", "Georgia"), [41.704663, 44.803143, "address"], both("Rome", "ge", "Georgia"),
+  await check("made: a district abroad with a longer name is not taken", row("", "Rome", "Georgia"), [41.704663, 44.803143, "street"], both("Rome", "ge", "Georgia"),
     { "Rome, Georgia|": [suburb("Rome Heights", "us", "United States", 34, -85, { "ISO3166-2-lvl4": "US-GA" })] });
   await check('made: "Chugureti District" is Chugureti', row("", "Chugureti", "Georgia"), [41.7, 44.8, STREET], ["Chugureti|ge"],
     { "Chugureti|ge": [suburb("Chugureti District", "ge", "Georgia", 41.7, 44.8)] });

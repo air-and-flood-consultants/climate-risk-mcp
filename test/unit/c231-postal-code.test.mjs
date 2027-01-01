@@ -193,7 +193,7 @@ await check(cleanAssets([{ address: "1 Nosuch Street", city: "Buckhead", country
 
 // K9: known only as a region
 await check(main("Tokyo", "Japan"), TOKYO, ["Tokyo|jp"], "K9 main");
-await check(column("Tokyo", "Japan", "Street 1", "Meiji-dori"), [35.684319, 139.703854, "address"], ["Meiji-dori, Tokyo|jp", "Tokyo|jp"], "K9 found");
+await check(column("Tokyo", "Japan", "Street 1", "Meiji-dori"), [35.684319, 139.703854, "street"], ["Meiji-dori, Tokyo|jp", "Tokyo|jp"], "K9 found");
 await street("Tokyo", "Japan", TOKYO, ["1 Nosuch Street, Tokyo|jp", "1 Nosuch Street, Tokyo, Japan|", "Tokyo|jp"], "K9");
 
 // K10, K11: a county, an airport. Not located when not found (loss 1)
@@ -216,13 +216,13 @@ await check(column("Portland", "US", "Postal code", "97223"), PORTLAND, ["97223,
   const b = column("Richmond", "UK", "Street 1", "1 Nosuch Street");
   eq([await locate([b]), got(b)], [["1 Nosuch Street, Richmond|gb", "1 Nosuch Street, Richmond, UK|", "Richmond|gb"], a.problem], "c231 K12 not found, Richmond: the same message");
 }
-await check(column("Richmond", "UK", "Street 1", "George Street"), [51.460968, -0.304096, "address"], ["George Street, Richmond|gb"], "K12 found, George Street");
+await check(column("Richmond", "UK", "Street 1", "George Street"), [51.460968, -0.304096, "street"], ["George Street, Richmond|gb"], "K12 found, George Street");
 
 // K13: several of the name, one heaviest
 await check(main("Newport", "US"), RHODE, ["Newport|us"], "K13 main");
 await check(column("Newport", "US", "Postal code", "41071"), [39.083671, -84.49377, "street or district", "41071, Newport, Campbell County, Kentucky, United States"], ["41071, Newport|us"], "K13 found, 41071 (worked example 3)");
 await check(column("Newport", "US", "Postal code", "41099"), marked(RHODE), ["41099, Newport|us", "Newport|us"], "K13 not found, 41099");
-await check(column("Newport", "US", "Street 1", "1 Made Road"), [36, -83.2, "address"], ["1 Made Road, Newport|us"], "K13 loss 3: a road in Newport, Tennessee alone",
+await check(column("Newport", "US", "Street 1", "1 Made Road"), [36, -83.2, "street (house number not found)"], ["1 Made Road, Newport|us"], "K13 loss 3: a road in Newport, Tennessee alone",
   { "1 Made Road, Newport|us": [road(36, -83.2, { city: "Newport", state: "Tennessee", country_code: "us" })] });
 {
   const two = [road(43.4, -72.2, { city: "Newport", state: "New Hampshire", country: "United States", country_code: "us" }, { name: "Jefferson Avenue" }),
@@ -279,7 +279,7 @@ await unfiltered("Houston", "TX", HOUSTON, "Houston, TX|", "K20");
 await found("Hong Kong", "Hong Kong", "1 Made Street, Hong Kong|", "Hong Kong", "city", "K18");
 await found("Saint-Denis", "RE", "1 Made Street, Saint-Denis, RE|", "Saint-Denis", "city", "K18 Saint-Denis");
 await found("Houston", "TX", "1 Made Street, Houston, TX|", "Houston", "city", "K20");
-const MATHESON = [22.278519, 114.182837, "address", "Matheson Street, Lee Gardens Hill, Morrison Hill, Wan Chai District, Hong Kong Island, Hong Kong, China"];
+const MATHESON = [22.278519, 114.182837, "street (house number not found)", "Matheson Street, Lee Gardens Hill, Morrison Hill, Wan Chai District, Hong Kong Island, Hong Kong, China"];
 const WITH = ["1 Matheson Street, Causeway Bay, Hong Kong|", "Causeway Bay, Hong Kong|"];
 await check(column("Causeway Bay", "Hong Kong", "Street 1", "1 Matheson Street"), MATHESON, WITH, "K19 found");
 await check(cleanAssets([{ address: "1 Matheson Street", city: "Causeway Bay", country: "Hong Kong" }]).assets[0], MATHESON, WITH, "A9 (worked example 9)");
@@ -302,7 +302,7 @@ await check(typed("100 Main Street", "Buckhead", "US"), marked(BUCKHEAD), ["100 
 await check(typed("SW1A 1AA"), SW1A, ["SW1A 1AA|"], "A6");
 const CA = ["1 Made Road, Richmond|ca", "1 Made Road, Richmond, CA|", "Richmond|ca"];
 await check(typed("1 Made Road", "Richmond", "CA"), marked(BC), CA, "A7", { "1 Made Road, Richmond, CA|": [road(40, -90, { city: "Elsewhere", country_code: "us" })] });
-await check(typed("1 Made Road", "Richmond", "CA"), [37.94, -122.35, "address (another country)"], CA.slice(0, 2), "loss 3: a road in Richmond, California",
+await check(typed("1 Made Road", "Richmond", "CA"), [37.94, -122.35, "street (house number not found) (another country)"], CA.slice(0, 2), "loss 3: a road in Richmond, California",
   { "1 Made Road, Richmond, CA|": [road(37.94, -122.35, { city: "Richmond", state: "California", country_code: "us" })] });
 await check(typed("1 Made Street", "Belfast", "Ireland"), NOT_FOUND, ["1 Made Street, Belfast|ie", "1 Made Street, Belfast, Ireland|", "Belfast|ie"], "A8 (loss 4)",
   { "1 Made Street, Belfast, Ireland|": [house(54.6, -5.93, { city: "Elsewhere" })] });

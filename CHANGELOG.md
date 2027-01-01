@@ -25,6 +25,24 @@ release and the build that made the result, for example "version 2.0.0, build 15
 - The heading "Unreleased" is now "Changes since 2.0.0", and six older headings gain the id they lacked.
 - Tests: `test/unit/c077-build-number.test.mjs`.
 
+### Fixed: a match on the street alone was called "address" (c327)
+
+**No point, score, figure or tool definition changes. The words in "Located from" do.**
+
+- Where the address service finds only the street, the result now says "street" (or "square" for a town square), not
+  "address". A street is a match to which the service gives rank 26 or 27. One of rank 28 to 30 is a house number, a
+  building or another mapped point, such as a museum or a station, and is still called "address". An industrial,
+  commercial or retail estate has a lower rank and keeps "street or district".
+- Where the address begins with a house number that was not found, the label adds "(house number not found)", and the
+  summary names the asset and asks for coordinates. `9999 Cowley Road`, Oxford, a number that does not exist, was
+  "located from address" at a point on the road.
+- **For API users:** `precision` has the new values `street` and `square`, each with or without the marks that can
+  follow it. A script that looks for `address` will no longer match these rows.
+- Not caught: a number written after the street, and a building found under another number. A postal code typed first,
+  where the service gives the street another one, is taken for a house number, and so is the number that a business's
+  name begins with (`7 Eleven, Cowley Road`), so in both the words can be untrue.
+- Tests: `test/unit/c327-street-label.test.mjs`. 45 expected labels in six earlier tests change.
+
 ### Documented: small corrections to the changelog and the methodology, and a second study on river protection in Europe (c320)
 
 Documents and tests only: no score, figure or text that the tool returns changes.
