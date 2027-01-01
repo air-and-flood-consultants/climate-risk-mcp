@@ -11,6 +11,7 @@ import { mapWindow, mapFrame, basemapFor, hazardMapDraw } from "./maprender.js";
 import { BASIS_NOTE, SCORE_NOTE } from "./exports.js";
 import { unreadNote, mixedNote } from "./sums.js";
 import { jumpLine, jumpCount, LEFT_OPENING, BELOW_TODAY_NOTE } from "./river.js";
+import { buildLabel } from "./changes.js";
 
 const hex = (h) => { const n = parseInt(h.replace("#", ""), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 const C = { blue: hex("#357CA2"), blueDark: hex("#2B6585"), blueLight: hex("#ABC9DE"), stripe: hex("#E6EDF4"), line: hex("#D9E3EB"),
@@ -49,7 +50,18 @@ export async function makeDoc({ result: r, reportId, info }) {
   };
   const fit = (t, f, size, width) => { let s = clean(t); if (f.widthOfTextAtSize(s, size) <= width) return s; while (s.length > 1 && f.widthOfTextAtSize(s + "...", size) > width) s = s.slice(0, -1); return s + "..."; };
 
-  const d = { pdf, font, bold, clean, wrap, fit, page: undefined, y: undefined, pages: [], titles: [], cont: info.title + " (continued)" };
+  // The head's right-hand text, on every page: the date, the build that made the result (c077) and the reference. A title
+  // starts 34 points in, beside the logo; cut by fitTitle it stops short of this text by the gap it keeps from the logo.
+  const release = buildLabel(r);
+  const right = [ukDate(r.checked_on), release[0].toUpperCase() + release.slice(1), ...(reportId ? [`Ref ${reportId.slice(0, 8).toUpperCase()}`] : [])].join("  ·  ");
+  const rightWidth = font.widthOfTextAtSize(clean(right), 8);
+  const titleRoom = W - 34 - rightWidth - 8;
+  // A title is measured a character at a time: drawText sets the letters without the kerning that widthOfTextAtSize counts for
+  // a whole string, so the drawn title can be wider than that figure says.
+  const across = (s, f, size) => [...s].reduce((t, ch) => t + f.widthOfTextAtSize(ch, size), 0);
+  const fitTitle = (t, f, size) => { let s = clean(t); if (across(s, f, size) <= titleRoom) return s; while (s.length > 1 && across(s + "...", f, size) > titleRoom) s = s.slice(0, -1); return s + "..."; };
+
+  const d = { pdf, font, bold, clean, wrap, fit, fitTitle, page: undefined, y: undefined, pages: [], titles: [], cont: info.title + " (continued)" };
   const text = (t, x, yy, { f = font, size = 9, color = C.text } = {}) => d.page.drawText(clean(t), { x, y: yy, size, font: f, color });
   const logo = (x, top, size) => {
     const sc = size / 100;
@@ -62,8 +74,7 @@ export async function makeDoc({ result: r, reportId, info }) {
     logo(M, d.y, 26);
     text("AIR & FLOOD CONSULTANTS", M + 34, d.y - 10, { f: bold, size: 7.5, color: C.muted });
     text(title, M + 34, d.y - 24, { f: bold, size: d.pages.length === 1 ? 16 : 12, color: C.blueDark });
-    const right = `${ukDate(r.checked_on)}${reportId ? `  ·  Ref ${reportId.slice(0, 8).toUpperCase()}` : ""}`;
-    text(right, PW - M - font.widthOfTextAtSize(clean(right), 8), d.y - 10, { size: 8, color: C.muted });
+    text(right, PW - M - rightWidth, d.y - 10, { size: 8, color: C.muted });
     d.y -= 34;
     d.page.drawLine({ start: { x: M, y: d.y }, end: { x: PW - M, y: d.y }, thickness: 1.1, color: C.blue });
     d.y -= 14;
@@ -528,7 +539,7 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
   const st = { pages: 0, titles: [], lowest: [0, 0, 0], flagsMoved: false, dropped: [0, 0], lead: [0, 0] };
 
   // ---------- page 1: the summary
-  newPage(fit(m.title, bold, 16, W - 184));
+  newPage(d.fitTitle(m.title, bold, 16));
   para(m.assetLine, { color: C.muted });
   para(m.measure, { color: C.muted });
   d.y -= 4;
@@ -594,7 +605,7 @@ export async function buildHazardPdf({ result, asset, hazard, maps, reportId, in
   // ---------- pages 2 and 3: one map each
   views.forEach((view, k) => {
     const map = maps?.[k] ?? null, sv = asset.scores?.[hazard]?.[view] ?? null;
-    newPage(fit(`Map: ${map ? map.title : `${z.label}, ${HORIZON[view].label}`}`, bold, 12, W - 184));
+    newPage(d.fitTitle(`Map: ${map ? map.title : `${z.label}, ${HORIZON[view].label}`}`, bold, 12));
     const x0 = M, oy = d.y, S = oy - (M + 6), sc = S / 480;
     if (map) drawItems(d, map.items, x0, oy, sc);
     d.page.drawRectangle({ x: x0, y: oy - S, width: S, height: S, borderColor: C.line, borderWidth: 0.8 });

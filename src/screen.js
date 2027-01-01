@@ -10,6 +10,7 @@ import { unreadNote, mixedCurrencies, mixedNote, splitAsset, valuesFit } from ".
 import { locateAll, countryCode, centreNote, streetNote, problemText } from "./geocode.js";
 import { BASIS_NOTE } from "./exports.js";
 import { DOWNTIME_NOTE } from "./charts.js";
+import { BUILD } from "./changes.js";
 
 const COUNTRIES = GRIDS.clim.countries || [];
 const SHORT = { "United States of America": "United States", "Dem. Rep. Congo": "DR Congo", "Central African Rep.": "Central African Republic",
@@ -425,6 +426,7 @@ export function buildResult(run, today) {
   const full = {
     kind: "climate_risk",
     version: APP.version,
+    build: BUILD,   // the changes listed since that release (c077, changes.js)
     checked_on: today,
     horizons: HORIZONS,
     families: FAMILIES,
