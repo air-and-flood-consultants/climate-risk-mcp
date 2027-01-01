@@ -7,7 +7,7 @@ import { assetClass, jrcRegion, tcRegion, presentValue, CLASS_LIST, CONTINENT_LA
 import { jrcPick, riverReading, cellDepth, mapNote, jumpLine, jumpNames, LEFT_NOTE, NO_CHANGE_NOTE, BELOW_TODAY_NOTE, JRC_WINDOW, RIVER_MAP } from "./river.js";
 import { cleanAssets } from "./input.js";
 import { unreadNote, mixedCurrencies, mixedNote, splitAsset, valuesFit } from "./sums.js";
-import { locateAll, countryCode, centreNote, problemText } from "./geocode.js";
+import { locateAll, countryCode, centreNote, streetNote, problemText } from "./geocode.js";
 import { BASIS_NOTE } from "./exports.js";
 import { DOWNTIME_NOTE } from "./charts.js";
 
@@ -514,6 +514,8 @@ function modelText(r) {
   if (jump) lines.push(jump);
   const centre = centreNote(r.assets);
   if (centre) lines.push(centre);
+  const street = streetNote(r.assets);
+  if (street) lines.push(street);
   const bad = r.assets.filter((a) => a.problem);
   if (bad.length) lines.push(`Not located: ${bad.map((a) => `${a.name} (${problemText(a)})`).join("; ")}.`);
   lines.push(`This is an indicative, desk-based screening at single points. ${BASIS_NOTE} The result card shows each hazard's score, impacts and value at risk for SSP and RCP scenarios to 2100, a map, and CSV, Excel and PDF downloads.`);

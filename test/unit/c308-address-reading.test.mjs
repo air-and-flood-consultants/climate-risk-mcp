@@ -160,9 +160,9 @@ await check("made: the only street is in Kansas for a row that says MO (worked e
       "Madeton|us": [town("Madeton", "Ohio", "US-OH", at, -80.05)] });
 }
 // with either code missing the two can't be told apart by it, and the street stays as before
-await check("made: the street has no first-level code", kansas, [39.11, -94.64, "address"], ["1 Made Road, Kansas City|us", "Kansas City, MO|us", "Kansas City|us"],
+await check("made: the street has no first-level code", kansas, [39.11, -94.64, "street (house number not found)"], ["1 Made Road, Kansas City|us", "Kansas City, MO|us", "Kansas City|us"],
   { "1 Made Road, Kansas City|us": [road(39.11, -94.64, "Kansas City", "Kansas", null, 0.2)] });
-await check("made: the town in the state has no first-level code", { ...kansas, state: "Missouri" }, [39.11, -94.64, "address"],
+await check("made: the town in the state has no first-level code", { ...kansas, state: "Missouri" }, [39.11, -94.64, "street (house number not found)"],
   ["1 Made Road, Kansas City|us", "Kansas City, Missouri|us", "Kansas City|us"], {
     "1 Made Road, Kansas City|us": [road(39.11, -94.64, "Kansas City", "Kansas", "US-KS", 0.2)],
     "Kansas City, Missouri|us": recorded["Kansas City, MO|us"].map(({ address: { "ISO3166-2-lvl4": _, ...address }, ...match }) => ({ ...match, address })),
