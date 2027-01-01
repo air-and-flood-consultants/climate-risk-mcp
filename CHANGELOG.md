@@ -21,6 +21,21 @@
 - A street's point can differ from one day to another, as the service can list the pieces of a road in another order.
   This was so before and is not changed.
 - Tests: `test/unit/c327-street-label.test.mjs`. 45 expected labels in six earlier tests change.
+### Documented: small corrections to the changelog and the methodology, and a second study on river protection in Europe (c320)
+
+Documents and tests only: no score, figure or text that the tool returns changes.
+
+- **METHODOLOGY section 7 cites a second study on river protection standards in Europe.** It names six rivers where the
+  standards look too high, and the text gives the engine's standard at one town on each. The engine does not use the study.
+- METHODOLOGY section 5 says how one asset's hazards are combined in the test on 1-in-100 figures, that the business
+  assets in a Japanese survey leave out land, and that one sensitivity study did not test other shapes of damage curve.
+- METHODOLOGY section 2 is more exact on a place name given alone, and section 7 lists "livestock production" with the
+  other agricultural words.
+- The entry for c306 below held two versions of one passage on flood damage by continent. One is left, and it says which
+  moves are in shallow and which in deeper water. It also says that downtime after fire, not only wind, rises for
+  "Renewable energies storage". Clearer words in the entries for c310, c312 and c317.
+- `DATA-LICENCES.md` names a second dataset of Taiwan's Architecture and Building Research Institute.
+- Tests: `test/unit/c320-documents.test.mjs`; pinned strings in the `c277` and `c312` tests follow the new words.
 
 ### Fixed: Jersey with the country Jersey was placed in the United States (c324)
 
@@ -44,6 +59,7 @@ Documents and tests only: no score, figure or text that the tool returns changes
 - If such a site is labelled "Industrial", read its downtime days as heavy industry's. Section 7, on how the asset type is
   read, points to the passage.
 - Tests: `test/unit/c316-industrial-row.test.mjs`.
+
 ### Fixed: many counties and some islands typed alone are no longer placed at one point (c318)
 
 **Rows without coordinates can stop being placed, and a few can move, so their figures can go or change.** No score,
@@ -78,20 +94,24 @@ fits all the values)". Before, it named the currencies in the file and did not s
 - The methodology now says plainly that the rule on currency marks is for files in more than one currency.
 - No figure, score or field changes. The line for a file whose values are in more than one currency is as before.
 - Tests: `test/unit/c314-line-currency.test.mjs`; the `c265` and `c257` tests take the new words.
+
 ### Documented: in western Europe, future counts of hot days may read low for a second reason (c317)
 
 Documents and tests only: no score, figure or text that the tool returns changes.
 
-- METHODOLOGY section 7 says that the hottest day of summer in western Europe has warmed faster than in almost all climate
-  model runs, so the rise in days above 35 C there may read low. AFC has not tested its own heat layer against this.
+- METHODOLOGY section 7 says that from 1950 to 2022 the hottest day of summer in western Europe warmed faster than in
+  almost all climate model runs, so the rise in days above 35 C there in SSP views may read low. AFC has not tested its
+  own heat layer against this.
 - One reference is added. The engine does not use it.
 - Tests: `test/unit/c317-europe-heat-trend.test.mjs`.
+
 ### Documented: small corrections to the methodology and the changelog, and why 1-in-100 figures are not summed (c312)
 
 Documents and tests only: no score, figure or text that the tool returns changes.
 
-- **METHODOLOGY section 5 says why the 1-in-100 event damage is not added up across assets.** With the 12 sample assets
-  taken as independent, the sum is below the list's own figure at 1 in 100 and above it at 1 in 200.
+- **METHODOLOGY section 5 says why the 1-in-100 event damage is not added up across assets.** In a test that takes the 12
+  sample assets as independent, the sum is below the list's yearly damage at 1 in 100 and above it at 1 in 200. The test
+  does not show the list's real loss.
 - METHODOLOGY section 5 names the 17 island towns behind the count of high cyclone damage, says that the table of the two
   cyclone fits is for 1-minute winds, and says that the other heat curves can read higher in dry heat only.
 - METHODOLOGY section 5 no longer names one provider among the methods read before the bands were set, nor beside the
@@ -127,7 +147,8 @@ curve or constant. Damage from wind and fire does not change.
       92% to 93% and heat days lost by more than half. Downtime after wind rises. There was none where the wind damage is
       2% or less. It is 20 times as long as before at 10% damage (more than that between 2% and 10%) and 5 times as long
       at a total loss. Downtime after a fire rises by up to 20 times. Operations lost after wind appear where there were
-      none, are 60% higher at 10% damage and 20% to 60% lower from 50% damage up, and after a fire rise by about a half.
+      none, are 60% higher at 10% damage (more than that between 2% and 10%) and 20% to 60% lower from 50% damage up,
+      and after a fire rise by about a half.
   - "Hospital wing and battery storages", "Clinic wing and battery storages" and "Hospital wing and BESSs" also become
     industrial, as their singulars are. Operations lost after a flood fall by about 94% to 99%. Flood damage and heat
     days lost move as for "Battery storages". Flood downtime mostly falls, by up to 75%. Downtime after wind rises by up
@@ -176,6 +197,7 @@ Words only: no score, damage, downtime or money figure changes.
 - The upload box, the README and METHODOLOGY section 7 now say that a registered or head office address screens that
   building only, and that to screen a company you list the places where it operates.
 - Tests: `test/unit/c315-office-address.test.mjs`.
+
 ### Documented: one building's flood damage can be far from the figure shown (c277)
 
 No score, band, depth, damage, downtime or money figure changes, and no text that the tool returns.
@@ -248,10 +270,9 @@ Damage from wind and fire does not change.
   equipment, machinery, construction materials, oil and gas production; as the whole text, "construction material" or its
   plural, and "oil and gas", alone or with "consumable fuels" after it. Flood damage rises in North America, by up to 37%,
   and mostly falls in Asia and Africa. In shallow water (0.5 m) it also rises by up to 24% in Oceania and 9% in Central
-  and South America; in Europe it is the same or up to 11% lower. Operations lost after a flood fall by roughly 75% to
-  and mostly falls in Asia and Africa; elsewhere it moves both ways, up to 9% higher in Central and South America, up to
-  11% lower in Europe and from 24% higher to 20% lower in Oceania. Operations lost after a flood fall by roughly 75% to
-  95%. Heat days lost rise by up to 7.2 times, and downtime after wind or fire by up to 10 times.
+  and South America, and is the same in Europe. In deeper water it is up to 11% lower in Europe and up to 20% lower in
+  Oceania. Operations lost after a flood fall by roughly 75% to 95%. Heat days lost rise by up to 7.2 times, and downtime
+  after wind or fire by up to 10 times.
 - **From the assumed office to agricultural:** aquaculture and wineries. Flood damage moves as for industrial. Heat days
   lost rise by up to 26 times. Downtime after wind falls, to none where the wind damage is 2% or less. Downtime after fire
   halves, and operations lost after a flood go from about a third lower to 16% higher (up to 3.2 times at a total loss).
@@ -262,8 +283,8 @@ Damage from wind and fire does not change.
 - **Plurals beside storage, distribution or a battery** read as their singular does: "Wineries and battery storage" is
   agricultural and "Office complexes and battery storage" an office (both were industrial); "Renewable energies storage"
   is industrial (it was a warehouse). For it, operations lost after a flood fall by about 94% to 96% outside a total loss,
-  downtime after wind rises by up to 5 times and heat days lost fall by a third. For "Office complexes and battery
-  storage", flood damage rises by up to 5.1 times in Africa and operations lost after a flood by up to 20 times.
+  downtime after wind or fire rises by up to 5 times and heat days lost fall by a third. For "Office complexes and
+  battery storage", flood damage rises by up to 5.1 times in Africa and operations lost after a flood by up to 20 times.
 - A type that says only "oil and gas", or the production of paper and forest products, covers sites of several kinds.
   Industrial is only the nearest class for most of them, so give the kind of site if you know it.
 - The second list of words counts only where nothing else in the text gives a class: "Food production office" stays an

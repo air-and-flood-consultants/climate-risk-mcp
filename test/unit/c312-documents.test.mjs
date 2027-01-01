@@ -27,7 +27,7 @@ once(c276, "at least half of the heat loss figures at the 12 sample assets", "c3
 eq([times(all, "at least half of the heat losses"), times(flat(log), "at least half of the heat losses")], [0, 0], "c312 A2: the old words are gone");
 
 // ---------------------------------------------------------------- B: a name given alone
-once(all, "can hold only a building, a street or another place that is not a town or district of that name", "c312 B1: what the country given can hold");
+once(all, "can hold only a building, a street or another place smaller than a region that is not a town or district of that name", "c312 B1: what the country given can hold");
 once(c305, "since something else, such as a building, a street or a district with another name, was found there", "c312 B2: c305's entry");
 once(all, "(the word \"District\" at the end of the service's name does not count)", "c312 B3: whose name");
 eq(times(all, "at its end does not count"), 0, "c312 B3: the old words are gone");
@@ -46,7 +46,7 @@ const sum200 = millions((a, k) => (a.value || 0) * k.tail_200_pct / 100).toFixed
 eq([assets.length, sum100, sum200], [12, "4.58", "13.2"], "c312 C: the sums of the 12 sample assets today, in millions");
 once(why, "Why it is not summed: adding the figures assumes that every asset has its 1-in-100 year together, which nothing here supports. In a test with independent assets, the sum came out below the whole list's damage at one chance and above it at another.", "c312 C: the reason and the result");
 once(why, "The test took the 12 sample assets today, on the maps that ship with the server, without the 90 m river maps (30 December 2026; money in millions, as the sample file names no currency).", "c312 C: what the test took");
-once(why, `The assets' own 1-in-100 figures add up to ${sum100}; the list's yearly flood and cyclone damage reached once in 100 years, with each asset's years drawn independently, is about 6.0.`, "c312 C: at 1 in 100");
+once(why, `The assets' own 1-in-100 figures add up to ${sum100}; the list's yearly flood and cyclone damage reached once in 100 years, with each asset's years drawn independently and the worst of river, coast and cyclone counted for each asset, is about 6.0.`, "c312 C: at 1 in 100");
 once(why, `At 1 in 200 the order turns: ${sum200} before rounding, against about 7.3.`, "c312 C: at 1 in 200");
 once(why, "Independence is a test case, and a few assets decide the result. The test does not show the list's real 1-in-100 loss, how these assets' bad years go together, or how a sum would read on another list.", "c312 C: what it does not show");
 eq(why.match(/ceiling|upper bound|worst case|estimate|\blab\b|\bL0\d\d\b/gi), null, "c312 C: not called a bound or an estimate, and no lab named");
@@ -61,8 +61,8 @@ const towns = (all.match(/The 17 are (.*?)\. They are not 17 separate tests/)?.[
 eq([towns.length, new Set(towns).size], [17, 17], "c312 D2: 17 towns are named");
 
 // ---------------------------------------------------------------- E: c306's entry
-once(c306, "and mostly falls in Asia and Africa. In shallow water (0.5 m) it also rises by up to 24% in Oceania and 9% in Central and South America; in Europe it is the same or up to 11% lower.", "c312 E1: the other regions");
-once(c306, "is industrial (it was a warehouse). For it, operations lost after a flood fall by about 94% to 96% outside a total loss, downtime after wind rises by up to 5 times and heat days lost fall by a third.", "c312 E2: storage of renewable energies");
+once(c306, "and mostly falls in Asia and Africa. In shallow water (0.5 m) it also rises by up to 24% in Oceania and 9% in Central and South America, and is the same in Europe. In deeper water it is up to 11% lower in Europe and up to 20% lower in Oceania.", "c312 E1: the other regions");
+once(c306, "is industrial (it was a warehouse). For it, operations lost after a flood fall by about 94% to 96% outside a total loss, downtime after wind or fire rises by up to 5 times and heat days lost fall by a third.", "c312 E2: storage of renewable energies");
 once(c306, "as its class does. Operations lost after wind or fire rise by up to 50 times where the type is a home. A home or care home in such a file loses its heat days lost figure altogether.", "c312 E2: a home in a file read by a new column");
 once(c306, "\"Utilities\" counts only as the first word, or straight after water, electric, electricity, gas or public as the first word, so \"Villa, utilities included\" is not industrial.", "c312 E3: where \"Utilities\" counts");
 
