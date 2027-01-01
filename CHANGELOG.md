@@ -18,9 +18,8 @@
 - Not caught: a number written after the street, and a building found under another number. A postal code typed first,
   where the service gives the street another one, is taken for a house number, and so is the number that a business's
   name begins with (`7 Eleven, Cowley Road`), so in both the words can be untrue.
-- A street's point can differ from one day to another, as the service can list the pieces of a road in another order.
-  This was so before and is not changed.
 - Tests: `test/unit/c327-street-label.test.mjs`. 45 expected labels in six earlier tests change.
+
 ### Documented: small corrections to the changelog and the methodology, and a second study on river protection in Europe (c320)
 
 Documents and tests only: no score, figure or text that the tool returns changes.
