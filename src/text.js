@@ -11,6 +11,7 @@ import { unreadNote, mixedNote } from "./sums.js";
 import { DOWNTIME_NOTE } from "./charts.js";
 import { jumpLine } from "./river.js";
 import { orderLine } from "./screen.js";
+import { buildLabel } from "./changes.js";
 
 const NONE_LOCATED = "No asset was located, so this report has no scores or figures; the reason for each is under Not located.";   // c174
 const band = (s) => (s ? `${s} ${BANDS[s].label}` : "n/a");
@@ -56,7 +57,7 @@ export function reportText(full, { files = null, filesNote = "" } = {}) {
   const flags = portfolioFlags(full, full.horizons), starred = new Set(flags.list.flatMap((f) => f.views));
   const out = [];
 
-  out.push(`Screened ${s.assets} asset${s.assets === 1 ? "" : "s"} for physical climate risk (${s.located} located). Checked ${full.checked_on}.`);
+  out.push(`Screened ${s.assets} asset${s.assets === 1 ? "" : "s"} for physical climate risk (${s.located} located). Checked ${full.checked_on}, ${buildLabel(full)}.`);
   out.push("Each hazard is scored 1 Very low, 2 Low, 3 Medium, 4 High or 5 Very high from open scientific datasets; an asset's overall score is its worst hazard, leaving out temperature rise and sea level rise (shown as indicators). " +
     BASIS_NOTE);
   out.push(located.length ? DOWNTIME_NOTE : NONE_LOCATED);   // once, above both tables that print downtime days (c186)

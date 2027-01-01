@@ -11,6 +11,7 @@ import { readSum, moneyMarks, mixedCurrencies, mixedNote, valuesFit, unreadSums,
 import { screenPortfolio, buildResult } from "../../src/screen.js";
 import { toCsv, toXlsx, xlsxSheets, csvCell } from "../../src/exports.js";
 import { buildPdf } from "../../src/report.js";
+import { buildLabel } from "../../src/changes.js";
 import { reportText } from "../../src/text.js";
 import { chartScenarios, chartTreemap, chartBubbles, DOWNTIME_NOTE } from "../../src/charts.js";
 import { handleApi, serveExport } from "../../src/api.js";
@@ -246,7 +247,7 @@ const someLine = (full) => reportText(full).split("\n").filter((l) => l.includes
 eq(someLine(keptSome), [`1 of 2 located assets have a value: ${COVERED} For the others, any annual loss is disruption only and includes no damage.`], "c265 text report: a kept file");
 eq(someLine(caseTwoSome), [`2 of 3 located assets have a value: ${SHORT}`], "c265 text report: case 2");
 eq(someLine(oneSome), [`1 of 2 located assets have a value: ${COVERED} All other money figures here, such as annual loss and present values, leave out damage to the rest.`], "c265 text report: one currency");
-ok(sheetRows(xlsxSheets(keptSome, "")[0].xml)[1][0].endsWith("total value 1,000 (1 of 2 located assets have a value)"), "c265 Excel: the subtitle says how many have a value");
+ok(sheetRows(xlsxSheets(keptSome, "")[0].xml)[1][0].endsWith(`total value 1,000 (1 of 2 located assets have a value) · ${buildLabel(keptSome)}`), "c265 Excel: the subtitle says how many have a value");
 const KEPT_SUB = "Mean across assets, % of value a year (no total annual loss: more than one currency)";
 const [kept1, case2] = [FILES[0].got.full, FILES[1].got.full];
 eq([chartScenarios(kept1, "ssp").subtitle, chartScenarios(case2, "ssp").subtitle],

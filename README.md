@@ -453,6 +453,8 @@ If you use the screener in research or a report, please cite it (see [CITATION.c
 > Air & Flood Consultants (2026). Climate Risk MCP Server: open-source physical climate risk screening, version 2.0.0.
 > https://github.com/air-and-flood-consultants/climate-risk-mcp
 
+Add the build number and the date printed on your result.
+
 ## Licence
 
 Code: [Apache License 2.0](LICENSE), © 2026 Air & Flood Consultants; keep the [NOTICE](NOTICE) file when you

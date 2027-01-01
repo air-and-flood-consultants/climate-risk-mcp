@@ -15,6 +15,23 @@ climate-related financial disclosures and EU Taxonomy climate risk and vulnerabi
 It is a desk-based screening at single points. It does not replace a site-specific flood risk assessment, a climate
 risk and vulnerability assessment of a particular asset, a valuation or an insurance loss model.
 
+### How to cite a result
+
+Give the release, the build and the date, as the result prints them. For example: Air & Flood Consultants, Climate Risk
+MCP Server, version 2.0.0, build 111, screened 3 January 2027.
+
+The build is the number of changes listed in `src/changes.js` since that release, so it names the state of the method
+and the code. To see which changes it includes, open the history of `src/changes.js` in the repository. The version of
+the file that lists that many ids is the one your result was made with, and each id is in the heading of its changelog
+entry. A higher build does not by itself mean other figures: many changes are to words only, and the entry of each says
+what it changes.
+
+The build names the code and the method, not the data tiles. Where a changelog entry says that tiles were built or
+rebuilt, the hosted service uses them from the day they are put in place, which can be later than the build that lists
+the entry. Nor does the build show edits made to a copy you run yourself. A download from the card or the interactive
+report is screened again when it is made, so cite the build printed on the file. If the service is put back to an
+earlier build, new results carry that earlier number.
+
 ## 2. How a screening runs
 
 1. **Locate.** Coordinates win. Otherwise the address is looked up on OpenStreetMap Nominatim (at most 25 addresses a
