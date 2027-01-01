@@ -16,6 +16,7 @@ curve or tool definition changes.
 - **Small islands** (`Jersey`, `Capri`, `Texel`) stay where they were. `precision` now says "island centre", and the note
   on places located from a name only lists them. An island that the address service holds only as a point stays too, as
   "island centre (size not known)". A script that looks for "street or district" will no longer match these rows.
+- **Messages.** Where several places are offered, a house with no name is shown by its number and street.
 - Tests: `test/unit/c325-large-areas.test.mjs`. Expected rows change in the `c308`, `c318` and `c324` tests.
 
 ### Fixed: a match on the street alone was called "address" (c327)

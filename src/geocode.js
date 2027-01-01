@@ -121,10 +121,16 @@ const km = (a, b) => {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 };
 
+// What to call a match in a message: its name; for a house with none, its number and street ("100 Main Street") (c325)
+function nameOf(r) {
+  const [first, second] = String(r.display_name || "").split(",").map((s) => s.trim());
+  return r.name || (second && second === r.address?.road ? `${first} ${second}` : first);
+}
+
 // "Cambridge, England, United Kingdom": enough to tell same-named places apart. `more` is one more part, after the name.
 function placeLabel(r, more) {
   const ad = r.address || {};
-  const parts = [r.name || String(r.display_name || "").split(",")[0], more, ad.state || ad.region || ad.county || ad.state_district, ad.country];
+  const parts = [nameOf(r), more, ad.state || ad.region || ad.county || ad.state_district, ad.country];
   return parts.filter((p, i) => p && parts.indexOf(p) === i).join(", ");
 }
 
@@ -521,7 +527,7 @@ function townPart(a) {
 // Two places of one name in one state would read the same without their county. `more` is one more part, after the name.
 function stateLabel(r, more) {
   const ad = r.address || {};
-  const parts = [r.name || String(r.display_name || "").split(",")[0], more, ad.county || ad.state_district, ad.state];
+  const parts = [nameOf(r), more, ad.county || ad.state_district, ad.state];
   return parts.filter((p, i) => p && parts.indexOf(p) === i).join(", ");
 }
 

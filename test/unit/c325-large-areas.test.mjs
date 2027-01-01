@@ -193,3 +193,17 @@ const station = made("railway", "Madeton", 30, 41.7, 44.8, { category: "railway"
 await check("made: a town cell with a comma that begins with the country", { city: "Georgia, Atlanta", country: "Georgia" }, [41.7, 44.8, "address"], ["Georgia, Atlanta|ge"],
   { "Georgia, Atlanta|ge": [station] });
 await check("made: the country's two letters as the town", { city: "GE", country: "Georgia" }, [41.7, 44.8, "address"], ["GE|ge"], { "GE|ge": [station] });
+
+// ---------------------------------------------------------------- D: what a match with no name is called in a message (c323)
+{
+  const several = (text, labels) => `"${text}" matches more than one place (${labels.join("; ")}). Add the state or region, or coordinates.`;
+  // c272's recorded answer: houses with no name, called "100" before
+  await check("D: houses with no name are shown by number and street", { address: "100 Main Street, Kansas City", country: "US" },
+    several("100 Main Street, Kansas City", ["100 Main Street, Missouri, United States", "100 Main Street, Morris County, Kansas, United States", "100 Main Street, Osage County, Kansas, United States"]),
+    ["100 Main Street, Kansas City|us"]);
+  const road = (lat, county) => made("road", "", 30, lat, -100, { category: "highway", type: "residential", display_name: `Main Street, ${county}, Kansas, United States`,
+    address: { road: "Main Street", county, state: "Kansas", country: "United States", country_code: "us" } });
+  await check("D, made: a match with no name whose full name begins with its road", { city: "Madeton", country: "US" },
+    several("Madeton", ["Main Street, A County, Kansas, United States", "Main Street, B County, Kansas, United States"]), ["Madeton|us"],
+    { "Madeton|us": [road(38, "A County"), road(40, "B County")] });
+}
