@@ -25,6 +25,22 @@ began.
   and rows without coordinates then say so.
 - Tests: `test/unit/c344-address-pace.test.mjs`.
 
+### Changed: the address search asks for 40 matches, not ten (c338)
+
+**The point can move for a row that gives an address and no coordinates, and its scores and figures can move with it.**
+Rows with coordinates do not change. No tool definition changes.
+
+- A street is held as many pieces. With ten matches, the piece used could change from one search to the next. The engine
+  now asks for 40, the most the service's manual allows, in the same single request.
+- Mended: Cowley Road in Oxford, which gave two points 1.2 km apart, gave one point in every search at 40.
+- Not mended: a street held as more than about 50 pieces. Kantstraße in Berlin gave three points at 40, where ten gave
+  two, in searches on one evening; they were up to 0.7 km apart. Nor is the point nearer to the building.
+- In a sample of 64 searches one row moved, `Kantstraße 9999`: by 0 to 0.8 km, depending on the searches compared. No
+  place became a question or was refused.
+- A town's name given alone can move too, where the longer list holds the centre of another place of that name within
+  30 km. None did in the sample.
+- Tests: `test/unit/c338-more-matches.test.mjs`. No earlier test or recorded answer changes.
+
 ### Added: every result names the build that made it (c077)
 
 **No score, band, damage, downtime or money figure changes.** Some lines of the card and the downloads gain words: the

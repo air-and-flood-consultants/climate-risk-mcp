@@ -100,9 +100,11 @@ async function turn() {
   }
 }
 
+// The matches asked for in a search: the most the service's manual allows (c338). A long road is held as many pieces.
+const MAX_MATCHES = 40;
 async function nominatim(q, countrycode) {
   // built before the turn is taken: encodeURIComponent throws on a broken character, and the turn would stay taken
-  const url = `${RUNTIME.searchUrl}?format=jsonv2&addressdetails=1&limit=10&accept-language=en` +
+  const url = `${RUNTIME.searchUrl}?format=jsonv2&addressdetails=1&limit=${MAX_MATCHES}&accept-language=en` +
     (countrycode ? `&countrycodes=${encodeURIComponent(countrycode)}` : "") + `&q=${encodeURIComponent(q)}`;
   const mine = await turn();
   let answer;
@@ -176,7 +178,7 @@ function tellApart(offered, label) {
   });
 }
 
-// Picks the place from Nominatim's matches (up to 10). Returns { r, precision, members } for the match to use (members:
+// Picks the place from Nominatim's matches (up to 40). Returns { r, precision, members } for the match to use (members:
 // the matches counted as the same place), { ambiguous: [labels], countries, offered } when two or more places fit about
 // equally well (offered: the matches behind the labels), { region: r } when only a region matched, or null.
 export function choosePlace(results) {

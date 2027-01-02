@@ -283,7 +283,7 @@ await made(true, { cache: "missing", plan: warmFirst }, async (clock, sends) => 
 // ================================================================ Part B: the search's address as a setting
 const keptRuntime = { ...RUNTIME };
 const DEFAULT = "https://nominatim.openstreetmap.org/search";
-const TAIL = "format=jsonv2&addressdetails=1&limit=10&accept-language=en";
+const TAIL = "format=jsonv2&addressdetails=1&limit=40&accept-language=en";   // 40 matches since c338
 const HOST = new URL(SITE).host;   // a host the engine already names
 const SEARCH_OFF = "Address search is switched off on this server. Add latitude and longitude.";
 const UNUSABLE = "NOMINATIM_URL is not a usable search address: address search is off";
@@ -297,7 +297,8 @@ async function warnings(body) {
 
 try {
   // -------------------------------------------------------------- B1: unset, the request is the one of before
-  // The address and the headers as main's code sent them (printed on 08573d6f1a before this change).
+  // The address and the headers as main's code sent them (printed on 08573d6f1a before this change; c338, merged since,
+  // raised the limit in the address from 10 to 40).
   const HEADERS = '{"User-Agent":"climate-risk-mcp/2.0 (+https://github.com/air-and-flood-consultants/climate-risk-mcp)","Accept":"application/json"}';
   for (const [label, env] of [["unset", {}], ["empty", { NOMINATIM_URL: "" }], ["spaces", { NOMINATIM_URL: "   " }]]) {
     configure(env);
