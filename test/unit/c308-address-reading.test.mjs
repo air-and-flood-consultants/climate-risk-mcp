@@ -177,7 +177,8 @@ for (const [name, country, want, searches] of [
   ["Colorado", "US", onlyRegion("Colorado, United States"), ["Colorado|us"]],
   ["Mount Lebanon", "Lebanon", M1, ["Mount Lebanon|lb"]],
   ["Denali", "US", [63.069115, -151.006239, STREET], ["Denali|us"]],
-  ["Kilimanjaro", "TZ", [-3.078653, 37.419856, STREET], ["Kilimanjaro|tz"]],
+  // a mountain mass 57.8 km from its point to its farthest corner, inside the region of its name: refused since c325
+  ["Kilimanjaro", "TZ", onlyRegion("Kilimanjaro, Northern Zone, Tanzania"), ["Kilimanjaro|tz"]],
   ["Orchard", "Singapore", [1.303121, 103.831376, "address"], ["Orchard|sg"]],
   ["Boon Lay", "Singapore", [1.33855, 103.705812, "address"], ["Boon Lay|sg"]],
   ["Luxembourg", "Luxembourg", [49.611277, 6.129799, "city centre"], ["Luxembourg|lu"]],

@@ -25,6 +25,24 @@ release and the build that made the result, for example "version 2.0.0, build 15
 - The heading "Unreleased" is now "Changes since 2.0.0", and six older headings gain the id they lacked.
 - Tests: `test/unit/c077-build-number.test.mjs`.
 
+### Fixed: large islands, parks and lakes typed alone are no longer placed at one point (c325)
+
+**Some rows without coordinates are no longer placed, and a few move, so their figures go or change.** No score, band,
+curve or tool definition changes.
+
+- **Large areas.** `Isle of Skye`, `Anglesey`, `Lake District`, `Peak District`, `Cotswolds` and `River Thames` with
+  `UK`, `Long Island` and `Lake Tahoe` with `US`, `Crete` with `Greece`, `Tenerife` with `Spain`, `Gotland` with
+  `Sweden`, `Bornholm` with `Denmark` and `Palestine` were put at one point, called "street or district". They are now
+  not located, and the message names what was found. Give a town, an address or coordinates.
+- **An island with a town of its name.** `Ibiza` and `Nantucket` go to the centre of that town, and no longer to the
+  middle of the island. A municipality that itself reaches more than 15 km from its point does not count as that town,
+  so `Senja` with `Norway` and `Goeree-Overflakkee` with `Netherlands` are not located.
+- **Small islands** (`Jersey`, `Capri`, `Texel`) stay where they were. `precision` now says "island centre", and the note
+  on places located from a name only lists them. An island that the address service holds only as a point stays too, as
+  "island centre (size not known)". A script that looks for "street or district" will no longer match these rows.
+- **Messages.** Where several places are offered, a house with no name is shown by its number and street.
+- Tests: `test/unit/c325-large-areas.test.mjs`. Expected rows change in the `c308`, `c318` and `c324` tests.
+
 ### Fixed: a match on the street alone was called "address" (c327)
 
 **No point, score, figure or tool definition changes. The words in "Located from" do.**
@@ -64,10 +82,11 @@ Documents and tests only: no score, figure or text that the tool returns changes
 **A few rows without coordinates move, or are placed where they were not, so their figures change.** No score, band,
 curve or tool definition changes.
 
-- Where the name typed as the town is also the country given, no place abroad is looked for. `Jersey` with the country
-  `Jersey` was put in a hamlet in Georgia, United States, and `St. Helena` with `St. Helena` in a town in California, each
-  marked "another country". Both are now placed on the island, as they are with `JE` and `SH`. `Guernsey` with `Guernsey`
-  and `Saint Helena` with `Saint Helena` were not located, and are now placed on the island too.
+- Where the name typed as the town, or alone as the address, is also the country given, no place abroad is looked for.
+  `Jersey` with the country `Jersey` was put in a hamlet in Georgia, United States, and `St. Helena` with `St. Helena`
+  in a town in California, each marked "another country". Both are now placed on the island, as they are with `JE` and
+  `SH`. `Guernsey` with `Guernsey` and `Saint Helena` with `Saint Helena` were not located, and are now placed on the
+  island too.
 - Tests: `test/unit/c324-own-name.test.mjs`.
 
 ### Documented: industrial downtime is Hazus's heavy industry row, and what that means for food, chemical and refining sites (c316)
@@ -93,7 +112,7 @@ band, curve or tool definition changes.
   with no mark. They are now not located, and the message names the region. Small islands (`Jersey`, `Alderney`) are
   placed as before. Some larger areas are still placed at one point: islands and parks for which the address service
   gives no region of that name (`Isle of Skye`, `Long Island`, `Lake District`) or gives it under another first word
-  (`Crete`), and a former county it does not give at all (`Dyfed`).
+  (`Crete`), and a former county it does not give at all (`Dyfed`). The entry for c325 above mends most of these.
 - **A region with its own state.** `Colorado` with the State `CO` was put in Colorado Springs, and `Kansas` with `KS`
   in Kansas City, with no mark. They are now not located. If you mean the city, give its full name.
 - **Messages.** Where a state is given, the message names the region of that name in that state. Two places offered
