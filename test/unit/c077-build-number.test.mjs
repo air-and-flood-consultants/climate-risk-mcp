@@ -152,9 +152,10 @@ const about = (r) => new Function("S", "esc", "whyNot", `${aboutSrc}\nreturn abo
 
 const bare = { ...full };
 delete bare.build;
+delete bare.data;   // c330: a result from before build numbers has no data code either
 for (const [what, r, label] of [
-  ["the sample result", full, `version ${APP.version}, build ${CHANGES.length}`],   // 5
-  ["build set to 7", { ...full, build: 7 }, `version ${APP.version}, build 7`],     // 5: each place reads the result
+  ["the sample result", full, `version ${APP.version}, build ${CHANGES.length}, data ${full.data.code}`],   // 5
+  ["build set to 7", { ...full, build: 7 }, `version ${APP.version}, build 7, data ${full.data.code}`],     // 5: each place reads the result
   ["no build", bare, `version ${APP.version}`],                                     // 6
 ]) {
   const p = await places(r), S = r.summary;
@@ -175,7 +176,7 @@ for (const [what, r, label] of [
   const card = about(r);
   ok(card.includes(sentence) && !card.includes("undefined"), `c077 ${what}: the card's About line`);
 }
-ok(about({ ...full, build: 0 }).includes(` with version ${APP.version}, build 0.</p>`), "c077 card: build 0 is printed");
+ok(about({ ...full, build: 0 }).includes(` with version ${APP.version}, build 0, data ${full.data.code}.</p>`), "c077 card: build 0 is printed");
 ok(read("../../src/app.generated.js").includes("var made = r.build == null"), "c077: the card was rebuilt");
 
 // 11. a long asset name is cut short of the right-hand text on the head of a hazard PDF. The second name is full of pairs that
