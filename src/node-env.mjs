@@ -75,6 +75,7 @@ export function nodeEnv(env = process.env, log = (m) => process.stderr.write(m +
 
   return {
     NOMINATIM_USER_AGENT: env.NOMINATIM_USER_AGENT || "",
+    NOMINATIM_URL: env.NOMINATIM_URL || "",
     // The interactive report loads the map library and its download buttons from a running Worker.
     REPORT_ORIGIN: String(env.CLIMATE_RISK_REPORT_ORIGIN || DEFAULT_TILES_URL).replace(/\/+$/, ""),
     TEXT_REPORT: env.TEXT_REPORT || "",

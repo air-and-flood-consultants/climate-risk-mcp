@@ -55,7 +55,8 @@ worked out.
 ## 2. How a screening runs
 
 1. **Locate.** Coordinates win. Otherwise the address is looked up on OpenStreetMap Nominatim (at most 25 addresses a
-   screening, up to three searches each, or four where a state is given, one search a second, cached 24 hours). The search is limited to the country
+   screening, up to three searches each, or four where a state is given, one search at a time in each running copy of
+   the engine, at least 1.1 seconds after the last answer, cached 24 hours). The search is limited to the country
    given where the service files places under that country's code. It files Hong Kong's under China and Puerto Rico's
    under the United States, so there the country is searched as a word. The country given is read from its two-letter
    code or its English name: the names of the engine's own country table, 60 more spellings (Czech Republic, Ivory

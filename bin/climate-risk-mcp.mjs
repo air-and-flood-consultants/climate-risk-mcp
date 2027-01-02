@@ -14,6 +14,7 @@
 //   CLIMATE_RISK_REPORT_ORIGIN  the Worker the interactive report loads its map library and downloads from
 //                            (default: the hosted endpoint)
 //   NOMINATIM_USER_AGENT     your app name and contact for OpenStreetMap address searches
+//   NOMINATIM_URL            the search address of another Nominatim server (default: OpenStreetMap's public one), or off
 import { createInterface } from "node:readline";
 import { readFileSync } from "node:fs";
 

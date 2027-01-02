@@ -43,11 +43,33 @@ export const CONTACT_EMAIL = "info@airandfloodconsultants.co.uk";
 // Identifies this app to the public services it calls (Nominatim requires a User-Agent that names the app).
 // Set NOMINATIM_USER_AGENT (a Worker var or an environment variable) to your own app name and contact if you run
 // your own copy; Nominatim's 1 request a second limit applies to everyone who shares a User-Agent.
+// Set NOMINATIM_URL to the full search address of another Nominatim server ("https://<host>/search") to use it instead of
+// the public one. Any other value, such as "off", switches the address search off. No request from a user can change it.
 export const DEFAULT_USER_AGENT = `climate-risk-mcp/2.0 (+${REPO})`;
-export const RUNTIME = { userAgent: DEFAULT_USER_AGENT };
+export const DEFAULT_SEARCH_URL = "https://nominatim.openstreetmap.org/search";
+export const RUNTIME = { userAgent: DEFAULT_USER_AGENT, searchUrl: DEFAULT_SEARCH_URL };
+
+// The address searched for a NOMINATIM_URL value, spaces trimmed; null: no address search. A value that is not usable
+// never falls back to the public service, as whoever sets one may be leaving that service (c344).
+function searchUrlFor(value) {
+  if (!value) return DEFAULT_SEARCH_URL;
+  let u;
+  try { u = new URL(value); } catch { return null; }
+  const sameMachine = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && sameMachine)) return null;
+  const path = u.pathname.replace(/\/+$/, "");
+  if (u.username || u.password || /[?#]/.test(value) || !path.endsWith("/search")) return null;
+  return u.origin + path;
+}
+let searchSetting = "";   // the last value read, so that the log says once that a value is not usable
+
 export function configure(env = {}) {
   const ua = String(env.NOMINATIM_USER_AGENT || "").trim();
   RUNTIME.userAgent = ua || DEFAULT_USER_AGENT;
+  const search = String(env.NOMINATIM_URL || "").trim();
+  RUNTIME.searchUrl = searchUrlFor(search);
+  if (!RUNTIME.searchUrl && search !== searchSetting) console.warn("NOMINATIM_URL is not a usable search address: address search is off");
+  searchSetting = search;
 }
 
 // Limits per screening.
