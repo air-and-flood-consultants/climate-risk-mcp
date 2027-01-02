@@ -76,11 +76,13 @@ export function coordsOf(a) {
 // Spacing between Nominatim calls (the tests set it to 0, with the search stubbed).
 export const NOMINATIM = { gapMs: 1100 };
 let lastCall = 0;
+// The matches asked for in a search: the most the service's manual allows (c338). A long road is held as many pieces.
+const MAX_MATCHES = 40;
 async function nominatim(q, countrycode) {
   const wait = lastCall + NOMINATIM.gapMs - Date.now();
   if (wait > 0) await sleep(wait);
   lastCall = Date.now();
-  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&accept-language=en" +
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=${MAX_MATCHES}&accept-language=en` +
     (countrycode ? `&countrycodes=${encodeURIComponent(countrycode)}` : "") + `&q=${encodeURIComponent(q)}`;
   try {
     return await getJson(url, { cacheTtl: LIMITS.geocodeCacheSeconds, timeoutMs: 8000 });
@@ -139,7 +141,7 @@ function tellApart(offered, label) {
   });
 }
 
-// Picks the place from Nominatim's matches (up to 10). Returns { r, precision, members } for the match to use (members:
+// Picks the place from Nominatim's matches (up to 40). Returns { r, precision, members } for the match to use (members:
 // the matches counted as the same place), { ambiguous: [labels], countries, offered } when two or more places fit about
 // equally well (offered: the matches behind the labels), { region: r } when only a region matched, or null.
 export function choosePlace(results) {

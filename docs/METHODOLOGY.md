@@ -55,9 +55,14 @@ earlier build, new results carry that earlier number.
      (02108 for 02108-1234), and the place found then names the shorter code.
    - **A street, not a building** (from January 2027). Where the address service finds only the street, the result says
      "street", or "square" for a town square, and the point is one point on it, which can be some way from the
-     building: for Cowley Road in Oxford, 0.7 km from number 10 on one reading of 1 January 2027 and 1.9 km on another.
-     The service can list the pieces of a road in another order, so the same row can be placed at another point of the
-     street on another day. A street is a match to which the service gives rank 26 or 27. One of rank 28 to 30 is a
+     building: for Cowley Road in Oxford, 0.7 km from number 10. The service holds a street as many pieces of equal
+     weight, and the engine uses the first it gives, which is normally the piece with the largest box. Each search asks
+     for up to 40 matches, the most the service's manual allows. Until January 2027 it asked for ten, and two searches
+     for Cowley Road on 1 January 2027 gave points 1.2 km apart. With 40, repeated searches for it on 1 and 2 January
+     2027 gave the same point each time. The point can still change from one search to the next for a street that the
+     map holds as more than about 50 pieces, which need not be a long one: searches for Kantstraße in Berlin on the
+     evening of 1 January 2027 gave three points, up to 0.7 km apart. It can also change when the map is edited.
+     A street is a match to which the service gives rank 26 or 27. One of rank 28 to 30 is a
      house number, a building or another mapped point, such as a museum or a station, and is called "address". An
      industrial, commercial or retail estate has a lower rank and keeps "street or district". A town square has rank 26
      in the service's settings, though the table in its manual puts squares at 25. Where the address begins with a house
@@ -1939,6 +1944,8 @@ Flood depths: WRI Aqueduct Floods Hazard Maps v2 (Ward et al. 2020), CC BY 4.0. 
 - Murphy Oil Corporation (2007) Annual report on Form 10-K for the year ended 31 December 2006, Items 1, 1A and 7, Meraux refinery (read 31 December 2026). Cited for comparison in section 5; not used by the engine. https://www.sec.gov/Archives/edgar/data/0000717423/000119312507044355/d10k.htm.
 - New South Wales Government (2023) Iconic Lismore ice cream factory reopens, media release, 29 November 2023 (read 31 December 2026). Cited for comparison in section 5; not used by the engine. https://www.nsw.gov.au/media-releases/iconic-lismore-ice-cream-factory-reopens.
 - NOAA National Centers for Environmental Information (2021) U.S. Annual/Seasonal Climate Normals (1991-2020). doi:10.25921/4ek7-fk11.
+- Nominatim manual, "Search queries" (read 1 January 2027). https://nominatim.org/release-docs/latest/api/Search/. The 40 matches in section 2.
+- Nominatim, `src/nominatim_api/v1/server_glue.py` and `src/nominatim_api/search/db_searches/address_search.py` (master branch, read 1 January 2027). https://github.com/osm-search/Nominatim. The 50 pieces in section 2.
 - Nominatim manual, "Place Ranking" (read 31 December 2026 and 1 January 2027). https://nominatim.org/release-docs/latest/customize/Ranking/. The 15 km and the ranks of streets and house numbers in section 2.
 - Nominatim, `settings/address-levels.json` (master branch, read 1 January 2027). https://github.com/osm-search/Nominatim/blob/master/settings/address-levels.json. The ranks of a town square and of an estate in section 2.
 - Paprotny, D., 't Hart, C. M. P. and Morales-Nápoles, O. (2025) Evolution of flood protection levels and flood vulnerability in Europe since 1950 estimated with vine-copula models. *Natural Hazards* 121, 6155-6184. doi:10.1007/s11069-024-07039-5.
