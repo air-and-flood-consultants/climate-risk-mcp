@@ -5,8 +5,13 @@
 // answer and of the search under way, so no made time is left behind for the address tests that run after this file in
 // the same process.
 import { ok, eq } from "./check.mjs";
-import { SITE } from "../../src/config.js";
+import { SITE, RUNTIME, LIMITS, configure } from "../../src/config.js";
 import { getJson, sleep } from "../../src/http.js";
+import { NOMINATIM } from "../../src/geocode.js";
+import { screenPortfolio, buildResult } from "../../src/screen.js";
+import { nodeEnv } from "../../src/node-env.mjs";
+import worker from "../../src/index.js";
+import { fakeEnv } from "../env.mjs";
 
 const G = await import("../../src/geocode.js?c344");
 const NOT_FOUND = "Address not found. Check it, or add latitude and longitude.";
@@ -274,3 +279,107 @@ await made(true, { cache: "missing", plan: warmFirst }, async (clock, sends) => 
   console.log(`c344 for the build notes, known limit: no working cache and a copy blocked for 10 s, sends at ${JSON.stringify(times(sends.slice(1)))}`);
   ok(all.every((s) => s.done) && sends[3].at - sends[2].end >= 1100, "c344 A10: no cache, blocked for 10 s: all end, and the gap holds again after the next answer");
 });
+
+// ================================================================ Part B: the search's address as a setting
+const keptRuntime = { ...RUNTIME };
+const DEFAULT = "https://nominatim.openstreetmap.org/search";
+const TAIL = "format=jsonv2&addressdetails=1&limit=10&accept-language=en";
+const HOST = new URL(SITE).host;   // a host the engine already names
+const SEARCH_OFF = "Address search is switched off on this server. Add latitude and longitude.";
+const UNUSABLE = "NOMINATIM_URL is not a usable search address: address search is off";
+// Runs `body` with the log's warnings kept, and returns them.
+async function warnings(body) {
+  const kept = console.warn, said = [];
+  console.warn = (...a) => { said.push(a.map(String).join(" ")); };
+  try { await body(); } finally { console.warn = kept; }
+  return said;
+}
+
+try {
+  // -------------------------------------------------------------- B1: unset, the request is the one of before
+  // The address and the headers as main's code sent them (printed on 08573d6f1a before this change).
+  const HEADERS = '{"User-Agent":"climate-risk-mcp/2.0 (+https://github.com/air-and-flood-consultants/climate-risk-mcp)","Accept":"application/json"}';
+  for (const [label, env] of [["unset", {}], ["empty", { NOMINATIM_URL: "" }], ["spaces", { NOMINATIM_URL: "   " }]]) {
+    configure(env);
+    await made(false, {}, async (clock, sends) => {
+      screening(clock, 0, rows("alpha", 1, { country: "Spain" }));   // an empty answer: searched with the country, then without
+      await clock.run();
+      eq(sends.map((s) => [s.url, JSON.stringify(s.headers)]), [
+        [`${DEFAULT}?${TAIL}&countrycodes=es&q=alpha%20street%201`, HEADERS],
+        [`${DEFAULT}?${TAIL}&q=alpha%20street%201%2C%20Spain`, HEADERS],
+      ], `c344 B1 (${label}): the address and headers, character for character`);
+    });
+  }
+
+  // -------------------------------------------------------------- B2: which values are used
+  const TABLE = [
+    [undefined, DEFAULT], ["", DEFAULT], ["   ", DEFAULT],
+    [`https://${HOST}/search/`, `https://${HOST}/search`], [`  https://${HOST}/search  `, `https://${HOST}/search`],
+    [`https://${HOST}/maps/search`, `https://${HOST}/maps/search`],
+    ["http://localhost:8080/search", "http://localhost:8080/search"], ["http://127.0.0.1:8080/search", "http://127.0.0.1:8080/search"],
+    ["http://[::1]:8080/search", "http://[::1]:8080/search"],
+    [`http://${HOST}/search`, null], [`https://${HOST}/`, null], [`https://${HOST}/search?key=1`, null], [`https://${HOST}/search?`, null],
+    [`https://${HOST}/search#part`, null], [`https://name:word@${HOST}/search`, null], ["off", null],
+  ];
+  await warnings(async () => {
+    for (const [value, want] of TABLE) {
+      configure({ NOMINATIM_URL: value });
+      eq(RUNTIME.searchUrl, want, `c344 B2: NOMINATIM_URL ${JSON.stringify(value)}`);
+    }
+  });
+  configure({ NOMINATIM_URL: `https://${HOST}/maps/search` });
+  await made(false, {}, async (clock, sends) => {
+    screening(clock, 0, rows("alpha", 1));
+    await clock.run();
+    eq(sends.map((s) => s.url), [`https://${HOST}/maps/search?${TAIL}&q=alpha%20street%201`], "c344 B2: the search goes to the address set, the rest as before");
+  });
+
+  // -------------------------------------------------------------- B3: switched off
+  configure({});
+  const value = "not-an-address-7f3";
+  const said = await warnings(() => { configure({ NOMINATIM_URL: value }); configure({ NOMINATIM_URL: value }); });
+  eq(said, [UNUSABLE], "c344 B3: the log says it once in two calls");
+  ok(!said.join().includes(value), "c344 B3: the log does not hold the value");
+  await made(false, {}, async (clock, sends) => {
+    const s = screening(clock, 0, [...rows("alpha", LIMITS.maxGeocode + 1), { name: "point", latitude: 51.952, longitude: 4.045 }]);
+    await clock.run();
+    ok(s.done && sends.length === 0, `c344 B3: no search is made (${sends.length})`);
+    eq([...new Set(s.list.slice(0, -1).map((a) => a.problem))], [SEARCH_OFF], "c344 B3: every address row says so, and none counts towards the limit");
+    eq(s.list.at(-1).location?.precision, "coordinates", "c344 B3: a row with coordinates is placed");
+  });
+  const realFetch = globalThis.fetch, tried = [];
+  globalThis.fetch = async (url) => { tried.push(String(url)); return new Response("[]", { headers: { "content-type": "application/json" } }); };
+  const gap = NOMINATIM.gapMs;
+  NOMINATIM.gapMs = 0;
+  try {
+    const point = { name: "Rotterdam DC", latitude: 51.952, longitude: 4.045 };
+    configure({});
+    const before = buildResult(await screenPortfolio([{ ...point }], fakeEnv(), {}), "2027-01-02");
+    await warnings(() => configure({ NOMINATIM_URL: "off" }));
+    const run = await screenPortfolio([{ ...point }, { name: "by address", address: "alpha street 1" }], fakeEnv(), {});
+    const after = buildResult(run, "2027-01-02");
+    ok(!!before.full.assets[0].overall, "c344 B3: the row with coordinates is scored");
+    eq(after.full.assets[0], before.full.assets[0], "c344 B3: a row with coordinates is scored as before");
+    eq([run.geocoded, tried.length], [0, 0], "c344 B3: nothing is looked up");
+
+    // ------------------------------------------------------------ B4: nothing in a request sets the address
+    const other = `${SITE}/search`;
+    const env = fakeEnv();
+    const post = (path, body) => worker.fetch(new Request(new URL(path, SITE), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), env);
+    await post("/api/screen", { NOMINATIM_URL: other, assets: [{ name: "a", address: "alpha street 1", NOMINATIM_URL: other }] });
+    await post("/mcp", { jsonrpc: "2.0", id: 1, method: "tools/call",
+      params: { name: "screen_climate_risk", arguments: { NOMINATIM_URL: other, assets: [{ name: "b", address: "beta street 2", NOMINATIM_URL: other }] } } });
+    eq(tried, [`${DEFAULT}?${TAIL}&q=alpha%20street%201`, `${DEFAULT}?${TAIL}&q=beta%20street%202`],
+      "c344 B4: NOMINATIM_URL in a request's body, on an asset or in the tool's arguments changes nothing");
+  } finally {
+    globalThis.fetch = realFetch;
+    NOMINATIM.gapMs = gap;
+  }
+
+  // -------------------------------------------------------------- B5: the local build passes it on
+  const set = `https://${HOST}/search`;
+  eq([nodeEnv({ NOMINATIM_URL: set }, () => {}).NOMINATIM_URL, nodeEnv({}, () => {}).NOMINATIM_URL], [set, ""], "c344 B5: nodeEnv passes NOMINATIM_URL on");
+} finally {
+  configure({});
+  Object.assign(RUNTIME, keptRuntime);
+}

@@ -20,6 +20,9 @@ began.
   then shows an error of its own.
 - This holds for each running copy by itself. Copies do not wait for each other.
 - It was tested with a stubbed service and a made clock, not by sending searches from the hosted service.
+- New setting for people who run their own copy: `NOMINATIM_URL`, the search address of another Nominatim server.
+  Without it each request is the same as before. A value that is not a usable address switches the address search off,
+  and rows without coordinates then say so.
 - Tests: `test/unit/c344-address-pace.test.mjs`.
 
 ### Added: every result names the build that made it (c077)

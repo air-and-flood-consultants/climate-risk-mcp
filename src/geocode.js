@@ -39,7 +39,7 @@
 // 8. A match on the street alone is labelled "street", or "square" for a town square, not "address". Where the address
 //    typed begins with a house number that was not found, the label says so and streetNote names the asset (c327).
 import { getJson, sleep, outsideClock } from "./http.js";
-import { LIMITS } from "./config.js";
+import { LIMITS, RUNTIME } from "./config.js";
 import { GRIDS } from "./grids.js";
 
 const num = (v) => {
@@ -102,7 +102,7 @@ async function turn() {
 
 async function nominatim(q, countrycode) {
   // built before the turn is taken: encodeURIComponent throws on a broken character, and the turn would stay taken
-  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&accept-language=en" +
+  const url = `${RUNTIME.searchUrl}?format=jsonv2&addressdetails=1&limit=10&accept-language=en` +
     (countrycode ? `&countrycodes=${encodeURIComponent(countrycode)}` : "") + `&q=${encodeURIComponent(q)}`;
   const mine = await turn();
   let answer;
@@ -290,6 +290,7 @@ const BAD_COORDS = "Check the coordinates (swapped, or in metres?): latitude run
 
 const NOT_FOUND = "Address not found. Check it, or add latitude and longitude.";
 const NO_ANSWER = "The address search didn't respond. Try again, or add latitude and longitude.";
+const SEARCH_OFF = "Address search is switched off on this server. Add latitude and longitude.";   // NOMINATIM_URL (c344)
 // The reason a reading of an answer (choosePlace) gives no one place to use, or null. `text` is what was searched for.
 // A thing found that is no region, such as a large island, a park or a lake, is not called one (c325).
 function noPlace(pick, text) {
@@ -711,6 +712,7 @@ export async function locateAll(assets, { search = true } = {}) {
     if (lat != null && lon != null) a.refused_point = { latitude: lat, longitude: lon, precision: null };
     const q = searchText(a, true);
     if (!search || q.length < 3) { a.problem = a.refused_point ? BAD_COORDS : "No address or coordinates"; continue; }
+    if (!RUNTIME.searchUrl) { a.problem = SEARCH_OFF; continue; }
     if (looked >= LIMITS.maxGeocode) {
       a.problem = `Not looked up: only the first ${LIMITS.maxGeocode} addresses are searched in one go. Add latitude and longitude for the rest.`;
       continue;

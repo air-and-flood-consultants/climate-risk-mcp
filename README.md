@@ -296,6 +296,7 @@ node bin/climate-risk-mcp.mjs
 | `CLIMATE_RISK_OUTPUT_DIR` | `~/climate-risk-reports` | Where the interactive report, Excel, PDF and CSV files are saved |
 | `CLIMATE_RISK_REPORT_ORIGIN` | the hosted endpoint | The Worker the interactive report loads its map library and download buttons from |
 | `NOMINATIM_USER_AGENT` | names this repository | Your app name and contact for OpenStreetMap address searches |
+| `NOMINATIM_URL` | OpenStreetMap's public service | The full search address of another Nominatim server: an `https:` address ending in `/search` (`http:` only on the same machine), with nothing after it. Any other value, such as `off`, switches the address search off |
 
 ### Hazard data (tiles)
 
@@ -324,6 +325,12 @@ On a fresh clone this first copies `wrangler.example.jsonc` to `wrangler.jsonc`;
 `NOMINATIM_USER_AGENT`, and add a KV namespace if you want download links (see the comments in the file). The full
 tile set must be in `public/grids` before you deploy. `npm run dev:slim` runs a local Worker with only the tiles the
 tests need.
+
+**Using another address service.** Set `NOMINATIM_URL`, as a Worker variable or an environment variable, to the search
+address of a server that runs the same software, Nominatim. Its own terms then apply, and you need the right to use it.
+Each running copy still makes one search at a time, waits 1.1 seconds after an answer before the next, and sends your
+`NOMINATIM_USER_AGENT`. The credit lines, the privacy page and `DATA-LICENCES.md` describe the default service only, so
+change them in your copy if yours differs.
 
 ### HTTP API
 
