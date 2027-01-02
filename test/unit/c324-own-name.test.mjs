@@ -43,20 +43,21 @@ const run = async (cells, made) => {
 };
 const check = async (what, cells, want, searches, made) => eq(await run(cells, made), [want, searches], `c324 ${what}`);
 
-const STREET = "street or district";
+const ISLAND = "island centre";   // the label of a small island since c325, and a large area is refused since then
 const AWAY = " (another country)";
 const onlyRegion = (name) => `Only found as a region (${name}). Add a fuller address or coordinates.`;
-const JERSEY = [49.212307, -2.1256, STREET], HELENA = [-15.965455, -5.702576, STREET];
+const PALESTINE = "Only found as something larger than a town (Palestinian Territories, West Bank, Palestinian Territories). Add a fuller address or coordinates.";
+const JERSEY = [49.212307, -2.1256, ISLAND], HELENA = [-15.965455, -5.702576, ISLAND];
 
 // ---------------------------------------------------------------- 1: the country as its name and as its code give one result
 for (const [name, code, want] of [
   // the rows that change, written with the name
   ["Jersey", "JE", JERSEY],
-  ["Guernsey", "GG", [49.462291, -2.581202, STREET]],
+  ["Guernsey", "GG", [49.462291, -2.581202, ISLAND]],
   ["St. Helena", "SH", HELENA],
   ["Saint Helena", "SH", HELENA],
-  // the rows that keep their result
-  ["Palestine", "PS", [32.259145, 35.301595, STREET]],
+  // the rows that keep their result (Palestine is refused since c325)
+  ["Palestine", "PS", PALESTINE],
   ["Dominica", "DM", onlyRegion("Dominica")],
   ["Saint Lucia", "LC", onlyRegion("Saint Lucia")],
   ["Taiwan", "TW", onlyRegion("Taiwan")],
@@ -86,13 +87,13 @@ for (const [name, country, want, searches] of [
   ["Mississippi", "US", onlyRegion("Mississippi, United States"), ["Mississippi|us"]],
   ["Colorado", "US", onlyRegion("Colorado, United States"), ["Colorado|us"]],
   ["Greenville", "Jersey", [40.70038, -74.094309, "village centre" + AWAY], twice("Greenville", "je", "Jersey")],
-  ["Alderney", "GG", [49.716891, -2.197169, STREET], ["Alderney|gg"]],
-  ["Alderney", "Guernsey", [49.716891, -2.197169, STREET], twice("Alderney", "gg", "Guernsey")],
-  ["Rodrigues", "Mauritius", [-19.719515, 63.417594, STREET], twice("Rodrigues", "mu", "Mauritius")],
-  ["Gozo", "Malta", [36.046778, 14.258257, STREET], twice("Gozo", "mt", "Malta")],
-  ["Capri", "Italy", [40.548843, 14.228371, STREET], ["Capri|it"]],
-  ["Texel", "Netherlands", [53.089372, 4.821347, STREET], ["Texel|nl"]],
-  ["Ibiza", "Spain", [38.97439, 1.419746, STREET], ["Ibiza|es"]],
+  ["Alderney", "GG", [49.716891, -2.197169, ISLAND], ["Alderney|gg"]],
+  ["Alderney", "Guernsey", [49.716891, -2.197169, ISLAND], twice("Alderney", "gg", "Guernsey")],
+  ["Rodrigues", "Mauritius", [-19.719515, 63.417594, ISLAND], twice("Rodrigues", "mu", "Mauritius")],
+  ["Gozo", "Malta", [36.046778, 14.258257, ISLAND], twice("Gozo", "mt", "Malta")],
+  ["Capri", "Italy", [40.548843, 14.228371, ISLAND], ["Capri|it"]],
+  ["Texel", "Netherlands", [53.089372, 4.821347, ISLAND], ["Texel|nl"]],
+  ["Ibiza", "Spain", [38.910072, 1.430454, "town centre"], ["Ibiza|es"]],   // the town, not the middle of the island (c325)
 ]) {
   for (const column of ["city", "address"]) await check(`not moved: ${name}, ${country}, in the ${column} column`, { [column]: name, country }, want, searches);
 }
@@ -104,7 +105,7 @@ await check("St. Helena with Saint Helena", { city: "St. Helena", country: "Sain
 await check("Saint Helena with St. Helena", { city: "Saint Helena", country: "St. Helena" }, HELENA, ["Saint Helena|sh"]);
 // made: the recorded answers under the small letters typed, as the service does not mind them
 await check("made: jersey with JERSEY", { city: "jersey", country: "JERSEY" }, JERSEY, ["jersey|je"], { "jersey|je": recorded["Jersey|je"], "jersey|": recorded["Jersey|"] });
-await check("Palestine with State of Palestine", { city: "Palestine", country: "State of Palestine" }, [32.259145, 35.301595, STREET], ["Palestine|ps"]);
+await check("Palestine with State of Palestine", { city: "Palestine", country: "State of Palestine" }, PALESTINE, ["Palestine|ps"]);
 
 // ---------------------------------------------------------------- 4: with a state
 await check("Jersey, Jersey, with the state Jersey", { city: "Jersey", state: "Jersey", country: "Jersey" }, JERSEY, ["Jersey|je"]);

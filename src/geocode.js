@@ -7,9 +7,10 @@
 //    large areas), the boundary and the centre of one place count once, and the place's centre point is used.
 //    When two different places match about equally well ("Cambridge": England or Massachusetts) the asset is not
 //    located and the user is asked to add the country or state: a wrong country is worse than no answer.
-//    Matches coarser than a town (a state, a county) are refused. A name typed alone is refused too where the service
-//    holds the region as an island or another boundary, or only as a ceremonial or traditional area or a region, and it
-//    reaches more than 15 km from its point (c318).
+//    Matches coarser than a town (a state, a county) are refused. A name typed alone that finds only an area or water that
+//    reaches more than 15 km from its point (an island, a park, a lake, a ceremonial county) gives way to a town of
+//    exactly that name inside it (not a municipality that itself reaches that far), and is otherwise refused; some kinds
+//    are not refused for their size (c318, c325).
 // 4. Where the row names a town, a street, house or postal code match is used only if its own address names that town or it
 //    lies in or near the town's box ("2108, Boston" was found in Baltimore). Otherwise, and where the address is not found
 //    at all, the town is searched alone, in the country given, and the centre of that city, town, village or district is
@@ -32,8 +33,8 @@
 //    This is the last step, after the state (c287). A name given alone, with a country that only searchCode reads, is also
 //    searched with no limit where the country given holds a building or a street and no city, town or village, nor a
 //    district of exactly that name (c287, c305) and no region of that name that it lies outside (c308), and where no
-//    island or other area was refused as a region (c318). Nor is it searched so where the name is that of the country
-//    given (c324).
+//    region, island, lake or other large area was refused (c318, c325). Nor is it searched so where the name is that of the
+//    country given (c324).
 // 8. A match on the street alone is labelled "street", or "square" for a town square, not "address". Where the address
 //    typed begins with a house number that was not found, the label says so and streetNote names the asset (c327).
 import { getJson, sleep } from "./http.js";
@@ -95,7 +96,10 @@ const PRECISION = (r) => {
   const rank = Number(r.place_rank || 0);
   if (rank >= 28) return "address";
   if (rank >= 26) return r.addresstype === "square" ? "square" : "street";   // a town square has a street's rank (c327)
-  if (rank >= 17) return "street or district";
+  if (rank >= 17) {
+    if (unsized(r)) return `island centre${NO_SIZE}`;   // an island and an islet are no street or district (c325)
+    return r.addresstype === "island" || r.addresstype === "islet" ? "island centre" : "street or district";
+  }
   if (rank >= 13) return "town";
   return "region";
 };
@@ -108,6 +112,7 @@ const AMBIGUOUS = 0.85; // a different place scoring at least this share of the 
 const SAME_PLACE_KM = 30; // matches closer than this are one place (a city's boundary, its centre node, its district); a match this close to a town's box is near the town
 const settlementOf = (r) => SETTLEMENT[r.addresstype] || (r.category === "place" ? SETTLEMENT[r.type] : null) || null;
 const NOT_THERE = " (address not found)"; // added to a town centre's precision when the row's address was not found there
+const NO_SIZE = " (size not known)"; // added to "island centre" for an island that the service holds only as a point (c325)
 // The labels (addresstype) under which the town alone is a district of a town or city, whose centre is used like a town's
 // (Buckhead in Atlanta). "district" is left out: the service ranks such a place with counties.
 const DISTRICT = new Set(["suburb", "neighbourhood", "quarter", "subdivision", "city_district"]);
@@ -119,10 +124,16 @@ const km = (a, b) => {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 };
 
+// What to call a match in a message: its name; for a house with none, its number and street ("100 Main Street") (c325)
+function nameOf(r) {
+  const [first, second] = String(r.display_name || "").split(",").map((s) => s.trim());
+  return r.name || (second && second === r.address?.road ? `${first} ${second}` : first);
+}
+
 // "Cambridge, England, United Kingdom": enough to tell same-named places apart. `more` is one more part, after the name.
 function placeLabel(r, more) {
   const ad = r.address || {};
-  const parts = [r.name || String(r.display_name || "").split(",")[0], more, ad.state || ad.region || ad.county || ad.state_district, ad.country];
+  const parts = [nameOf(r), more, ad.state || ad.region || ad.county || ad.state_district, ad.country];
   return parts.filter((p, i) => p && parts.indexOf(p) === i).join(", ");
 }
 
@@ -256,9 +267,14 @@ const BAD_COORDS = "Check the coordinates (swapped, or in metres?): latitude run
 const NOT_FOUND = "Address not found. Check it, or add latitude and longitude.";
 const NO_ANSWER = "The address search didn't respond. Try again, or add latitude and longitude.";
 // The reason a reading of an answer (choosePlace) gives no one place to use, or null. `text` is what was searched for.
+// A thing found that is no region, such as a large island, a park or a lake, is not called one (c325).
 function noPlace(pick, text) {
   if (!pick) return NOT_FOUND;
-  if (pick.region) return `Only found as a region (${pick.region.display_name}). Add a fuller address or coordinates.`;
+  if (pick.region) {
+    const r = pick.region;
+    const what = PRECISION(r) === "region" || AREA.has(r.addresstype) ? "a region" : "something larger than a town";
+    return `Only found as ${what} (${r.display_name}). Add a fuller address or coordinates.`;
+  }
   if (!pick.ambiguous) return null;
   return pick.countries > 1
     ? `"${text}" matches places in more than one country (${pick.ambiguous.join("; ")}). Add the country, or coordinates.`
@@ -434,12 +450,29 @@ const reach = (r) => {
   return Math.max(...[[south, west], [south, east], [north, west], [north, east]].map(([lat, lon]) => km(pointOf(r), { lat, lon })));
 };
 
-// A region's name typed alone (c308, c318): the region, so that the row is not located, or null. Regions are refused, so
-// the service's next match of that name can be taken instead. A river, a mountain range, a road or a building is refused
-// where it lies outside the box of every region of the name, or of a longer form of it ("Mount Lebanon Governorate"). An
-// island or another boundary is refused only where it reaches more than CITY_REACH_KM from its point, and either lies in
-// the box of such a region or is what the service calls an area (AREA), with no town or district of exactly the name there.
-// A town or a district is never refused. Where a state is given, the region named is the first that is in it.
+// What the service holds as land or water and not as one site (c325): a large park can be filed under leisure. Land in use
+// (landuse: an air base, an industrial estate) is left out, as it can be one site.
+const GROUND = new Set(["boundary", "place", "natural", "water", "waterway", "leisure"]);
+// Never refused for size alone (c325): a postal code, whose box can be a default; a census outline or a locality, which can
+// be a settlement; and a farm or a single dwelling, which is one site. Read against the label and the type, as the label of
+// a census outline can be another word, and only where the label is not in AREA: what was refused as a region still is.
+const KEPT = new Set(["postcode", "census", "locality", "farm", "isolated_dwelling"]);
+const kept = (r) => !AREA.has(r.addresstype) && (KEPT.has(r.addresstype) || KEPT.has(r.type));
+// An island held only as a point: the service gives it a box of 0.32 degrees each way, which is no size (c325)
+const unsized = (r) => r.addresstype === "island" && r.osm_type === "node";
+// A municipality can take in a whole large island, so one that itself reaches more than CITY_REACH_KM is not used as the town
+// of a name that is refused for its size (c325). No other town is measured: Nantucket's is a boundary that reaches further
+const wideMunicipality = (r) => r.addresstype === "municipality" && reach(r) > CITY_REACH_KM;
+
+// A name typed alone that finds only something larger than a town (c308, c318, c325): { region } so that the row is not
+// located, { town } where the area holds a town or district of exactly that name, which is used, or null to go on with the
+// match as it is. Regions are refused, so the service's next match of that name can be taken instead. A river, a mountain
+// range, a road or a building is refused where it lies outside the box of every region of the name, or of a longer form of
+// it ("Mount Lebanon Governorate"). Otherwise land or water (GROUND) that reaches more than CITY_REACH_KM from its point
+// is refused where it lies in the box of such a region with no town of the name in that box; else it is kept where its
+// size says nothing (kept, unsized); else it gives way to the town of the name in its own box or that region's, and with
+// none it is refused. A large municipality is not such a town (wideMunicipality). A match that is itself a town or a
+// district is never refused. Where a state is given, the region named is the first in it.
 function regionTyped(a, matches, pick, searched) {
   if (a.postcode || !nameAlone(a, searched)) return null;
   const names = aloneNames(a);
@@ -447,18 +480,22 @@ function regionTyped(a, matches, pick, searched) {
     (isName(r.name || "", names) || isLonger(r.name || "", names)));
   const inGiven = (list) => (a.state && list.find((r) => inState(r, a))) || null;
   const named = inGiven(regions) || regions[0] || null;
-  if (pick?.region) return named;   // only regions were found
+  const asNamed = named && { region: named };
+  if (pick?.region) return asNamed;   // only regions were found
   const p = pick?.r;
-  if (!p) return null;              // nothing, or several places fit
-  if (!isPlace(p)) return regions.some((r) => outside(p, boxOf(r)) === 0) ? null : named;
-  if (settlementOf(p) || DISTRICT.has(p.addresstype) || reach(p) <= CITY_REACH_KM) return null;
-  // whether the answer holds a town or a district of exactly the name typed in a match's box
-  const townIn = (r) => matches.some((m) => exact(m, names) && outside(m, boxOf(r)) === 0);
-  const around = regions.filter((r) => outside(p, boxOf(r)) === 0 && !townIn(r));
-  if (around.length) return inGiven(regions) || around[0];
-  if (!AREA.has(p.addresstype) || townIn(p)) return null;
-  const areas = matches.filter((m) => AREA.has(m.addresstype) && isName(m.name || "", names));
-  return inGiven(areas) || areas[0] || p;
+  if (!p) return null;                // nothing, or several places fit
+  if (!isPlace(p) && regions.length && regions.every((r) => outside(p, boxOf(r)) > 0)) return asNamed;
+  if (settlementOf(p) || DISTRICT.has(p.addresstype) || !GROUND.has(p.category) || reach(p) <= CITY_REACH_KM) return null;
+  // the towns and districts of exactly the name typed in a match's box
+  const townsIn = (r) => matches.filter((m) => exact(m, names) && outside(m, boxOf(r)) === 0);
+  const holding = regions.filter((r) => outside(p, boxOf(r)) === 0);
+  const around = holding.filter((r) => !townsIn(r).length);
+  if (around.length) return { region: inGiven(regions) || around[0] };
+  if (kept(p) || unsized(p)) return null;
+  const towns = new Set([p, ...holding].flatMap(townsIn).filter((m) => !wideMunicipality(m)));
+  if (towns.size) return { town: choosePlace([...towns]) };   // two that fit equally well get the usual message
+  const areas = AREA.has(p.addresstype) ? matches.filter((m) => AREA.has(m.addresstype) && isName(m.name || "", names)) : [];
+  return { region: inGiven(areas) || areas[0] || p };
 }
 
 // Whether a region typed alone is itself the state given, by its own code ("Colorado" with "CO") (c318). It has the name
@@ -497,7 +534,7 @@ function townPart(a) {
 // Two places of one name in one state would read the same without their county. `more` is one more part, after the name.
 function stateLabel(r, more) {
   const ad = r.address || {};
-  const parts = [r.name || String(r.display_name || "").split(",")[0], more, ad.county || ad.state_district, ad.state];
+  const parts = [nameOf(r), more, ad.county || ad.state_district, ad.state];
   return parts.filter((p, i) => p && parts.indexOf(p) === i).join(", ");
 }
 
@@ -551,8 +588,10 @@ async function inGivenState(a, B, { F, empty, alone, cc, ask, towns }) {
   const text = searchText({ city: town, country: a.country }, !cc, a.state);
   if (!inAnswer) inAnswer = await ask(text, cc, towns);
   if (!Array.isArray(inAnswer)) return { problem: NO_ANSWER };
-  // where the region typed is itself the state, a town with only a longer name (Colorado Springs) is not it (c318)
-  const T = townInState([inAnswer, townAlone || []], a, names, B.region && ownState(B.region, a, names) ? [exact] : undefined);
+  // where the region typed is itself the state, a town with only a longer name (Colorado Springs) is not it (c318). Where
+  // the name typed alone was refused, a large municipality is no town in its place here either (c325)
+  const answers = [inAnswer, townAlone || []].map((list) => (B.region ? list.filter((m) => !wideMunicipality(m)) : list));
+  const T = townInState(answers, a, names, B.region && ownState(B.region, a, names) ? [exact] : undefined);
   if (!T) return notMatched();
   const address = norm(a.address || "");
   // an address just over the state border that does not itself name the town is kept (an airport, a site at the edge)
@@ -664,9 +703,11 @@ export async function locateAll(assets, { search = true } = {}) {
     if (answer === "RATE" || answer === "ERROR") { a.problem = NO_ANSWER; continue; }
     let raw = Array.isArray(answer) ? answer : [];
     let unfiltered = emptyFirst && !!cc;   // whether `raw` is from the search with no filter
-    // A region's name typed alone (c308, c318). It is asked before the next step: a region, or an island or other area
-    // refused as one, shows that the country given has such a place, so no town abroad is looked for.
-    const region = emptyFirst ? null : regionTyped(a, raw, choosePlace(raw), query);
+    // A name typed alone that finds only something larger than a town (c308, c318, c325). It is asked before the next step:
+    // a region, an island, a lake or another large area that is refused shows that the country given has such a place, so no
+    // town abroad is looked for. A town of the name inside the area (typedAlone.town) is used in its place.
+    const typedAlone = emptyFirst ? null : regionTyped(a, raw, choosePlace(raw), query);
+    const region = typedAlone?.region || null;
     // A country that only searchCode reads was once a word of the search. Limited to the country, a name given alone can
     // find a building or a street of that name ("Savannah" in Georgia). So where it finds something other than a region,
     // but no city, town or village, nor a district of that name, the second try is made too: such a place there is used,
@@ -693,7 +734,7 @@ export async function locateAll(assets, { search = true } = {}) {
     }
     // for a postal code column, only the matches that are that postal code, unless the text searched was the town alone
     const res = a.postcode && !townOnly(a, searched) ? raw.filter((r) => isCodeOf(r, a, cc)) : raw;
-    const first = region ? { region } : choosePlace(res);
+    const first = region ? { region } : typedAlone?.town || choosePlace(res);
     const lone = loneCode(a, raw, res, first);
     let alone = townOnly(a, searched) ? raw : null;   // the answer for the town alone, where this row has asked for it
     const store = {
@@ -758,15 +799,19 @@ const markWords = (precision) => (precision.includes(NOT_IN_STATE) ? "; the stat
 const listed = (assets, why) => assets.slice(0, 8).map((a) => `${a.name} (${a.location.found_as}${why(a.location.precision)})`).join("; ") +
   (assets.length > 8 ? `; and ${assets.length - 8} more` : "");
 
-// One sentence naming the assets located at a town, city or district centre, from the name alone or because the address
-// was not found there, so the reader knows which place was used and that coastal and river flooding can differ a lot
-// across a city. "" when there are none.
+// One sentence naming the assets located at a town, city, district or island centre, from the name alone or because the
+// address was not found there, so the reader knows which place was used and that coastal and river flooding can differ a
+// lot across a city or an island. "" when there are none.
 export function centreNote(assets) {
-  const by = (assets || []).filter((a) => a.overall && (a.location?.precision || "").replace(ABROAD, "").replace(NOT_IN_STATE, "").replace(NOT_THERE, "").endsWith(" centre"));
+  const by = (assets || []).filter((a) => a.overall && (a.location?.precision || "").replace(ABROAD, "").replace(NOT_IN_STATE, "").replace(NOT_THERE, "").replace(NO_SIZE, "").endsWith(" centre"));
   if (!by.length) return "";
-  const list = listed(by, (p) => (p.includes(NOT_THERE) ? "; its address was not found there" : "") + markWords(p));
-  const places = by.some((a) => a.location.precision.startsWith("district centre")) ? "town, city or district" : "town or city";
-  return `Located from a place name only, at the centre of the ${places}: ${list}. Scores are for that point; flooding in particular can differ a lot across a city, so give a street address or coordinates for each site.`;
+  const list = listed(by, (p) => (p.includes(NO_SIZE) ? "; the size of the island is not known" : "") +
+    (p.includes(NOT_THERE) ? "; its address was not found there" : "") + markWords(p));
+  const has = (kind) => by.some((a) => a.location.precision.startsWith(`${kind} centre`));
+  const kinds = ["town", "city", ...["district", "island"].filter(has)];
+  const places = `${kinds.slice(0, -1).join(", ")} or ${kinds[kinds.length - 1]}`;
+  const across = has("island") ? "a city or an island" : "a city";
+  return `Located from a place name only, at the centre of the ${places}: ${list}. Scores are for that point; flooding in particular can differ a lot across ${across}, so give a street address or coordinates for each site.`;
 }
 
 // One sentence naming the assets placed on a street or a square because the house number given was not found, and asking
