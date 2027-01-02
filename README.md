@@ -346,6 +346,10 @@ The reply has `structured` (every asset, hazard and view as JSON) and `text` (a 
 An asset that was not scored has a `problem`, and a `refused_point` where the point is known; its `precision` is null when
 the numbers cannot be a point.
 
+`structured.data` names the tile files read for the answer: `files` has a line for each, its SHA-256 and its name, and
+`code` is the short data code printed on the downloads. It is absent where no file was read or the code could not be
+worked out.
+
 A `value` or `revenue` sent as text can carry a currency mark (`"GBP 1,000,000"`), and an asset can carry a `currency`,
 or a `value_currency` and a `revenue_currency`, which come first.
 The reply then has `value_currency` and `revenue_currency` on the asset. Where no single currency fits all the figures,
@@ -460,7 +464,7 @@ If you use the screener in research or a report, please cite it (see [CITATION.c
 > Air & Flood Consultants (2026). Climate Risk MCP Server: open-source physical climate risk screening, version 2.0.0.
 > https://github.com/air-and-flood-consultants/climate-risk-mcp
 
-Add the build number and the date printed on your result.
+Add the build number, the data code and the date printed on your result.
 
 ## Licence
 

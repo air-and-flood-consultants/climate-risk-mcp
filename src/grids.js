@@ -19,11 +19,46 @@ async function gunzip(buf) {
 const MAX_TILES = { flood: 16, clim: 40, "flood-jrc": 24, basemap: 8 };
 const kindOf = (key) => key.slice(0, key.indexOf("/"));            // "clim", "flood", "flood-jrc" or "basemap"
 
+const hex = async (bytes) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+const nothing = () => {};
+
 export class Reader {
-  constructor(env, origin) {
+  // fingerprint: keep what dataRead() needs, the SHA-256 of every hazard tile file read (c330). Off for the map routes.
+  constructor(env, origin, { fingerprint = false } = {}) {
     this.env = env;
     this.origin = origin || "https://assets.local";
     this.tiles = new Map();
+    this.reads = fingerprint ? [] : null;      // one wait for each tile read started; each settles to nothing, never to a tile
+    this.prints = fingerprint ? [] : null;     // one { name, hash } for each file whose bytes arrived, or null where that failed
+  }
+
+  started(read) {
+    this.reads?.push(read.then(nothing, nothing));
+  }
+
+  // The file's bytes as received, still compressed. A failure is caught where the fingerprint starts, so that it never
+  // stops a screening: the result then has no data code.
+  print(name, bytes) {
+    this.prints?.push(hex(bytes).then((hash) => ({ name, hash }), () => null));
+  }
+
+  // The tile files read so far (c330): { code, files }. files: a line for each, its SHA-256, two spaces and its name, in name
+  // order; code: the first 8 characters of the SHA-256 of those lines. It waits for every read started, whether it succeeds
+  // or fails (the 90 m tiles of a window may still be arriving after one has failed), then for every fingerprint. null where
+  // no file was read or any fingerprint failed.
+  async dataRead() {
+    await Promise.all(this.reads || []);
+    const prints = await Promise.all(this.prints || []);
+    if (!prints.length || prints.includes(null)) return null;
+    const order = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+    const sorted = prints.sort((p, q) => order(p.name, q.name) || order(p.hash, q.hash));
+    const files = [...new Set(sorted.map((p) => `${p.hash}  ${p.name}`))];
+    try {
+      const whole = await hex(new TextEncoder().encode(files.map((line) => `${line}\n`).join("")));
+      return { code: whole.slice(0, 8), files };
+    } catch {
+      return null;
+    }
   }
 
   remember(key, p) {
@@ -52,12 +87,15 @@ export class Reader {
       if (!r.ok) throw new Error(`grid tile ${key}: HTTP ${r.status}`);
       const ct = r.headers.get("content-type") || "";
       if (/text\/html/.test(ct)) return null; // a not-found page served instead of the tile
-      const raw = await gunzip(await r.arrayBuffer());
+      const bytes = await r.arrayBuffer();
+      this.print(`${key}.bin`, bytes);
+      const raw = await gunzip(bytes);
       const n = g.tile * g.tile * g.layers.length;
       const arr = g.dtype === "int16" ? new Int16Array(raw) : new Uint8Array(raw);
       if (arr.length !== n) throw new Error(`grid tile ${key}: ${arr.length} values, expected ${n}`);
       return arr;
     })();
+    this.started(p);
     this.remember(key, p);
     return p;
   }
@@ -131,11 +169,14 @@ export class Reader {
       if (r.status === 404) return null;                 // no flooding mapped in this 2 degree square
       if (!r.ok) throw new Error(`grid tile ${key}: HTTP ${r.status}`);
       if (/text\/html/.test(r.headers.get("content-type") || "")) return null;
-      const arr = new Uint8Array(await gunzip(await r.arrayBuffer()));
+      const bytes = await r.arrayBuffer();
+      this.print(`${key}.bin`, bytes);
+      const arr = new Uint8Array(await gunzip(bytes));
       const n = g.tile * g.tile * g.layers.length * g.rps.length;
       if (arr.length !== n) throw new Error(`grid tile ${key}: ${arr.length} values, expected ${n}`);
       return arr;
     })();
+    this.started(p);
     this.remember(key, p);
     return p;
   }
@@ -280,13 +321,17 @@ export class Reader {
     if (hit) return hit;
     const g = GRIDS["flood-jrc"];
     const p = (async () => {
-      const o = await this.env.FLOOD_JRC.get(`${g.prefix}${ty}-${tx}.bin`);
+      const name = `${g.prefix}${ty}-${tx}.bin`;                 // the R2 key, which the data code names too
+      const o = await this.env.FLOOD_JRC.get(name);
       if (!o) return null;                                       // no tile: nothing flooded in this 240-cell square
-      const arr = new Uint8Array(await gunzip(await o.arrayBuffer()));
+      const bytes = await o.arrayBuffer();
+      this.print(name, bytes);
+      const arr = new Uint8Array(await gunzip(bytes));
       const n = g.tile * g.tile * g.layers;
       if (arr.length !== n) throw new Error(`grid tile ${key}: ${arr.length} values, expected ${n}`);
       return arr;
     })();
+    this.started(p);
     this.remember(key, p);
     return p;
   }

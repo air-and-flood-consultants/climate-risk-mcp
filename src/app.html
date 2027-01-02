@@ -609,7 +609,7 @@ window.__AFC__ = __CONFIG__;
     if (bad.length) h.push('<div class="panelbox"><h3>Not located (' + bad.length + ')</h3><ul class="problems">' + bad.map(function (a) { return '<li><strong>' + esc(a.name) + ':</strong> ' + esc(whyNot(a)) + '</li>'; }).join("") + '</ul></div>');
     // The build is the one the result holds (c077, changes.js writes the same words), never one of the card's own, so a
     // saved result with none says only when it was screened.
-    var made = r.build == null ? '' : ' with version ' + esc(r.version) + ', build ' + esc(r.build);
+    var made = r.build == null ? '' : ' with version ' + esc(r.version) + ', build ' + esc(r.build) + (r.data && r.data.code ? ', data ' + esc(r.data.code) : '');
     h.push('<div class="fine"><p>Indicative screening of hazards at single points, not a site-specific assessment. Provided by Air &amp; Flood Consultants.</p>' +
       '<details><summary>About these scores and impacts</summary><p>' + esc(m.scale) + '</p><p>' + esc(m.scenarios) + '</p><p>' + esc(m.impacts) + '</p><p>' + esc(m.var) + '</p>' +
       '<ul>' + r.hazards.map(function (z) { return '<li><strong>' + esc(z.label) + ':</strong> ' + esc(z.measure) + '. ' + esc(z.source) + '.</li>'; }).join("") + '</ul>' +

@@ -2,9 +2,9 @@
 
 Each entry below is in the engine from the day it is merged, and reaches the hosted service with a later deploy. A
 result names the build that made it: the number of changes listed in `src/changes.js` since the release. It names the
-code, not the data tiles. To see which entries a result includes, use its build number; section 1 of the methodology says
-how. A card, text report, PDF, Excel file or CSV of the scores with no build number was made before build numbers
-began.
+code, not the data tiles. The data code beside it stands for the tile files that were read. To see which entries a result
+includes, use its build number; section 1 of the methodology says how. A card, text report, PDF, Excel file or CSV of the
+scores with no build number was made before build numbers began.
 
 ## Changes since 2.0.0
 
@@ -25,6 +25,26 @@ began.
   and rows without coordinates then say so.
 - Tests: `test/unit/c344-address-pace.test.mjs`.
 
+### Added: every result names the data files it read (c330)
+
+**No score, band, damage, downtime or money figure changes.** The lines that name the build gain a data code, for example
+"version 2.0.0, build 150, data 1a2b3c4d".
+
+- The code is added to the closing line of the CSV (and so to the ZIP's README), row 2 of the Excel Summary sheet, the
+  head of each PDF page, the first line of the text report, and the card's "About these scores and impacts". A script that
+  reads one of those lines whole needs to allow for it.
+- The code is a fingerprint of the tile files read for the answer. Two results for the same coordinates with different
+  codes did not read the same set of files. That can be a changed file, a later build that reads other files, a copy with
+  no 90 m river maps, or a 90 m file that could not be read that time. A row given as an address can also be placed at
+  another point on another day, or not be found. METHODOLOGY section 1 explains it.
+- **For API users:** the full result gains a `data` field beside `build`, with `code` and `files` (each file's SHA-256 and
+  name). It is absent where no file was read or the code could not be worked out.
+- No tool definition changes, and the short answer and the compact result are the same. The text report that other
+  assistants receive has the code in its first line.
+- The head of each PDF page is longer, by 55.6 points in the sample portfolio's result (57.8 at most), which leaves less
+  room for a hazard PDF's title. So a long asset name there is cut sooner: a 120-character test name shows 7 characters
+  fewer than before.
+- Tests: `test/unit/c330-data-code.test.mjs`.
 ### Changed: the address search asks for 40 matches, not ten (c338)
 
 **The point can move for a row that gives an address and no coordinates, and its scores and figures can move with it.**
