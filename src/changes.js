@@ -119,10 +119,12 @@ export const CHANGES = [
   "c320",
   "c327",
   "c325",
+  "c330",
 ];
 
 export const BUILD = CHANGES.length;
 
-// "version 2.0.0, build 150", from a result's own version and build; the release alone where the result has no build. The
-// head of each PDF page makes the capital (report.js). The card cannot import this file and writes its own words (app.html).
-export const buildLabel = (r) => `version ${r.version}` + (r.build == null ? "" : `, build ${r.build}`);
+// "version 2.0.0, build 150, data 1a2b3c4d", from a result's own version, build and data code (c330: the tile files read);
+// the build and the code are each left out where the result has none. The head of each PDF page makes the capital
+// (report.js). The card cannot import this file and writes its own words (app.html).
+export const buildLabel = (r) => `version ${r.version}` + (r.build == null ? "" : `, build ${r.build}`) + (r.data?.code ? `, data ${r.data.code}` : "");

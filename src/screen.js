@@ -204,7 +204,7 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
     return { error: { code: "NO_ASSETS", message: "No assets to screen. Give each asset a name and an address, or a latitude and longitude." } };
   }
   const geocoded = await locateAll(assets, { search });
-  const reader = new Reader(env, origin);
+  const reader = new Reader(env, origin, { fingerprint: true });   // the data code: which tile files this answer read (c330)
   assets.forEach((a, i) => { a.i = i + 1; });
   // Nearby assets share tiles: screen them in location order, a few at a time, so the tile cache stays small.
   const order = assets.filter((a) => a.location).sort((p, q) =>
@@ -237,8 +237,9 @@ export async function screenPortfolio(list, env, { origin, max = LIMITS.maxAsset
     a.risk = riskOf(a);
   };
   for (let k = 0; k < order.length; k += 6) await Promise.all(order.slice(k, k + 6).map(one));
+  const data = await reader.dataRead();
   const located = assets.filter((a) => a.location);
-  return { assets, located, dropped, unread, geocoded };
+  return { assets, located, dropped, unread, geocoded, ...(data ? { data } : {}) };
 }
 
 const YEAR_AT = { today: VAR.startYear, "2030": 2030, "2050": 2050, "2100": 2090 };
@@ -427,6 +428,7 @@ export function buildResult(run, today) {
     kind: "climate_risk",
     version: APP.version,
     build: BUILD,   // the changes listed since that release (c077, changes.js)
+    ...(run.data ? { data: run.data } : {}),   // the tile files read: { code, files } (c330, grids.js)
     checked_on: today,
     horizons: HORIZONS,
     families: FAMILIES,

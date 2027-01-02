@@ -17,8 +17,8 @@ risk and vulnerability assessment of a particular asset, a valuation or an insur
 
 ### How to cite a result
 
-Give the release, the build and the date, as the result prints them. For example: Air & Flood Consultants, Climate Risk
-MCP Server, version 2.0.0, build 150, screened 1 June 2027.
+Give the release, the build, the data code and the date, as the result prints them. For example: Air & Flood
+Consultants, Climate Risk MCP Server, version 2.0.0, build 150, data 1a2b3c4d, screened 1 June 2027.
 
 The build is the number of changes listed in `src/changes.js` since that release, so it names the state of the method
 and the code. To see which changes it includes, open the history of `src/changes.js` in the repository. The version of
@@ -29,8 +29,28 @@ what it changes.
 The build names the code and the method, not the data tiles. Where a changelog entry says that tiles were built or
 rebuilt, the hosted service uses them from the day they are put in place, which can be later than the build that lists
 the entry. Nor does the build show edits made to a copy you run yourself. A download from the card or the interactive
-report is screened again when it is made, so cite the build printed on the file. If the service is put back to an
-earlier build, new results carry that earlier number.
+report is screened again when it is made, so cite the build and the data code printed on the file. If the service is put
+back to an earlier build, new results carry that earlier number.
+
+The data code stands for the data tiles. It is a fingerprint of the tile files that the server read for your list of
+places, worked out as it read them. Two results with the same code read the same files. The code is the first eight
+characters of a longer fingerprint, so two different lists could share one by chance (1 in 4,294,967,296); the list in
+the API reply is exact. If two results for the same coordinates have different codes, they did not read the same set of
+files. A file may have been changed, added or removed, a later build may read other files, a copy you run yourself may
+hold older files or have no 90 m river maps, or a 90 m file could not be read that time. A row given as an address can
+also be placed at another point on another day, or not be found, and other files may then be read. A different code does
+not by itself mean other figures, and the code does not say which edition of the data was read.
+
+Compare codes only for the same coordinates, because another list usually reads other files. A hazard PDF made on its own
+from the card screens one asset, so its code can differ from the portfolio's. The hazard PDFs inside a ZIP carry the
+portfolio's code.
+
+The reply of `POST /api/screen` lists each file with its SHA-256 (`structured.data.files`), so two replies can be
+compared file by file. Downloads print the code only. Anyone who has the same files can work out the same hashes. The
+list covers the files read for the scores and figures, not those read to draw maps. It includes a 90 m file that was read
+even where the score then used the 1 km map. A place where no flooding is mapped may have no flood file, and then none is
+listed. A result has no data code if it was made before codes began, if no file was read, or if the code could not be
+worked out.
 
 ## 2. How a screening runs
 
