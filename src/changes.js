@@ -119,6 +119,7 @@ export const CHANGES = [
   "c320",
   "c327",
   "c325",
+  "c344",
 ];
 
 export const BUILD = CHANGES.length;

@@ -1,8 +1,9 @@
 // Worldwide location of each asset.
 // 1. Coordinates win: latitude/longitude columns, or "51.5072, -0.1276" (or with N/S/E/W) in the address.
 // 2. Otherwise the address (plus city and country when given, each said once) is looked up on OpenStreetMap
-//    Nominatim, at most LIMITS.maxGeocode per screening and never faster than one a second (the Nominatim usage
-//    policy). Lookups are cached on Cloudflare for 24 hours only.
+//    Nominatim, at most LIMITS.maxGeocode per screening, one search at a time in each running copy of the engine, at
+//    least 1.1 seconds after the last answer (the Nominatim usage policy). Lookups are cached on Cloudflare for 24
+//    hours only.
 // 3. Of the matches, cities, towns and villages come before regions (Nominatim ranks Manila, Jakarta or Paris as
 //    large areas), the boundary and the centre of one place count once, and the place's centre point is used.
 //    When two different places match about equally well ("Cambridge": England or Massachusetts) the asset is not
@@ -37,7 +38,7 @@
 //    country given (c324).
 // 8. A match on the street alone is labelled "street", or "square" for a town square, not "address". Where the address
 //    typed begins with a house number that was not found, the label says so and streetNote names the asset (c327).
-import { getJson, sleep } from "./http.js";
+import { getJson, sleep, outsideClock } from "./http.js";
 import { LIMITS } from "./config.js";
 import { GRIDS } from "./grids.js";
 
@@ -74,20 +75,45 @@ export function coordsOf(a) {
   return parseCoords(a.address);
 }
 
-// Spacing between Nominatim calls (the tests set it to 0, with the search stubbed).
-export const NOMINATIM = { gapMs: 1100 };
-let lastCall = 0;
+// One Nominatim search at a time in each running copy of the engine (c344). gapMs: the least time from an answer to the
+// next send (the tests set it to 0, with the search stubbed). pollMs: how often a waiting search looks again while
+// another is under way. leaseMs: the age at which a search under way may be taken over, as its request may have been
+// dropped: the 8 second limit on a search plus 2 for reading the answer. That limit ends when the headers arrive, so an
+// answer whose body is slow can still be open when its turn is taken over; the gap between sends holds.
+export const NOMINATIM = { gapMs: 1100, pollMs: 250, leaseMs: 10000 };
+// Plain values only: screenings in one copy share these, and a promise must not pass between requests. lastCall is never
+// earlier than the last send: it is read after an answer, or after outsideClock, never straight after a timer.
+let lastCall = 0, underWay = null;
+
+// Waits until this search may be sent, and returns its turn.
+async function turn() {
+  for (;;) {
+    const now = Date.now(), other = underWay;
+    if (other && now - other.since >= NOMINATIM.leaseMs) {   // its request has ended, or it is very slow
+      await outsideClock();
+      if (underWay === other) { lastCall = Date.now(); underWay = null; }
+      continue;
+    }
+    const wait = other ? NOMINATIM.pollMs : lastCall + NOMINATIM.gapMs - now;
+    if (!other && wait <= 0) return (underWay = { since: now });
+    await sleep(wait);
+  }
+}
+
 async function nominatim(q, countrycode) {
-  const wait = lastCall + NOMINATIM.gapMs - Date.now();
-  if (wait > 0) await sleep(wait);
-  lastCall = Date.now();
+  // built before the turn is taken: encodeURIComponent throws on a broken character, and the turn would stay taken
   const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&accept-language=en" +
     (countrycode ? `&countrycodes=${encodeURIComponent(countrycode)}` : "") + `&q=${encodeURIComponent(q)}`;
+  const mine = await turn();
+  let answer;
   try {
-    return await getJson(url, { cacheTtl: LIMITS.geocodeCacheSeconds, timeoutMs: 8000 });
+    answer = await getJson(url, { cacheTtl: LIMITS.geocodeCacheSeconds, timeoutMs: 8000 });
   } catch (e) {
-    return e.status === 429 ? "RATE" : "ERROR";
+    answer = e.status === 429 ? "RATE" : "ERROR";
+    if (!e.status) await outsideClock();   // perhaps ended by a timer
   }
+  if (underWay === mine) { lastCall = Date.now(); underWay = null; }   // only its own turn: it may have been taken over
+  return answer;
 }
 
 const PRECISION = (r) => {

@@ -8,6 +8,20 @@ began.
 
 ## Changes since 2.0.0
 
+### Fixed: address searches no longer go out together when two screenings run at once in one running copy (c344)
+
+**No score, figure, place or tool definition changes.** Screenings that give addresses take longer than before.
+
+- Each running copy of the engine now makes one address search at a time, whichever screening it belongs to, and waits
+  1.1 seconds after an answer before it sends the next. Before, two screenings could send theirs at the same moment.
+- What it costs: each search now takes 1.1 seconds plus the time the service needs to answer. If that were 0.4 seconds,
+  25 addresses at one search each would take about 36 seconds and not 26, and two such screenings at once about 74
+  seconds and not 28. A long list of addresses can take longer than an assistant is willing to wait, and the assistant
+  then shows an error of its own.
+- This holds for each running copy by itself. Copies do not wait for each other.
+- It was tested with a stubbed service and a made clock, not by sending searches from the hosted service.
+- Tests: `test/unit/c344-address-pace.test.mjs`.
+
 ### Added: every result names the build that made it (c077)
 
 **No score, band, damage, downtime or money figure changes.** Some lines of the card and the downloads gain words: the
